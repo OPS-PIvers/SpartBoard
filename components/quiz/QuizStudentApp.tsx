@@ -799,7 +799,16 @@ const QuizJoinFlow: React.FC<{
             dispatchFlow({ type: 'joined' });
             return;
           } catch (reviewErr) {
+            // Never fall through to a join here: it would start a new attempt.
             console.warn('[QuizStudentApp] results review failed:', reviewErr);
+            dispatchFlow({
+              type: 'reviewUnavailable',
+              message:
+                reviewErr instanceof Error
+                  ? reviewErr.message
+                  : t('quizStudent.join.loadFailed'),
+            });
+            return;
           }
         }
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
