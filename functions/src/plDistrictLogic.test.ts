@@ -30,7 +30,7 @@ describe('district counts', () => {
     para: 'Para',
     '': 'None',
   };
-  const report = districtCounts({
+  const input = {
     schoolYear: 2026,
     members,
     records: [
@@ -43,14 +43,15 @@ describe('district counts', () => {
       {
         id: 'm1',
         title: 'Mandated reporter',
-        kind: 'module',
+        kind: 'module' as const,
         assigned: new Set(['a@x.org', 'b@x.org', 'c@x.org']),
         finished: new Set(['a@x.org', 'z@x.org']),
       },
     ],
-    buildingName: (id) => names[id],
-    positionName: (id) => names[id],
-  });
+    buildingName: (id: string) => names[id],
+    positionName: (id: string) => names[id],
+  };
+  const report = districtCounts(input);
 
   it('sums hours by building and position, counting someone in each of their buildings', () => {
     expect(report.hours).toEqual({ total: 7.5, completions: 4, people: 3 });
@@ -77,5 +78,26 @@ describe('district counts', () => {
       { id: 'para', name: 'Para', assigned: 1, finished: 0 },
       { id: 'teacher', name: 'Teacher', assigned: 2, finished: 1 },
     ]);
+  });
+
+  it('limits a building admin to their own buildings, with no hours', () => {
+    const own = districtCounts({ ...input, buildings: new Set(['ohs']) });
+    expect(own.scope).toBe('building');
+    expect(report.scope).toBe('district');
+    expect(own.hours).toEqual({ total: 0, completions: 0, people: 0 });
+    expect(own.byBuilding).toEqual([]);
+    expect(own.required).toEqual([
+      expect.objectContaining({
+        assigned: 1,
+        finished: 0,
+        byBuilding: [{ id: 'ohs', name: 'High', assigned: 1, finished: 0 }],
+        byPosition: [
+          { id: 'teacher', name: 'Teacher', assigned: 1, finished: 0 },
+        ],
+      }),
+    ]);
+    expect(
+      districtCounts({ ...input, buildings: new Set(['elem']) }).required
+    ).toEqual([]);
   });
 });

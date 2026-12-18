@@ -152,12 +152,12 @@ const LearnerArea: React.FC<{
 export const ProfessionalLearningPage: React.FC = () => {
   const [tab, setTab] = useState<LearningTab>('required');
   const [opened, setOpened] = useState<Opened>(openedFromUrl);
-  const { role } = useLearningRole();
-  const tabs = !role
-    ? TABS
-    : role === 'manager'
-      ? [...TABS, MANAGE_TAB, REPORTS_TAB]
-      : [...TABS, MANAGE_TAB];
+  const { role, buildingAdmin } = useLearningRole();
+  const tabs = [
+    ...TABS,
+    ...(role ? [MANAGE_TAB] : []),
+    ...(role === 'manager' || buildingAdmin ? [REPORTS_TAB] : []),
+  ];
   const shown: LearningTab = tabs.some((t) => t.key === tab) ? tab : 'required';
 
   useEffect(() => {
@@ -206,7 +206,9 @@ export const ProfessionalLearningPage: React.FC = () => {
           aria-label={tabs.find((t) => t.key === shown)?.label}
         >
           {shown === 'reports' ? (
-            <DistrictReport />
+            <DistrictReport
+              scope={role === 'manager' ? 'district' : 'building'}
+            />
           ) : shown === 'manage' ? (
             role && <ManageModules role={role} />
           ) : (

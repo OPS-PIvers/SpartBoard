@@ -22,6 +22,7 @@ const render = (ui: ReactElement) =>
 
 const REPORT: Report = {
   schoolYear: 2026,
+  scope: 'district',
   hours: { total: 12.5, completions: 9, people: 4 },
   byBuilding: [
     { id: 'oms', name: 'Middle', hours: 12.5, completions: 9, people: 4 },
@@ -72,5 +73,15 @@ describe('DistrictReport', () => {
       'Required by building',
       'Required by position',
     ]);
+  });
+
+  it("shows a building admin only their buildings' required training", async () => {
+    const own = vi.fn(() =>
+      Promise.resolve({ ...REPORT, scope: 'building' as const })
+    );
+    render(<DistrictReport scope="building" load={own} />);
+    expect(await screen.findByText('4 of 6')).toBeTruthy();
+    expect(screen.getByText('Building report')).toBeTruthy();
+    expect(screen.queryByText('Completions')).toBeNull();
   });
 });

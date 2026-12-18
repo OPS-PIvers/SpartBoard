@@ -232,6 +232,8 @@ export interface RequiredRow {
 
 export interface DistrictReport {
   schoolYear: number;
+  /** A building admin's report holds only their buildings' required training. */
+  scope: 'district' | 'building';
   hours: { total: number; completions: number; people: number };
   byBuilding: HoursRow[];
   byPosition: HoursRow[];
@@ -275,6 +277,7 @@ export function parseDistrictReport(data: unknown): DistrictReport {
   const h = rec(d.hours);
   return {
     schoolYear: count(d.schoolYear) || FIRST_SCHOOL_YEAR,
+    scope: d.scope === 'building' ? 'building' : 'district',
     hours: {
       total: hoursNum(h.total),
       completions: count(h.completions),
@@ -321,18 +324,25 @@ export function districtReportSheet(report: DistrictReport): SheetTab[] {
       ),
     ],
   });
+  const year = ['School year', schoolYearLabel(report.schoolYear)];
+  const hours =
+    report.scope === 'building'
+      ? [{ title: 'Summary', rows: [year] }]
+      : [
+          {
+            title: 'Summary',
+            rows: [
+              year,
+              ['Hours', report.hours.total],
+              ['Completions', report.hours.completions],
+              ['People', report.hours.people],
+            ],
+          },
+          hoursTab('Hours by building', 'Building', report.byBuilding),
+          hoursTab('Hours by position', 'Position', report.byPosition),
+        ];
   return [
-    {
-      title: 'Summary',
-      rows: [
-        ['School year', schoolYearLabel(report.schoolYear)],
-        ['Hours', report.hours.total],
-        ['Completions', report.hours.completions],
-        ['People', report.hours.people],
-      ],
-    },
-    hoursTab('Hours by building', 'Building', report.byBuilding),
-    hoursTab('Hours by position', 'Position', report.byPosition),
+    ...hours,
     {
       title: 'Required training',
       rows: [
