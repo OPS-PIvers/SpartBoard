@@ -114,10 +114,17 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     m: LearningModule | LearningPath,
     kind: 'module' | 'path'
   ) => {
+    const usedBy = (paths ?? [])
+      .filter((p) => p.nodes.some((n) => n.moduleId === m.id))
+      .map((p) => p.title || 'Untitled path');
     const ok = await showConfirm(
       kind === 'path'
         ? 'This path will be deleted. Its modules stay.'
-        : 'This module will be deleted.',
+        : usedBy.length === 0
+          ? 'This module will be deleted.'
+          : usedBy.length === 1
+            ? `This module will be deleted. ${usedBy[0]} uses it. Edit that path after.`
+            : `This module will be deleted. These paths use it: ${usedBy.join(', ')}. Edit those paths after.`,
       {
         title: `Delete ${m.title || (kind === 'path' ? 'Untitled path' : 'Untitled module')}?`,
         confirmLabel: 'Delete',
