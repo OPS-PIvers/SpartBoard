@@ -51631,8 +51631,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.path-report",
+    "label": "Report button on a published path on the Manage tab of Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.report-back",
-    "label": "Modules button that leaves a module report on Professional Learning",
+    "label": "Back button (Modules or Paths) that leaves a module or path report on Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -51646,7 +51660,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.report-export",
-    "label": "Export to Sheets button on a module report on Professional Learning",
+    "label": "Export to Sheets button on a module or path report on Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -51660,7 +51674,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.report-open",
-    "label": "Open sheet link on a module report on Professional Learning",
+    "label": "Open sheet link on a module or path report on Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [

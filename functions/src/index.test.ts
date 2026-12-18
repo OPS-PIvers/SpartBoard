@@ -3963,6 +3963,7 @@ describe('index barrel — deployed export set', () => {
     'plProgressV1',
     'plPublishModuleV1',
     'plModuleReportV1',
+    'plPathReportV1',
     'plFoldQuizSession',
     'plFoldVideoSession',
     'plFoldGuidedSession',

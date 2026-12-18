@@ -1,34 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ExternalLink, Sheet } from 'lucide-react';
-import { useAuth } from '@/context/useAuth';
-import { tourAttr } from '@/config/tourAnchors';
-import { Button } from '@/components/common/Button';
-import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
-import { logError } from '@/utils/logError';
-import { createReportSheet } from '@/utils/reportSheet';
+import React from 'react';
 import {
   moduleReportSheet,
-  type ModuleReport as Report,
   type PartResults,
 } from '@/config/professionalLearningReports';
 import type { LearningModule } from '@/config/professionalLearningModules';
 import { loadModuleReport } from '../data/learningDelivery';
-
-const Stat: React.FC<{ label: string; value: number | string }> = ({
-  label,
-  value,
-}) => (
-  <div className="flex flex-col">
-    <span className="text-2xl font-bold text-slate-900 tabular-nums">
-      {value}
-    </span>
-    <span className="text-xs font-medium text-slate-600">{label}</span>
-  </div>
-);
-
-const share = (n: number, total: number) =>
-  total > 0 ? `${(n / total) * 100}%` : '0%';
+import { ReportCard, ReportFrame, Stat, StatusCards } from './ReportParts';
+import { share, useReport } from './useReport';
 
 const PartCard: React.FC<{
   part: PartResults;
@@ -37,8 +15,7 @@ const PartCard: React.FC<{
 }> = ({ part, index, minGroup }) => {
   const most = Math.max(1, ...part.bands.map((b) => b.count));
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-      <SectionLabel>{part.title || `Part ${index + 1}`}</SectionLabel>
+    <ReportCard label={part.title || `Part ${index + 1}`}>
       {part.hidden ? (
         <p className="text-sm text-slate-600">
           Results show once {minGroup} people finish.
@@ -96,7 +73,7 @@ const PartCard: React.FC<{
           )}
         </>
       )}
-    </section>
+    </ReportCard>
   );
 };
 
@@ -105,155 +82,25 @@ export const ModuleReport: React.FC<{
   module: Pick<LearningModule, 'id' | 'title'>;
   onClose: () => void;
 }> = ({ module, onClose }) => {
-  const { ensureGoogleScope } = useAuth();
-  const [report, setReport] = useState<Report | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [sheetUrl, setSheetUrl] = useState<string | null>(null);
+  const { report, error } = useReport(
+    loadModuleReport,
+    module.id,
+    'ProfessionalLearning module report'
+  );
   const title = module.title || 'Untitled module';
-
-  useEffect(() => {
-    let live = true;
-    loadModuleReport(module.id).then(
-      (r) => {
-        if (live) setReport(r);
-      },
-      (err: unknown) => {
-        logError('ProfessionalLearning module report', err, {
-          moduleId: module.id,
-        });
-        if (live) setError("The report couldn't load. Try again.");
-      }
-    );
-    return () => {
-      live = false;
-    };
-  }, [module.id]);
-
-  const exportSheet = async () => {
-    if (!report) return;
-    setExporting(true);
-    setError(null);
-    try {
-      const token = await ensureGoogleScope('drive.file', {
-        interactive: true,
-      });
-      if (!token) throw new Error('no-token');
-      setSheetUrl(
-        await createReportSheet(
-          token,
-          `${title} report`,
-          moduleReportSheet(title, report)
-        )
-      );
-    } catch (err) {
-      logError('ProfessionalLearning report export', err, {
-        moduleId: module.id,
-      });
-      setError("The sheet couldn't be made. Try again.");
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const a = report?.assigned;
-  const othersTotal = report
-    ? report.others.finished + report.others.inProgress
-    : 0;
-
   return (
-    <div className="flex flex-col gap-6 pb-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.report-back')}
-        >
-          Modules
-        </Button>
-        <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
-          {title}
-        </h2>
-        {sheetUrl ? (
-          <a
-            href={sheetUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:underline"
-            {...tourAttr('learning.report-open')}
-          >
-            Open sheet
-            <ExternalLink className="h-4 w-4" aria-hidden />
-          </a>
-        ) : (
-          <Button
-            variant="outline"
-            textCase="sentence"
-            icon={<Sheet className="h-4 w-4" />}
-            onClick={() => void exportSheet()}
-            disabled={!report || exporting}
-            {...tourAttr('learning.report-export')}
-          >
-            {exporting ? 'Exporting' : 'Export to Sheets'}
-          </Button>
-        )}
-      </div>
-
-      {error && (
-        <p role="alert" className="text-sm font-medium text-brand-red-primary">
-          {error}
-        </p>
-      )}
-
-      {!report || !a ? (
-        !error && (
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
-        )
-      ) : (
+    <ReportFrame
+      backLabel="Modules"
+      title={title}
+      loaded={report !== null}
+      loadError={error}
+      sheet={() => (report ? moduleReportSheet(title, report) : null)}
+      logId={{ moduleId: module.id }}
+      onClose={onClose}
+    >
+      {report && (
         <>
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-            <SectionLabel>Assigned staff</SectionLabel>
-            {a.people === 0 ? (
-              <p className="text-sm text-slate-600">Not assigned yet.</p>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-8">
-                  <Stat label="Assigned" value={a.people} />
-                  <Stat label="Finished" value={a.finished} />
-                  <Stat label="In progress" value={a.inProgress} />
-                  <Stat label="Not started" value={a.notStarted} />
-                </div>
-                <div
-                  className="flex h-2.5 overflow-hidden rounded-full bg-slate-200"
-                  aria-hidden
-                >
-                  <span
-                    className="h-full bg-emerald-500"
-                    style={{ width: share(a.finished, a.people) }}
-                  />
-                  <span
-                    className="h-full bg-brand-blue-primary"
-                    style={{ width: share(a.inProgress, a.people) }}
-                  />
-                </div>
-              </>
-            )}
-          </section>
-
-          {othersTotal > 0 && (
-            <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-              <SectionLabel>Without an assignment</SectionLabel>
-              <div className="flex flex-wrap gap-8">
-                <Stat label="Finished" value={report.others.finished} />
-                <Stat label="In progress" value={report.others.inProgress} />
-              </div>
-            </section>
-          )}
-
+          <StatusCards counts={report} />
           {report.parts.map((p, i) => (
             <PartCard
               key={p.partId}
@@ -264,6 +111,6 @@ export const ModuleReport: React.FC<{
           ))}
         </>
       )}
-    </div>
+    </ReportFrame>
   );
 };

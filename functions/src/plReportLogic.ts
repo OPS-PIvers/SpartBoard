@@ -3,7 +3,15 @@ import {
   assignmentReaches,
   type PlAssignment,
   type PlMember,
+  type PlProgress,
 } from './plProgressLogic';
+import {
+  moduleFacts,
+  outletTaken,
+  walkPath,
+  type PlPath,
+  type WalkLearnerFacts,
+} from './plPathLogic';
 
 export interface PlStatusCounts {
   finished: number;
@@ -60,3 +68,58 @@ export function moduleCounts(
 
 /** Parts whose results a report sums up: Quiz and Video Activity Parts with a staff session. */
 export const REPORTED_KINDS: readonly string[] = ['quiz', 'video-activity'];
+
+export interface PlPathReport extends PlModuleCounts {
+  /** By node id: people whose route has reached its module, and those who finished it. */
+  nodes: Record<string, { reached: number; finished: number }>;
+  /** People who took each line, keyed `from|outlet`; Start is an empty from. */
+  lines: Record<string, number>;
+}
+
+const NO_FACTS: WalkLearnerFacts = { positionId: '', buildingLevels: [] };
+
+/** Walks each person on the path: everyone assigned, and anyone who started its first module. */
+export function pathCounts(
+  path: PlPath,
+  assigned: ReadonlySet<string>,
+  progress: ReadonlyMap<string, ReadonlyMap<string, PlProgress>>,
+  factsOf: (email: string) => WalkLearnerFacts | undefined
+): PlPathReport {
+  const first = path.nodes[0];
+  const people = new Set(assigned);
+  if (first)
+    for (const e of progress.get(first.moduleId)?.keys() ?? []) people.add(e);
+  const byId = new Map(path.nodes.map((n) => [n.id, n]));
+  const states = new Map<string, 'in-progress' | 'completed'>();
+  const nodes: PlPathReport['nodes'] = {};
+  const lines: PlPathReport['lines'] = {};
+  const bump = (key: string) => {
+    lines[key] = (lines[key] ?? 0) + 1;
+  };
+  for (const email of people) {
+    const mine = (moduleId: string) => progress.get(moduleId)?.get(email);
+    const me = factsOf(email) ?? NO_FACTS;
+    const walk = walkPath(
+      path.nodes,
+      (moduleId) => {
+        const p = mine(moduleId);
+        return p ? moduleFacts(p) : undefined;
+      },
+      me
+    );
+    const started = walk.route.some((r) => mine(r.moduleId));
+    if (!started) continue;
+    states.set(email, walk.finished ? 'completed' : 'in-progress');
+    bump('|to');
+    for (const step of walk.route) {
+      const n = (nodes[step.nodeId] ??= { reached: 0, finished: 0 });
+      n.reached += 1;
+      if (!step.done) continue;
+      n.finished += 1;
+      const node = byId.get(step.nodeId);
+      const facts = moduleFacts(mine(step.moduleId) ?? null);
+      if (node) bump(`${node.id}|${outletTaken(node.next, facts.scores, me)}`);
+    }
+  }
+  return { ...moduleCounts(assigned, states), nodes, lines };
+}

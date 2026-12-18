@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { ModuleReport } from '@/components/professionalLearning/manage/ModuleReport';
 import type { ModuleReport as Report } from '@/config/professionalLearningReports';
+
+const render = (ui: ReactElement) =>
+  rtlRender(
+    <AuthContext.Provider value={{ ensureGoogleScope: mocks.scope } as never}>
+      {ui}
+    </AuthContext.Provider>
+  );
 
 const mocks = vi.hoisted(() => ({
   load: vi.fn(),
@@ -12,9 +21,6 @@ vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   loadModuleReport: mocks.load,
 }));
 vi.mock('@/utils/reportSheet', () => ({ createReportSheet: mocks.sheet }));
-vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ ensureGoogleScope: mocks.scope }),
-}));
 
 const REPORT: Report = {
   assigned: { people: 12, finished: 7, inProgress: 3, notStarted: 2 },

@@ -1,8 +1,10 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) and a learner's path (?view=learner-path), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) and the path report (?view=path-report), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
 import { PathEditor } from '@/components/professionalLearning/manage/PathEditor';
+import { PathReport } from '@/components/professionalLearning/manage/PathReport';
+import type { PathReport as PathReportData } from '@/config/professionalLearningReports';
 import { PathView } from '@/components/professionalLearning/learn/PathView';
 import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import {
@@ -200,6 +202,31 @@ const samplePath: LearningPath = {
   ],
 };
 
+const loadSamplePathReport = (): Promise<PathReportData> =>
+  Promise.resolve({
+    assigned: { people: 46, finished: 12, inProgress: 27, notStarted: 7 },
+    others: { finished: 1, inProgress: 3 },
+    nodes: {
+      n1: { reached: 43, finished: 38 },
+      n2: { reached: 15, finished: 11 },
+      n3: { reached: 23, finished: 23 },
+      n4: { reached: 34, finished: 22 },
+      n5: { reached: 9, finished: 6 },
+      n6: { reached: 13, finished: 7 },
+    },
+    lines: {
+      '|to': 43,
+      'n1|pass': 23,
+      'n1|otherwise': 15,
+      'n2|to': 11,
+      'n3|to': 23,
+      'n4|0': 9,
+      'n4|otherwise': 13,
+      'n5|to': 6,
+      'n6|to': 7,
+    },
+  });
+
 /** ?step=0 shows the first Part open; 1 to 5 finish that many Parts (the quiz at 92%). */
 export const LearningModuleDevHarness: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
@@ -260,6 +287,21 @@ export const LearningModuleDevHarness: React.FC = () => {
             now={NOW}
             onClose={() => undefined}
             onOpenModule={() => undefined}
+          />
+        </main>
+      </div>
+    );
+  }
+  if (params.get('view') === 'path-report') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8">
+          <PathReport
+            path={samplePath}
+            modules={pathModules}
+            config={{ positions: [], tags: [] }}
+            onClose={() => undefined}
+            load={loadSamplePathReport}
           />
         </main>
       </div>

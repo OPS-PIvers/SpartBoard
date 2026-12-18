@@ -31,6 +31,8 @@ interface Props {
   stateOf?: (nodeId: string) => PathNodeState;
   /** A short warning shown on a module's card. */
   issueOf?: (node: PathNode) => string;
+  /** Replaces a card's hours and Parts line. */
+  metaOf?: (node: PathNode) => string;
   selectedId?: string;
   /** Makes each card a button that selects it. */
   onSelect?: (nodeId: string) => void;
@@ -92,6 +94,7 @@ export const PathMap: React.FC<Props> = ({
   positionName,
   stateOf,
   issueOf,
+  metaOf,
   selectedId,
   onSelect,
   cardAttrs,
@@ -320,9 +323,11 @@ export const PathMap: React.FC<Props> = ({
           const issue = issueOf?.(node) ?? '';
           const kind = node.next.kind === 'go' ? null : KIND[node.next.kind];
           const selected = node.id === selectedId;
-          const meta = m
-            ? `${hoursText(m.hours)} · ${m.parts.length} ${m.parts.length === 1 ? 'Part' : 'Parts'}`
-            : '';
+          const meta = metaOf
+            ? metaOf(node)
+            : m
+              ? `${hoursText(m.hours)} · ${m.parts.length} ${m.parts.length === 1 ? 'Part' : 'Parts'}`
+              : '';
           const body = (
             <>
               <span className="line-clamp-2 text-left text-sm font-semibold leading-5 text-slate-900">
