@@ -568,6 +568,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'assign-results-protection.watermark': ['library.publish-scores'],
     'assign-results-protection.tab-warning': ['library.publish-scores'],
     'assign-results-protection.threshold': ['library.publish-scores'],
+    'assign-results-protection.fullscreen': ['library.publish-scores'],
     'view-only-share.close': ['library.view-only-share'],
     'view-only-share.confirm': ['library.view-only-share'],
     'view-only-share.copy': ['library.view-only-share'],

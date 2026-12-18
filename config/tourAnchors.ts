@@ -2529,6 +2529,10 @@ export const TOUR_ANCHORS = {
     label: 'Warnings before lockout box in the Publish scores window',
     panel: true,
   },
+  'assign-results-protection.fullscreen': {
+    label: 'Require fullscreen checkbox in the Publish scores window',
+    panel: true,
+  },
   'view-only-share.close': {
     label: 'Close button in the Share link window',
     panel: true,

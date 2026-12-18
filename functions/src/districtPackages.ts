@@ -206,6 +206,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'input-signals': 'full',
   'managed-profile-check': 'full',
   'require-school-profile': 'full',
+  'results-fullscreen': 'full',
   'import-extension-send': 'full',
   'web-tours': 'full',
   'live-tour-editing-v2': 'full',

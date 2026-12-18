@@ -98,3 +98,12 @@ export function effectivePageProtections(
     schoolProfile: sessionRequiresSchoolProfile(session, override),
   };
 }
+
+/** Published results open only in a school Chrome profile when the work itself did; a teacher's any-browser pass still counts. */
+export const resultsRequireSchoolProfile = (
+  o: Pick<BaseSessionOptions, 'requireSchoolProfile' | 'tabWarningsEnabled'>,
+  override?: Pick<StudentOverride, 'skipSchoolProfile'>,
+  response?: { allowAnyBrowser?: boolean } | null
+): boolean =>
+  sessionRequiresSchoolProfile(o, override) &&
+  response?.allowAnyBrowser !== true;
