@@ -38,4 +38,11 @@ describe('rosteredJoinLinks', () => {
     expect(next).toBe('/quiz?code=a%26b%3Dc');
     expect(resolveNextTarget(next)).toBe(next);
   });
+
+  it('rejects an id containing a slash', () => {
+    const video = nextOf(buildVideoActivitySignInLink(origin, 'a/b'));
+    const guided = nextOf(buildGuidedLearningSignInLink(origin, 'a/b'));
+    expect(resolveNextTarget(video)).toBeNull();
+    expect(resolveNextTarget(guided)).toBeNull();
+  });
 });

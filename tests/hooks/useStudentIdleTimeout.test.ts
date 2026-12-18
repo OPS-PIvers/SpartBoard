@@ -373,6 +373,19 @@ describe('useStudentIdleTimeout', () => {
     );
   });
 
+  it('returns to the Guided Learning session after an idle sign-out', async () => {
+    window.location.pathname = '/guided-learning/gl-1';
+    window.location.search = '';
+    await mount(() => useStudentIdleTimeout(true));
+    act(() => {
+      vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
+    });
+    await flushSignOut();
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/guided-learning/gl-1')}`
+    );
+  });
+
   it('only counts activity from this same sign-in on this device', async () => {
     const now = Date.now();
     const old = now - STUDENT_IDLE_TIMEOUT_MS - 1;

@@ -16,7 +16,9 @@ import { isCourseLinkPath } from './myAssignmentsPath';
  *   - must start with a single `/` (reject `//host` protocol-relative URLs),
  *   - must contain no backslash (some engines normalise `\` to `/`),
  *   - its path (sans query/hash) must be exactly `/quiz`, `/join`, a
- *     `/flashcards/a/{assignmentId}` or `/writing/{sessionId}` page, a `/activity/{sessionId}` Video Activity, a `/guided-learning/{sessionId}` page,
+ *     `/flashcards/a/{assignmentId}` or `/writing/{sessionId}` page, a
+ *     `/activity/{sessionId}` Video Activity, a `/guided-learning/{sessionId}`
+ *     page,
  *     a `/activity-wall/{sessionId}` submission page, or a Course's
  *     `/my-assignments/course/{linkId}` Class page link.
  *
