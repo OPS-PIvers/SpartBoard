@@ -25,6 +25,9 @@ export interface LearningRecord {
   completedAt: number;
   score: number | null;
   certificateCode: string;
+  /** A finished path's record lists the modules on the route (B18). */
+  kind: 'module' | 'path';
+  moduleTitles: string[];
 }
 
 export function parseRecord(id: string, data: unknown): LearningRecord | null {
@@ -53,6 +56,10 @@ export function parseRecord(id: string, data: unknown): LearningRecord | null {
     completedAt: d.completedAt,
     score: typeof d.score === 'number' ? d.score : null,
     certificateCode: str(d.certificateCode),
+    kind: d.kind === 'path' ? 'path' : 'module',
+    moduleTitles: Array.isArray(d.moduleTitles)
+      ? d.moduleTitles.filter((t): t is string => typeof t === 'string')
+      : [],
   };
 }
 
@@ -152,6 +159,7 @@ export function certificateDocument(r: LearningRecord): {
     )
     .join('');
   const details: [string, string][] = [
+    ['Includes', r.moduleTitles.join(', ')],
     ['Topics', topicsText(r.topics)],
     ['Objective', r.objective],
   ];

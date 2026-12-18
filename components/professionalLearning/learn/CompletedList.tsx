@@ -17,6 +17,7 @@ import { EmptyState, ModuleList } from './ModuleRow';
 interface Props {
   data: LearnerData;
   onOpen: (moduleId: string) => void;
+  onOpenPath: (pathId: string) => void;
 }
 
 /** One completion record with its certificate and Keep Certified copy (L24, L25). */
@@ -54,13 +55,23 @@ const RecordRow: React.FC<{
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  const isPath = record.kind === 'path';
+  const count = record.moduleTitles.length;
+  const facts = isPath
+    ? [
+        'Path',
+        record.hours > 0
+          ? hoursText(record.hours)
+          : `${count} ${count === 1 ? 'module' : 'modules'}`,
+      ]
+    : [hoursText(record.hours)];
   const summary = (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="truncate text-sm font-semibold text-slate-900">
-        {record.title || 'Untitled module'}
+        {record.title || (isPath ? 'Untitled path' : 'Untitled module')}
       </span>
       <span className="truncate text-xs text-slate-600">
-        {[hoursText(record.hours), `Completed ${dateText(record.completedAt)}`]
+        {[...facts, `Completed ${dateText(record.completedAt)}`]
           .concat(record.score !== null ? [`Score ${record.score}%`] : [])
           .join(' · ')}
       </span>
@@ -74,11 +85,13 @@ const RecordRow: React.FC<{
           type="button"
           onClick={onOpen}
           className="flex min-w-0 flex-1 items-center gap-3 text-left [-webkit-tap-highlight-color:transparent]"
-          {...tourFieldAttr(
-            'learning.module-open',
-            'learning',
-            record.moduleId
-          )}
+          {...(isPath
+            ? tourFieldAttr('learning.path-open', 'learning', record.moduleId)
+            : tourFieldAttr(
+                'learning.module-open',
+                'learning',
+                record.moduleId
+              ))}
         >
           {summary}
         </button>
@@ -129,8 +142,12 @@ const RecordRow: React.FC<{
   );
 };
 
-/** Modules the signed-in person completed, newest first, from their records. */
-export const CompletedList: React.FC<Props> = ({ data, onOpen }) => {
+/** Modules and paths the signed-in person completed, newest first, from their records. */
+export const CompletedList: React.FC<Props> = ({
+  data,
+  onOpen,
+  onOpenPath,
+}) => {
   const records = [...(data.records ?? [])].sort(
     (a, b) => b.completedAt - a.completedAt
   );
@@ -150,9 +167,13 @@ export const CompletedList: React.FC<Props> = ({ data, onOpen }) => {
           key={record.id}
           record={record}
           onOpen={
-            data.modules?.has(record.moduleId)
-              ? () => onOpen(record.moduleId)
-              : null
+            record.kind === 'path'
+              ? data.paths?.has(record.moduleId)
+                ? () => onOpenPath(record.moduleId)
+                : null
+              : data.modules?.has(record.moduleId)
+                ? () => onOpen(record.moduleId)
+                : null
           }
         />
       ))}

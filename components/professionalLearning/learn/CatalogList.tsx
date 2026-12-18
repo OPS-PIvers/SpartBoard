@@ -14,6 +14,7 @@ import {
   type CatalogFilters,
   type CatalogSort,
 } from '@/config/professionalLearningDelivery';
+import { pathState } from '@/config/professionalLearningPaths';
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
 
@@ -27,17 +28,24 @@ interface Props {
   data: LearnerData;
   now: number;
   onOpen: (moduleId: string) => void;
+  onOpenPath: (pathId: string) => void;
 }
 
-/** Published Catalog modules for the signed-in person's position and building level (L13), with search and filters (L10). */
-export const CatalogList: React.FC<Props> = ({ data, now, onOpen }) => {
+/** Published Catalog modules and paths for the signed-in person's position and building level (L13), with search and filters (L10). */
+export const CatalogList: React.FC<Props> = ({
+  data,
+  now,
+  onOpen,
+  onOpenPath,
+}) => {
   const [f, setF] = useState<CatalogFilters>(EMPTY_FILTERS);
   const set = (patch: Partial<CatalogFilters>) =>
     setF((prev) => ({ ...prev, ...patch }));
   const { facts } = data;
-  const pool = [...(data.modules?.values() ?? [])].filter(
-    (m) => m.catalog && (!facts || catalogFits(m, facts))
-  );
+  const pool = [
+    ...(data.modules?.values() ?? []),
+    ...(data.paths?.values() ?? []),
+  ].filter((m) => m.catalog && (!facts || catalogFits(m, facts)));
   const tags = [...new Set(pool.flatMap((m) => m.tags))].sort();
   const shown = filterCatalog(pool, f);
 
@@ -56,8 +64,8 @@ export const CatalogList: React.FC<Props> = ({ data, now, onOpen }) => {
           className="sm:col-span-2 lg:col-span-1"
           value={f.search}
           onChange={(search) => set({ search })}
-          placeholder="Search modules"
-          ariaLabel="Search modules"
+          placeholder="Search modules and paths"
+          ariaLabel="Search modules and paths"
           anchor={tourAttr('learning.catalog-search')}
           clearAnchor={tourAttr('learning.catalog-search-clear')}
         />
@@ -110,14 +118,24 @@ export const CatalogList: React.FC<Props> = ({ data, now, onOpen }) => {
         />
       ) : (
         <ModuleList>
-          {shown.map((m) => (
-            <ModuleRow
-              key={m.id}
-              module={m}
-              state={learnerState(data.progress?.get(m.id), null, now)}
-              onOpen={() => onOpen(m.id)}
-            />
-          ))}
+          {shown.map((m) =>
+            'nodes' in m ? (
+              <ModuleRow
+                key={m.id}
+                module={m}
+                path
+                state={pathState(m, data.progress ?? new Map(), null, now)}
+                onOpen={() => onOpenPath(m.id)}
+              />
+            ) : (
+              <ModuleRow
+                key={m.id}
+                module={m}
+                state={learnerState(data.progress?.get(m.id), null, now)}
+                onOpen={() => onOpen(m.id)}
+              />
+            )
+          )}
         </ModuleList>
       )}
     </div>

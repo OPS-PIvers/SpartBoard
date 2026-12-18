@@ -31,7 +31,9 @@ const toggleId = (list: string[], id: string, on: boolean) =>
   on ? [...list.filter((x) => x !== id), id] : list.filter((x) => x !== id);
 
 interface Props {
-  module: LearningModule;
+  module: Pick<LearningModule, 'id' | 'ownerEmail' | 'title'>;
+  /** A path is assigned the same way as a module (L20). */
+  kind?: 'module' | 'path';
   config: LearningConfig;
   onClose: () => void;
 }
@@ -39,6 +41,7 @@ interface Props {
 /** Required assignments for one published module (L13): by position, building, or person, with an optional due date. */
 export const ModuleAssignments: React.FC<Props> = ({
   module,
+  kind = 'module',
   config,
   onClose,
 }) => {
@@ -98,7 +101,11 @@ export const ModuleAssignments: React.FC<Props> = ({
       setDue('');
     } catch (err) {
       logError('ProfessionalLearning assign', err, { moduleId: module.id });
-      setError("The module couldn't be assigned. Try again.");
+      setError(
+        kind === 'path'
+          ? "The path couldn't be assigned. Try again."
+          : "The module couldn't be assigned. Try again."
+      );
     } finally {
       setBusy(false);
     }
@@ -138,10 +145,12 @@ export const ModuleAssignments: React.FC<Props> = ({
           onClick={onClose}
           {...tourAttr('learning.assign-back')}
         >
-          Modules
+          {kind === 'path' ? 'Paths' : 'Modules'}
         </Button>
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
-          Assign {module.title || 'Untitled module'}
+          Assign{' '}
+          {module.title ||
+            (kind === 'path' ? 'Untitled path' : 'Untitled module')}
         </h2>
       </div>
 

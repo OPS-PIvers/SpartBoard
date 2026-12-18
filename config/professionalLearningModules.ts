@@ -316,3 +316,15 @@ export function moduleProblems(m: LearningModule): string[] {
   });
   return out;
 }
+
+/** Adds or drops one of the allowed ids; anything else leaves the list as it is. */
+export const toggle = <T extends string>(
+  list: readonly T[],
+  allowed: readonly T[],
+  id: string,
+  on: boolean
+): T[] => {
+  const known = allowed.find((a) => a === id);
+  const rest = list.filter((x) => x !== known);
+  return known && on ? [...rest, known] : rest;
+};

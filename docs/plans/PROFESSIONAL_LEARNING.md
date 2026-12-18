@@ -1,6 +1,6 @@
 # Professional Learning: staff PD, CEUs and relicensure in SpartBoard
 
-Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 is built (PRs 1 to 5). The pilot waits on PT-471. Phase 2 is not yet sliced.
+Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 is built (PRs 1 to 5). The pilot waits on PT-471. Phase 2 (paths) is built (PRs 6 to 8).
 
 ## Problem
 
@@ -162,6 +162,10 @@ Choices made while building, which change the sketch above:
 - **B15 (PR 4, screens).** The Completed tab lists the person's records, not their progress, so a module that is edited or unpublished later still shows as it was. Each row has Certificate, which prints through `printHtmlDocument`, and Copy for Keep Certified, which copies the upload fields one per line. The certificate shows the code but no QR yet, because the check page comes in Phase 3.
 - **B16 (PR 5).** Assign to staff has no target list: any district staff member with the link joins. So a teacher's new staff session becomes a one-part module, `pl_modules/staff-<kind>-<sessionId>`, published but not in the Catalog, owned by the teacher and marked `staffLink` so any district staff member may take it. Its one Part points at that same session, so the assign dialog and the players are unchanged. The Part asks for a submission where the session takes one, and otherwise for opening it. A trigger on each kind's response docs records the Part once a staff member's work is in (a quiz once it is submitted), for any session a module owns, so the record and certificate land on the Completed tab without a visit to the module page. Student responses carry no `staffEmail` and return before any read. The teacher can open the module in Manage to add hours and a category, or assign it with a due date.
 
+- **B17 (PR 6).** A path is a `pl_modules` doc with `type: 'path'`, so it reuses that collection's rules, assignments (`moduleId` is the path id), progress, records and certificates with no rules change. It stores `nodes` in display order, the first one the start, and `moduleIds` for the server's lookup. Each node names one module and a `next`: go to a later node or finish, route by a scored Part's percent, or route by position or building level, each with an Otherwise. Routes only lead forward, and a module appears once per path. A missing score takes Otherwise. Path hours may be 0. Completion is worked out by walking the nodes from module progress and the member's position and building levels (`config/professionalLearningPaths.ts`). The editor draws the path as a map from Start to Finish, each module one row below every module that leads to it, with each route labelled on its line. Selecting a card opens its module and route in a side panel, and the path's own fields sit on a Details tab.
+- **B18 (PR 7).** `plProgressV1` lets a learner take any module on a published path that reaches them, by assignment or the Catalog. That module's progress has no assignment id. When a module is completed, the server walks each such path (`functions/src/plPathLogic.ts`, kept equal to the client walk by a parity test). A finished path writes its own progress, record and certificate once. The record and certificate carry `kind: 'path'` and the route's module titles. Their hours are the path's own hours, so module hours are not counted twice. Calling `plProgressV1` with a path id finishes a path whose route is already done, such as one assigned after its modules. A failed path completion is logged and retried that way. Deleting a module names the paths that use it.
+- **B19 (PR 8).** Paths sit with modules in Required, Catalog and Completed, marked as a path, and open at `?path=` on the page. A module opened from a path adds `?module=`, and Back returns to the path. The path page draws the same map with the learner's route done, the module to open next, what can still come and what the route passed by. Position and level routes are decided from the member record, so only a score route shows both ways ahead. A path is In progress once any of its modules is started, and Completed only once its record is written. A route finished before the path reached the learner asks the server for the record when the path opens. A path certificate adds an Includes line with the route's modules.
+
 ## Phases
 
 1. **Core loop.**
@@ -177,6 +181,9 @@ Choices made while building, which change the sketch above:
    The pilot starts here (L32).
 
 2. **Paths:** the map editor, gates and routes (L20, L21), path certificates.
+   - PR 6: the path model, the Manage path editor and map, assigning a path.
+   - PR 7: the server lets a learner take a path's modules, and records a finished path with its certificate.
+   - PR 8: the learner's path page, path rows in Required and Catalog, and path records on the Completed tab.
 3. **Licensure and upkeep:**
    - Licensure profile and its filters (L19).
    - Repeats (L14).

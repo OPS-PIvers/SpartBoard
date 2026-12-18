@@ -1,7 +1,10 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, and the Completed tab (?view=completed), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path) and a learner's path (?view=learner-path), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
+import { PathEditor } from '@/components/professionalLearning/manage/PathEditor';
+import { PathView } from '@/components/professionalLearning/learn/PathView';
+import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import {
   parseRecord,
   type LearningRecord,
@@ -119,7 +122,83 @@ const records = [
     null
   ),
   sampleRecord('r3', 'Mandated reporter', 1, 40, 100),
+  parseRecord('r4', {
+    ...sampleRecord('r4', 'New teacher onboarding', 0, 3, null),
+    kind: 'path',
+    moduleTitles: [
+      'Classroom management pretest',
+      'Classroom management refresher',
+      'Student data privacy',
+      'Morning meeting routines',
+    ],
+  }),
 ].filter((r): r is LearningRecord => r !== null);
+
+const pathModule = (
+  id: string,
+  title: string,
+  hours: number,
+  parts: LearningModule['parts'] = []
+): LearningModule => ({
+  ...newModule(id, 'author@orono.k12.mn.us', 'Author', 1),
+  title,
+  hours,
+  status: 'published',
+  parts,
+});
+
+const pathModules: LearningModule[] = [
+  pathModule('pre', 'Classroom management pretest', 0.5, [
+    {
+      id: 'q',
+      kind: 'quiz',
+      title: 'Pretest',
+      itemId: 'q9',
+      requirement: { kind: 'submit' },
+    },
+  ]),
+  pathModule('full', 'Classroom management foundations', 3),
+  pathModule('short', 'Classroom management refresher', 1),
+  pathModule('elem', 'Morning meeting routines', 1),
+  pathModule('sec', 'Advisory routines', 1),
+  module,
+  pathModule('ell', 'Supporting multilingual learners', 2),
+  { ...pathModule('iep', 'Reading an IEP', 1.5), status: 'draft' },
+];
+
+const samplePath: LearningPath = {
+  ...newPath('dev-path', 'author@orono.k12.mn.us', 'Author', 1),
+  title: 'New teacher onboarding',
+  objective: 'Set up routines for a calm first month.',
+  hours: 0,
+  status: 'published',
+  nodes: [
+    {
+      id: 'n1',
+      moduleId: 'pre',
+      next: {
+        kind: 'score',
+        partId: 'q',
+        minPercent: 80,
+        pass: 'n3',
+        otherwise: 'n2',
+      },
+    },
+    { id: 'n2', moduleId: 'full', next: { kind: 'go', to: 'n4' } },
+    { id: 'n3', moduleId: 'short', next: { kind: 'go', to: 'n4' } },
+    {
+      id: 'n4',
+      moduleId: 'dev-module',
+      next: {
+        kind: 'level',
+        branches: [{ ids: ['elementary'], to: 'n5' }],
+        otherwise: 'n6',
+      },
+    },
+    { id: 'n5', moduleId: 'elem', next: { kind: 'go', to: '' } },
+    { id: 'n6', moduleId: 'sec', next: { kind: 'go', to: '' } },
+  ],
+};
 
 /** ?step=0 shows the first Part open; 1 to 5 finish that many Parts (the quiz at 92%). */
 export const LearningModuleDevHarness: React.FC = () => {
@@ -132,12 +211,76 @@ export const LearningModuleDevHarness: React.FC = () => {
             data={{
               facts: null,
               modules: new Map([[module.id, module]]),
+              paths: new Map(),
               mine: [],
               progress: new Map(),
               records,
               error: false,
             }}
             onOpen={() => undefined}
+            onOpenPath={() => undefined}
+          />
+        </main>
+      </div>
+    );
+  }
+  if (params.get('view') === 'learner-path') {
+    const done = (id: string, score?: number) =>
+      parseProgress(id, {
+        state: 'completed',
+        parts: {
+          q: score === undefined ? { at: NOW - DAY } : { at: NOW - DAY, score },
+        },
+        startedAt: NOW - 2 * DAY,
+        completedAt: NOW - DAY,
+      });
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+          <PathView
+            path={samplePath}
+            modules={new Map(pathModules.map((m) => [m.id, m]))}
+            progress={
+              new Map([
+                ['pre', done('pre', 92)],
+                ['short', done('short')],
+                [
+                  'dev-module',
+                  parseProgress('dev-module', { parts: { read: { at: NOW } } }),
+                ],
+              ])
+            }
+            facts={{
+              email: 'tess@orono.k12.mn.us',
+              positionId: 'teacher',
+              buildingIds: [],
+              buildingLevels: ['elementary'],
+            }}
+            dueAt={NOW + 9 * DAY}
+            now={NOW}
+            onClose={() => undefined}
+            onOpenModule={() => undefined}
+          />
+        </main>
+      </div>
+    );
+  }
+  if (params.get('view') === 'path') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+          <PathEditor
+            initial={samplePath}
+            isNew={false}
+            config={{
+              positions: [
+                { id: 'teacher', name: 'Teacher' },
+                { id: 'para', name: 'Para' },
+              ],
+              tags: ['Onboarding'],
+            }}
+            modules={pathModules}
+            onClose={() => undefined}
           />
         </main>
       </div>
