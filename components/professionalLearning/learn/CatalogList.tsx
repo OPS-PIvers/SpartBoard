@@ -6,8 +6,10 @@ import {
   MANDATORY_TOPICS,
   PELSB_CATEGORIES,
 } from '@/config/professionalLearningModules';
+import { licensureStatus } from '@/config/professionalLearningLicensure';
 import {
   EMPTY_FILTERS,
+  NEEDED_TOPICS,
   catalogFits,
   filterCatalog,
   learnerState,
@@ -47,7 +49,10 @@ export const CatalogList: React.FC<Props> = ({
     ...(data.paths?.values() ?? []),
   ].filter((m) => m.catalog && (!facts || catalogFits(m, facts)));
   const tags = [...new Set(pool.flatMap((m) => m.tags))].sort();
-  const shown = filterCatalog(pool, f);
+  const needed = data.licensure
+    ? licensureStatus(data.licensure, data.records ?? []).topicsNeeded
+    : null;
+  const shown = filterCatalog(pool, f, needed ?? []);
 
   if (pool.length === 0) {
     return (
@@ -87,6 +92,9 @@ export const CatalogList: React.FC<Props> = ({
           onChange={(topic) => set({ topic })}
           options={[
             { value: '', label: 'All topics' },
+            ...(needed && needed.length > 0
+              ? [{ value: NEEDED_TOPICS, label: 'Topics I still need' }]
+              : []),
             ...MANDATORY_TOPICS.map((t) => ({ value: t.id, label: t.label })),
           ]}
           aria-label="Mandatory topic"

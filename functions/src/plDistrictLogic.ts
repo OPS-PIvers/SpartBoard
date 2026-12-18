@@ -1,5 +1,6 @@
 // Professional Learning district report (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): hours and required-training completion as counts, by building and position.
 import type { PlMember } from './plProgressLogic';
+import type { PlTopicCounts } from './plLicensureLogic';
 
 /** The first school year with Professional Learning records. */
 export const FIRST_SCHOOL_YEAR = 2026;
@@ -54,6 +55,8 @@ export interface PlDistrictReport {
   byBuilding: PlHoursRow[];
   byPosition: PlHoursRow[];
   required: PlRequiredRow[];
+  /** How many staff still need each mandatory topic (L19); the district report only. */
+  topics: PlTopicCounts | null;
 }
 
 export interface PlRecordFact {
@@ -90,7 +93,7 @@ export function districtCounts(input: {
   positionName: (id: string) => string;
   /** A building admin's buildings; only their staff and required training count, and no hours. */
   buildings?: ReadonlySet<string>;
-}): PlDistrictReport {
+}): Omit<PlDistrictReport, 'topics'> {
   const scope = input.buildings;
   const member = new Map(input.members.map((m) => [m.email, m]));
   const buildingsOf = (email: string) => {

@@ -11,6 +11,8 @@ import {
   type LearningProgress,
 } from '@/config/professionalLearningDelivery';
 import type { LearningRecord } from '@/config/professionalLearningRecords';
+import type { LicensureProfile } from '@/config/professionalLearningLicensure';
+import { watchMyLicensure } from './data/licensure';
 import {
   watchAssignmentsFor,
   watchMyMember,
@@ -30,6 +32,8 @@ export interface LearnerData {
   progress: Map<string, LearningProgress> | null;
   /** The signed-in person's completion records. */
   records: LearningRecord[] | null;
+  /** The private licensure profile (L19); null when none, undefined while loading. */
+  licensure?: LicensureProfile | null;
   error: boolean;
 }
 
@@ -42,6 +46,7 @@ interface Loaded<T> {
 export function useLearnerData(): LearnerData {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? '';
+  const uid = auth?.user?.uid ?? '';
   const orgId = auth?.orgId ?? null;
   const orgBuildings = auth?.orgBuildings;
   const [error, setError] = useState(false);
@@ -56,6 +61,8 @@ export function useLearnerData(): LearnerData {
     Map<string, LearningProgress>
   > | null>(null);
   const [records, setRecords] = useState<Loaded<LearningRecord[]> | null>(null);
+  const [licensure, setLicensure] =
+    useState<Loaded<LicensureProfile | null> | null>(null);
   const [member, setMember] = useState<Loaded<{
     positionId: string;
     buildingIds: string[];
@@ -111,6 +118,19 @@ export function useLearnerData(): LearnerData {
     );
   }, [email]);
 
+  useEffect(() => {
+    if (!uid) return;
+    return watchMyLicensure(
+      uid,
+      (value) => setLicensure({ key: uid, value }),
+      (err) => {
+        // An unreadable profile reads as none; it never blocks the page.
+        logError('ProfessionalLearning licensure', err);
+        setLicensure({ key: uid, value: null });
+      }
+    );
+  }, [uid]);
+
   const memberKey = orgId && email ? `${orgId}:${email}` : '';
   useEffect(() => {
     if (!orgId || !email) return;
@@ -160,6 +180,7 @@ export function useLearnerData(): LearnerData {
     mine,
     progress: progress && progress.key === email ? progress.value : null,
     records: records && records.key === email ? records.value : null,
+    licensure: licensure && licensure.key === uid ? licensure.value : undefined,
     error,
   };
 }

@@ -94,12 +94,46 @@ describe('module report', () => {
     expect(r.byBuilding[0]).toMatchObject({ hours: 0, people: 2 });
     expect(r.required[0]).toMatchObject({ kind: 'path', finished: 0 });
     expect(r.scope).toBe('district');
+    expect(r.topics).toBeNull();
     expect(districtReportSheet(r)[3].rows[1]).toEqual([
       'Untitled path',
       'Path',
       3,
       0,
     ]);
+  });
+
+  it('reads topic counts and adds a Mandatory topics tab', () => {
+    const r = parseDistrictReport({
+      schoolYear: 2026,
+      topics: {
+        profiles: 9,
+        minGroup: 5,
+        hidden: false,
+        needed: [
+          { id: 'reading', count: 4 },
+          { id: 'suicide', count: 'x' },
+        ],
+      },
+    });
+    expect(r.topics?.needed).toEqual([
+      { id: 'reading', count: 4 },
+      { id: 'suicide', count: 0 },
+    ]);
+    const tab = districtReportSheet(r).at(-1);
+    expect(tab?.title).toBe('Mandatory topics');
+    expect(tab?.rows).toEqual([
+      ['Topic', 'Staff who still need it'],
+      ['Reading preparation', 4],
+      ['Suicide prevention', 0],
+      ['Staff with license details', 9],
+    ]);
+    const hidden = parseDistrictReport({
+      topics: { profiles: 2, minGroup: 5, hidden: true, needed: [] },
+    });
+    expect(districtReportSheet(hidden).at(-1)?.title).not.toBe(
+      'Mandatory topics'
+    );
   });
 
   it("leaves hours out of a building admin's sheet", () => {

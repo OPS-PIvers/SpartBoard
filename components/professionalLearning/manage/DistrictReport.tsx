@@ -7,10 +7,12 @@ import {
   schoolYearLabel,
   schoolYearOf,
   schoolYears,
+  topicLabel,
   type DistrictReport as Report,
   type HoursRow,
   type RequiredGroup,
   type RequiredRow,
+  type TopicCounts,
 } from '@/config/professionalLearningReports';
 import { loadDistrictReport } from '../data/learningDelivery';
 import { ReportCard, ReportFrame, Stat } from './ReportParts';
@@ -120,6 +122,51 @@ const RequiredItem: React.FC<{ row: RequiredRow }> = ({ row }) => {
   );
 };
 
+/** How many staff still need each mandatory topic, from private licensure profiles (L19). */
+const TopicsCard: React.FC<{ topics: TopicCounts }> = ({ topics }) => {
+  const most = Math.max(1, ...topics.needed.map((n) => n.count));
+  return (
+    <ReportCard label="Mandatory topics">
+      {topics.hidden ? (
+        <p className="text-sm text-slate-600">
+          Counts show once {topics.minGroup} staff add their license details.
+        </p>
+      ) : (
+        <>
+          <Stat label="Staff with license details" value={topics.profiles} />
+          <ul className="flex flex-col gap-1.5">
+            {topics.needed.map((n) => (
+              <li
+                key={n.id}
+                className="grid grid-cols-[minmax(0,18rem)_1fr_2.5rem] items-center gap-3 text-sm"
+              >
+                <span className="min-w-0 text-slate-800">
+                  {topicLabel(n.id)}
+                </span>
+                <span
+                  className="h-2 overflow-hidden rounded-full bg-slate-100"
+                  aria-hidden
+                >
+                  <span
+                    className="block h-full rounded-full bg-brand-red-primary"
+                    style={{ width: share(n.count, most) }}
+                  />
+                </span>
+                <span className="text-right font-semibold text-slate-900 tabular-nums">
+                  {n.count}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-600">
+            Staff who still need each topic.
+          </p>
+        </>
+      )}
+    </ReportCard>
+  );
+};
+
 /** The district report for Managers (L28, L36), or a building admin's required training (L17), as counts only. */
 export const DistrictReport: React.FC<{
   scope?: Report['scope'];
@@ -196,6 +243,7 @@ export const DistrictReport: React.FC<{
               </ul>
             )}
           </ReportCard>
+          {report.topics && <TopicsCard topics={report.topics} />}
         </>
       )}
     </ReportFrame>

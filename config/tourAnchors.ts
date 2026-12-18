@@ -12387,6 +12387,51 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'learning.licensure-add': {
+    label:
+      'Add license details button on the Completed tab of Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-edit': {
+    label:
+      'Edit button on the License renewal card on the Completed tab of Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-tier': {
+    label:
+      'License tier select in the license details form on Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-renewal': {
+    label:
+      'Renewal date box in the license details form on Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-hours': {
+    label:
+      'Approved hours box in the license details form on Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-topics': {
+    label:
+      'Mandatory topics finished menu in the license details form on Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-save': {
+    label: 'Save button in the license details form on Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'learning.licensure-cancel': {
+    label: 'Cancel button in the license details form on Professional Learning',
+    panel: true,
+  },
+  'learning.licensure-remove': {
+    label:
+      'Remove license details button in the license details form on Professional Learning',
+    panel: true,
+    destructive: true,
+  },
   'learning.report-remind': {
     label:
       'Email a reminder button on a module report on Professional Learning, shown when assigned staff have not finished',
