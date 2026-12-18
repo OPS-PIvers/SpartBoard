@@ -120,11 +120,13 @@ const RequiredItem: React.FC<{ row: RequiredRow }> = ({ row }) => {
   );
 };
 
-/** The district report for Managers (L28, L36): one school year's hours and required training, as counts only. */
+/** The district report for Managers (L28, L36), or a building admin's required training (L17), as counts only. */
 export const DistrictReport: React.FC<{
+  scope?: Report['scope'];
   /** Must be stable; a dev harness passes sample data. */
   load?: (year: string) => Promise<Report>;
-}> = ({ load = loadYear }) => {
+}> = ({ scope = 'district', load = loadYear }) => {
+  const title = scope === 'building' ? 'Building report' : 'District report';
   const [years] = useState(() => schoolYears(Date.now()));
   const [year, setYear] = useState(() => schoolYearOf(Date.now()));
   const { report, error } = useReport(
@@ -136,8 +138,8 @@ export const DistrictReport: React.FC<{
   return (
     <ReportFrame
       key={year}
-      title="District report"
-      sheetName={`District report ${schoolYearLabel(year)}`}
+      title={title}
+      sheetName={`${title} ${schoolYearLabel(year)}`}
       actions={
         <Select
           label="School year"
@@ -159,25 +161,30 @@ export const DistrictReport: React.FC<{
     >
       {report && (
         <>
-          <ReportCard label="Hours">
-            {report.hours.completions === 0 ? (
-              <p className="text-sm text-slate-600">
-                No completions this school year.
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-8">
-                  <Stat label="Hours" value={report.hours.total} />
-                  <Stat label="Completions" value={report.hours.completions} />
-                  <Stat label="People" value={report.hours.people} />
-                </div>
-                <div className="grid items-start gap-6 lg:grid-cols-2">
-                  <HoursTable label="Building" rows={report.byBuilding} />
-                  <HoursTable label="Position" rows={report.byPosition} />
-                </div>
-              </>
-            )}
-          </ReportCard>
+          {report.scope === 'district' && (
+            <ReportCard label="Hours">
+              {report.hours.completions === 0 ? (
+                <p className="text-sm text-slate-600">
+                  No completions this school year.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-8">
+                    <Stat label="Hours" value={report.hours.total} />
+                    <Stat
+                      label="Completions"
+                      value={report.hours.completions}
+                    />
+                    <Stat label="People" value={report.hours.people} />
+                  </div>
+                  <div className="grid items-start gap-6 lg:grid-cols-2">
+                    <HoursTable label="Building" rows={report.byBuilding} />
+                    <HoursTable label="Position" rows={report.byPosition} />
+                  </div>
+                </>
+              )}
+            </ReportCard>
+          )}
           <ReportCard label="Required training">
             {report.required.length === 0 ? (
               <p className="text-sm text-slate-600">Nothing assigned yet.</p>

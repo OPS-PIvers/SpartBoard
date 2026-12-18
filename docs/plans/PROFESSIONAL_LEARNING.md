@@ -170,6 +170,7 @@ Choices made while building, which change the sketch above:
 - **B21 (PR 10).** The SpartBoard connector drafts modules and paths for Authors and Managers (`functions/src/mcp/learningTools.ts`). The server checks the flag and the role, and an Author reaches only their own work, as the rules do (`functions/src/plRoles.ts`). Claude writes drafts only: no publish, assign or delete, since publishing makes staff sessions from the author's own Library. An activity Part must name an item in the caller's Library. Paths come in as steps with plain routes and pass the same checks as the map, and `tests/config/professionalLearningAuthoringParity.test.ts` keeps the server's docs readable by the client.
 - **B22 (PR 11, 12).** Reports come from `functions/src/plReports.ts`, for the module's or path's editors only, never from a View as tab. Progress is found with one collection-group query on `items` by module id, kept to docs under `pl_progress`. A path report walks each person's route with the same walk as the server's path completion: everyone assigned, plus anyone who started the first module. The map then shows each module's "finished of reached" and each line's count. Counts carry no names, and score results stay hidden under 5 (L36). Export to Sheets writes a new sheet in the editor's own Drive.
 - **B23 (PR 13).** Managers and site admins get a Reports tab with the district report (`functions/src/plDistrict.ts`). It covers one school year at a time, from July 1. Hours sum every record's own hours, so a path's record adds only the path's own hours. A person counts in each of their buildings, and anyone with no member record or building is grouped as No building or No position. Required training means any module or path with an assignment, shown as finished of assigned, and opens to the same counts by building and position. No name appears anywhere in it.
+- **B24 (PR 14).** A building admin (an active `building_admin` member of the district) gets the same Reports tab with no role, titled Building report. It holds only required training, counting only staff in their own buildings (legacy building ids included), and lists only those buildings. It has no hours. Someone who is also a Manager or site admin sees the district report.
 
 ## Phases
 
@@ -200,6 +201,7 @@ Choices made while building, which change the sketch above:
    - PR 11: the module report. A server function counts assigned, started and finished, and sums up each scored Part's results the way the connector's results tools do. It opens from a published module on the Manage tab, with Export to a Google Sheet.
    - PR 12: the path report, drawn on the map: how many people reach each module, where they stop, and how routes split.
    - PR 13: the district report for Managers: hours delivered and required-training completion by building and position, with Export.
+   - PR 14: building admins see their buildings' required training (L17).
    - Waiting on other work: time on task (L11) and the feedback form (L12) are not recorded yet, and the PELSB topic counts need the licensure profile (L19, Phase 3).
 5. **Students (L35):** separate plan.
 

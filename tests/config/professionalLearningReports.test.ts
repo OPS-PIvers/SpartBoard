@@ -88,11 +88,26 @@ describe('module report', () => {
     expect(r.hours).toEqual({ total: 3.33, completions: 2, people: 0 });
     expect(r.byBuilding[0]).toMatchObject({ hours: 0, people: 2 });
     expect(r.required[0]).toMatchObject({ kind: 'path', finished: 0 });
+    expect(r.scope).toBe('district');
     expect(districtReportSheet(r)[3].rows[1]).toEqual([
       'Untitled path',
       'Path',
       3,
       0,
+    ]);
+  });
+
+  it("leaves hours out of a building admin's sheet", () => {
+    const r = parseDistrictReport({ schoolYear: 2026, scope: 'building' });
+    expect(r.scope).toBe('building');
+    expect(districtReportSheet(r).map((t) => t.title)).toEqual([
+      'Summary',
+      'Required training',
+      'Required by building',
+      'Required by position',
+    ]);
+    expect(districtReportSheet(r)[0].rows).toEqual([
+      ['School year', '2026-27'],
     ]);
   });
 });

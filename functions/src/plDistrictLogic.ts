@@ -48,6 +48,8 @@ export interface PlRequiredRow {
 
 export interface PlDistrictReport {
   schoolYear: number;
+  /** A building admin's report covers their own buildings' required training only. */
+  scope: 'district' | 'building';
   hours: { total: number; completions: number; people: number };
   byBuilding: PlHoursRow[];
   byPosition: PlHoursRow[];
@@ -86,12 +88,17 @@ export function districtCounts(input: {
   required: readonly PlRequiredItem[];
   buildingName: (id: string) => string;
   positionName: (id: string) => string;
+  /** A building admin's buildings; only their staff and required training count, and no hours. */
+  buildings?: ReadonlySet<string>;
 }): PlDistrictReport {
+  const scope = input.buildings;
   const member = new Map(input.members.map((m) => [m.email, m]));
   const buildingsOf = (email: string) => {
     const ids = member.get(email)?.buildingIds ?? [];
-    return ids.length ? [...new Set(ids)] : [NONE];
+    const all = ids.length ? [...new Set(ids)] : [NONE];
+    return scope ? all.filter((id) => scope.has(id)) : all;
   };
+  const records = scope ? [] : input.records;
   const positionOf = (email: string) => member.get(email)?.positionId || NONE;
 
   type Tally = { hours: number; completions: number; people: Set<string> };
@@ -106,7 +113,7 @@ export function districtCounts(input: {
   const positions = new Map<string, Tally>();
   let total = 0;
   const people = new Set<string>();
-  for (const r of input.records) {
+  for (const r of records) {
     total += r.hours;
     people.add(r.email);
     for (const b of buildingsOf(r.email)) tally(buildings, b, r);
@@ -123,7 +130,7 @@ export function districtCounts(input: {
       }))
     );
 
-  const required = input.required.map((item): PlRequiredRow => {
+  const required = input.required.flatMap((item): PlRequiredRow[] => {
     const b = new Map<string, PlRequiredGroup>();
     const p = new Map<string, PlRequiredGroup>();
     const add = (
@@ -138,30 +145,38 @@ export function districtCounts(input: {
       map.set(id, g);
     };
     let finished = 0;
+    let assigned = 0;
     for (const email of item.assigned) {
+      const inBuildings = buildingsOf(email);
+      if (!inBuildings.length) continue;
+      assigned += 1;
       const done = item.finished.has(email);
       if (done) finished += 1;
-      for (const id of buildingsOf(email)) {
+      for (const id of inBuildings) {
         add(b, id, input.buildingName, done);
       }
       add(p, positionOf(email), input.positionName, done);
     }
-    return {
-      id: item.id,
-      title: item.title,
-      kind: item.kind,
-      assigned: item.assigned.size,
-      finished,
-      byBuilding: byName([...b.values()]),
-      byPosition: byName([...p.values()]),
-    };
+    if (scope && assigned === 0) return [];
+    return [
+      {
+        id: item.id,
+        title: item.title,
+        kind: item.kind,
+        assigned,
+        finished,
+        byBuilding: byName([...b.values()]),
+        byPosition: byName([...p.values()]),
+      },
+    ];
   });
 
   return {
     schoolYear: input.schoolYear,
+    scope: scope ? 'building' : 'district',
     hours: {
       total: round(total),
-      completions: input.records.length,
+      completions: records.length,
       people: people.size,
     },
     byBuilding: hoursRows(buildings, input.buildingName),

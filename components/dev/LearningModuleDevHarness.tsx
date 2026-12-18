@@ -220,6 +220,7 @@ const group = (
 const loadSampleDistrictReport = (): Promise<DistrictReportData> =>
   Promise.resolve({
     schoolYear: 2026,
+    scope: 'district',
     hours: { total: 1284.5, completions: 912, people: 341 },
     byBuilding: [
       {

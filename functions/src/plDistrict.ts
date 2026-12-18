@@ -1,10 +1,14 @@
-// Professional Learning district report for Managers (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): one school year's hours and required-training completion, as counts.
+// Professional Learning district report (docs/plans/PROFESSIONAL_LEARNING.md L17, L28, L36): one school year's hours and required-training completion, as counts; a building admin sees their buildings' required training.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { OPERATOR_ORG_ID } from './authz';
+import { OPERATOR_ORG_ID, isRevokedMemberStatus } from './authz';
+import {
+  buildingIdVariants,
+  canonicalizeBuildingIdsServer,
+} from './buildingIds';
 import { plEditorRole } from './plRoles';
 import { readPlConfig } from './plAuthoring';
 import { readAssignment, type PlAssignment } from './plProgressLogic';
@@ -23,25 +27,48 @@ import {
 
 type Db = admin.firestore.Firestore;
 
-/** The district report for one school year. */
+/** A building admin's buildings, every stored form of each id, or null for anyone else (L17). */
+export async function buildingAdminScope(
+  db: Db,
+  email: string
+): Promise<Set<string> | null> {
+  const snap = await db
+    .doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`)
+    .get();
+  if (
+    !snap.exists ||
+    snap.get('roleId') !== 'building_admin' ||
+    isRevokedMemberStatus(snap.get('status'))
+  ) {
+    return null;
+  }
+  const raw: unknown = snap.get('buildingIds');
+  const ids = canonicalizeBuildingIdsServer(Array.isArray(raw) ? raw : []);
+  return ids.length ? new Set(ids.flatMap(buildingIdVariants)) : null;
+}
+
+/** The district report for one school year, or a building admin's part of it. */
 export async function buildDistrictReport(
   db: Db,
-  schoolYear: number
+  schoolYear: number,
+  buildingScope?: ReadonlySet<string>
 ): Promise<PlDistrictReport> {
   const { start, end } = schoolYearRange(schoolYear);
   const [staff, buildings, config, recordSnap, assignSnap] = await Promise.all([
     staffMembers(db),
     db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
     db.doc('pl_config/settings').get(),
-    db
-      .collection('pl_records')
-      .where('completedAt', '>=', start)
-      .where('completedAt', '<', end)
-      .select('email', 'hours')
-      .get(),
+    buildingScope
+      ? null
+      : db
+          .collection('pl_records')
+          .where('completedAt', '>=', start)
+          .where('completedAt', '<', end)
+          .select('email', 'hours')
+          .get(),
     db.collection('pl_assignments').get(),
   ]);
-  const records: PlRecordFact[] = recordSnap.docs.flatMap((d) => {
+  const records: PlRecordFact[] = (recordSnap?.docs ?? []).flatMap((d) => {
     const email: unknown = d.get('email');
     const hours: unknown = d.get('hours');
     return typeof email === 'string'
@@ -103,6 +130,7 @@ export async function buildDistrictReport(
       id
         ? (positions.find((p) => p.id === id)?.name ?? 'Removed position')
         : 'No position',
+    buildings: buildingScope,
   });
 }
 
@@ -115,8 +143,15 @@ export const plDistrictReportV1 = onCall(
     }
     const { db, email } = await reportCaller(request);
     const role = await plEditorRole(db, email);
-    if (role !== 'manager' && role !== 'admin') {
-      throw new HttpsError('permission-denied', 'Managers only.');
+    const scope =
+      role === 'manager' || role === 'admin'
+        ? undefined
+        : await buildingAdminScope(db, email);
+    if (scope === null) {
+      throw new HttpsError(
+        'permission-denied',
+        'Managers and building admins only.'
+      );
     }
     const data: unknown = request.data;
     const asked: unknown =
@@ -129,6 +164,6 @@ export const plDistrictReportV1 = onCall(
     if (year < FIRST_SCHOOL_YEAR || year > now) {
       throw new HttpsError('invalid-argument', 'School year out of range.');
     }
-    return buildDistrictReport(db, year);
+    return buildDistrictReport(db, year, scope);
   }
 );
