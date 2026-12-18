@@ -51,7 +51,7 @@ describe('PublishedScoreReview copy protection', () => {
       <PublishedScoreReview
         session={session}
         myResponse={response}
-        visibility="answers"
+        visibility="score-responses-and-answers"
         pin=""
       />
     );
