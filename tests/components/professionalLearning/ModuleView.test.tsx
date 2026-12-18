@@ -9,7 +9,10 @@ import {
 import { ModuleView } from '@/components/professionalLearning/learn/ModuleView';
 import { newModule } from '@/config/professionalLearningModules';
 import { parseProgress } from '@/config/professionalLearningDelivery';
-import { PL_CONTINUE_MESSAGE } from '@/config/professionalLearning';
+import {
+  PL_CONTINUE_MESSAGE,
+  PL_FRAME_READY_MESSAGE,
+} from '@/config/professionalLearning';
 
 const { completePart, watchPartSessions } = vi.hoisted(() => ({
   completePart: vi.fn(() => Promise.resolve('in-progress')),
@@ -132,6 +135,19 @@ describe('ModuleView', () => {
     expect(frame.getAttribute('src')).toBe(
       `${window.location.origin}/quiz?code=ABC123`
     );
+    expect(frame.className).toContain('invisible');
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PL_FRAME_READY_MESSAGE },
+          origin: window.location.origin,
+          source: (frame as HTMLIFrameElement).contentWindow,
+        })
+      );
+    });
+    expect(frame.className).not.toContain('invisible');
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
     expect(completePart).not.toHaveBeenCalled();
     act(() => {
       window.dispatchEvent(
@@ -290,5 +306,45 @@ describe('ModuleView', () => {
       )
     ).toBeTruthy();
     expect(screen.queryByTitle('Privacy check')).toBeNull();
+  });
+
+  it('opens the finish screen when the last Part is done', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', { parts: { read: { at: 5 } } })}
+        dueAt={null}
+        now={1}
+        onClose={onClose}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Finish, locked' })
+    ).toHaveProperty('disabled', true);
+    rerender(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', {
+          state: 'completed',
+          completedAt: 9,
+          parts: { read: { at: 5 }, think: { at: 9, text: 'More care' } },
+        })}
+        dueAt={null}
+        now={1}
+        onClose={onClose}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'You finished this module' })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
+    expect(onClose).toHaveBeenCalled();
+    pick(/Part 2: Reflect/);
+    // The rail's Finish item comes first, then the done Part's Finish button.
+    fireEvent.click(screen.getAllByRole('button', { name: /^Finish$/ })[1]);
+    expect(
+      screen.getByRole('heading', { name: 'You finished this module' })
+    ).toBeTruthy();
   });
 });

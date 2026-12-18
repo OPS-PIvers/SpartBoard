@@ -1,8 +1,16 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ArrowRight, Check, ExternalLink, Info, Lock } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CircleCheck,
+  ExternalLink,
+  Flag,
+  Info,
+  Lock,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
-import { Spinner } from '@/components/common/Spinner';
+import { LoaderMark } from '@/components/common/PageLoader';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
 import {
@@ -29,6 +37,7 @@ import {
 } from '@/config/professionalLearningDelivery';
 import {
   PL_CONTINUE_MESSAGE,
+  PL_FRAME_READY_MESSAGE,
   RETURN_PART_PARAM,
 } from '@/config/professionalLearning';
 import { completePart, watchPartSessions } from '../data/learningDelivery';
@@ -166,6 +175,9 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable, part.id]);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
+  // One loader covers the frame until the activity inside has finished loading.
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
+  const frameReady = !!activityUrl && readyUrl === activityUrl;
   // The activity's own Continue button, inside the page, checks the work.
   const onContinue = useEffectEvent((e: MessageEvent) => {
     if (
@@ -175,14 +187,13 @@ const PartPanel: React.FC<PartProps> = ({
       return;
     }
     const data: unknown = e.data;
-    if (
-      !data ||
-      typeof data !== 'object' ||
-      !('type' in data) ||
-      data.type !== PL_CONTINUE_MESSAGE
-    ) {
+    if (!data || typeof data !== 'object' || !('type' in data)) return;
+    if (data.type === PL_FRAME_READY_MESSAGE) {
+      setReadyUrl(activityUrl ?? null);
       return;
     }
+    if (data.type !== PL_CONTINUE_MESSAGE) return;
+    setReadyUrl(activityUrl ?? null);
     if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
       void finish();
     } else if (state === 'done') {
@@ -195,6 +206,15 @@ const PartPanel: React.FC<PartProps> = ({
     window.addEventListener('message', listener);
     return () => window.removeEventListener('message', listener);
   }, [playable]);
+
+  // A frame that never reports ready still shows after a short wait.
+  const fallbackTimer = useRef<number | undefined>(undefined);
+  const onFrameLoad = () => {
+    window.clearTimeout(fallbackTimer.current);
+    const url = activityUrl ?? null;
+    fallbackTimer.current = window.setTimeout(() => setReadyUrl(url), 8000);
+  };
+  useEffect(() => () => window.clearTimeout(fallbackTimer.current), []);
 
   // Continue from an activity opened in its own tab lands here: check the work once.
   const returnChecked = useRef(false);
@@ -279,24 +299,45 @@ const PartPanel: React.FC<PartProps> = ({
             onClick={onNext}
             {...tourAttr('learning.part-next')}
           >
-            Next part
+            {index + 1 === count ? 'Finish' : 'Next part'}
             <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
           </Button>
         )}
       </header>
       {playable && activityUrl && (
-        <iframe
-          ref={frameRef}
-          key={activityUrl}
-          title={part.title || PART_KIND_LABELS[part.kind]}
-          src={activityUrl}
-          className="min-h-[28rem] w-full flex-1 border-0 bg-white"
-          allow="autoplay; fullscreen; microphone; clipboard-write"
-          {...tourFieldAttr('learning.part-activity', 'learning', key)}
-        />
+        <div className="relative flex min-h-[28rem] flex-1 flex-col">
+          <iframe
+            ref={frameRef}
+            key={activityUrl}
+            title={part.title || PART_KIND_LABELS[part.kind]}
+            src={activityUrl}
+            onLoad={onFrameLoad}
+            className={`w-full flex-1 border-0 bg-white ${frameReady ? '' : 'invisible'}`}
+            allow="autoplay; fullscreen; microphone; clipboard-write"
+            {...tourFieldAttr('learning.part-activity', 'learning', key)}
+          />
+          {!frameReady && (
+            <div
+              role="status"
+              aria-label="Loading"
+              className="absolute inset-0 flex items-center justify-center bg-white"
+            >
+              <LoaderMark />
+            </div>
+          )}
+        </div>
+      )}
+      {state === 'open' && !available && loading && (
+        <div
+          role="status"
+          aria-label="Loading"
+          className="flex min-h-[28rem] flex-1 items-center justify-center bg-white"
+        >
+          <LoaderMark />
+        </div>
       )}
       <div
-        className={`flex flex-col gap-4 p-4 sm:p-6 ${playable ? 'empty:hidden' : 'flex-1'}`}
+        className={`flex flex-col gap-4 p-4 sm:p-6 ${playable || loading ? 'empty:hidden' : 'flex-1'}`}
       >
         {error && (
           <p
@@ -411,11 +452,6 @@ const PartPanel: React.FC<PartProps> = ({
             You finished this part.
           </p>
         )}
-        {state === 'open' && !available && loading && (
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
-        )}
         {state === 'open' && !available && !loading && (
           <p className="py-12 text-center text-sm text-slate-600">
             This part isn&apos;t available yet.
@@ -463,6 +499,7 @@ export const ModuleView: React.FC<Props> = (props) => {
 };
 
 const OVERVIEW = '';
+const FINISH = 'finish';
 
 /** The module's overview and its Parts in order, each done, open or locked (L8), with the selected one playing beside them. */
 export const ModuleParts: React.FC<
@@ -475,6 +512,7 @@ export const ModuleParts: React.FC<
   sessions,
   sessionsReady = true,
   layout = 'rail',
+  onClose,
 }) => {
   const states = partStates(module.parts, progress);
   const [returnedPart] = useState(returnedPartFromUrl);
@@ -487,6 +525,13 @@ export const ModuleParts: React.FC<
         ? (firstOpen?.id ?? OVERVIEW)
         : OVERVIEW
   );
+  const allDone = module.parts.length > 0 && states.every((s) => s === 'done');
+  // Finishing the last part opens the finish screen.
+  const [wasAllDone, setWasAllDone] = useState(allDone);
+  if (allDone !== wasAllDone) {
+    setWasAllDone(allDone);
+    if (allDone) setSelected(FINISH);
+  }
   const index = module.parts.findIndex((p) => p.id === selected);
   const part =
     index >= 0 && states[index] !== 'locked' ? module.parts[index] : null;
@@ -506,7 +551,10 @@ export const ModuleParts: React.FC<
       (_, j) => j > i && states[j] !== 'locked' && states[j] !== 'done'
     );
     const target = next >= 0 ? next : i + 1;
-    return target < module.parts.length && states[target] !== 'locked'
+    if (target >= module.parts.length) {
+      return allDone ? () => setSelected(FINISH) : null;
+    }
+    return states[target] !== 'locked'
       ? () => setSelected(module.parts[target].id)
       : null;
   };
@@ -531,6 +579,14 @@ export const ModuleParts: React.FC<
       state: states[i],
       n: i + 1,
     })),
+    {
+      id: FINISH,
+      icon: null as (typeof PART_ICONS)[keyof typeof PART_ICONS] | null,
+      title: 'Finish',
+      sub: allDone ? '' : 'Locked',
+      state: (allDone ? 'done' : 'locked') as PartState,
+      n: -1,
+    },
   ];
 
   const marker = (it: (typeof items)[number], isSelected: boolean) => (
@@ -552,6 +608,8 @@ export const ModuleParts: React.FC<
         <Lock className="h-3.5 w-3.5" />
       ) : it.n === 0 ? (
         <Info className="h-3.5 w-3.5" />
+      ) : it.n < 0 ? (
+        <Flag className="h-3.5 w-3.5" />
       ) : (
         it.n
       )}
@@ -569,7 +627,7 @@ export const ModuleParts: React.FC<
         aria-label={
           it.n > 0
             ? `Part ${it.n}: ${it.title}${it.state === 'done' ? ', done' : locked ? ', locked' : ''}`
-            : it.title
+            : `${it.title}${locked ? ', locked' : ''}`
         }
         onClick={() => setSelected(it.id)}
         className={`flex w-full items-center gap-3 text-left transition-colors [-webkit-tap-highlight-color:transparent] ${
@@ -581,7 +639,9 @@ export const ModuleParts: React.FC<
               ? 'cursor-not-allowed text-slate-400'
               : 'text-slate-900 hover:bg-slate-50'
         }`}
-        {...tourFieldAttr('learning.part-select', 'learning', String(it.n))}
+        {...(it.n < 0
+          ? tourAttr('learning.module-finish-select')
+          : tourFieldAttr('learning.part-select', 'learning', String(it.n)))}
       >
         {marker(it, isSelected)}
         <span className="flex min-w-0 flex-1 flex-col">
@@ -633,6 +693,36 @@ export const ModuleParts: React.FC<
     </div>
   );
 
+  const finished = (
+    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+      <CircleCheck className="h-12 w-12 text-emerald-600" aria-hidden />
+      <h2 className="max-w-3xl text-2xl font-bold text-slate-900">
+        You finished this module
+      </h2>
+      <p className="text-sm text-slate-600">
+        {[
+          progress?.completedAt
+            ? `Completed ${dateText(progress.completedAt)}`
+            : '',
+          hoursText(module.hours),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      <p className="max-w-xl text-sm text-slate-700">
+        Find it under Completed, with its certificate.
+      </p>
+      <Button
+        textCase="sentence"
+        onClick={onClose}
+        {...tourAttr('learning.module-finish-continue')}
+      >
+        Continue
+        <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+      </Button>
+    </div>
+  );
+
   const panel = part ? (
     <PartPanel
       key={part.id}
@@ -656,6 +746,8 @@ export const ModuleParts: React.FC<
       loading={!sessionsReady}
       onNext={nextOf(index)}
     />
+  ) : selected === FINISH && allDone ? (
+    finished
   ) : (
     overview
   );

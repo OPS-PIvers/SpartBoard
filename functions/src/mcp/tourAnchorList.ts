@@ -53447,6 +53447,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.module-finish-select",
+    "label": "Finish item at the end of the Parts list in an open module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-finish-continue",
+    "label": "Continue button on the finish screen of a completed module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.record-certificate",
     "label": "Certificate button on a completed module in the Completed tab on Professional Learning",
     "scope": "field",

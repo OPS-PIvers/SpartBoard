@@ -231,6 +231,9 @@ const CertificateCheckPage = lazy(() =>
   )
 );
 import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
+import { watchFrameReady } from '@/utils/learningFrameReady';
+
+watchFrameReady();
 const ProfessionalLearningGate = lazy(() =>
   import('./components/professionalLearning/ProfessionalLearningGate').then(
     (module) => ({ default: module.ProfessionalLearningGate })

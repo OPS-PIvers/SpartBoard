@@ -12972,6 +12972,17 @@ export const TOUR_ANCHORS = {
       "Start or Continue button on an open module's Overview on Professional Learning",
     panel: true,
   },
+  'learning.module-finish-select': {
+    label:
+      'Finish item at the end of the Parts list in an open module on Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'learning.module-finish-continue': {
+    label:
+      'Continue button on the finish screen of a completed module on Professional Learning',
+    panel: true,
+  },
   'learning.record-certificate': {
     label:
       'Certificate button on a completed module in the Completed tab on Professional Learning',

@@ -1908,13 +1908,9 @@ const QuizJoinFlow: React.FC<{
                 : 'bg-slate-900'
             }`}
           >
-            <div
-              className={`w-12 h-12 border-2 rounded-full animate-spin mb-4 ${
-                lightLoad
-                  ? 'border-brand-blue-primary/30 border-t-brand-blue-primary'
-                  : 'border-violet-500/30 border-t-violet-400'
-              }`}
-            />
+            <div className="mb-4">
+              <LoaderMark tone={lightLoad ? 'light' : 'dark'} />
+            </div>
             <p
               className={`text-sm ${lightLoad ? 'text-slate-500' : 'text-slate-400'}`}
             >
@@ -8481,10 +8477,7 @@ const FullPageLoader: React.FC<{ message: string; light?: boolean }> = ({
       light ? 'bg-linear-to-b from-white to-slate-100' : 'bg-slate-900'
     }`}
   >
-    <Spinner
-      size="xl"
-      className={light ? 'text-brand-blue-primary' : 'text-violet-400'}
-    />
+    <LoaderMark tone={light ? 'light' : 'dark'} />
     <p className={`text-sm ${light ? 'text-slate-500' : 'text-slate-400'}`}>
       {message}
     </p>

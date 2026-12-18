@@ -32,6 +32,8 @@ export const RETURN_PART_PARAM = 'part';
 
 /** Posted to the module page when an activity playing inside it lands on its Continue link. */
 export const PL_CONTINUE_MESSAGE = 'spartboard:pl-continue';
+/** Sent by an activity in the module frame once its loading screens are gone. */
+export const PL_FRAME_READY_MESSAGE = 'spartboard:pl-frame-ready';
 
 /** Where an activity opened from a module goes back to: that module with its Part marked, or null outside Professional Learning. */
 export const learningReturnHref = (
