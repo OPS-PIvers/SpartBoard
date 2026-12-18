@@ -257,7 +257,7 @@ const MyAssignmentsPage: React.FC = () => {
       tab={landingTab}
       onTabChange={handleLandingTabChange}
       gradesEnabled={gradesEnabled}
-      results={resultsOpen ? 'both' : undefined}
+      results={resultsOpen}
       onSignOut={handleDone}
       orgId={pinLogin ? null : orgId}
       notice={

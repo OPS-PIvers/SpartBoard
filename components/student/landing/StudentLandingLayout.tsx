@@ -22,11 +22,7 @@ import { LandingClassView } from './LandingClassView';
 import { landingTabs, panelId } from './tabs';
 import { LandingOverview } from './LandingOverview';
 import type { LandingClass, LandingTab } from './types';
-import {
-  LandingResultsContext,
-  type LandingResults,
-  type ResultsLayout,
-} from './resultsContext';
+import { LandingResultsContext, type LandingResults } from './resultsContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 export interface StudentLandingLayoutProps {
@@ -57,7 +53,7 @@ export interface StudentLandingLayoutProps {
   /** Shown above the selected class's tabs: its Agenda and pinned links. */
   classTop?: React.ReactNode;
   /** Where published results show outside the Completed tab; absent keeps the old page. */
-  results?: ResultsLayout;
+  results?: boolean;
 }
 
 const SignOutButton: React.FC<{
@@ -119,8 +115,6 @@ export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
     () =>
       results
         ? {
-            row: results !== 'section',
-            section: results !== 'row',
             ready: (row) => hasResultsReady(row, checks, nowMs),
           }
         : null,

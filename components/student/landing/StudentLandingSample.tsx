@@ -21,7 +21,6 @@ import { CLASS_COLOR_PALETTE } from '@/utils/studentClassColors';
 import { partitionLanding } from '@/utils/studentLanding';
 import { StudentLandingLayout } from './StudentLandingLayout';
 import type { LandingClass, LandingTab } from './types';
-import type { ResultsLayout } from './resultsContext';
 
 const DAY = 24 * 60 * 60 * 1000;
 // Fri Oct 2 2026, 3:40 PM local.
@@ -578,7 +577,7 @@ interface StudentLandingSampleProps {
   /** Adds work with attempts left, placed as given, on the dev harness only. */
   retakes?: boolean;
   /** Published results on the Overview and Up next rows. */
-  results?: ResultsLayout;
+  results?: boolean;
   /** Only work that shows where results appear, on the dev harness only. */
   resultsDemo?: boolean;
 }

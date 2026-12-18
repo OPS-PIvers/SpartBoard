@@ -1,14 +1,8 @@
 import { createContext } from 'react';
 import type { LandingRow } from '@/utils/studentLanding';
 
-/** Where published results show outside the Completed tab; the options Paul is choosing between. */
-export type ResultsLayout = 'row' | 'section' | 'both';
-
+/** Up next rows with results ready show View results beside New attempt, and the Overview lists recent results. */
 export interface LandingResults {
-  /** Up next rows with results ready say View results instead of New attempt. */
-  row: boolean;
-  /** The Overview lists recent results under Up next. */
-  section: boolean;
   ready: (row: LandingRow) => boolean;
 }
 

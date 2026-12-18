@@ -51,7 +51,7 @@ export const StudentPageView: React.FC = () => {
           initialClassId={resultsEnabled ? null : 'eng'}
           embedded
           retakes={resultsEnabled}
-          results={resultsEnabled ? 'both' : undefined}
+          results={resultsEnabled}
         />
       </div>
     </div>

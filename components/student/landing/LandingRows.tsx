@@ -336,8 +336,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
   const extras = useContext(LandingRowExtrasContext)?.(a.compositeId);
   const results = useContext(LandingResultsContext);
-  const showResults =
-    row.state === 'retake' && !!results?.row && results.ready(row);
+  const showResults = row.state === 'retake' && !!results && results.ready(row);
   const tour = tourFieldAttr(
     'student.assignments.work-row',
     'student-assignments',

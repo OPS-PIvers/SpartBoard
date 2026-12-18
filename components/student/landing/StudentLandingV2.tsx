@@ -23,7 +23,6 @@ import { readStudentResponseDoc } from '@/utils/studentResponseDoc';
 import { resolveStudentOpenHref } from '@/utils/studentOpenHref';
 import { ClassPageAgenda } from './ClassPageAgenda';
 import { StudentLandingLayout } from './StudentLandingLayout';
-import type { ResultsLayout } from './resultsContext';
 import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
 import { SchoolProfileNote } from './SchoolProfileNote';
 import {
@@ -47,7 +46,7 @@ interface StudentLandingV2Props {
   onTabChange: (tab: LandingTab) => void;
   gradesEnabled: boolean;
   /** Published results on the Overview and Up next rows (flag student-results-overview). */
-  results?: ResultsLayout;
+  results?: boolean;
   onSignOut: () => void;
   notice?: React.ReactNode;
   /** The student's district claim, for the Class page query; null for a PIN sign-in. */

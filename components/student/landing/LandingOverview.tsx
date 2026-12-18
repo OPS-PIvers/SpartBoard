@@ -119,9 +119,9 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
   const shown = seeAll || roomy ? p.work : firstRows;
   // A row already showing View results on Up next doesn't repeat under Results.
   const onUpNext = new Set(
-    results?.row ? shown.map((r) => r.assignment.compositeId) : []
+    results ? shown.map((r) => r.assignment.compositeId) : []
   );
-  const resultRows = results?.section
+  const resultRows = results
     ? recentResults(p, checks, nowMs).filter(
         (r) => !onUpNext.has(r.assignment.compositeId)
       )
