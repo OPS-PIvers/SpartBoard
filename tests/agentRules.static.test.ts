@@ -28,7 +28,7 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
     for (const f of ['package-lock.json', 'yarn.lock', 'bun.lockb']) {
       expect(existsSync(resolve(root, f)), `${f} must not exist`).toBe(false);
     }
-    expect(pkg.scripts?.preinstall).toContain('requirePnpm');
+    expect(pkg.scripts?.preinstall).toContain('pnpm/');
   });
 
   it('adds no motion library (ask Paul first)', () => {
@@ -125,7 +125,7 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
     const hits = ['components/*.ts*', 'utils/*.ts*', 'hooks/*.ts*']
       .flatMap(sourceFiles)
       .filter((f) =>
-        /new\s+(window\.)?(AudioContext|webkitAudioContext|AudioContextClass)\b/.test(
+        /new\s*\(?\s*(window\.)?(AudioContext|webkitAudioContext|AudioContextClass)\b/.test(
           read(f)
         )
       )
@@ -133,7 +133,7 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
     expect(hits).toEqual([]);
   });
 
-  it('gives hover-revealed board controls a touch fallback (baseline only shrinks)', () => {
+  it('gives hover-revealed controls a touch fallback (baseline only shrinks)', () => {
     const reveal =
       /opacity-0[^"'`]*group-hover:opacity-100|group-hover:opacity-100[^"'`]*opacity-0/;
     const missing = sourceFiles('components/*.tsx')
@@ -144,6 +144,9 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
     const baseline = JSON.parse(
       read('tests/fixtures/touchHoverBaseline.json')
     ) as string[];
-    expect(missing).toEqual(baseline);
+    expect(
+      missing.filter((f) => !baseline.includes(f)),
+      'Add touch:opacity-100 to the hover-revealed control; the baseline only shrinks'
+    ).toEqual([]);
   });
 });

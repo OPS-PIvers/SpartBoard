@@ -32,7 +32,7 @@ Teachers run the board on 50" classroom touchscreens as well as laptops, so ever
 - `DraggableWindow` already handles touch: Pointer Events with pointer capture, `touchAction: 'none'` on drag and resize surfaces, a second finger freezing a drag in place, native scrolling inside scrollable panels, no context menu, and `select-none` on the widget. `html` and `body` have `overscroll-behavior: none`. Don't re-add these per widget.
 - A 600ms one-finger long-press on a widget takes a screenshot and a two-finger long-press toggles annotation, so don't build a widget gesture on long-press.
 - `hover:` and `group-hover:` only apply on devices that can hover (Tailwind `hoverOnlyWhenSupported`), so they never fire on the panel. Don't put meaning in a hover-only change. Raw CSS `:hover` is not gated, so gate it yourself.
-- A control revealed on hover (`opacity-0 group-hover:opacity-100`) also takes `touch:opacity-100`; the `touch:` variant targets `(hover: none), (pointer: coarse)`. `tests/agentRules.static.test.ts` fails on a new file with a hover-revealed control and no `touch:opacity-100`; its baseline in `tests/fixtures/touchHoverBaseline.json` only shrinks.
+- A control revealed on hover (`opacity-0 group-hover:opacity-100`) also takes `touch:opacity-100`; the `touch:` variant targets `(hover: none), (pointer: coarse)`. `tests/agentRules.static.test.ts` fails on a hover-revealed control in a file outside the baseline that lacks `touch:opacity-100`; its baseline in `tests/fixtures/touchHoverBaseline.json` only shrinks.
 - Tap targets are at least 44px. `touch-target-expand` (`index.css`) enlarges a small icon button's hit area without changing its look.
 - There is no global `-webkit-tap-highlight-color` reset. A custom tap target with its own pressed state adds `[-webkit-tap-highlight-color:transparent]`.
 - Detect a touch-first device with `matchMedia('(pointer: coarse)')` (as `utils/contentEditableDragSelect.ts` does); for a control used by mouse and finger alike, branch on the event's `pointerType`.
@@ -78,6 +78,13 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 ## Buttons
 
 - A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton` (`variant` ghost, muted, danger-hover or on-dark; `size` xs to xl; `shape` circle, square, rounded or tight), and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
+
+## Shared pieces and tests
+
+- Reuse `Button`, `Modal`, `Toggle`, `SettingsLabel` and `MagicInput` from `components/common/`. Widgets that talk to each other use the Nexus system; document every active connection in `docs/nexus.md`.
+- Hidden inputs (file uploads) take an `aria-label`; icon-only buttons take an `aria-label` or a `title`. Never silence lint with `eslint-disable`; the few sanctioned per-line disables carry a reason.
+- Component tests sit beside the source; cross-cutting tests go in `tests/`. Use accessible queries (`getByRole`, `getByLabelText`) and mock `useDashboard` explicitly.
+- Playwright specs (`tests/e2e/`) disable animations in `beforeEach`; ones that need saving go in `tests/e2e-emulator/`. Skip a visual E2E check only when the element can't be reached (camera, microphone) and say why in the PR.
 
 ## Design Context
 

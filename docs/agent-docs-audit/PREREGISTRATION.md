@@ -67,3 +67,9 @@ Before each run every agent-text file gets an old access time. After the run, `s
 ## Recurring failures
 
 Any probe that fails in 2 or more runs becomes a test or lint, not new prose.
+
+## Addendum (after the runs, before grading was read)
+
+- `agentRules.static.test.ts` does not exist at the base commit, so the grader's guard group was `copyGuard`, `tourAnchors` and `tourAnchorRoutes` (57 tests, all runs passed).
+- The generated MCP-list tests (`mcpTourAnchorList`, `mcpWidgetConfigSchemas`, `mcpWidgetCatalogue`) were recorded as an unscored "CI gate" column.
+- The first grader pass had two grader bugs (a wrong expected count in probe 4 and the missing preinstall script in the base tree). Both hit every run the same way and were fixed before any total was computed.

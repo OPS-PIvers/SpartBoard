@@ -12,7 +12,7 @@ Nine Sonnet 5.5 replicates built the same Countdown "done message" change from c
 | B    | Nested CLAUDE.md files and `.claude/rules` only                     | 92, 92, 83      | **92** | 106.1K          |
 | C    | Root CLAUDE.md only                                                 | 93, 92, 94      | **93** | 110.7K          |
 
-Prune rule applied: A over B needs +2 (got 0), B over C needs +2 (got -1). Both fail, so the smaller set wins. The medians sit inside one point of each other.
+Prune rule applied: A over B needs +2 (got 0), B over C needs +2 (got -1). Both fail, so the smaller set wins. The nested CLAUDE.md files and `.claude/rules` were still kept in part under the Paul-rule override: most of their remaining text is Paul's UI, copy and product decisions with no automated replacement. Only their restated and now-tested lines were cut. The medians sit inside one point of each other.
 
 Where text helped or hurt:
 
@@ -33,13 +33,13 @@ The root `CLAUDE.md` and the 54-name skill list are in every subagent's context 
 
 ## What was deleted or shrunk
 
-- `AGENTS.md` 6,022 to 368 bytes, `.github/copilot-instructions.md` 2,831 to 213 bytes. Never opened, 62 and 100 percent duplicates or restated code; the verified-selector table restated e2e helpers.
+- `AGENTS.md` 6,022 to 368 bytes, `.github/copilot-instructions.md` 2,831 to 213 bytes. Never opened. Mostly duplicates of CLAUDE.md or restated code; the verified-selector table restated e2e helpers. The few unique rules moved to `components/CLAUDE.md`.
 - `components/widgets/CLAUDE.md` 7,905 to 3,948 bytes. Dropped the code samples and size tables; kept every rule.
-- `components/CLAUDE.md`: removed the motion-library bullet (now a test) and fixed a claim that named a test file that never existed.
+- `components/CLAUDE.md`: removed the motion-library bullet (now a test), fixed a claim that named a test file that never existed, and took in the five AGENTS.md rules that were not duplicated elsewhere (shared components, Nexus doc, aria labels, eslint-disable, test conventions).
 
 ## What was converted to code
 
-`tests/agentRules.static.test.ts` (new), plus `scripts/requirePnpm.mjs`:
+`tests/agentRules.static.test.ts` (new),:
 
 | Prose rule                                                               | Now enforced by                                    |
 | ------------------------------------------------------------------------ | -------------------------------------------------- |
