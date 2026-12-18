@@ -48,6 +48,7 @@ import {
   sanitizeFlashcardStudyState,
 } from './adapters';
 import { FlashcardCheckResults } from './FlashcardCheckResults';
+import { learningReturnHref } from '@/config/professionalLearning';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import {
@@ -168,16 +169,22 @@ export const FlashcardAssignmentFrame: React.FC<{
   title: string;
   isCheck: boolean;
   banner: string | null;
+  /** A Professional Learning Part goes back to its module instead. */
+  moduleHref?: string | null;
   children: React.ReactNode;
-}> = ({ title, isCheck, banner, children }) => {
+}> = ({ title, isCheck, banner, moduleHref, children }) => {
   const { t } = useTranslation();
   return (
     <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
       <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <a
-            href="/my-assignments"
-            aria-label={t('flashcards.assignment.back')}
+            href={moduleHref ?? '/my-assignments'}
+            aria-label={
+              moduleHref
+                ? t('quizStudent.common.backToModule')
+                : t('flashcards.assignment.back')
+            }
             className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
@@ -954,6 +961,7 @@ export const FlashcardAssignmentPage: React.FC<{
       title={session.title}
       isCheck={isCheck}
       banner={banner}
+      moduleHref={learningReturnHref(session)}
     >
       {body}
     </FlashcardAssignmentFrame>

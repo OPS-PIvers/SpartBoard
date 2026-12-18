@@ -51135,6 +51135,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.back",
+    "label": "Back to board button on the Professional Learning page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.tab-required",
     "label": "Required tab on the Professional Learning page",
     "scope": "board",
@@ -51453,7 +51466,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.tab-manage",
-    "label": "Manage tab on the Professional Learning page",
+    "label": "Modules tab on the Professional Learning page, for Authors and Managers",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.tab-paths",
+    "label": "Paths tab on the Professional Learning page, for Authors and Managers",
     "scope": "board",
     "routes": [
       {
@@ -51479,7 +51505,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.module-new",
-    "label": "New module button on the Manage tab of Professional Learning",
+    "label": "New module button on the Modules tab of Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -51493,7 +51519,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.module-edit",
-    "label": "A module in the list on the Manage tab of Professional Learning",
+    "label": "A module in the list on the Modules tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -51507,7 +51533,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.module-delete",
-    "label": "Delete button on a module on the Manage tab of Professional Learning",
+    "label": "Delete button on a module on the Modules tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "destructive": true,
@@ -52089,7 +52115,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.module-assign",
-    "label": "Assign button on a published module on the Manage tab of Professional Learning",
+    "label": "Assign button on a published module on the Modules tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -52103,7 +52129,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.module-report",
-    "label": "Report button on a published module on the Manage tab of Professional Learning",
+    "label": "Report button on a published module on the Modules tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -52117,7 +52143,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.module-event-codes",
-    "label": "Event codes button on a published module with an Event Part on the Manage tab of Professional Learning",
+    "label": "Event codes button on a published module with an Event Part on the Modules tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -52188,7 +52214,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.path-report",
-    "label": "Report button on a published path on the Manage tab of Professional Learning",
+    "label": "Report button on a published path on the Paths tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -52401,7 +52427,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.path-new",
-    "label": "New path button on the Manage tab of Professional Learning",
+    "label": "New path button on the Paths tab of Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -52415,7 +52441,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.path-edit",
-    "label": "A path in the list on the Manage tab of Professional Learning",
+    "label": "A path in the list on the Paths tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -52429,7 +52455,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.path-assign",
-    "label": "Assign button on a published path on the Manage tab of Professional Learning",
+    "label": "Assign button on a published path on the Paths tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -52443,7 +52469,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "learning.path-delete",
-    "label": "Delete button on a path on the Manage tab of Professional Learning",
+    "label": "Delete button on a path on the Paths tab of Professional Learning",
     "scope": "field",
     "panel": true,
     "destructive": true,
@@ -52938,6 +52964,236 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.required-search",
+    "label": "Search box on the Required tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.required-search-clear",
+    "label": "Clear search button on the Required tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.required-status",
+    "label": "Status filter on the Required tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-search",
+    "label": "Search box on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-search-clear",
+    "label": "Clear search button on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.catalog-type",
+    "label": "Modules or paths filter on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-type",
+    "label": "Modules or paths filter on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-category",
+    "label": "Category filter on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-search",
+    "label": "Search box on the Modules and Paths tabs of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-search-clear",
+    "label": "Clear search button on the Modules and Paths tabs of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-status",
+    "label": "Drafts or published filter on the Modules and Paths tabs of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-author",
+    "label": "Author filter on the Modules and Paths tabs of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-search",
+    "label": "Search box over the Assigned list in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-search-clear",
+    "label": "Clear search button over the Assigned list in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required-search",
+    "label": "Search box over Required training on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required-search-clear",
+    "label": "Clear search button over Required training on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required-type",
+    "label": "Modules or paths filter over Required training on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.catalog-search",
     "label": "Search box on the Catalog tab of Professional Learning",
     "scope": "board",
@@ -53019,6 +53275,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "learning.module-open",
     "label": "A module in a Required, Catalog or Completed list on Professional Learning",
     "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-copy-link",
+    "label": "Copy link button on a published module row in the Modules tab",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.path-copy-link",
+    "label": "Copy link button on a published path row in the Paths tab",
+    "scope": "board",
     "panel": true,
     "routes": [
       {
@@ -53190,21 +53474,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "learning.part-open-activity",
     "label": "An activity Part's Open activity button in an open module on Professional Learning",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.part-check",
-    "label": "An activity Part's Check my work button in an open module on Professional Learning",
     "scope": "field",
     "panel": true,
     "persists": true,

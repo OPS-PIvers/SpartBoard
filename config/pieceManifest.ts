@@ -1331,6 +1331,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PageNavRail: 'Full-page left rail; its rows only make sense inside a page.',
   PageNavButton: 'A row of PageNavRail.',
   PageNavSeparator: 'A divider of PageNavRail.',
+  PageHeader:
+    'Full-page brand header; it only makes sense at the top of a page.',
   PageProtectionGuards: 'Student page guard.',
   PenColorSwatches: 'Bound to the annotation pen.',
   PresentWindow: 'Opens a second window.',

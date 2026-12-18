@@ -99,6 +99,9 @@ import {
 } from './miniAppViewState';
 import { Spinner } from '@/components/common/Spinner';
 import { PageLoader } from '@/components/common/PageLoader';
+import { BackToModuleLink } from '@/components/student/BackToModuleLink';
+const BACK_TO_MODULE_CLASS =
+  'inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-blue-dark';
 
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
@@ -505,7 +508,9 @@ export const AppViewer: React.FC<{
   // submissionsEnabled flag stored on the session doc.
   const submissionsEnabled = !isViewOnly && session.submissionsEnabled === true;
   // Results v2 (MINI_APP_RESULTS.md): every write goes through submitMiniAppResultV1.
-  const isV2 = session.resultsVersion === 2 && !isViewOnly;
+  const isV2 =
+    (session.resultsVersion === 2 || session.audience === 'staff') &&
+    !isViewOnly;
   // Student pages block right-click inside the app too; fixed at mount so it never reloads mid-work.
   const [menuGuardInjected] = useState(() =>
     isStudentFacingPath(window.location.pathname)
@@ -973,7 +978,7 @@ export const AppViewer: React.FC<{
   // Teacher skipped this student for this assignment.
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
   if (view.kind === 'turnedIn') {
-    return <TurnedInScreen appTitle={session.appTitle} />;
+    return <TurnedInScreen session={session} />;
   }
   if (windowHeld && studentWindow.state === 'upcoming') {
     return (
@@ -1045,6 +1050,14 @@ export const AppViewer: React.FC<{
           )}
         </button>
       )}
+      {hasSubmitted && status.kind !== 'submitting' && (
+        <div className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20">
+          <BackToModuleLink
+            session={session}
+            className={BACK_TO_MODULE_CLASS}
+          />
+        </div>
+      )}
     </div>
   );
 };
@@ -1115,11 +1128,12 @@ const ErrorScreen: React.FC<{ message: string }> = ({ message }) => (
   </div>
 );
 
-const TurnedInScreen: React.FC<{ appTitle: string }> = ({ appTitle }) => (
+const TurnedInScreen: React.FC<{ session: MiniAppSession }> = ({ session }) => (
   <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
     <CheckCircle2 className="w-10 h-10 text-emerald-400" />
     <h1 className="text-white text-xl font-bold">Submitted</h1>
-    <p className="text-white/60 max-w-sm">{appTitle}</p>
+    <p className="text-white/60 max-w-sm">{session.appTitle}</p>
+    <BackToModuleLink session={session} className={BACK_TO_MODULE_CLASS} />
   </div>
 );
 

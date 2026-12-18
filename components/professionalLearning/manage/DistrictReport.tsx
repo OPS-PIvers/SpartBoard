@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
+import { matchesSearch } from '@/config/professionalLearning';
+import { ListFilterBar } from '../ListFilterBar';
 import {
   districtReportSheet,
   schoolYearLabel,
@@ -122,6 +124,52 @@ const RequiredItem: React.FC<{ row: RequiredRow }> = ({ row }) => {
   );
 };
 
+/** The required training rows with their search and type filter. */
+const RequiredTraining: React.FC<{ rows: RequiredRow[] }> = ({ rows }) => {
+  const [search, setSearch] = useState('');
+  const [kind, setKind] = useState('');
+  const shown = rows.filter(
+    (r) =>
+      (!kind || (kind === 'path') === (r.kind === 'path')) &&
+      matchesSearch(search, r.title)
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      <ListFilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search required training"
+        anchor={tourAttr('learning.report-required-search')}
+        clearAnchor={tourAttr('learning.report-required-search-clear')}
+        filters={[
+          {
+            value: kind,
+            onChange: setKind,
+            options: [
+              { value: '', label: 'Modules and paths' },
+              { value: 'module', label: 'Modules' },
+              { value: 'path', label: 'Paths' },
+            ],
+            label: 'Type',
+            anchor: tourAttr('learning.report-required-type'),
+          },
+        ]}
+      />
+      {shown.length === 0 ? (
+        <p className="text-sm text-slate-600">
+          Nothing matches. Change the search or filters to see more.
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-slate-100">
+          {shown.map((r) => (
+            <RequiredItem key={r.id} row={r} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 /** How many staff still need each mandatory topic, from private licensure profiles (L19). */
 const TopicsCard: React.FC<{ topics: TopicCounts }> = ({ topics }) => {
   const most = Math.max(1, ...topics.needed.map((n) => n.count));
@@ -236,11 +284,7 @@ export const DistrictReport: React.FC<{
             {report.required.length === 0 ? (
               <p className="text-sm text-slate-600">Nothing assigned yet.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-slate-100">
-                {report.required.map((r) => (
-                  <RequiredItem key={r.id} row={r} />
-                ))}
-              </ul>
+              <RequiredTraining rows={report.required} />
             )}
           </ReportCard>
           {report.topics && <TopicsCard topics={report.topics} />}
