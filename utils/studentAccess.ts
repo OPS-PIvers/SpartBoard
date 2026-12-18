@@ -84,6 +84,28 @@ export function passRunning(
   return from === null || from <= now;
 }
 
+/** unlockedAt is the teacher's clock; this much slack covers a device running behind the server. */
+export const UNLOCK_CLOCK_SLACK_MS = 30_000;
+
+/** No sweep or close submits a handed-back attempt: a Reopen, a running pass, or an unlock made after the close. */
+export function handedBack(
+  session: Record<string, unknown>,
+  response: Record<string, unknown>,
+  uid: string | null,
+  now: number,
+  closeAt?: number | null
+): boolean {
+  if (response.unlocked !== true) return false;
+  if (response.unlockKind === 'reopen') return true;
+  if (passRunning(session, uid, now)) return true;
+  const unlockedAt = numOf(response.unlockedAt);
+  return (
+    unlockedAt !== null &&
+    typeof closeAt === 'number' &&
+    unlockedAt >= closeAt - UNLOCK_CLOCK_SLACK_MS
+  );
+}
+
 /** A quiz password applies and the student hasn't entered it; mirrors the rules' `pwOk`. */
 export function needsPasswordFor(
   session: Record<string, unknown>,

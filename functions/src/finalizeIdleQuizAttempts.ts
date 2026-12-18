@@ -58,7 +58,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
-import { passRunning } from './studentAccess';
+import { handedBack } from './studentAccess';
 import { runEndHeldRuns } from './endHeldRuns';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
@@ -128,15 +128,29 @@ interface QuizResponseDoc {
   unlockKind?: unknown;
 }
 
-/** A Stop hold, a teacher reopen, or an unlock the student is let in for waits for the student. */
+/** A Stop hold, or an attempt the teacher handed back, waits for the student. */
 function waitsForStudent(
   d: QuizResponseDoc,
   gate: Record<string, unknown>,
   now: number
 ): boolean {
-  if (d.partHeld === true) return true;
-  if (d.unlocked !== true) return false;
-  return d.unlockKind === 'reopen' || passRunning(gate, uidOf(d), now);
+  return d.partHeld === true || handedBackHere(d, gate, now);
+}
+
+/** The shared rule: a Reopen, a running pass, or an unlock after the close. */
+function handedBackHere(
+  d: QuizResponseDoc,
+  gate: Record<string, unknown>,
+  now: number
+): boolean {
+  const closeAt = typeof gate.closeAt === 'number' ? gate.closeAt : null;
+  return handedBack(
+    gate,
+    d as Record<string, unknown>,
+    uidOf(d) || null,
+    now,
+    closeAt
+  );
 }
 
 interface QuizSessionDoc {
@@ -208,11 +222,12 @@ function overFlags(data: QuizSessionDoc, now: number): OverFlags {
       studentAccess: data.studentAccess,
       studentAccessFrom: data.studentAccessFrom,
       reopenedFor: data.reopenedFor,
+      closeAt: toMillis(data.closeAt),
     },
   };
 }
 
-/** Nothing can resume this attempt: the run ended, or the close passed and it isn't unlocked, let in or started late. */
+/** Nothing can resume this attempt: the run ended, or the close passed and it isn't handed back, let in or started late. */
 function attemptOver(
   session: OverFlags,
   d: QuizResponseDoc,
@@ -225,7 +240,8 @@ function attemptOver(
   )
     return false;
   if (classClosedOver(session.periodGate, d, now)) return true;
-  if (!session.pastClose || d.unlocked === true) return false;
+  if (!session.pastClose || handedBackHere(d, session.periodGate, now))
+    return false;
   if (!session.dueLocks) return true;
   return (
     isPeriodFrozen(session.periodGate, d as Record<string, unknown>, now) &&

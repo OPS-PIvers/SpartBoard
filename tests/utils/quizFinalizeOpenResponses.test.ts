@@ -203,7 +203,7 @@ describe('finalizeClassQuizResponses', () => {
     expect(store.updates[0][1]).toMatchObject({ status: 'completed' });
   });
 
-  it('leaves students let in, scheduled for later, reopened for, or unlocked to keep working', async () => {
+  it('leaves students let in, scheduled for later, reopened for, or reopened to keep working', async () => {
     store.docs[S] = session(
       { state: 'closed', closedAt: CLOSED_AT },
       {
@@ -219,8 +219,9 @@ describe('finalizeClassQuizResponses', () => {
     for (const id of ['pass', 'expired', 'picked', 'plain', 'later'])
       open(id, { classId: 'p1' });
     open('unlocked', { classId: 'p1', unlocked: true });
+    open('reopen', { classId: 'p1', unlocked: true, unlockKind: 'reopen' });
     await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
-    expect(turnedIn()).toEqual(['expired', 'plain']);
+    expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
   });
 
   it('does nothing once the class was reopened, is only Ready, or was closed again later', async () => {

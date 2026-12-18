@@ -3,6 +3,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
+import { handedBack } from './studentAccess';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { toMillis } from './gradebook/gradeRowMath';
 import {
@@ -39,9 +40,11 @@ function openPause(session: Doc): boolean {
   return typeof session.pausedAt === 'number' && session.pausedAt > lastTo;
 }
 
-/** Only a teacher reopen waits: partHeld is student-writable, so it cannot exempt an expired attempt. */
-function waitsForStudent(r: Doc): boolean {
-  return r.unlocked === true && r.unlockKind === 'reopen';
+/** Only an attempt the teacher handed back waits: partHeld is student-writable, so it cannot exempt an expired attempt. */
+function waitsForStudent(session: Doc, r: Doc, now: number): boolean {
+  const uid = typeof r.studentUid === 'string' ? r.studentUid : null;
+  const closeAt = typeof session.closeAt === 'number' ? session.closeAt : null;
+  return handedBack(session, r, uid, now, closeAt);
 }
 
 const STATE_COLLECTION = 'function_state';
@@ -214,14 +217,17 @@ export async function runFinalizeExpiredQuizAttempts(
     if (!session || session.status === 'paused' || openPause(session)) continue;
     if (session.status === 'waiting') continue;
     const response = snap.data();
-    if (waitsForStudent(response) || isPeriodFrozen(session, response, now))
+    if (
+      waitsForStudent(session, response, now) ||
+      isPeriodFrozen(session, response, now)
+    )
       continue;
     const deadline = await overTimeDeadline(db, session, response, now);
     if (deadline === null) continue;
     try {
       const done = await db.runTransaction(async (tx) => {
         const fresh = (await tx.get(snap.ref)).data();
-        if (!fresh || waitsForStudent(fresh)) return false;
+        if (!fresh || waitsForStudent(session, fresh, now)) return false;
         // A retake or reopen since the query restarted the clock.
         const startedAt = (
           fresh.attemptStartedAt as admin.firestore.Timestamp | undefined

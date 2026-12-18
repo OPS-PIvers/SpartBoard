@@ -263,7 +263,7 @@ describe('turnInClosedVideoClass', () => {
     expect(store.updates[0][1].completedAt).toBe(CLOSED_AT + 1000);
   });
 
-  it('leaves blank joins, let-in, reopened-for and unlocked students open', async () => {
+  it('leaves blank joins, let-in, reopened-for and reopened students open', async () => {
     store.docs.set(
       S,
       session(
@@ -277,9 +277,10 @@ describe('turnInClosedVideoClass', () => {
     for (const id of ['pass', 'expired', 'picked', 'plain'])
       open(id, { classId: 'p1' });
     open('unlocked', { classId: 'p1', unlocked: true });
+    open('reopen', { classId: 'p1', unlocked: true, unlockKind: 'reopen' });
     open('blank', { classId: 'p1', answers: [] });
     await run();
-    expect(turnedIn()).toEqual(['expired', 'plain']);
+    expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
   });
 
   it('is stale once the class was reopened, is only Ready, was closed again later, or is gone', async () => {
