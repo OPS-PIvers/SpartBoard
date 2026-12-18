@@ -16,7 +16,9 @@ import { isCourseLinkPath } from './myAssignmentsPath';
  *   - must start with a single `/` (reject `//host` protocol-relative URLs),
  *   - must contain no backslash (some engines normalise `\` to `/`),
  *   - its path (sans query/hash) must be exactly `/quiz`, `/join`, a
- *     `/flashcards/a/{assignmentId}` or `/writing/{sessionId}` page, a `/activity/{sessionId}` Video Activity,
+ *     `/flashcards/a/{assignmentId}` or `/writing/{sessionId}` page, a
+ *     `/activity/{sessionId}` Video Activity, a `/guided-learning/{sessionId}`
+ *     page,
  *     a `/activity-wall/{sessionId}` submission page, or a Course's
  *     `/my-assignments/course/{linkId}` Class page link.
  *
@@ -38,6 +40,7 @@ export function resolveNextTarget(rawNext: string | null): string | null {
   if (/^\/flashcards\/a\/[A-Za-z0-9_-]+$/.test(path)) return rawNext;
   if (/^\/writing\/[A-Za-z0-9_-]+$/.test(path)) return rawNext;
   if (/^\/activity\/[A-Za-z0-9_-]+$/.test(path)) return rawNext;
+  if (/^\/guided-learning\/[A-Za-z0-9_-]+$/.test(path)) return rawNext;
   if (isCourseLinkPath(path)) return rawNext;
   // Activity Wall submission pages: `/activity-wall/{sessionId}` only. The
   // gallery sub-route is public and never a post-login destination.
