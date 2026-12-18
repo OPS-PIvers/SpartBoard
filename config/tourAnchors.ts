@@ -12904,13 +12904,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
-  'learning.part-check': {
-    label:
-      "An activity Part's Check my work button in an open module on Professional Learning",
-    perField: true,
-    panel: true,
-    persists: true,
-  },
   'learning.record-certificate': {
     label:
       'Certificate button on a completed module in the Completed tab on Professional Learning',

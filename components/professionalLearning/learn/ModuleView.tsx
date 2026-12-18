@@ -327,33 +327,21 @@ const PartRow: React.FC<PartProps> = ({
         activityUrl &&
         partNeedsWork(part) &&
         !attempts?.stuck && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-            <span className="text-sm text-slate-600">
-              {[
-                part.requirement.kind === 'score'
-                  ? `Score ${part.requirement.minPercent}% or higher.`
-                  : 'Submit the activity.',
-                attempts && attempts.allowed > 0
-                  ? `Attempt ${attempts.next} of ${attempts.allowed}.`
-                  : '',
-                attempts?.waitUntil
-                  ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            </span>
-            <Button
-              variant="outline"
-              textCase="sentence"
-              isLoading={busy}
-              disabled={busy}
-              onClick={() => void finish()}
-              {...tourFieldAttr('learning.part-check', 'learning', key)}
-            >
-              Check my work
-            </Button>
-          </div>
+          <p className="text-sm text-slate-600">
+            {[
+              part.requirement.kind === 'score'
+                ? `Score ${part.requirement.minPercent}% or higher.`
+                : 'Submit the activity.',
+              attempts && attempts.allowed > 0
+                ? `Attempt ${attempts.next} of ${attempts.allowed}.`
+                : '',
+              attempts?.waitUntil
+                ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </p>
         )}
       {state === 'open' && !available && (
         <p className="text-sm text-slate-600">
