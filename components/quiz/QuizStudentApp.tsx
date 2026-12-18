@@ -1735,11 +1735,9 @@ const QuizJoinFlow: React.FC<{
     switch (screen.kind) {
       case 'listenerError': {
         return (
-          <div
-            className={`min-h-screen flex flex-col items-center justify-center gap-4 p-6 ${'bg-linear-to-b from-white to-slate-100'}`}
-          >
-            <AlertCircle className={`w-10 h-10 ${'text-red-500'}`} />
-            <p className={`text-sm text-center max-w-sm ${'text-slate-600'}`}>
+          <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 bg-linear-to-b from-white to-slate-100">
+            <AlertCircle className="w-10 h-10 text-red-500" />
+            <p className="text-sm text-center max-w-sm text-slate-600">
               {error}
             </p>
             <ReloadButton />
@@ -1834,7 +1832,6 @@ const QuizJoinFlow: React.FC<{
           left === null ? null : (
             <AttemptsLeftNote
               left={left}
-              dark={false}
               onTryAgain={embedded ? undefined : rl.startNewQuizAttempt}
             />
           );
@@ -1904,15 +1901,10 @@ const QuizJoinFlow: React.FC<{
         );
 
       case 'loadingResponse': {
-        // Self-paced / async loads onto the LIGHT quiz that follows; live stays dark.
         return (
-          <div
-            className={`min-h-screen flex flex-col items-center justify-center p-6 text-center ${'bg-linear-to-b from-white to-slate-100'}`}
-          >
-            <div
-              className={`w-12 h-12 border-2 rounded-full animate-spin mb-4 ${'border-brand-blue-primary/30 border-t-brand-blue-primary'}`}
-            />
-            <p className={`text-sm ${'text-slate-500'}`}>
+          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-linear-to-b from-white to-slate-100">
+            <div className="w-12 h-12 border-2 rounded-full animate-spin mb-4 border-brand-blue-primary/30 border-t-brand-blue-primary" />
+            <p className="text-sm text-slate-500">
               {t('quizStudent.common.loadingQuiz')}
             </p>
           </div>
@@ -2092,15 +2084,11 @@ const WaitingRoom: React.FC<{
 
 // ─── Success pill (post-submit / complete acknowledgement) ───────────────────
 //
-// The "Quiz complete!" / "Waiting for teacher…" confirmation card. Shared by
-// the self-paced (LIGHT) and teacher-paced (DARK) flows, so the palette is
-// chosen by the `light` flag the caller passes.
+// The "Quiz complete!" / "Waiting for teacher…" confirmation card.
 const SuccessPill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div
-    className={`p-4 border rounded-2xl flex items-center justify-center gap-3 ${'bg-emerald-50 border-emerald-200'}`}
-  >
-    <CheckCircle2 className={`w-5 h-5 shrink-0 ${'text-emerald-600'}`} />
-    <p className={`text-sm font-bold ${'text-emerald-700'}`}>{children}</p>
+  <div className="p-4 border rounded-2xl flex items-center justify-center gap-3 bg-emerald-50 border-emerald-200">
+    <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+    <p className="text-sm font-bold text-emerald-700">{children}</p>
   </div>
 );
 
@@ -4359,15 +4347,6 @@ export const ActiveQuiz: React.FC<{
     );
   };
 
-  // ─── Light / dark theme tokens ──────────────────────────────────────────────
-  // The async / self-paced assignment experience renders LIGHT (matching the
-  // Classroom add-on surfaces and the brand spec's "light mode for student-
-  // facing"); the LIVE / teacher-paced quiz stays dark and immersive. Both
-  // modes share this ActiveQuiz shell, so the surfaces that can appear in
-  // either pull their classes from these tokens. The self-paced-only branches
-  // below (the brand-blue NEXT/SUBMIT buttons and "complete" cards) render only
-  // when `light`, so they use the light palette directly; the violet teacher-
-  // paced affordances and the gamified AnswerFeedbackBanner stay dark.
   const previousAnswer = previousAnswers?.get(currentQuestion.id);
   // Only typed answers can be copied; a choice is picked again with one tap.
   const copyPreviousAnswer =
@@ -4922,7 +4901,7 @@ export const ActiveQuiz: React.FC<{
                     disabled={submitting}
                   />
                 ) : (
-                  <span className={`text-sm font-semibold ${'text-slate-600'}`}>
+                  <span className="text-sm font-semibold text-slate-600">
                     {currentIndex + 1} / {effectiveTotalQuestions}
                   </span>
                 )}
@@ -4944,9 +4923,7 @@ export const ActiveQuiz: React.FC<{
                 )}
               </div>
               {timeLocked && (
-                <div
-                  className={`flex items-center gap-1.5 text-sm font-bold ${'text-red-500'}`}
-                >
+                <div className="flex items-center gap-1.5 text-sm font-bold text-red-500">
                   <Timer className="w-4 h-4" aria-hidden="true" />
                   {t('quizStudent.timer.timeUp')}
                 </div>
@@ -5265,7 +5242,7 @@ export const ActiveQuiz: React.FC<{
                         {isMultiAnswer && (
                           <p
                             id={`ma-hint-${currentQuestion.id}`}
-                            className={`text-sm font-semibold ${'text-slate-500'}`}
+                            className="text-sm font-semibold text-slate-500"
                           >
                             {t('quizStudent.answer.chooseAll')}
                           </p>
@@ -5386,7 +5363,7 @@ export const ActiveQuiz: React.FC<{
                               >
                                 {isSelected && (
                                   <Check
-                                    className={`h-3.5 w-3.5 ${'text-white'}`}
+                                    className="h-3.5 w-3.5 text-white"
                                     strokeWidth={3}
                                   />
                                 )}
@@ -5934,9 +5911,7 @@ export const ActiveQuiz: React.FC<{
                           className={`border rounded-2xl flex items-center gap-3 px-5 py-6 ${editorFallbackCls}`}
                         >
                           <PencilLine className="w-6 h-6 shrink-0 text-brand-blue-primary" />
-                          <p
-                            className={`text-base font-bold ${'text-brand-blue-dark'}`}
-                          >
+                          <p className="text-base font-bold text-brand-blue-dark">
                             {t(
                               'quizPaperWritten.writeOnSheet',
                               'Write your answer on your paper response sheet.'
@@ -6081,7 +6056,7 @@ export const ActiveQuiz: React.FC<{
                                   <p
                                     id="word-limit-status"
                                     role="status"
-                                    className={`text-sm font-semibold ${'text-brand-red-primary'}`}
+                                    className="text-sm font-semibold text-brand-red-primary"
                                   >
                                     {writtenLimit.message}
                                   </p>
@@ -6130,7 +6105,7 @@ export const ActiveQuiz: React.FC<{
                               <p
                                 id="word-limit-status"
                                 role="status"
-                                className={`text-sm font-semibold ${'text-brand-red-primary'}`}
+                                className="text-sm font-semibold text-brand-red-primary"
                               >
                                 {writtenLimit.message}
                               </p>
@@ -6718,7 +6693,7 @@ export const ResultsScreen: React.FC<{
     );
   }
   return (
-    <div className={`relative h-screen h-dvh overflow-y-auto ${'bg-slate-50'}`}>
+    <div className="relative h-screen h-dvh overflow-y-auto bg-slate-50">
       {<StudentBrandBackdrop fixed={false} />}
       <div className="relative min-h-full flex flex-col items-center justify-center p-6 text-center">
         {isReviewGame(session) ? (
@@ -6729,17 +6704,14 @@ export const ResultsScreen: React.FC<{
         ) : (
           <SubmittedMark />
         )}
-        <h1 className={`text-3xl font-black mb-2 ${'text-slate-800'}`}>
+        <h1 className="text-3xl font-black mb-2 text-slate-800">
           {t('quizStudent.results.complete')}
         </h1>
-        <p className={`text-sm mb-8 ${'text-slate-500'}`}>
+        <p className="text-sm mb-8 text-slate-500">
           {pin ? (
             <>
               {t('quizStudent.results.greatJobPin')}{' '}
-              <span className={`font-mono font-bold ${'text-slate-800'}`}>
-                {pin}
-              </span>
-              !
+              <span className="font-mono font-bold text-slate-800">{pin}</span>!
             </>
           ) : (
             t('quizStudent.results.greatJob')
@@ -6918,9 +6890,6 @@ export const PublishedScoreReview: React.FC<{
           },
         ]
       : [];
-  // Async / self-paced assignments (e.g. a Google Classroom attachment) review
-  // their results on a LIGHT surface — matching the add-on + brand spec; a LIVE
-  // teacher-paced quiz that has ended keeps the dark, immersive treatment.
   const pageBg = 'bg-linear-to-b from-white to-slate-100';
   const headingText = 'text-slate-900';
   const subtleText = 'text-slate-500';
@@ -7188,7 +7157,7 @@ export const PublishedScoreReview: React.FC<{
       <div className={`h-screen h-dvh overflow-y-auto ${pageBg}`}>
         <div className="min-h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
           <ShieldAlert
-            className={`h-12 w-12 ${'text-amber-500'}`}
+            className="h-12 w-12 text-amber-500"
             aria-hidden="true"
           />
           <h1 className={`text-2xl font-black ${headingText}`}>
@@ -7366,7 +7335,7 @@ export const PublishedScoreReview: React.FC<{
                   </p>
                 )}
               {(awaitingGrade || recordingAwaitingGrade) && (
-                <p className={`mt-2 text-sm font-semibold ${'text-amber-700'}`}>
+                <p className="mt-2 text-sm font-semibold text-amber-700">
                   {t('quizMediaResponse.playback.provisionalScore')}
                 </p>
               )}
@@ -7395,9 +7364,7 @@ export const PublishedScoreReview: React.FC<{
               {reviewGroups.map((group) => (
                 <div key={group.key} className="flex flex-col gap-3">
                   {session.showLearningTargets === true && hasTargetGroups && (
-                    <div
-                      className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-3 py-2 ${'border-sky-200 bg-sky-50 text-sky-900'}`}
-                    >
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border px-3 py-2 border-sky-200 bg-sky-50 text-sky-900">
                       <ListChecks className="h-4 w-4 shrink-0" aria-hidden />
                       {group.targets.length > 0 ? (
                         group.targets.map((target) => (
@@ -7408,7 +7375,7 @@ export const PublishedScoreReview: React.FC<{
                                 ? `${target.code} — ${target.label}`
                                 : target.label
                             }
-                            className={`max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-bold ${'border-sky-200 bg-white'}`}
+                            className="max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-bold border-sky-200 bg-white"
                           >
                             {target.code
                               ? `${target.code} · ${target.label}`
@@ -7740,7 +7707,7 @@ export const CollapsibleRubric: React.FC<{
         onClick={() => setOpen((o) => !o)}
         className={`flex w-full items-center gap-1.5 px-3 py-2 text-xs font-bold transition-colors ${
           open ? 'rounded-t-xl' : 'rounded-xl'
-        } ${'hover:bg-slate-100'} ${headingCls}`}
+        } hover:bg-slate-100 ${headingCls}`}
         aria-expanded={open}
       >
         {open ? (
@@ -7904,9 +7871,7 @@ const PaperPlaceholderLabel: React.FC<{
 }> = ({ placeholder }) => {
   const { t } = useTranslation();
   return (
-    <p
-      className={`inline-flex items-center gap-1 text-xs font-semibold ${'text-slate-500'}`}
-    >
+    <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
       {placeholder === 'transcribing' && <Spinner size="xs" />}
       {t(`quizMediaResponse.paperReview.${placeholder}`)}
     </p>
@@ -7926,7 +7891,7 @@ const PaperAnswerReview: React.FC<{
   const comments = annotations.filter(
     (a) => !!a.comment?.trim() || !!tagNames(a)
   );
-  const labelCls = `text-[10px] font-bold uppercase tracking-wider ${'text-slate-500'}`;
+  const labelCls = `text-[10px] font-bold uppercase tracking-wider text-slate-500`;
   return (
     <>
       {paper.view.showCrop && paper.crop ? (
@@ -7940,9 +7905,7 @@ const PaperAnswerReview: React.FC<{
           <StudentPaperCrop {...paper.crop} light />
         </section>
       ) : paper.view.cropUnavailable ? (
-        <p
-          className={`inline-flex items-center gap-1 text-xs font-semibold ${'text-slate-500'}`}
-        >
+        <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
           <FileScan aria-hidden className="h-3.5 w-3.5" />
           {t('quizMediaResponse.paperReview.unavailable')}
         </p>
@@ -7959,7 +7922,7 @@ const PaperAnswerReview: React.FC<{
             {comments.map((a) => (
               <li
                 key={a.id}
-                className={`rounded-lg border px-3 py-2 text-sm ${'border-slate-200 bg-white text-slate-800'}`}
+                className="rounded-lg border px-3 py-2 text-sm border-slate-200 bg-white text-slate-800"
               >
                 {a.comment?.trim() && (
                   <p className="whitespace-pre-wrap">{a.comment}</p>
@@ -8044,17 +8007,11 @@ export const WrittenAnswerReview: React.FC<{
             // the teacher's written feedback is the most visible thing
             // after the student's own answer — it's the part students
             // most need to read.
-            <div
-              className={`rounded-lg border px-3 py-2.5 ${'border-brand-blue-primary/20 bg-brand-blue-lighter'}`}
-            >
-              <p
-                className={`text-[10px] font-black uppercase tracking-wider mb-1 ${'text-brand-blue-primary'}`}
-              >
+            <div className="rounded-lg border px-3 py-2.5 border-brand-blue-primary/20 bg-brand-blue-lighter">
+              <p className="text-[10px] font-black uppercase tracking-wider mb-1 text-brand-blue-primary">
                 {t('quizStudent.written.teacherComment')}
               </p>
-              <p
-                className={`text-sm leading-relaxed whitespace-pre-wrap ${'text-slate-800'}`}
-              >
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
                 {grade.overallComment}
               </p>
             </div>
@@ -8080,17 +8037,13 @@ export const WrittenAnswerReview: React.FC<{
                 >
                   {t('quizStudent.written.rubricScore')}
                 </SectionLabel>
-                <span
-                  className={`font-mono text-sm font-bold ${'text-slate-700'}`}
-                >
+                <span className="font-mono text-sm font-bold text-slate-700">
                   {formatScore(sumRubricScorePoints(grade.rubricScores))} /{' '}
                   {rubricMaxPoints(rubricSnapshot)}
                 </span>
               </div>
             )}
-          <div
-            className={`flex items-baseline justify-between gap-2 pt-1 border-t ${'border-slate-200'}`}
-          >
+          <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-200">
             <SectionLabel
               as="span"
               size="micro"
@@ -8100,9 +8053,7 @@ export const WrittenAnswerReview: React.FC<{
             >
               {t('quizStudent.written.score')}
             </SectionLabel>
-            <span
-              className={`font-mono text-base font-black ${'text-slate-900'}`}
-            >
+            <span className="font-mono text-base font-black text-slate-900">
               {formatScore(grade.pointsAwarded)} / {maxPoints}
             </span>
           </div>
@@ -8110,11 +8061,11 @@ export const WrittenAnswerReview: React.FC<{
       )}
       {!hasGrade &&
         (showingLiveAnswer ? (
-          <p className={`text-[11px] italic ${'text-slate-500'}`}>
+          <p className="text-[11px] italic text-slate-500">
             {t('quizStudent.written.notGraded')}
           </p>
         ) : (
-          <p className={`text-[11px] italic ${'text-slate-500'}`}>
+          <p className="text-[11px] italic text-slate-500">
             {t('quizStudent.written.notGradedByTeacher')}
           </p>
         ))}
@@ -8201,21 +8152,18 @@ export const QuizSubmittedWaitScreen: React.FC<{
   const scoreSuffix = getScoreSuffix(session);
 
   return (
-    <div className={`relative h-screen h-dvh overflow-y-auto ${'bg-slate-50'}`}>
+    <div className="relative h-screen h-dvh overflow-y-auto bg-slate-50">
       {<StudentBrandBackdrop fixed={false} />}
       <div className="relative min-h-full w-full flex flex-col items-center justify-center p-6 text-center">
         <SubmittedMark />
-        <h1 className={`text-3xl font-black mb-2 ${'text-slate-800'}`}>
+        <h1 className="text-3xl font-black mb-2 text-slate-800">
           {t('quizStudent.submitted.title')}
         </h1>
-        <p className={`text-sm mb-6 ${'text-slate-500'}`}>
+        <p className="text-sm mb-6 text-slate-500">
           {pin ? (
             <>
               {t('quizStudent.submitted.greatWorkPin')}{' '}
-              <span className={`font-mono font-bold ${'text-slate-800'}`}>
-                {pin}
-              </span>
-              .
+              <span className="font-mono font-bold text-slate-800">{pin}</span>.
             </>
           ) : (
             t('quizStudent.submitted.greatWork')
@@ -8229,9 +8177,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
         />
 
         {tabSwitchAutoSubmitted && (
-          <div
-            className={`max-w-sm mb-6 p-3 rounded-xl text-sm ${'bg-amber-50 border border-amber-200 text-amber-800'}`}
-          >
+          <div className="max-w-sm mb-6 p-3 rounded-xl text-sm bg-amber-50 border border-amber-200 text-amber-800">
             {t('quizStudent.submitted.autoSubmitted')}
           </div>
         )}
@@ -8275,8 +8221,6 @@ export const QuizSubmittedWaitScreen: React.FC<{
   );
 };
 
-// Students who came from My Assignments (no PIN) or a self-paced quiz get the brand page; live PIN joins stay dark.
-
 const SubmittedMark: React.FC = () => (
   <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-blue-primary shadow-lg shadow-brand-blue-primary/20">
     <Check className="h-8 w-8 text-white" strokeWidth={3} aria-hidden="true" />
@@ -8292,14 +8236,14 @@ const AnsweredCountCard: React.FC<{
   const { t } = useTranslation();
   return (
     <div
-      className={`${size === 'lg' ? 'p-6' : 'p-5'} rounded-2xl ${'min-w-[200px] bg-white border border-slate-200 shadow-xs'} ${className}`}
+      className={`${size === 'lg' ? 'p-6' : 'p-5'} rounded-2xl min-w-[200px] bg-white border border-slate-200 shadow-xs ${className}`}
     >
       <p
-        className={`${size === 'lg' ? 'text-5xl' : 'text-4xl'} font-black mb-2 tabular-nums ${'text-brand-blue-primary'}`}
+        className={`${size === 'lg' ? 'text-5xl' : 'text-4xl'} font-black mb-2 tabular-nums text-brand-blue-primary`}
       >
         {answeredCount}
       </p>
-      <p className={`text-sm ${'text-slate-500'}`}>
+      <p className="text-sm text-slate-500">
         {t('quizStudent.results.answeredOf', { total })}
       </p>
     </div>
@@ -8309,10 +8253,8 @@ const AnsweredCountCard: React.FC<{
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
-  <div
-    className={`min-h-screen flex flex-col items-center justify-center gap-4 ${'bg-linear-to-b from-white to-slate-100'}`}
-  >
+  <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-linear-to-b from-white to-slate-100">
     <Spinner size="xl" className={'text-brand-blue-primary'} />
-    <p className={`text-sm ${'text-slate-500'}`}>{message}</p>
+    <p className="text-sm text-slate-500">{message}</p>
   </div>
 );
