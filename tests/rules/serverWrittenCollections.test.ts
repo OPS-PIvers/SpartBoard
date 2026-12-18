@@ -274,7 +274,7 @@ describe('support_start_holds', () => {
     await assertFails(getDoc(doc(asPinStudent(), OTHER)));
   });
 
-  it('refuses teachers, admins and list queries', async () => {
+  it('refuses any caller whose uid is not the doc id, admins included, and list queries', async () => {
     await assertFails(getDoc(doc(asTeacher(), OWN)));
     await assertFails(getDoc(doc(asAdmin(), OWN)));
     await assertFails(getDocs(collection(asAdmin(), 'support_start_holds')));

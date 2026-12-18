@@ -162,6 +162,36 @@ describe('short_links create', () => {
     );
   });
 
+  it('refuses a look-alike host and plain http', async () => {
+    await assertFails(
+      setDoc(
+        doc(asTeacher(), LINK_PATH),
+        shortLink({
+          destination:
+            'https://spartboard.web.app.evil.com/activity-wall/gallery/share-xyz',
+        })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(asTeacher(), LINK_PATH),
+        shortLink({ destination: GALLERY_URL.replace('https:', 'http:') })
+      )
+    );
+  });
+
+  it('lets a teacher mint a preview-channel gallery link', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(asTeacher(), LINK_PATH),
+        shortLink({
+          destination:
+            'https://spartboard--dev-paul-1a2b3c4d.web.app/activity-wall/gallery/share-xyz',
+        })
+      )
+    );
+  });
+
   it('refuses a teacher link stamped with another uid', async () => {
     await assertFails(
       setDoc(
@@ -231,13 +261,23 @@ describe('short_links click counter', () => {
     );
   });
 
-  it('refuses a reset', async () => {
+  it('refuses a reset or a decrement', async () => {
     await assertFails(
       updateDoc(doc(asAnonymous(), LINK_PATH), {
         clicks: 0,
         lastClickedAt: Date.now(),
       })
     );
+    await assertFails(
+      updateDoc(doc(asAnonymous(), LINK_PATH), {
+        clicks: 3,
+        lastClickedAt: Date.now(),
+      })
+    );
+  });
+
+  it('refuses a bump without lastClickedAt', async () => {
+    await assertFails(updateDoc(doc(asAnonymous(), LINK_PATH), { clicks: 5 }));
   });
 
   it('refuses a lastClickedAt outside the five-minute window', async () => {
