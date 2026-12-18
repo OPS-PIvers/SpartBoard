@@ -35,7 +35,7 @@
     "components/admin/SoundboardConfigurationPanel.tsx": 1,
     "components/admin/SpecialistScheduleConfigurationModal.tsx": 1,
     "components/admin/SubjectsPanel.tsx": 2,
-    "components/admin/TalkingToolConfigurationPanel.tsx": 1,
+    "components/admin/TalkingToolCategoriesEditor.tsx": 1,
     "components/classes/course/agenda/DeckChooser.tsx": 1,
     "components/classes/course/agenda/PinnedLinksEditor.tsx": 2,
     "components/classes/RosterEditorModal.tsx": 4,
