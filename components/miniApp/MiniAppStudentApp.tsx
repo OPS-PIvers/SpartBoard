@@ -1,4 +1,3 @@
-import { Button } from '@/components/common/Button';
 /**
  * MiniAppStudentApp — student-facing MiniApp experience.
  * Accessible at /miniapp/:sessionId.
@@ -17,6 +16,7 @@ import { Button } from '@/components/common/Button';
  *     PII; for anonymous users the docId is the anon Firebase Auth UID.
  */
 
+import { Button } from '@/components/common/Button';
 import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import React, {

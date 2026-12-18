@@ -1,4 +1,3 @@
-import { TextLinkButton } from '@/components/common/TextLinkButton';
 /**
  * QuizAssignmentImportSetupModal — minimal "pick classes" prompt that
  * appears immediately after a teacher pastes a shared-assignment URL.
@@ -19,6 +18,7 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
  * rendering — no need to re-roll any of those concerns here.
  */
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
