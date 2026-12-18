@@ -30,6 +30,9 @@ export const learningItemUrl = (
 /** The URL param that marks the Part a learner just came back from. */
 export const RETURN_PART_PARAM = 'part';
 
+/** Posted to the module page when an activity playing inside it lands on its Continue link. */
+export const PL_CONTINUE_MESSAGE = 'spartboard:pl-continue';
+
 /** Where an activity opened from a module goes back to: that module with its Part marked, or null outside Professional Learning. */
 export const learningReturnHref = (
   session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined
@@ -228,3 +231,12 @@ export function matchesSearch(
   const hay = texts.filter(Boolean).join(' ').toLowerCase();
   return words.every((w) => hay.includes(w));
 }
+
+/** Whether this page is showing inside the module page's activity frame. */
+export const inLearningFrame = (): boolean => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};

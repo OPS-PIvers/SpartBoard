@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ExternalLink, Lock } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
@@ -19,16 +19,23 @@ import {
   partNeedsWork,
   partSessionUrl,
   partStates,
+  requirementText,
   SESSION_PART_KINDS,
   type AttemptStatus,
   type LearningProgress,
   type PartSession,
   type PartState,
 } from '@/config/professionalLearningDelivery';
-import { RETURN_PART_PARAM } from '@/config/professionalLearning';
+import {
+  PL_CONTINUE_MESSAGE,
+  RETURN_PART_PARAM,
+} from '@/config/professionalLearning';
 import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
+
+/** How the module's Parts sit beside the open one: a rail on the left, or a row of steps across the top. */
+export type PlayerLayout = 'rail' | 'steps';
 
 /** The server's own message for a refused Part, or a plain retry line. */
 const failText = (err: unknown): string => {
@@ -45,27 +52,7 @@ const failText = (err: unknown): string => {
     : "That part couldn't be saved. Try again.";
 };
 
-interface PartProps {
-  moduleId: string;
-  part: ModulePart;
-  index: number;
-  state: PartState;
-  doneAt?: number;
-  doneText?: string;
-  doneScore?: number;
-  /** When the learner checked in to an Event Part. */
-  checkedInAt?: number;
-  /** Where the learner stands with a capped Part's attempts. */
-  attempts: AttemptStatus | null;
-  /** Who to ask for another attempt. */
-  author: string;
-  /** Where an activity Part opens, or null when it has none yet. */
-  activityUrl: string | null;
-  /** The learner just came back to this Part from its activity. */
-  returned: boolean;
-}
-
-/** The Part a learner came back from, marked by the activity's Back to module link. */
+/** The Part a learner came back from, marked by the activity's Continue link. */
 const returnedPartFromUrl = (): string =>
   new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
@@ -86,10 +73,35 @@ const whenText = (ms: number) =>
     minute: '2-digit',
   });
 
-const PartRow: React.FC<PartProps> = ({
+interface PartProps {
+  moduleId: string;
+  part: ModulePart;
+  index: number;
+  count: number;
+  state: PartState;
+  doneAt?: number;
+  doneText?: string;
+  doneScore?: number;
+  /** When the learner checked in to an Event Part. */
+  checkedInAt?: number;
+  /** Where the learner stands with a capped Part's attempts. */
+  attempts: AttemptStatus | null;
+  /** Who to ask for another attempt. */
+  author: string;
+  /** Where an activity Part opens, or null when it has none yet. */
+  activityUrl: string | null;
+  /** The learner just came back to this Part from its activity. */
+  returned: boolean;
+  /** Opens the next Part, or null on the last one. */
+  onNext: (() => void) | null;
+}
+
+/** The open Part: its activity plays here, in the page. */
+const PartPanel: React.FC<PartProps> = ({
   moduleId,
   part,
   index,
+  count,
   state,
   doneAt,
   doneText,
@@ -99,6 +111,7 @@ const PartRow: React.FC<PartProps> = ({
   author,
   activityUrl,
   returned,
+  onNext,
 }) => {
   const [text, setText] = useState('');
   const [code, setCode] = useState(() =>
@@ -106,8 +119,6 @@ const PartRow: React.FC<PartProps> = ({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [awaitingReturn, setAwaitingReturn] = useState(false);
-  const Icon = PART_ICONS[part.kind];
   const key = String(index + 1);
   const activity = SESSION_PART_KINDS.includes(part.kind);
   const available =
@@ -115,6 +126,8 @@ const PartRow: React.FC<PartProps> = ({
     part.kind === 'reflection' ||
     part.kind === 'event' ||
     !!activityUrl;
+  const playable =
+    activity && !!activityUrl && !(state === 'open' && attempts?.stuck);
 
   const finish = async (reply?: { text?: string; code?: string }) => {
     setBusy(true);
@@ -138,19 +151,43 @@ const PartRow: React.FC<PartProps> = ({
     void finish();
   };
 
-  const openActivity = () => {
-    if (!activityUrl) return;
-    window.open(activityUrl, '_blank', 'noopener,noreferrer');
-    if (partNeedsWork(part)) setAwaitingReturn(true);
-    else void finish();
-  };
-
-  // Back to module from the activity lands here: show this Part, then check the work once its activity loads.
-  const rowRef = useRef<HTMLLIElement>(null);
-  const returnChecked = useRef(false);
+  // An activity that only needs opening is done once it shows here.
+  const markViewed = useEffectEvent(() => {
+    if (state === 'open' && !partNeedsWork(part)) void finish();
+  });
   useEffect(() => {
-    if (returned) rowRef.current?.scrollIntoView({ block: 'center' });
-  }, [returned]);
+    if (!playable) return;
+    const timer = window.setTimeout(markViewed, 0);
+    return () => window.clearTimeout(timer);
+  }, [playable, part.id]);
+
+  // The activity's own Continue button, inside the page, checks the work.
+  const onContinue = useEffectEvent((e: MessageEvent) => {
+    if (e.origin !== window.location.origin) return;
+    const data: unknown = e.data;
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !('type' in data) ||
+      data.type !== PL_CONTINUE_MESSAGE
+    ) {
+      return;
+    }
+    if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
+      void finish();
+    } else if (state === 'done') {
+      onNext?.();
+    }
+  });
+  useEffect(() => {
+    if (!playable) return;
+    const listener = (e: MessageEvent) => onContinue(e);
+    window.addEventListener('message', listener);
+    return () => window.removeEventListener('message', listener);
+  }, [playable]);
+
+  // Continue from an activity opened in its own tab lands here: check the work once.
+  const returnChecked = useRef(false);
   const checkReturned = useEffectEvent(() => {
     if (returnChecked.current) return;
     returnChecked.current = true;
@@ -165,195 +202,209 @@ const PartRow: React.FC<PartProps> = ({
     return () => window.clearTimeout(timer);
   }, [ready]);
 
-  // Coming back from the activity tab checks the work once.
-  const checkOnReturn = useEffectEvent(() => {
-    setAwaitingReturn(false);
-    void finish();
-  });
-  useEffect(() => {
-    if (!awaitingReturn || state !== 'open') return;
-    window.addEventListener('focus', checkOnReturn);
-    return () => window.removeEventListener('focus', checkOnReturn);
-  }, [awaitingReturn, state]);
+  const status = [
+    state === 'done' && doneAt ? `Done ${dateText(doneAt)}` : '',
+    state === 'done' && doneScore !== undefined
+      ? `Score ${Math.round(doneScore)}%`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const attemptLine = [
+    attempts && attempts.allowed > 0 && state === 'open'
+      ? `Attempt ${attempts.next} of ${attempts.allowed}.`
+      : '',
+    attempts?.waitUntil
+      ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <li
-      ref={rowRef}
-      className={`flex flex-col gap-3 rounded-xl border bg-white p-4 ${
-        returned
-          ? 'border-brand-blue-primary ring-2 ring-brand-blue-primary/20'
-          : 'border-slate-200'
-      }`}
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          aria-hidden
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-            state === 'done'
-              ? 'bg-emerald-100 text-emerald-700'
-              : state === 'open'
-                ? 'bg-brand-blue-primary text-white'
-                : 'bg-slate-100 text-slate-500'
-          }`}
-        >
-          {state === 'done' ? <Check className="h-4 w-4" /> : index + 1}
-        </span>
-        <span className="flex min-w-40 flex-1 flex-col">
-          <span className="text-sm font-semibold break-words text-slate-900">
-            <span className="sr-only">{`Part ${index + 1}: `}</span>
-            {part.title || PART_KIND_LABELS[part.kind]}
-          </span>
-          <span className="flex items-center gap-1.5 text-xs text-slate-600">
-            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {[
-              PART_KIND_LABELS[part.kind],
-              state === 'done' && doneAt ? `Done ${dateText(doneAt)}` : '',
-              state === 'done' && doneScore !== undefined
-                ? `Score ${Math.round(doneScore)}%`
-                : '',
-              state === 'locked' ? 'Locked' : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-        </span>
-        {state === 'open' && part.kind === 'link' && (
-          <Button
-            textCase="sentence"
-            icon={<ExternalLink className="h-4 w-4" />}
-            isLoading={busy}
-            disabled={busy || !part.url}
-            onClick={openLink}
-            {...tourFieldAttr('learning.part-open-link', 'learning', key)}
-          >
-            Open link
-          </Button>
-        )}
-        {state === 'open' && activity && activityUrl && !attempts?.stuck && (
-          <Button
-            textCase="sentence"
-            icon={<ExternalLink className="h-4 w-4" />}
-            disabled={busy}
-            onClick={openActivity}
-            {...tourFieldAttr('learning.part-open-activity', 'learning', key)}
-          >
-            Open activity
-          </Button>
-        )}
-      </div>
-      {part.prompt && state !== 'locked' && (
-        <p className="whitespace-pre-wrap text-sm text-slate-700">
-          {part.prompt}
-        </p>
-      )}
-      {state === 'open' && part.kind === 'reflection' && (
-        <div className="flex flex-col items-end gap-2">
-          <TextAreaField
-            className="w-full"
-            value={text}
-            onChange={setText}
-            label="Reflection"
-            labelHidden
-            rows={5}
-            maxLength={MAX_REFLECTION}
-            anchor={tourFieldAttr('learning.part-reflection', 'learning', key)}
-          />
-          <Button
-            textCase="sentence"
-            isLoading={busy}
-            disabled={busy || !text.trim()}
-            onClick={() => void finish({ text })}
-            {...tourFieldAttr('learning.part-submit', 'learning', key)}
-          >
-            Submit
-          </Button>
-        </div>
-      )}
-      {state === 'open' && part.kind === 'event' && (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void finish({ code });
-          }}
-        >
-          <p className="text-sm text-slate-600">
-            {checkedInAt
-              ? `Checked in at ${timeText(checkedInAt)}. Enter the check-out code at the end.`
-              : 'Enter the check-in code the presenter shows.'}
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 bg-white px-6 py-4">
+        <div className="flex min-w-60 flex-1 flex-col gap-1">
+          <p className="text-xs font-semibold text-slate-500">
+            {`Part ${index + 1} of ${count} · ${PART_KIND_LABELS[part.kind]}`}
           </p>
-          <div className="flex items-end gap-2">
-            <TextField
-              label={checkedInAt ? 'Check-out code' : 'Check-in code'}
+          <h2 className="text-lg font-bold break-words text-slate-900">
+            {part.title || PART_KIND_LABELS[part.kind]}
+          </h2>
+          <p
+            className={`flex items-center gap-1.5 text-sm font-medium ${
+              state === 'done' ? 'text-emerald-700' : 'text-slate-700'
+            }`}
+            {...tourFieldAttr(
+              'learning.part-requirement-line',
+              'learning',
+              key
+            )}
+          >
+            {state === 'done' ? (
+              <>
+                <Check className="h-4 w-4 shrink-0" aria-hidden />
+                {status || 'Done'}
+              </>
+            ) : (
+              <>
+                {requirementText(part)}
+                {attemptLine && (
+                  <span className="font-normal text-slate-600">
+                    {attemptLine}
+                  </span>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+        {state === 'done' && onNext && (
+          <Button
+            textCase="sentence"
+            onClick={onNext}
+            {...tourAttr('learning.part-next')}
+          >
+            Next part
+            <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+          </Button>
+        )}
+      </header>
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
+        {part.prompt && (
+          <p className="whitespace-pre-wrap text-sm text-slate-700">
+            {part.prompt}
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="text-sm font-medium text-brand-red-primary"
+          >
+            {error}
+          </p>
+        )}
+        {playable && activityUrl && (
+          <iframe
+            key={activityUrl}
+            title={part.title || PART_KIND_LABELS[part.kind]}
+            src={activityUrl}
+            className="min-h-[36rem] w-full flex-1 rounded-xl border border-slate-200 bg-white"
+            allow="autoplay; fullscreen; microphone; clipboard-write"
+            {...tourFieldAttr('learning.part-activity', 'learning', key)}
+          />
+        )}
+        {state === 'open' && activity && attempts?.stuck && (
+          <p className="py-12 text-center text-sm font-medium text-slate-700">
+            {`You have used all ${attempts.allowed} attempts. Ask ${author || 'the module’s author'} for another attempt.`}
+          </p>
+        )}
+        {state === 'open' && part.kind === 'link' && (
+          <div className="flex justify-center py-12">
+            <Button
+              textCase="sentence"
+              icon={<ExternalLink className="h-4 w-4" />}
+              isLoading={busy}
+              disabled={busy || !part.url}
+              onClick={openLink}
+              {...tourFieldAttr('learning.part-open-link', 'learning', key)}
+            >
+              Open link
+            </Button>
+          </div>
+        )}
+        {state === 'open' && part.kind === 'reflection' && (
+          <div className="flex flex-col gap-3">
+            <TextAreaField
+              className="w-full"
+              value={text}
+              onChange={setText}
+              label="Reflection"
               labelHidden
-              placeholder={checkedInAt ? 'Check-out code' : 'Check-in code'}
-              value={code}
-              onChange={setCode}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={12}
-              className="w-44"
+              rows={8}
+              maxLength={MAX_REFLECTION}
               anchor={tourFieldAttr(
-                'learning.part-event-code',
+                'learning.part-reflection',
                 'learning',
                 key
               )}
             />
-            <Button
-              type="submit"
-              textCase="sentence"
-              isLoading={busy}
-              disabled={busy || !code.trim()}
-              {...tourFieldAttr('learning.part-event-submit', 'learning', key)}
-            >
-              {checkedInAt ? 'Check out' : 'Check in'}
-            </Button>
+            <div className="flex justify-center">
+              <Button
+                textCase="sentence"
+                isLoading={busy}
+                disabled={busy || !text.trim()}
+                onClick={() => void finish({ text })}
+                {...tourFieldAttr('learning.part-submit', 'learning', key)}
+              >
+                Submit
+              </Button>
+            </div>
           </div>
-        </form>
-      )}
-      {state === 'done' && doneText && (
-        <p className="whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
-          {doneText}
-        </p>
-      )}
-      {state === 'open' && attempts?.stuck && (
-        <p className="text-sm font-medium text-slate-700">
-          {`You have used all ${attempts.allowed} attempts. Ask ${author || 'the module’s author'} for another attempt.`}
-        </p>
-      )}
-      {state === 'open' &&
-        activity &&
-        activityUrl &&
-        partNeedsWork(part) &&
-        !attempts?.stuck && (
-          <p className="text-sm text-slate-600">
-            {[
-              part.requirement.kind === 'score'
-                ? `Score ${part.requirement.minPercent}% or higher.`
-                : 'Submit the activity.',
-              attempts && attempts.allowed > 0
-                ? `Attempt ${attempts.next} of ${attempts.allowed}.`
-                : '',
-              attempts?.waitUntil
-                ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
-                : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
+        )}
+        {state === 'open' && part.kind === 'event' && (
+          <form
+            className="flex flex-col items-center gap-3 py-12"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void finish({ code });
+            }}
+          >
+            <p className="text-sm text-slate-600">
+              {checkedInAt
+                ? `Checked in at ${timeText(checkedInAt)}. Enter the check-out code at the end.`
+                : 'Enter the check-in code the presenter shows.'}
+            </p>
+            <div className="flex items-end gap-2">
+              <TextField
+                label={checkedInAt ? 'Check-out code' : 'Check-in code'}
+                labelHidden
+                placeholder={checkedInAt ? 'Check-out code' : 'Check-in code'}
+                value={code}
+                onChange={setCode}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={12}
+                className="w-44"
+                anchor={tourFieldAttr(
+                  'learning.part-event-code',
+                  'learning',
+                  key
+                )}
+              />
+              <Button
+                type="submit"
+                textCase="sentence"
+                isLoading={busy}
+                disabled={busy || !code.trim()}
+                {...tourFieldAttr(
+                  'learning.part-event-submit',
+                  'learning',
+                  key
+                )}
+              >
+                {checkedInAt ? 'Check out' : 'Check in'}
+              </Button>
+            </div>
+          </form>
+        )}
+        {state === 'done' && doneText && (
+          <p className="whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            {doneText}
           </p>
         )}
-      {state === 'open' && !available && (
-        <p className="text-sm text-slate-600">
-          This Part isn&apos;t available yet.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm font-medium text-brand-red-primary">
-          {error}
-        </p>
-      )}
-    </li>
+        {state === 'done' && !playable && !doneText && (
+          <p className="py-12 text-center text-sm text-slate-600">
+            You finished this part.
+          </p>
+        )}
+        {state === 'open' && !available && (
+          <p className="py-12 text-center text-sm text-slate-600">
+            This part isn&apos;t available yet.
+          </p>
+        )}
+      </div>
+    </div>
   );
 };
 
@@ -363,6 +414,7 @@ interface Props {
   dueAt: number | null;
   now: number;
   onClose: () => void;
+  layout?: PlayerLayout;
 }
 
 /** One module as a staff member takes it, with its activity sessions watched. */
@@ -385,71 +437,256 @@ export const ModuleView: React.FC<Props> = (props) => {
   return <ModuleParts {...props} sessions={sessions} />;
 };
 
-/** The module's Parts in order, each done, open or locked (L8). */
+const OVERVIEW = '';
+
+/** The module's overview and its Parts in order, each done, open or locked (L8), with the selected one playing beside them. */
 export const ModuleParts: React.FC<
   Props & { sessions: Map<string, PartSession> }
-> = ({ module, progress, dueAt, now, onClose, sessions }) => {
+> = ({ module, progress, dueAt, now, onClose, sessions, layout = 'rail' }) => {
   const states = partStates(module.parts, progress);
   const [returnedPart] = useState(returnedPartFromUrl);
+  const started = Object.keys(progress?.parts ?? {}).length > 0;
+  const firstOpen = module.parts.find((_, i) => states[i] === 'open');
+  const [selected, setSelected] = useState<string>(() =>
+    module.parts.some((p) => p.id === returnedPart)
+      ? returnedPart
+      : started
+        ? (firstOpen?.id ?? OVERVIEW)
+        : OVERVIEW
+  );
+  const index = module.parts.findIndex((p) => p.id === selected);
+  const part =
+    index >= 0 && states[index] !== 'locked' ? module.parts[index] : null;
   const format = MODULE_FORMATS.find((f) => f.id === module.format)?.label;
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.module-close')}
-        >
-          Back
-        </Button>
-      </div>
-      <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-start gap-3">
-          <h2 className="min-w-0 flex-1 text-lg font-bold text-slate-900">
-            {module.title || 'Untitled module'}
-          </h2>
-          <StateBadge state={learnerState(progress, dueAt, now)} />
-        </div>
-        <p className="text-sm text-slate-600">
-          {[
-            hoursText(module.hours),
-            format ?? '',
-            dueAt !== null ? `Due ${dateText(dueAt)}` : '',
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+  const doneCount = states.filter((s) => s === 'done').length;
+  const state = learnerState(progress, dueAt, now);
+  const meta = [
+    hoursText(module.hours),
+    format ?? '',
+    dueAt !== null ? `Due ${dateText(dueAt)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const nextOf = (i: number) => {
+    const next = module.parts.findIndex(
+      (_, j) => j > i && states[j] !== 'locked' && states[j] !== 'done'
+    );
+    const target = next >= 0 ? next : i + 1;
+    return target < module.parts.length && states[target] !== 'locked'
+      ? () => setSelected(module.parts[target].id)
+      : null;
+  };
+
+  const items = [
+    {
+      id: OVERVIEW,
+      title: 'Overview',
+      sub: '',
+      state: 'open' as PartState,
+      n: 0,
+    },
+    ...module.parts.map((p, i) => ({
+      id: p.id,
+      icon: PART_ICONS[p.kind],
+      title: p.title || PART_KIND_LABELS[p.kind],
+      sub:
+        states[i] === 'locked'
+          ? `${PART_KIND_LABELS[p.kind]} · Locked`
+          : PART_KIND_LABELS[p.kind],
+      state: states[i],
+      n: i + 1,
+    })),
+  ];
+
+  const marker = (it: (typeof items)[number], isSelected: boolean) => (
+    <span
+      aria-hidden
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+        it.state === 'done'
+          ? 'bg-emerald-100 text-emerald-700'
+          : it.state === 'locked'
+            ? 'bg-slate-100 text-slate-400'
+            : isSelected
+              ? 'bg-white text-brand-blue-primary'
+              : 'bg-brand-blue-primary/10 text-brand-blue-primary'
+      }`}
+    >
+      {it.state === 'done' ? (
+        <Check className="h-3.5 w-3.5" />
+      ) : it.state === 'locked' ? (
+        <Lock className="h-3.5 w-3.5" />
+      ) : it.n === 0 ? (
+        <span className="text-[10px]">i</span>
+      ) : (
+        it.n
+      )}
+    </span>
+  );
+
+  const itemButton = (it: (typeof items)[number], compact: boolean) => {
+    const isSelected = selected === it.id;
+    const locked = it.state === 'locked';
+    return (
+      <button
+        type="button"
+        disabled={locked}
+        aria-current={isSelected ? 'step' : undefined}
+        onClick={() => setSelected(it.id)}
+        className={`flex w-full items-center gap-3 text-left transition-colors [-webkit-tap-highlight-color:transparent] ${
+          compact ? 'rounded-lg px-3 py-2' : 'px-4 py-3'
+        } ${
+          isSelected
+            ? 'bg-brand-blue-primary text-white'
+            : locked
+              ? 'cursor-not-allowed text-slate-400'
+              : 'text-slate-900 hover:bg-slate-50'
+        }`}
+        {...tourFieldAttr('learning.part-select', 'learning', String(it.n))}
+      >
+        {marker(it, isSelected)}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span
+            className={`text-sm font-semibold break-words ${compact ? 'whitespace-nowrap' : ''}`}
+          >
+            {it.n > 0 && <span className="sr-only">{`Part ${it.n}: `}</span>}
+            {it.title}
+          </span>
+          {it.sub && !compact && (
+            <span
+              className={`flex items-center gap-1.5 text-xs ${isSelected ? 'text-white/80' : locked ? 'text-slate-400' : 'text-slate-600'}`}
+            >
+              {it.icon && (
+                <it.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              )}
+              {it.sub}
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
+
+  const overview = (
+    <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+      <StateBadge state={state} />
+      <h2 className="max-w-3xl text-2xl font-bold text-slate-900">
+        {module.title || 'Untitled module'}
+      </h2>
+      <p className="text-sm text-slate-600">{meta}</p>
+      {module.objective && (
+        <p className="max-w-3xl whitespace-pre-wrap text-left text-sm leading-6 text-slate-700">
+          {module.objective}
         </p>
-        {module.objective && (
-          <p className="whitespace-pre-wrap text-sm text-slate-700">
-            {module.objective}
+      )}
+      <p className="text-sm text-slate-600">
+        {`${doneCount} of ${module.parts.length} parts done`}
+      </p>
+      {firstOpen && (
+        <Button
+          textCase="sentence"
+          onClick={() => setSelected(firstOpen.id)}
+          {...tourAttr('learning.module-start')}
+        >
+          {started ? 'Continue' : 'Start'}
+          <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+        </Button>
+      )}
+    </div>
+  );
+
+  const panel = part ? (
+    <PartPanel
+      key={part.id}
+      moduleId={module.id}
+      part={part}
+      index={index}
+      count={module.parts.length}
+      state={states[index]}
+      doneAt={progress?.parts[part.id]?.at}
+      doneText={progress?.parts[part.id]?.text}
+      doneScore={progress?.parts[part.id]?.score}
+      checkedInAt={progress?.checkedIn?.[part.id]}
+      attempts={attemptStatus(part, progress?.attempts?.[part.id], now)}
+      author={module.ownerName}
+      activityUrl={partSessionUrl(
+        part,
+        sessions.get(part.id),
+        window.location.origin
+      )}
+      returned={part.id === returnedPart}
+      onNext={nextOf(index)}
+    />
+  ) : (
+    overview
+  );
+
+  const back = (
+    <Button
+      variant="quiet"
+      textCase="sentence"
+      icon={<ArrowLeft className="h-4 w-4" />}
+      onClick={onClose}
+      {...tourAttr('learning.module-close')}
+    >
+      Back
+    </Button>
+  );
+
+  if (layout === 'steps') {
+    return (
+      <div
+        data-module-player="steps"
+        className="flex min-h-full flex-1 flex-col"
+      >
+        <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {back}
+            <p className="min-w-0 flex-1 text-sm font-semibold break-words text-slate-900">
+              {module.title || 'Untitled module'}
+            </p>
+            <p className="text-xs font-medium text-slate-600">
+              {`${doneCount} of ${module.parts.length} parts done`}
+            </p>
+          </div>
+          <ol aria-label="Parts" className="flex gap-1 overflow-x-auto pb-1">
+            {items.map((it) => (
+              <li key={it.id || 'overview'} className="shrink-0">
+                {itemButton(it, true)}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="flex-1 bg-slate-50">{panel}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-module-player="rail"
+      className="flex min-h-full flex-1 flex-col md:flex-row"
+    >
+      <nav
+        aria-label="Parts"
+        className="flex shrink-0 flex-col border-b border-slate-200 bg-white md:w-72 md:border-r md:border-b-0"
+      >
+        <div className="flex flex-col gap-2 border-b border-slate-200 px-4 py-3">
+          <div>{back}</div>
+          <p className="text-sm font-bold break-words text-slate-900">
+            {module.title || 'Untitled module'}
           </p>
-        )}
-      </section>
-      <ol className="flex flex-col gap-3">
-        {module.parts.map((part, i) => (
-          <PartRow
-            key={part.id}
-            moduleId={module.id}
-            part={part}
-            index={i}
-            state={states[i]}
-            doneAt={progress?.parts[part.id]?.at}
-            doneText={progress?.parts[part.id]?.text}
-            doneScore={progress?.parts[part.id]?.score}
-            checkedInAt={progress?.checkedIn?.[part.id]}
-            attempts={attemptStatus(part, progress?.attempts?.[part.id], now)}
-            author={module.ownerName}
-            activityUrl={partSessionUrl(
-              part,
-              sessions.get(part.id),
-              window.location.origin
-            )}
-            returned={part.id === returnedPart}
-          />
-        ))}
-      </ol>
+          <p className="text-xs text-slate-600">
+            {`${doneCount} of ${module.parts.length} parts done`}
+          </p>
+        </div>
+        <ol className="flex flex-col divide-y divide-slate-100">
+          {items.map((it) => (
+            <li key={it.id || 'overview'}>{itemButton(it, false)}</li>
+          ))}
+        </ol>
+      </nav>
+      <div className="min-w-0 flex-1 bg-slate-50">{panel}</div>
     </div>
   );
 };

@@ -18,7 +18,7 @@ import { useLearnerData, type LearnerData } from './useLearnerData';
 import { RequiredList } from './learn/RequiredList';
 import { CatalogList } from './learn/CatalogList';
 import { CompletedList } from './learn/CompletedList';
-import { ModuleView } from './learn/ModuleView';
+import { ModuleView, type PlayerLayout } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
 import { learnerCycle } from '@/config/professionalLearningDelivery';
@@ -105,7 +105,8 @@ const LearnerArea: React.FC<{
   tab: Exclude<LearningTab, 'manage' | 'paths' | 'reports'>;
   opened: Opened;
   onOpen: (next: Opened) => void;
-}> = ({ tab, opened, onOpen }) => {
+  layout: PlayerLayout;
+}> = ({ tab, opened, onOpen, layout }) => {
   const data = useLearnerData();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -162,6 +163,7 @@ const LearnerArea: React.FC<{
         progress={cycle.progress}
         dueAt={cycle.dueAt}
         now={now}
+        layout={layout}
         onClose={() => onOpen({ moduleId: null, pathId: path?.id ?? null })}
       />
     );
@@ -226,6 +228,10 @@ export const ProfessionalLearningPage: React.FC = () => {
     ...(role === 'manager' || buildingAdmin ? [REPORTS_TAB] : []),
   ];
   const shown: LearningTab = tabs.some((t) => t.key === tab) ? tab : 'required';
+  const layout: PlayerLayout =
+    new URLSearchParams(window.location.search).get('layout') === 'steps'
+      ? 'steps'
+      : 'rail';
 
   useEffect(() => {
     const onPop = () => setOpened(openedFromUrl());
@@ -264,24 +270,26 @@ export const ProfessionalLearningPage: React.FC = () => {
         backLabel="Back to board"
         anchor={tourAttr('learning.back')}
       />
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <PageNavRail label="Professional Learning sections">
-          {tabs.map((t) => (
-            <PageNavButton
-              key={t.key}
-              label={t.label}
-              icon={t.icon}
-              selected={shown === t.key}
-              onClick={() => changeTab(t.key)}
-              anchor={t.anchor}
-            />
-          ))}
-        </PageNavRail>
+      <div className="group/pl flex min-h-0 flex-1 flex-col md:flex-row">
+        <div className="contents group-has-[[data-module-player=rail]]/pl:hidden">
+          <PageNavRail label="Professional Learning sections">
+            {tabs.map((t) => (
+              <PageNavButton
+                key={t.key}
+                label={t.label}
+                icon={t.icon}
+                selected={shown === t.key}
+                onClick={() => changeTab(t.key)}
+                anchor={t.anchor}
+              />
+            ))}
+          </PageNavRail>
+        </div>
         <main
           aria-label={tabs.find((t) => t.key === shown)?.label}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-24"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-24 has-[[data-module-player]]:pb-0"
         >
-          <div className="flex w-full flex-col gap-6 px-4 py-4">
+          <div className="flex w-full flex-col gap-6 px-4 py-4 has-[[data-module-player]]:min-h-full has-[[data-module-player]]:p-0">
             {shown === 'reports' ? (
               <DistrictReport
                 scope={role === 'manager' ? 'district' : 'building'}
@@ -295,7 +303,12 @@ export const ProfessionalLearningPage: React.FC = () => {
                 />
               )
             ) : (
-              <LearnerArea tab={shown} opened={opened} onOpen={open} />
+              <LearnerArea
+                tab={shown}
+                opened={opened}
+                onOpen={open}
+                layout={layout}
+              />
             )}
           </div>
         </main>

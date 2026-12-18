@@ -12972,12 +12972,36 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
-  'learning.part-open-activity': {
+  'learning.part-activity': {
     label:
-      "An activity Part's Open activity button in an open module on Professional Learning",
+      'An activity Part playing inside the module page on Professional Learning',
     perField: true,
     panel: true,
     persists: true,
+  },
+  'learning.part-requirement-line': {
+    label:
+      "The line under a Part's title saying what finishes it, in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-select': {
+    label:
+      'A Part in the list beside an open module on Professional Learning (0 is the Overview)',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-next': {
+    label:
+      'Next part button on a finished Part in an open module on Professional Learning',
+    panel: true,
+  },
+  'learning.module-start': {
+    label:
+      "Start or Continue button on an open module's Overview on Professional Learning",
+    panel: true,
   },
   'learning.record-certificate': {
     label:

@@ -40,6 +40,7 @@ import { StudentTours } from './components/student/tours/StudentTours';
 import {
   CERTIFICATE_CHECK_PATH,
   PROFESSIONAL_LEARNING_PATH,
+  inLearningFrame,
 } from './config/professionalLearning';
 
 // Lazy load heavy components for code splitting
@@ -229,6 +230,7 @@ const CertificateCheckPage = lazy(() =>
     (module) => ({ default: module.CertificateCheckPage })
   )
 );
+import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
 const ProfessionalLearningGate = lazy(() =>
   import('./components/professionalLearning/ProfessionalLearningGate').then(
     (module) => ({ default: module.ProfessionalLearningGate })
@@ -1561,6 +1563,7 @@ const App: React.FC = () => {
 
   // Professional Learning (PROFESSIONAL_LEARNING.md L5): auth and dialogs only, no board.
   if (pathname === PROFESSIONAL_LEARNING_PATH) {
+    if (inLearningFrame()) return <EmbeddedContinue />;
     return (
       <DialogProvider>
         <AuthProvider>

@@ -1,9 +1,10 @@
 // Professional Learning delivery (docs/plans/PROFESSIONAL_LEARNING.md L13): Required assignments, progress and what a learner sees.
 // assignmentReaches mirrors functions/src/plProgressLogic.ts, which enforces it.
 import type { BuildingType } from '@/types/organization';
-import type {
-  LearningModule,
-  ModulePart,
+import {
+  PART_KIND_LABELS,
+  type LearningModule,
+  type ModulePart,
 } from '@/config/professionalLearningModules';
 
 export const PL_ASSIGNMENTS_COLLECTION = 'pl_assignments';
@@ -533,3 +534,19 @@ export function attemptStatus(
     waitUntil: ends > now ? ends : null,
   };
 }
+
+/** What a learner does to finish a Part, in one line. */
+export const requirementText = (part: ModulePart): string => {
+  const kind = PART_KIND_LABELS[part.kind];
+  const req = part.requirement;
+  if (part.kind === 'reflection') return 'Submit your reflection to finish.';
+  if (part.kind === 'event') {
+    return 'Enter the check-in and check-out codes the presenter shows.';
+  }
+  if (part.kind === 'link') return 'Open the link to finish.';
+  if (req.kind === 'score') {
+    return `Score ${req.minPercent}% or higher on this ${kind} to finish.`;
+  }
+  if (req.kind === 'submit') return `Submit this ${kind} to finish.`;
+  return `Open this ${kind} to finish.`;
+};

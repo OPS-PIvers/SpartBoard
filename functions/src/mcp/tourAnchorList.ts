@@ -53472,11 +53472,69 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.part-open-activity",
-    "label": "An activity Part's Open activity button in an open module on Professional Learning",
+    "id": "learning.part-activity",
+    "label": "An activity Part playing inside the module page on Professional Learning",
     "scope": "field",
     "panel": true,
     "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-requirement-line",
+    "label": "The line under a Part's title saying what finishes it, in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-select",
+    "label": "A Part in the list beside an open module on Professional Learning (0 is the Overview)",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-next",
+    "label": "Next part button on a finished Part in an open module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-start",
+    "label": "Start or Continue button on an open module's Overview on Professional Learning",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "board.professional-learning",
