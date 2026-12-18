@@ -63,6 +63,12 @@ import {
   writingOn,
 } from './writingTools';
 import {
+  LEARNING_TOOLS,
+  learningOn,
+  registerLearningTools,
+  restoreLearningRevision,
+} from './learningTools';
+import {
   miniAppResultsOn,
   registerMiniAppTools,
   restoreMiniAppRevision,
@@ -107,6 +113,7 @@ export const SERVER_INSTRUCTIONS = [
   "Meeting notes are saved as a draft that a group editor reviews in SpartBoard; Claude never edits a group's notes directly.",
   "Quiz, question bank, video and Guided Learning questions have a Learning Targets field. Tag Minnesota standards first: find codes with search_standards and save them in each question's standards. Use learning_targets only when the teacher gives their own or PLC targets. For quiz and question bank questions, also set each question's dok (Depth of Knowledge 1-4, rating the thinking it asks for) as you tag its standards, and write its explanation plus option_explanations for every multiple choice or choose all choice, unless the teacher says not to.",
   'Admins writing a live tour read get_live_tour_guide first. For a live tour, skip the plan: build it, check it with dry_run, save it and report back as the guide says.',
+  'Professional Learning Authors and Managers can draft staff learning modules and paths here. The author publishes and assigns them in SpartBoard.',
   "When the board tools are available, read get_board_guide before building or changing a board: ask only for what you can't infer, state a short plan, then build, and check the wireframe picture each board tool returns. Small tweaks after that need no new plan. Claude never deletes a board and can't change boards another teacher shares with this teacher.",
 ].join(' ');
 
@@ -816,6 +823,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         if (itemType === 'guided_learning')
           return restoreGuidedLearningRevision(ctx, rev);
         if (itemType === 'sketch') return restoreSketchRevision(ctx, rev);
+        if (itemType === 'learning_module' || itemType === 'learning_path')
+          return restoreLearningRevision(ctx, rev);
         if (itemType === 'board') {
           const edit = await restoreBoard(ctx, rev);
           return editResultOf(edit, await resolveBoardScreen(ctx)).result;
@@ -846,6 +855,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerVideoTools(server, ctx);
   registerRubricTools(server, ctx);
   registerWritingTools(server, ctx);
+  registerLearningTools(server, ctx);
   registerWallTools(server, ctx);
   registerMiniAppTools(server, ctx);
   registerResultsTools(server, ctx);
@@ -869,14 +879,16 @@ const RESULTS_ONLY_TOOLS = ['get_mini_app_results_summary'] as const;
 export async function hiddenToolsFor(
   ctx: ToolContext
 ): Promise<ReadonlySet<string>> {
-  const [admin, resultsOn, writing] = await Promise.all([
+  const [admin, resultsOn, writing, learning] = await Promise.all([
     isAdmin(ctx).catch(() => false),
     miniAppResultsOn(ctx).catch(() => false),
     writingOn(ctx).catch(() => false),
+    learningOn(ctx).catch(() => false),
   ]);
   return new Set([
     ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS, ...SKETCH_TOOLS]),
     ...(resultsOn ? [] : RESULTS_ONLY_TOOLS),
     ...(writing ? [] : WRITING_TOOLS),
+    ...(learning ? [] : LEARNING_TOOLS),
   ]);
 }
