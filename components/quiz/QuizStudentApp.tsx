@@ -333,6 +333,7 @@ import { ResultsWatermark } from './ResultsWatermark';
 import { useWatermarkStudentName } from '@/components/student/useWatermarkStudentName';
 import { ResultsTabWarningModal } from './ResultsTabWarningModal';
 import { useResultsTabWarnings } from '@/hooks/useResultsTabWarnings';
+import { useCopyBlock, usePrintBlock } from '@/hooks/usePageProtections';
 import {
   myAttemptAsResponse,
   useMyQuizAttempts,
@@ -6949,6 +6950,9 @@ export const PublishedScoreReview: React.FC<{
   attemptsNote,
 }) => {
   const protection = protectionProp ?? session.protection;
+  // Published results always block copying, right-click and printing, like a focus mode quiz.
+  useCopyBlock(true);
+  usePrintBlock(true);
   const { t } = useTranslation();
   const liveAttemptN = liveResponse.completedAttempts ?? 0;
   const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
