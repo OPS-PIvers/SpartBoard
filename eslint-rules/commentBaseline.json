@@ -358,6 +358,7 @@
   "components/widgets/GuidedLearning/components/studio/GuidedLearningStudio.tsx": 1,
   "components/widgets/GuidedLearning/components/studio/devicePresets.ts": 1,
   "components/widgets/GuidedLearning/components/studio/stepClipboard.ts": 1,
+  "components/widgets/GuidedLearning/types/stage.ts": 21,
   "components/widgets/HotspotImage/Widget.tsx": 1,
   "components/widgets/InstructionalRoutines/LibraryManager.tsx": 1,
   "components/widgets/InstructionalRoutines/Widget.tsx": 2,

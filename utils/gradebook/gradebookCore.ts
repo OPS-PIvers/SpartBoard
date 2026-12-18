@@ -1,3 +1,4 @@
+// ---- shared body ----
 export type GradebookKind =
   | 'quiz'
   | 'video-activity'

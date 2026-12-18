@@ -46,6 +46,7 @@ export default tseslint.config(
       '.github/scripts',
       'functions',
       'remotion',
+      'eslint-rules',
       'extension',
       'tests/fixtures/eslintWorkerMemoryProbe.mjs',
       'coverage',

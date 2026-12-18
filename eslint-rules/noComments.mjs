@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const EXEMPT =
-  /eslint-|@ts-|prettier-ignore|istanbul|c8 |\/\/\/ <|@license|@preserve|^\/\*!|^#!|no-tour-anchor|allow-popover|@vitest-environment|@deprecated|@type\b|@internal|webpackChunk|vite-ignore|@jsx|@refresh|biome-|cspell|@vitest|@jest|codecov|NOSONAR|lgtm|codeql|v8 ignore|__PURE__|#__|\ballow-[a-z-]+|Generated (from|by)|@satisfies|@template|@typedef|@import/i;
+  /eslint-|@ts-|prettier-ignore|istanbul|c8 |\/\/\/ <|@license|@preserve|^\/\*!|^#!|no-tour-anchor|allow-popover|@vitest-environment|@deprecated|@type\b|@internal|webpackChunk|vite-ignore|@jsx|@refresh|biome-|cspell|@vitest|@jest|codecov|NOSONAR|lgtm|codeql|v8 ignore|__PURE__|#__|\ballow-[a-z-]+|Generated (from|by)|---- shared body|@satisfies|@template|@typedef|@import/i;
 
 export function commentBlocks(comments) {
   const blocks = [];
