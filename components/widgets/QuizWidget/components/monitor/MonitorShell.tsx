@@ -102,7 +102,7 @@ import { StatusBuckets, BucketKey } from './StatusBuckets';
 import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
-import { RosterList } from './RosterList';
+import { RosterList, type LetInNowMode } from './RosterList';
 import { buildPrintSeats, type PrintSeat } from './printSeats';
 import { MonitorHeader } from './MonitorHeader';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -187,7 +187,10 @@ export interface QuizLiveMonitorProps {
   /** Remove a student by response-doc key (`response._responseKey`). */
   onRemoveStudent?: (responseKey: string) => Promise<void>;
   /** Unlock a locked/auto-submitted attempt by response-doc key. */
-  onUnlockStudent?: (responseKey: string) => Promise<void>;
+  onUnlockStudent?: (
+    responseKey: string,
+    opts?: { takeBackWarning?: boolean }
+  ) => Promise<void>;
   /** Reopen a turned-in attempt, answers kept, by response-doc key. */
   onReopenStudent?: (responseKey: string) => Promise<void>;
   /** Overrides the server delete of one attempt, e.g. in a dev harness. */
@@ -1224,6 +1227,48 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [sessionEnded, onReopenStudent, showAlert, showConfirm, addToast, letBackIn]
   );
 
+  // One Let in now (flag student-let-in): reopens, unlocks or opens the door, then lets the student past any close.
+  const letInNowOn =
+    authContext?.canAccessFeature?.('student-let-in') === true &&
+    session.status !== 'ended';
+  const handleLetInNow = async (
+    key: string,
+    mode: LetInNowMode,
+    name: string
+  ) => {
+    const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
+    if (mode === 'door') {
+      if (r?.studentUid)
+        await runPeriod(() =>
+          periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+        );
+      return;
+    }
+    const unlock = mode === 'unlock';
+    const ok = await showConfirm(
+      unlock
+        ? 'This student will be able to continue their attempt. Their answers are saved. One tab warning is removed.'
+        : 'This student will be able to change their answers and submit again. Their score is cleared until they submit.',
+      unlock
+        ? { title: 'Unlock quiz?', confirmLabel: 'Unlock' }
+        : { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
+    );
+    if (!ok) return;
+    try {
+      await (mode === 'reopen'
+        ? onReopenStudent?.(key)
+        : onUnlockStudent?.(key, { takeBackWarning: true }));
+      if (await letBackIn(key))
+        addToast(
+          unlock ? `Unlocked ${name}.` : `Unsubmitted ${name}.`,
+          'success'
+        );
+    } catch (err) {
+      logError('QuizLiveMonitor.letInNow', err);
+      addToast('Could not let the student in. Try again.', 'error');
+    }
+  };
+
   const handleSubmitForStudent = useCallback(
     async (key: string) => {
       const ok = await showConfirm(
@@ -1274,7 +1319,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         getServerNow()
       )
     )
-      await runPeriod(() => periodActions.letIn(r.studentUid));
+      await runPeriod(() =>
+        authContext?.canAccessFeature?.('student-let-in') === true
+          ? periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+          : periodActions.letIn(r.studentUid)
+      );
   };
 
   const handleReleasePaperRow = useCallback(
@@ -1801,6 +1850,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 onSetTime={
                   canSetTime
                     ? (uid, name) => setTimeFor({ uid, name })
+                    : undefined
+                }
+                onLetInNow={
+                  letInNowOn
+                    ? (key, mode, name) => void handleLetInNow(key, mode, name)
                     : undefined
                 }
                 onPauseStudent={

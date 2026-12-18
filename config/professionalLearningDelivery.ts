@@ -20,6 +20,115 @@ export interface LearningAssignment {
   /** End of the due day in ms, or null for no due date. */
   dueAt: number | null;
   createdAt: number;
+  /** How a required module reopens after it is finished (L14). */
+  repeat?: AssignmentRepeat;
+}
+
+export type AssignmentRepeat =
+  | { kind: 'yearly'; month: number; day: number }
+  | { kind: 'after'; months: number };
+
+/** The repeat choices an author can pick: every year on a date, or some years after finishing. */
+export const REPEAT_AFTER_YEARS = [1, 2, 3, 5] as const;
+
+export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r: Record<string, unknown> = { ...raw };
+  const whole = (v: unknown, min: number, max: number) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+      ? v
+      : null;
+  if (r.kind === 'yearly') {
+    const month = whole(r.month, 1, 12);
+    const day = whole(r.day, 1, 31);
+    return month && day ? { kind: 'yearly', month, day } : undefined;
+  }
+  if (r.kind === 'after') {
+    const months = whole(r.months, 1, 120);
+    return months ? { kind: 'after', months } : undefined;
+  }
+  return undefined;
+}
+
+// Dates turn over at 06:00 UTC, about midnight in Minnesota, as on the server.
+const DAY_START_UTC_HOUR = 6;
+
+/** When a completion stops counting under a repeat rule; mirrors functions/src/plProgressLogic.ts. */
+export function renewsAt(
+  repeat: AssignmentRepeat,
+  completedAt: number
+): number {
+  if (repeat.kind === 'after') {
+    const at = new Date(completedAt);
+    at.setUTCMonth(at.getUTCMonth() + repeat.months);
+    return at.getTime();
+  }
+  const on = (year: number) => {
+    const last = new Date(Date.UTC(year, repeat.month, 0)).getUTCDate();
+    return Date.UTC(
+      year,
+      repeat.month - 1,
+      Math.min(repeat.day, last),
+      DAY_START_UTC_HOUR
+    );
+  };
+  const year = new Date(completedAt).getUTCFullYear();
+  return on(year) > completedAt ? on(year) : on(year + 1);
+}
+
+/** A learner's progress and soonest due date for one module across their assignments, with lapsed repeats started over. */
+export function learnerCycle(
+  mine: readonly LearningAssignment[],
+  moduleId: string,
+  progress: LearningProgress | undefined,
+  now: number
+): { progress: LearningProgress | undefined; dueAt: number | null } {
+  let current = progress;
+  const dates: number[] = [];
+  for (const a of mine) {
+    if (a.moduleId !== moduleId) continue;
+    const cycle = assignmentCycle(a, progress, now);
+    if (!cycle.progress) current = undefined;
+    if (cycle.dueAt !== null) dates.push(cycle.dueAt);
+  }
+  return {
+    progress: current,
+    dueAt: dates.length > 0 ? Math.min(...dates) : null,
+  };
+}
+
+/** A repeat rule in words, for the assignment list. */
+export function repeatText(repeat: AssignmentRepeat): string {
+  if (repeat.kind === 'yearly') {
+    const date = new Date(Date.UTC(2001, repeat.month - 1, repeat.day));
+    return `Repeats every year on ${date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })}`;
+  }
+  const years = repeat.months / 12;
+  return Number.isInteger(years)
+    ? `Repeats ${years} year${years === 1 ? '' : 's'} after finishing`
+    : `Repeats ${repeat.months} months after finishing`;
+}
+
+/** Where a learner is with an assignment now: a lapsed completion of a repeating one starts over, due the same time after it reopens (L14). */
+export function assignmentCycle(
+  a: Pick<LearningAssignment, 'repeat' | 'dueAt' | 'createdAt'>,
+  progress: LearningProgress | undefined,
+  now: number
+): { progress: LearningProgress | undefined; dueAt: number | null } {
+  if (!a.repeat || progress?.state !== 'completed' || !progress.completedAt) {
+    return { progress, dueAt: a.dueAt };
+  }
+  const reopens = renewsAt(a.repeat, progress.completedAt);
+  if (reopens > now) return { progress, dueAt: a.dueAt };
+  return {
+    progress: undefined,
+    dueAt:
+      a.dueAt === null ? null : reopens + Math.max(0, a.dueAt - a.createdAt),
+  };
 }
 
 export interface PartDone {
@@ -28,10 +137,20 @@ export interface PartDone {
   score?: number;
 }
 
+export interface PartAttempts {
+  used: number;
+  failedAt: number;
+  extra: number;
+}
+
 export interface LearningProgress {
   moduleId: string;
   state: 'in-progress' | 'completed';
   parts: Record<string, PartDone>;
+  /** When the learner entered each Event Part's check-in code (L9). */
+  checkedIn?: Record<string, number>;
+  /** Missed-score attempts on capped Parts, and any the author gave back (L15). */
+  attempts?: Record<string, PartAttempts>;
   startedAt: number;
   completedAt: number | null;
 }
@@ -75,6 +194,7 @@ export function parseAssignment(
   const d: Record<string, unknown> =
     data && typeof data === 'object' ? { ...data } : {};
   if (typeof d.moduleId !== 'string' || !d.moduleId) return null;
+  const repeat = parseRepeat(d.repeat);
   return {
     id,
     moduleId: d.moduleId,
@@ -84,6 +204,7 @@ export function parseAssignment(
     emails: strings(d.emails).map((e) => e.toLowerCase()),
     dueAt: typeof d.dueAt === 'number' ? d.dueAt : null,
     createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
+    ...(repeat ? { repeat } : {}),
   };
 }
 
@@ -107,10 +228,33 @@ export function parseProgress(
       };
     }
   }
+  const checkedIn: Record<string, number> = {};
+  if (d.checkedIn && typeof d.checkedIn === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.checkedIn);
+    for (const [id, at] of entries) {
+      if (typeof at === 'number') checkedIn[id] = at;
+    }
+  }
+  const attempts: Record<string, PartAttempts> = {};
+  if (d.attempts && typeof d.attempts === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.attempts);
+    for (const [id, raw] of entries) {
+      if (!raw || typeof raw !== 'object') continue;
+      const a: Record<string, unknown> = { ...raw };
+      const n = (v: unknown) => (typeof v === 'number' ? v : 0);
+      attempts[id] = {
+        used: n(a.used),
+        failedAt: n(a.failedAt),
+        extra: n(a.extra),
+      };
+    }
+  }
   return {
     moduleId,
     state: d.state === 'completed' ? 'completed' : 'in-progress',
     parts,
+    checkedIn,
+    attempts,
     startedAt: typeof d.startedAt === 'number' ? d.startedAt : 0,
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };
@@ -132,7 +276,21 @@ export function assignmentReaches(
 }
 
 /** A Catalog module's audience fields only narrow the list; empty means everyone (L13). */
-export function catalogFits(m: LearningModule, me: LearnerFacts): boolean {
+/** The fields the Catalog reads; modules and paths both have them. */
+export type CatalogItem = Pick<
+  LearningModule,
+  | 'title'
+  | 'objective'
+  | 'tags'
+  | 'category'
+  | 'topics'
+  | 'hours'
+  | 'updatedAt'
+  | 'positionIds'
+  | 'buildingLevels'
+>;
+
+export function catalogFits(m: CatalogItem, me: LearnerFacts): boolean {
   const positionOk =
     m.positionIds.length === 0 || m.positionIds.includes(me.positionId);
   const levelOk =
@@ -155,7 +313,7 @@ export function learnerState(
 
 export type PartState = 'done' | 'open' | 'locked';
 
-/** Each Part is done, open, or locked behind an earlier Part's unmet requirement (L8). */
+/** Each Part is done, open, or locked behind an earlier Part's unmet requirement (L8); an Event is never locked, since it meets on its day. */
 export function partStates(
   parts: readonly ModulePart[],
   progress: LearningProgress | undefined
@@ -164,7 +322,7 @@ export function partStates(
   let blocked = false;
   return parts.map((p) => {
     if (done[p.id]) return 'done';
-    const state: PartState = blocked ? 'locked' : 'open';
+    const state: PartState = blocked && p.kind !== 'event' ? 'locked' : 'open';
     if (p.requirement.kind !== 'none') blocked = true;
     return state;
   });
@@ -204,10 +362,10 @@ export const EMPTY_FILTERS: CatalogFilters = {
 };
 
 /** Searches title, objective and tags, filters by the module fields (L10) and sorts. */
-export function filterCatalog(
-  modules: readonly LearningModule[],
+export function filterCatalog<T extends CatalogItem>(
+  modules: readonly T[],
   f: CatalogFilters
-): LearningModule[] {
+): T[] {
   const q = f.search.trim().toLowerCase();
   const out = modules.filter(
     (m) =>
@@ -219,10 +377,7 @@ export function filterCatalog(
       (!f.topic || m.topics.some((t) => t === f.topic)) &&
       (!f.tag || m.tags.includes(f.tag))
   );
-  const by: Record<
-    CatalogSort,
-    (a: LearningModule, b: LearningModule) => number
-  > = {
+  const by: Record<CatalogSort, (a: T, b: T) => number> = {
     title: (a, b) => a.title.localeCompare(b.title),
     hours: (a, b) => b.hours - a.hours || a.title.localeCompare(b.title),
     newest: (a, b) => b.updatedAt - a.updatedAt,
@@ -335,3 +490,39 @@ export function partSessionUrl(
 /** Whether finishing a Part needs the learner's submitted work, not just opening it. */
 export const partNeedsWork = (part: ModulePart): boolean =>
   part.requirement.kind === 'submit' || part.requirement.kind === 'score';
+
+export interface AttemptStatus {
+  /** Attempts the learner gets, counting any the author gave back; 0 is unlimited. */
+  allowed: number;
+  /** The attempt the learner is on next. */
+  next: number;
+  stuck: boolean;
+  /** When the wait after a missed score ends, if it hasn't. */
+  waitUntil: number | null;
+}
+
+/** Where a learner stands with a scored Part's attempt cap and wait (L15), or null when it has neither. */
+export function attemptStatus(
+  part: ModulePart,
+  attempts: PartAttempts | undefined,
+  now: number
+): AttemptStatus | null {
+  const req = part.requirement;
+  if (req.kind !== 'score' || (!req.maxAttempts && !req.waitHours)) {
+    return null;
+  }
+  const used = attempts?.used ?? 0;
+  const allowed = req.maxAttempts
+    ? req.maxAttempts + (attempts?.extra ?? 0)
+    : 0;
+  const ends =
+    req.waitHours && attempts?.failedAt
+      ? attempts.failedAt + req.waitHours * 3600_000
+      : 0;
+  return {
+    allowed,
+    next: used + 1,
+    stuck: allowed > 0 && used >= allowed,
+    waitUntil: ends > now ? ends : null,
+  };
+}

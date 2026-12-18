@@ -9,12 +9,21 @@ import {
   where,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import {
+  parseDistrictReport,
+  parseModuleReport,
+  parsePathReport,
+  type DistrictReport,
+  type ModuleReport,
+  type PathReport,
+} from '@/config/professionalLearningReports';
 import { db, functions } from '@/config/firebase';
 import {
   PL_MODULES_COLLECTION,
-  parseModule,
   type LearningModule,
 } from '@/config/professionalLearningModules';
+import type { LearningPath } from '@/config/professionalLearningPaths';
+import { splitDocs } from './learningModules';
 import {
   PL_ASSIGNMENTS_COLLECTION,
   PL_SESSIONS_COLLECTION,
@@ -26,12 +35,20 @@ import {
   type LearningProgress,
   type PartSession,
 } from '@/config/professionalLearningDelivery';
+import {
+  PL_RECORDS_COLLECTION,
+  parseRecord,
+  type LearningRecord,
+} from '@/config/professionalLearningRecords';
 
 type OnError = (err: unknown) => void;
 
-/** Every published module, the pool for the Catalog and Required lists. */
+/** Every published module and path, the pool for the Catalog and Required lists. */
 export function watchPublishedModules(
-  onChange: (modules: LearningModule[]) => void,
+  onChange: (list: {
+    modules: LearningModule[];
+    paths: LearningPath[];
+  }) => void,
   onError: OnError
 ): () => void {
   return onSnapshot(
@@ -39,7 +56,7 @@ export function watchPublishedModules(
       collection(db, PL_MODULES_COLLECTION),
       where('status', '==', 'published')
     ),
-    (snap) => onChange(snap.docs.map((d) => parseModule(d.id, d.data()))),
+    (snap) => onChange(splitDocs(snap.docs)),
     onError
   );
 }
@@ -125,6 +142,24 @@ export function watchMyProgress(
   );
 }
 
+/** The signed-in person's completion records (L22); the rule lets only their own through. */
+export function watchMyRecords(
+  email: string,
+  onChange: (records: LearningRecord[]) => void,
+  onError: OnError
+): () => void {
+  return onSnapshot(
+    query(collection(db, PL_RECORDS_COLLECTION), where('email', '==', email)),
+    (snap) =>
+      onChange(
+        snap.docs
+          .map((d) => parseRecord(d.id, d.data()))
+          .filter((r): r is LearningRecord => r !== null)
+      ),
+    onError
+  );
+}
+
 /** The signed-in person's position and buildings from their member record. */
 export function watchMyMember(
   orgId: string,
@@ -147,20 +182,48 @@ export function watchMyMember(
   );
 }
 
-/** Marks one Part done; the server checks the order, the module and any activity work. */
+/** Marks one Part done, or records an Event code; the server checks the order, the module and any activity work. */
 export async function completePart(
   moduleId: string,
   partId: string,
-  text?: string
+  reply: { text?: string; code?: string } = {}
 ): Promise<'in-progress' | 'completed'> {
   const call = httpsCallable<
-    { moduleId: string; partId: string; text?: string },
+    { moduleId: string; partId: string; text?: string; code?: string },
     { state: 'in-progress' | 'completed' }
   >(functions, 'plProgressV1');
-  const res = await call(
-    text === undefined ? { moduleId, partId } : { moduleId, partId, text }
-  );
+  const res = await call({ moduleId, partId, ...reply });
   return res.data.state;
+}
+
+export interface EventCodes {
+  checkIn: string;
+  checkOut: string;
+}
+
+/** An Event Part's codes for its presenter; fresh replaces them. */
+export async function loadEventCodes(
+  moduleId: string,
+  partId: string,
+  fresh = false
+): Promise<EventCodes> {
+  const call = httpsCallable<
+    { moduleId: string; partId: string; fresh: boolean },
+    EventCodes
+  >(functions, 'plEventCodesV1');
+  return (await call({ moduleId, partId, fresh })).data;
+}
+
+/** Gives a learner one more attempt on each capped Part they are out of attempts on (L15). */
+export async function grantAttempt(
+  moduleId: string,
+  email: string
+): Promise<number> {
+  const call = httpsCallable<
+    { moduleId: string; email: string },
+    { granted: number }
+  >(functions, 'plGrantAttemptV1');
+  return (await call({ moduleId, email })).data.granted;
 }
 
 /** The staff session for each activity Part of a module. */
@@ -194,4 +257,33 @@ export async function publishPartSessions(
   >(functions, 'plPublishModuleV1');
   const res = await call({ moduleId, content });
   return res.data.created;
+}
+
+/** A module's report for its editors: counts and group results, never one person's score (L36). */
+export async function loadModuleReport(moduleId: string): Promise<ModuleReport> {
+  const call = httpsCallable<{ moduleId: string }, unknown>(
+    functions,
+    'plModuleReportV1'
+  );
+  return parseModuleReport((await call({ moduleId })).data);
+}
+
+/** A path's report for its editors: where people have got to and the routes they took. */
+export async function loadPathReport(pathId: string): Promise<PathReport> {
+  const call = httpsCallable<{ moduleId: string }, unknown>(
+    functions,
+    'plPathReportV1'
+  );
+  return parsePathReport((await call({ moduleId: pathId })).data);
+}
+
+/** One school year's district hours and required-training completion, for Managers. */
+export async function loadDistrictReport(
+  schoolYear: number
+): Promise<DistrictReport> {
+  const call = httpsCallable<{ schoolYear: number }, unknown>(
+    functions,
+    'plDistrictReportV1'
+  );
+  return parseDistrictReport((await call({ schoolYear })).data);
 }

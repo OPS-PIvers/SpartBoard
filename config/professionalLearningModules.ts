@@ -48,7 +48,7 @@ export const BUILDING_LEVELS: readonly { id: BuildingType; label: string }[] = [
 export type ActivityPartKind =
   'quiz' | 'video-activity' | 'guided-learning' | 'mini-app' | 'flashcards';
 /** Parts written in the module itself. */
-export type StaffPartKind = 'link' | 'upload' | 'reflection';
+export type StaffPartKind = 'link' | 'upload' | 'reflection' | 'event';
 export type PartKind = ActivityPartKind | StaffPartKind;
 
 export const ACTIVITY_PART_KINDS: readonly ActivityPartKind[] = [
@@ -62,6 +62,7 @@ export const STAFF_PART_KINDS: readonly StaffPartKind[] = [
   'link',
   'upload',
   'reflection',
+  'event',
 ];
 
 export const PART_KIND_LABELS: Record<PartKind, string> = {
@@ -73,6 +74,7 @@ export const PART_KIND_LABELS: Record<PartKind, string> = {
   link: 'Link',
   upload: 'Upload',
   reflection: 'Reflection',
+  event: 'Event',
 };
 
 /** Requirements a Part's kind can carry (L8). */
@@ -90,13 +92,25 @@ export const REQUIREMENT_OPTIONS: Record<PartKind, RequirementOptions> = {
   link: { view: true, submit: false, score: false },
   upload: { view: false, submit: true, score: false },
   reflection: { view: false, submit: true, score: false },
+  event: { view: false, submit: true, score: false },
 };
 
 export type PartRequirement =
   | { kind: 'none' }
   | { kind: 'view' }
   | { kind: 'submit' }
-  | { kind: 'score'; minPercent: number };
+  | {
+      kind: 'score';
+      minPercent: number;
+      /** Attempts a learner gets; absent is unlimited (L15). */
+      maxAttempts?: number;
+      /** Hours a learner waits after a missed score. */
+      waitHours?: number;
+    };
+
+/** The attempt caps and waits an author can pick (L15). */
+export const ATTEMPT_CHOICES = [0, 1, 2, 3, 4, 5] as const;
+export const WAIT_HOUR_CHOICES = [0, 1, 4, 24, 48, 72] as const;
 
 export interface ModulePart {
   id: string;
@@ -106,7 +120,7 @@ export interface ModulePart {
   itemId?: string;
   /** A link Part's address. */
   url?: string;
-  /** What a reflection or upload Part asks for. */
+  /** What a reflection or upload Part asks for, or when and where an Event meets. */
   prompt?: string;
   requirement: PartRequirement;
 }
@@ -132,6 +146,8 @@ export interface LearningModule {
   status: ModuleStatus;
   /** Listed in the Catalog once published (L13). */
   catalog: boolean;
+  /** Made from an Assign to staff link (L30): any district staff may take it. */
+  staffLink?: boolean;
   version: number;
   createdAt: number;
   updatedAt: number;
@@ -180,11 +196,24 @@ export function isActivityKind(kind: PartKind): kind is ActivityPartKind {
 }
 
 function parseRequirement(kind: PartKind, raw: unknown): PartRequirement {
-  const r = (raw ?? {}) as { kind?: unknown; minPercent?: unknown };
+  const r = (raw ?? {}) as {
+    kind?: unknown;
+    minPercent?: unknown;
+    maxAttempts?: unknown;
+    waitHours?: unknown;
+  };
   let req: PartRequirement = { kind: 'none' };
   if (r.kind === 'view' || r.kind === 'submit') req = { kind: r.kind };
-  if (r.kind === 'score')
-    req = { kind: 'score', minPercent: Math.round(num(r.minPercent, 1, 100)) };
+  if (r.kind === 'score') {
+    const attempts = Math.round(num(r.maxAttempts, 0, 10));
+    const wait = Math.round(num(r.waitHours, 0, 168));
+    req = {
+      kind: 'score',
+      minPercent: Math.round(num(r.minPercent, 1, 100)),
+      ...(attempts ? { maxAttempts: attempts } : {}),
+      ...(wait ? { waitHours: wait } : {}),
+    };
+  }
   return requirementAllowed(kind, req) ? req : { kind: 'none' };
 }
 
@@ -261,6 +290,7 @@ export function parseModule(id: string, data: unknown): LearningModule {
     parts: parts.slice(0, MAX_PARTS),
     status: d.status === 'published' ? 'published' : 'draft',
     catalog: d.catalog === true,
+    ...(d.staffLink === true ? { staffLink: true } : {}),
     version: Math.round(num(d.version, 1, Number.MAX_SAFE_INTEGER)),
     createdAt: num(d.createdAt, 0, Number.MAX_SAFE_INTEGER),
     updatedAt: num(d.updatedAt, 0, Number.MAX_SAFE_INTEGER),
@@ -313,3 +343,15 @@ export function moduleProblems(m: LearningModule): string[] {
   });
   return out;
 }
+
+/** Adds or drops one of the allowed ids; anything else leaves the list as it is. */
+export const toggle = <T extends string>(
+  list: readonly T[],
+  allowed: readonly T[],
+  id: string,
+  on: boolean
+): T[] => {
+  const known = allowed.find((a) => a === id);
+  const rest = list.filter((x) => x !== known);
+  return known && on ? [...rest, known] : rest;
+};

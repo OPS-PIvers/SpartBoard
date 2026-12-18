@@ -1,0 +1,339 @@
+// Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): counts and group results for a module's editors.
+import {
+  onCall,
+  HttpsError,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
+import * as admin from './firebaseAdmin';
+import './functionsInit';
+import { ALLOWED_ORIGINS } from './classlinkShared';
+import { assertViewAsAllowed } from './viewAsGuard';
+import { OPERATOR_ORG_ID, isLiveCaller, isRevokedMemberStatus } from './authz';
+import { isDistrictStaffToken } from './districtStaff';
+import { isGlobalFeatureGranted } from './featureGrant';
+import { plCanEdit, plEditorRole } from './plRoles';
+import { plOwner, readSessionEntries, SESSION_COLLECTIONS } from './plSessions';
+import {
+  currentCycle,
+  isStuck,
+  readAssignment,
+  readModule,
+  readProgress,
+  type PlAssignment,
+  type PlMember,
+  type PlProgress,
+} from './plProgressLogic';
+import { isPathData, readPath, type WalkLearnerFacts } from './plPathLogic';
+import {
+  REPORTED_KINDS,
+  assignedPeople,
+  moduleCounts,
+  pathCounts,
+  type PlModuleCounts,
+  type PlPathReport,
+} from './plReportLogic';
+import {
+  MIN_RESPONSES,
+  quizSessionSummary,
+  videoSessionSummary,
+} from './mcp/resultsTools';
+
+type Db = admin.firestore.Firestore;
+type Doc = Record<string, unknown>;
+
+/** One scored Part's group results; hidden until MIN_RESPONSES people finish. */
+export interface PlPartResults {
+  partId: string;
+  title: string;
+  kind: string;
+  hidden: boolean;
+  finished: number;
+  average: number | null;
+  bands: { label: string; count: number }[];
+  questions: { number: number; text: string; percentCorrect: number | null }[];
+}
+
+export interface PlModuleReport extends PlModuleCounts {
+  minGroup: number;
+  /** People who have used every attempt on a capped Part (L15). */
+  stuck: number;
+  parts: PlPartResults[];
+}
+
+const rec = (v: unknown): Doc =>
+  v && typeof v === 'object' && !Array.isArray(v) ? { ...v } : {};
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const text = (v: unknown): string =>
+  typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+/** The connector's summary shape, cut to what the report shows. */
+export function partResults(
+  part: { id: string; title: string; kind: string },
+  summary: Doc
+): PlPartResults {
+  const hidden = summary.suppressed === true;
+  return {
+    partId: part.id,
+    title: part.title,
+    kind: part.kind,
+    hidden,
+    finished: hidden ? 0 : (num(summary.completed_responses) ?? 0),
+    average: hidden ? null : num(summary.average_percent),
+    bands: hidden
+      ? []
+      : list(summary.score_bands).map((b) => ({
+          label: text(rec(b).percent),
+          count: num(rec(b).students) ?? 0,
+        })),
+    questions: hidden
+      ? []
+      : list(summary.questions).map((q, i) => ({
+          number: num(rec(q).number) ?? i + 1,
+          text: text(rec(q).text),
+          percentCorrect: num(rec(q).percent_correct),
+        })),
+  };
+}
+
+/** Active members, plus the emails of members who have left, so a named assignment skips them too. */
+export interface PlStaff {
+  members: PlMember[];
+  left: Set<string>;
+}
+
+export async function staffMembers(db: Db): Promise<PlStaff> {
+  const snap = await db
+    .collection(`organizations/${OPERATOR_ORG_ID}/members`)
+    .get();
+  const gone = (d: (typeof snap.docs)[number]) =>
+    isRevokedMemberStatus(d.get('status'));
+  const left = new Set(snap.docs.filter(gone).map((d) => d.id.toLowerCase()));
+  const members = snap.docs
+    .filter((d) => !gone(d))
+    .map((d) => ({
+      email: d.id.toLowerCase(),
+      positionId: text(d.get('positionId')),
+      buildingIds: list(d.get('buildingIds')).filter(
+        (x): x is string => typeof x === 'string'
+      ),
+    }));
+  return { members, left };
+}
+
+/** Each learner's progress with this module, by email. */
+export async function learnerProgress(
+  db: Db,
+  moduleId: string
+): Promise<Map<string, PlProgress>> {
+  const snap = await db
+    .collectionGroup('items')
+    .where('moduleId', '==', moduleId)
+    .get();
+  const out = new Map<string, PlProgress>();
+  for (const d of snap.docs) {
+    const owner = d.ref.parent.parent;
+    if (!owner || owner.parent.id !== 'pl_progress') continue;
+    const progress = readProgress(d.data());
+    if (progress) out.set(owner.id.toLowerCase(), progress);
+  }
+  return out;
+}
+
+async function partSummary(
+  db: Db,
+  moduleId: string,
+  kind: string,
+  sessionId: string
+): Promise<Doc | null> {
+  const collection = SESSION_COLLECTIONS[kind];
+  if (!collection) return null;
+  const snap = await db.doc(`${collection}/${sessionId}`).get();
+  if (!snap.exists) return null;
+  const owner = { db, uid: plOwner(moduleId) };
+  if (kind === 'video-activity') return videoSessionSummary(owner, snap);
+  return quizSessionSummary(owner, snap, async () =>
+    list(
+      (
+        await db
+          .doc(`users/${owner.uid}/quiz_assignments/${sessionId}/key/answers`)
+          .get()
+      ).get('questions')
+    )
+  );
+}
+
+async function moduleAssignments(db: Db, id: string) {
+  const snap = await db
+    .collection('pl_assignments')
+    .where('moduleId', '==', id)
+    .get();
+  return snap.docs
+    .map((d) => readAssignment(d.data()))
+    .filter((a): a is PlAssignment => a !== null);
+}
+
+async function assignedTo(db: Db, id: string, staff: PlStaff) {
+  return assignedPeople(await moduleAssignments(db, id), staff);
+}
+
+/** The module report: who has it and the group results of its scored Parts. */
+export async function buildModuleReport(
+  db: Db,
+  moduleId: string,
+  moduleData: Doc
+): Promise<PlModuleReport> {
+  const module = readModule(moduleData);
+  const [staff, assignments, progress, sessions] = await Promise.all([
+    staffMembers(db),
+    moduleAssignments(db, moduleId),
+    learnerProgress(db, moduleId),
+    db.doc(`pl_sessions/${moduleId}`).get(),
+  ]);
+  const assigned = assignedPeople(assignments, staff);
+  // A completion past a repeat's reopen date counts as not started again (L14).
+  const repeats = assignments.flatMap((a) => (a.repeat ? [a.repeat] : []));
+  const now = Date.now();
+  const states = new Map(
+    [...progress].flatMap(([e, p]) => {
+      const current = currentCycle(p, repeats, now);
+      return current ? [[e, current.state] as const] : [];
+    })
+  );
+  const counts = moduleCounts(assigned, states);
+  const entries = readSessionEntries(sessions.data());
+  const titles = new Map(
+    list(moduleData.parts).map((p) => [text(rec(p).id), text(rec(p).title)])
+  );
+  const scored = (module?.parts ?? []).filter(
+    (p) => REPORTED_KINDS.includes(p.kind) && entries[p.id]
+  );
+  const parts = await Promise.all(
+    scored.map(async (p) => {
+      const summary = await partSummary(
+        db,
+        moduleId,
+        p.kind,
+        entries[p.id].sessionId
+      );
+      return partResults(
+        { id: p.id, title: titles.get(p.id) ?? '', kind: p.kind },
+        summary ?? { suppressed: true }
+      );
+    })
+  );
+  const stuck = [...progress.values()].filter((p) =>
+    (module?.parts ?? []).some((part) => isStuck(part, p))
+  ).length;
+  return { ...counts, minGroup: MIN_RESPONSES, stuck, parts };
+}
+
+/** The path report: where everyone on the path has got to and which routes they took. */
+export async function buildPathReport(
+  db: Db,
+  pathId: string,
+  pathData: Doc
+): Promise<PlPathReport> {
+  const path = readPath(pathData);
+  if (!path) throw new HttpsError('invalid-argument', 'This is not a path.');
+  const moduleIds = [...new Set(path.nodes.map((n) => n.moduleId))];
+  const [staff, buildings, progress] = await Promise.all([
+    staffMembers(db),
+    db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
+    Promise.all(moduleIds.map((id) => learnerProgress(db, id))),
+  ]);
+  const assigned = await assignedTo(db, pathId, staff);
+  const levelOf = new Map(
+    buildings.docs.map((b) => [b.id, text(b.get('type'))])
+  );
+  const facts = new Map<string, WalkLearnerFacts>(
+    staff.members.map((m) => [
+      m.email,
+      {
+        positionId: m.positionId,
+        buildingLevels: m.buildingIds
+          .map((id) => levelOf.get(id) ?? '')
+          .filter(Boolean),
+      },
+    ])
+  );
+  return pathCounts(
+    path,
+    assigned,
+    new Map(moduleIds.map((id, i) => [id, progress[i]])),
+    (email) => facts.get(email)
+  );
+}
+
+/** A report's caller: a live, verified district staff member with the flag. */
+export async function reportCaller(
+  request: CallableRequest
+): Promise<{ db: Db; email: string }> {
+  const auth = request.auth;
+  if (!auth) throw new HttpsError('unauthenticated', 'Sign in required.');
+  const email = (auth.token.email ?? '').toLowerCase();
+  const db = admin.firestore();
+  if (
+    !email ||
+    auth.token.email_verified !== true ||
+    !(await isDistrictStaffToken(db, auth.token)) ||
+    !(await isLiveCaller(db, auth.token)) ||
+    !(await isGlobalFeatureGranted(
+      db,
+      'professional-learning',
+      email,
+      auth.uid
+    ))
+  ) {
+    throw new HttpsError('permission-denied', 'Staff account required.');
+  }
+  return { db, email };
+}
+
+/** The module or path a report is for, when the caller may edit it. */
+async function reportTarget(
+  request: CallableRequest
+): Promise<{ db: Db; id: string; data: Doc }> {
+  const { db, email } = await reportCaller(request);
+  const body = rec(request.data);
+  const id = typeof body.moduleId === 'string' ? body.moduleId : '';
+  if (!id || id.length > 200 || id.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Module required.');
+  }
+  const data = (await db.doc(`pl_modules/${id}`).get()).data();
+  if (
+    !data ||
+    !plCanEdit(await plEditorRole(db, email), email, text(data.ownerEmail))
+  ) {
+    throw new HttpsError('not-found', 'Module not found.');
+  }
+  return { db, id, data };
+}
+
+export const plModuleReportV1 = onCall(
+  { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
+  async (request) => {
+    // A view-as tab never counts as an editor, as in the rules' plSees.
+    if (await assertViewAsAllowed(request, { read: true })) {
+      throw new HttpsError('permission-denied', 'Open your own account.');
+    }
+    const { db, id, data } = await reportTarget(request);
+    if (isPathData(data)) {
+      throw new HttpsError('invalid-argument', 'This is a path.');
+    }
+    return buildModuleReport(db, id, data);
+  }
+);
+
+export const plPathReportV1 = onCall(
+  { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
+  async (request) => {
+    // A view-as tab never counts as an editor, as in the rules' plSees.
+    if (await assertViewAsAllowed(request, { read: true })) {
+      throw new HttpsError('permission-denied', 'Open your own account.');
+    }
+    const { db, id, data } = await reportTarget(request);
+    return buildPathReport(db, id, data);
+  }
+);

@@ -72,7 +72,7 @@ service cloud.firestore {
     function isTimestamp(k) { return request.resource.data[k] is timestamp; }
 
     // Server collection-group queries trust any doc in these subcollections, so wildcard admin paths may not create one.
-    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics|claude_pictures|classlink_integration)/.*'); }
+    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics|claude_pictures|classlink_integration|items)/.*'); }
 
     // True if the caller's email has an /admins/{email} doc.
     // token.get('email','') (not direct .email) avoids a CEL "undefined" throw on
@@ -444,6 +444,12 @@ service cloud.firestore {
     function runPassOpen(s, u) {
       return s.get('status', '') != 'ended' && studentLetInU(s, u);
     }
+    // The one class-or-pass check for working: the class is open, or a Let in now pass is running.
+    // A student paused alone (pausedStudents) works for 15 s more, so the page's last save lands.
+    function mayWork(s, u, c) {
+      return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
+             (studentLetInU(s, u) || periodOpen(s, c));
+    }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
@@ -510,8 +516,9 @@ service cloud.firestore {
              newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming()) && notAbsent(s, uid);
     }
     function seatOpen(coll, sid, s, u) {
-      return s.get('periodAccess', null) == null || studentLetInU(s, u) ||
-             periodOpen(s, dbGet4(coll, sid, 'seats', u).data.get('classId', null));
+      return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
+             (s.get('periodAccess', null) == null || studentLetInU(s, u) ||
+              periodOpen(s, dbGet4(coll, sid, 'seats', u).data.get('classId', null)));
     }
 
     // A substitute who launched session `s` from a sub share may monitor that one
@@ -3963,24 +3970,32 @@ service cloud.firestore {
         }
       }
 
-      // Live leaderboard names, kept off the any-reader session doc: only the
-      // session's teacher writes; a reader must be seated on their own response here.
-      match /live/{docId} {
-        allow read: if signedIn() && qlReadOk(pinUid());
-        function qlReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
-          isSubMonitor(sessionData(), u) ||
-          dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u;
+      // One rule for these subcollections (compile time); docId is the response key for attemptScores and grades.
+      // attemptScores: per-attempt scores beside the response, since students can read their response before release.
+      // live: leaderboard names, kept off the any-reader session doc; a reader must be seated on their own response here.
+      // grades: teacher-written grades (GRADEBOOK D37); the owning student reads one only once results are published.
+      match /{coll}/{docId} {
+        allow read: if coll in ['attemptScores', 'live', 'grades'] && signedIn() && qkReadOk(coll, pinUid(), sessionData());
+        function qkReadOk(c, u, s) {
+          return liveU(s.teacherUid, u) || docSiteAdmin(s) || isSubMonitor(s, u) ||
+          (c == 'live' &&
+           dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u) ||
+          (c == 'grades' && qgMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, u, s));
         }
-        allow write: if signedIn() && liveU(sessionTeacherUid(), pinUid());
-      }
-
-      // Per-attempt scores beside the response, since students can read their response before release.
-      match /attemptScores/{responseKey} {
-        allow read: if signedIn() && qsScoreReadOk(pinUid());
-        function qsScoreReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
-          isSubMonitor(sessionData(), u);
+        // An unexpired per-student override wins over the class's published level.
+        function qgMine(r, u, s) {
+          let o = r.get('resultsOverride', null);
+          return r.studentUid == u && passesStudentClassGateIds(s.get('classIds', [])) &&
+          ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
+            ? s.get('scoreVisibility', 'none') != 'none'
+            : o.get('mode', '') == 'shown');
+        }
+        // Only the session teacher writes live; the teacher or a site admin writes grades, in these keys only.
+        allow write: if coll in ['live', 'grades'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
+        function qkWriteOk(c, u, s) {
+          return (liveU(s.teacherUid, u) || (c == 'grades' && docSiteAdmin(s))) &&
+          (c == 'live' || request.resource == null ||
+           incoming().keys().hasOnly(['score', 'scorePoints', 'isCorrect', 'grading', 'comments', 'attempt', 'updatedAt']));
         }
       }
 
@@ -3992,8 +4007,7 @@ service cloud.firestore {
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
           isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
-          (pwOk(sessionData(), u) && (studentLetInU(sessionData(), u) ||
-           periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u))));
+          (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u)));
         }
         // getAfter so the session and its content can land in one batch.
         allow write: if contentWriteOkPin('quiz_sessions', sessionId);
@@ -4233,9 +4247,7 @@ service cloud.firestore {
       // (that branch only runs once 'is string' has confirmed the key is
       // present) — matches helpScopeOk()'s scoping idiom above.
       function announcementWriteScopeOk(d) {
-        return d.get('orgId', null) is string
-          ? (isOrgMember(d.orgId) || isSuperAdmin())
-          : isSuperAdmin();
+        return isSuperAdmin() || (d.get('orgId', null) is string && isOrgMember(d.orgId));
       }
       // isAdmin() alone misses a member super admin with no /admins/{email} doc; match the read gate.
       allow create: if (isAdmin() || isSuperAdmin())
@@ -4335,8 +4347,8 @@ service cloud.firestore {
       // announcements (announcementWriteScopeOk(), #3248) and matching this
       // function's own reader counterpart, helpReaderOk().
       function helpScopeOk(d) {
-        return (d.orgId == null && isSuperAdmin())
-          || (d.orgId is string && (isOrgMember(d.orgId) || isSuperAdmin()));
+        return (isSuperAdmin() && (d.orgId == null || d.orgId is string))
+          || (d.orgId is string && isOrgMember(d.orgId));
       }
       function helpShapeOk(d) {
         return d.id == itemId
@@ -4525,9 +4537,8 @@ service cloud.firestore {
       match /content/{docId} {
         allow read: if signedIn() && vcReadOk(pinUid());
         function vcReadOk(u) {
-          return vaOwner(vaS(), u) || isSubMonitor(vaS(), u) || studentLetInU(vaS(), u) ||
-          vaS().status == 'ended' ||
-          periodOpen(vaS(), seatedClassId('video_activity_sessions', sessionId, u));
+          return vaOwner(vaS(), u) || isSubMonitor(vaS(), u) || vaS().status == 'ended' ||
+          mayWork(vaS(), u, seatedClassId('video_activity_sessions', sessionId, u));
         }
         allow write: if !isStudentRoleUser() && contentWriteOkPin('video_activity_sessions', sessionId);
       }
@@ -4644,8 +4655,7 @@ service cloud.firestore {
              existing().get('unlocked', false) == true || runPassOpen(vaS(), u)) &&
             // A closed or paused period freezes answering and finishing.
             (!changed(['answers', 'completedAt', 'completedAttempts']) ||
-             periodOpen(vaS(), existing().get('classId', null)) ||
-             studentLetInU(vaS(), u)) &&
+             mayWork(vaS(), u, existing().get('classId', null))) &&
             unchanged('studentUid') &&
             incoming().get('pin', null) == existing().get('pin', null) &&
             incoming().get('name', null) == existing().get('name', null) &&
@@ -4738,7 +4748,7 @@ service cloud.firestore {
       // Teachers can rename, end, re-window or re-period their own sessions
       allow update: if staffSignedIn() &&
         maUpdateOwnerOk(authUid()) &&
-        changedOnly(['assignmentName', 'status', 'endedAt', 'periodAccess', 'studentAccess', 'studentAccessFrom', 'passHold', 'workKind', 'openAt', 'closeAt', 'dueAt', 'classIds', 'rosterIds', 'removedClasses']) &&
+        changedOnly(['assignmentName', 'status', 'endedAt', 'periodAccess', 'studentAccess', 'studentAccessFrom', 'pausedStudents', 'passHold', 'workKind', 'openAt', 'closeAt', 'dueAt', 'classIds', 'rosterIds', 'removedClasses']) &&
         incoming().status in ['active', 'ended'];
 
       // MiniApp student submissions (replaces the legacy Sheets pipeline). Doc id
@@ -6040,7 +6050,7 @@ service cloud.firestore {
           && (unchanged('tabId') || incoming().tabAt == request.time)
           && incoming().logChunk >= existing().logChunk && incoming().logChunk < 10
           && nowMs() - 30000 < existing().get('deadlineAt', nowMs())
-          && wrOpen(wrS(), u) && (studentLetInU(wrS(), u) || periodOpen(wrS(), existing().classId));
+          && wrOpen(wrS(), u) && mayWork(wrS(), u, existing().classId);
         }
         // D15: Live view's watch and Nudge; the student's own saves can't touch liveView.
         allow update: if wrTeacher(authUid()) && changedOnly(['liveView']) && isMap('liveView') && incoming().liveView.size() <= 3;

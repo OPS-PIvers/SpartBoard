@@ -55,6 +55,8 @@ export interface AssignmentPseudonymMaps {
    * roster student / override for that response-keying scheme.
    */
   targetRefKeyByAssignmentPseudonym: Map<string, string>;
+  /** `assignmentPseudonym` -> the student's sign-in uid, for per-student session marks (Pause, Let in now). */
+  studentUidByAssignmentPseudonym?: Map<string, string>;
   /** Students who have left the class: named in the maps above, but not part of today's class list. */
   formerStudentUids?: ReadonlySet<string>;
 }
@@ -170,7 +172,13 @@ function fetchPseudonymMaps(
     const byAssignmentPseudonym = new Map<string, StudentName>();
     const targetRefKeyByStudentUid = new Map<string, string>();
     const targetRefKeyByAssignmentPseudonym = new Map<string, string>();
+    const studentUidByAssignmentPseudonym = new Map<string, string>();
     for (const v of Object.values(entries)) {
+      if (v.studentUid && v.assignmentPseudonym)
+        studentUidByAssignmentPseudonym.set(
+          v.assignmentPseudonym,
+          v.studentUid
+        );
       const name: StudentName = {
         givenName: v.givenName ?? '',
         familyName: v.familyName ?? '',
@@ -207,6 +215,7 @@ function fetchPseudonymMaps(
       byAssignmentPseudonym,
       targetRefKeyByStudentUid,
       targetRefKeyByAssignmentPseudonym,
+      studentUidByAssignmentPseudonym,
       formerStudentUids,
     };
   });
@@ -351,6 +360,7 @@ export function useAssignmentPseudonymsMulti(
         const byAssignmentPseudonym = new Map<string, StudentName>();
         const targetRefKeyByStudentUid = new Map<string, string>();
         const targetRefKeyByAssignmentPseudonym = new Map<string, string>();
+        const studentUidByAssignmentPseudonym = new Map<string, string>();
         const formerStudentUids = new Set<string>();
         let error: Error | null = null;
         results.forEach((res, i) => {
@@ -372,6 +382,9 @@ export function useAssignmentPseudonymsMulti(
               targetRefKeyByStudentUid.set(k, v);
             for (const [k, v] of res.value.targetRefKeyByAssignmentPseudonym)
               targetRefKeyByAssignmentPseudonym.set(k, v);
+            for (const [k, v] of res.value.studentUidByAssignmentPseudonym ??
+              [])
+              studentUidByAssignmentPseudonym.set(k, v);
           } else {
             error ??= toError(res.reason);
             logError('useAssignmentPseudonymsMulti.fetchPerClass', res.reason, {
@@ -387,6 +400,7 @@ export function useAssignmentPseudonymsMulti(
             byAssignmentPseudonym,
             targetRefKeyByStudentUid,
             targetRefKeyByAssignmentPseudonym,
+            studentUidByAssignmentPseudonym,
             formerStudentUids,
           },
           error,

@@ -1845,7 +1845,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     } else if (onArchiveSharePlcResults && plcs.length > 0) {
       secondaries.push({
         id: 'share-plc-results',
-        label: 'Share results with PLC…',
+        label: 'Share results with PLC',
         icon: Users2,
         onClick: () => onArchiveSharePlcResults(a),
         anchor: tourTypeAttr('quiz-library.archive-plc-results', 'quiz'),
@@ -1894,7 +1894,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               },
               {
                 id: 'reopen-students',
-                label: 'Select students…',
+                label: 'Select students',
                 icon: UserCheck,
                 anchor: tourTypeAttr(
                   'quiz-library.archive-reopen-students',

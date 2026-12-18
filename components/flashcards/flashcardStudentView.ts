@@ -227,7 +227,7 @@ export function deriveFlashcardStudentView(
   return {
     ...ready,
     kind: 'tracked',
-    paused: input.perPeriod && !input.canEnter,
+    paused: !input.canEnter,
   };
 }
 

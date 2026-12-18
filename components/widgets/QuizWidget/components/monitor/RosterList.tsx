@@ -12,8 +12,6 @@ import {
   Unlock,
   FileScan,
   CalendarClock,
-  Pause,
-  Play,
 } from 'lucide-react';
 import {
   QuizSession,
@@ -29,8 +27,17 @@ import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+} from '@/utils/studentRowAction';
 import { getServerNow } from '@/utils/serverTime';
-import { studentCanEnterAnyGate } from '@/utils/perClassConversion';
+import {
+  needsLetInToResume,
+  studentCanEnterAnyGate,
+} from '@/utils/perClassConversion';
 import { formatStudentTime, formatStudentTimeStart } from './studentTimeFormat';
 import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
 import { MonitorStudent } from './useMonitorData';
@@ -49,9 +56,11 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
+  RosterPauseButton,
   RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -105,6 +114,8 @@ interface RosterListProps {
   onSetTime?: (studentUid: string, name: string) => void;
   /** Pauses or resumes one student's attempt by response-doc key. */
   onPauseStudent?: (key: string, paused: boolean) => void;
+  /** One Let in now in place of Let in now, Reopen and Unlock attempt. */
+  onLetInNow?: (key: string, mode: LetInNowMode, name: string) => void;
   /** C25: keys of not-joined students who wait for an adult's Start. */
   heldForStart?: ReadonlySet<string>;
   /** C25: lets one held student begin. */
@@ -127,6 +138,9 @@ interface RosterListProps {
 }
 
 const PRINT_COPY_LABEL = 'Print paper copy';
+
+/** What one Let in now does for a row: reopen submitted work, unlock a locked attempt, or open the door. */
+export type LetInNowMode = 'reopen' | 'unlock' | 'door';
 
 const StudentSetTimeText: React.FC<{
   session: QuizSession;
@@ -175,13 +189,17 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser?: (key: string) => void;
   onLetIn?: (studentUid: string) => void;
   onSetTime?: (studentUid: string, name: string) => void;
+  onLetInNow?: (key: string, mode: LetInNowMode, name: string) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
   /** 1-based position in the roster, for the tour anchor. */
   tourRow: number;
+  /** The row's Resume lets this student in, so the menu leaves Let in now out. */
+  hideLetIn?: boolean;
 }> = ({
+  hideLetIn = false,
   student,
   tourRow,
   session,
@@ -196,6 +214,7 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser,
   onLetIn,
   onSetTime,
+  onLetInNow,
   onOpenPart,
   onPrintCopy,
   overridesBySourcedId,
@@ -220,6 +239,30 @@ const RowMenu: React.FC<{
   // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
+  const doorShut =
+    !!r.studentUid && needsLetInToResume(session, r.classId, r.studentUid, now);
+  const action = !onLetInNow
+    ? null
+    : studentRowAction({
+        submitted: r.status === 'completed',
+        focusLocked: locked && tabLocked,
+        doorShut,
+        doorClosed:
+          doorShut &&
+          doorClosedFor({ ...session }, r.studentUid, r.classId, now),
+        canUnlock: !!onUnlockAttempt,
+        canUnsubmit: !!onReopen,
+        canLetIn: !!onLetIn,
+      });
+  const letInMode: LetInNowMode | null =
+    action === 'unlock'
+      ? 'unlock'
+      : action === 'unsubmit'
+        ? 'reopen'
+        : action
+          ? 'door'
+          : null;
+
   const items: RosterMenuItem[] = [];
   if (onAllowAnyBrowser && isProfileBlocked(r))
     items.push({
@@ -228,7 +271,20 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
       onClick: () => onAllowAnyBrowser(student.key),
     });
+  if (onLetInNow && action && letInMode && !(hideLetIn && action === 'let-in'))
+    items.push({
+      label: STUDENT_ROW_ACTION_LABEL[action],
+      closes: true,
+      tour:
+        action === 'let-in'
+          ? tourTypeAttr('quiz-monitor.student-let-in', 'quiz')
+          : action === 'unlock'
+            ? tourTypeAttr('quiz-monitor.student-unlock-attempt', 'quiz')
+            : tourTypeAttr('quiz-monitor.student-reopen', 'quiz'),
+      onClick: () => onLetInNow(student.key, letInMode, student.name),
+    });
   if (
+    !onLetInNow &&
     onLetIn &&
     r.studentUid &&
     r.status !== 'completed' &&
@@ -263,14 +319,15 @@ const RowMenu: React.FC<{
       onClick: () => onOpenPart(r, part),
     });
   }
-  if (canReopen)
+  // With one Let in now, Reopen and Unlock attempt fold into it.
+  if (canReopen && !onLetInNow)
     items.push({
       label: 'Reopen',
       closes: true,
       tour: tourTypeAttr('quiz-monitor.student-reopen', 'quiz'),
       onClick: () => onReopen?.(student.key),
     });
-  else if (locked && onUnlockAttempt)
+  else if (locked && onUnlockAttempt && !onLetInNow)
     items.push({
       label: 'Unlock attempt',
       tour: tourTypeAttr('quiz-monitor.student-unlock-attempt', 'quiz'),
@@ -323,16 +380,18 @@ const RowMenu: React.FC<{
     });
 
   return (
-    <RosterRowMenu
-      ariaLabel={`Actions for ${student.name}`}
-      triggerAnchor={tourFieldAttr(
-        'quiz-monitor.roster-row-actions',
-        'quiz',
-        `row-${tourRow}`
-      )}
-      items={items}
-      supportMark={r.supportAction}
-    />
+    <>
+      <RosterRowMenu
+        ariaLabel={`Actions for ${student.name}`}
+        triggerAnchor={tourFieldAttr(
+          'quiz-monitor.roster-row-actions',
+          'quiz',
+          `row-${tourRow}`
+        )}
+        items={items}
+        supportMark={r.supportAction}
+      />
+    </>
   );
 };
 
@@ -358,6 +417,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onLetIn,
   onSetTime,
   onPauseStudent,
+  onLetInNow,
   heldForStart,
   onStartHeld,
   onOpenPart,
@@ -518,6 +578,15 @@ export const RosterList: React.FC<RosterListProps> = ({
 
       {rest.map((s, restIndex) => {
         const r = s.response;
+        // A shut class (not closed) shows Resume on the row, which lets this one student back in.
+        const doorResume =
+          !!onPauseStudent &&
+          !!onLetInNow &&
+          !!onLetIn &&
+          r.status !== 'completed' &&
+          !!r.studentUid &&
+          needsLetInToResume(session, r.classId, r.studentUid, now) &&
+          !doorClosedFor({ ...session }, r.studentUid, r.classId, now);
         const tint = showProf && s.band ? BAND_TINT[s.band] : 'bg-white';
         const tabThreshold = resolveStudentTabWarningThreshold(
           session.tabWarningThreshold,
@@ -761,44 +830,41 @@ export const RosterList: React.FC<RosterListProps> = ({
                 points={s.points}
               />
             )}
+            {onLetInNow &&
+              onLetIn &&
+              r.status !== 'completed' &&
+              !!r.studentUid &&
+              needsLetInToResume(session, r.classId, r.studentUid, now) &&
+              (() => {
+                const note = doorNote(
+                  { ...session },
+                  r.studentUid,
+                  r.classId,
+                  now
+                );
+                return note ? <RosterDoorNote text={note} /> : null;
+              })()}
             {onPauseStudent && r.status !== 'completed' && (
-              <button
-                type="button"
-                {...(isStudentPaused(r)
-                  ? tourFieldAttr(
-                      'quiz-monitor.student-resume',
-                      'quiz',
-                      `row-${restIndex + 1}`
-                    )
-                  : tourFieldAttr(
-                      'quiz-monitor.student-pause',
-                      'quiz',
-                      `row-${restIndex + 1}`
-                    ))}
-                onClick={() => onPauseStudent(s.key, !isStudentPaused(r))}
-                title={isStudentPaused(r) ? 'Resume' : 'Pause'}
-                aria-label={`${isStudentPaused(r) ? 'Resume' : 'Pause'} ${s.name}`}
-                className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
-                style={{ padding: 'min(3px, 1cqmin)' }}
-              >
-                {isStudentPaused(r) ? (
-                  <Play
-                    aria-hidden
-                    style={{
-                      width: 'min(14px, 4.5cqmin)',
-                      height: 'min(14px, 4.5cqmin)',
-                    }}
-                  />
-                ) : (
-                  <Pause
-                    aria-hidden
-                    style={{
-                      width: 'min(14px, 4.5cqmin)',
-                      height: 'min(14px, 4.5cqmin)',
-                    }}
-                  />
-                )}
-              </button>
+              <RosterPauseButton
+                name={s.name}
+                paused={isStudentPaused(r) || doorResume}
+                onToggle={() =>
+                  onPauseStudent(s.key, !(isStudentPaused(r) || doorResume))
+                }
+                anchor={
+                  isStudentPaused(r) || doorResume
+                    ? tourFieldAttr(
+                        'quiz-monitor.student-resume',
+                        'quiz',
+                        `row-${restIndex + 1}`
+                      )
+                    : tourFieldAttr(
+                        'quiz-monitor.student-pause',
+                        'quiz',
+                        `row-${restIndex + 1}`
+                      )
+                }
+              />
             )}
             {onLiveView && bucket === 'inProgress' && (
               <button
@@ -824,12 +890,14 @@ export const RosterList: React.FC<RosterListProps> = ({
               </button>
             )}
             <RowMenu
+              hideLetIn={doorResume}
               student={s}
               tourRow={restIndex + 1}
               session={session}
               now={now}
               onLetIn={onLetIn}
               onSetTime={onSetTime}
+              onLetInNow={onLetInNow}
               onOpenPart={onOpenPart}
               onPrintCopy={
                 onPrintCopy && printCopyKeys?.has(s.key)

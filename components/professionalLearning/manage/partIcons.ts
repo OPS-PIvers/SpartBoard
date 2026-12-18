@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   Link2,
   MessageSquareText,
   Upload,
@@ -17,4 +18,5 @@ export const PART_ICONS: Record<PartKind, LucideIcon> = {
   link: Link2,
   upload: Upload,
   reflection: MessageSquareText,
+  event: CalendarCheck,
 };

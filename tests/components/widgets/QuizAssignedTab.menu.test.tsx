@@ -93,7 +93,7 @@ function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
       submenu: [
         item('reopen-all', 'All students'),
         {
-          ...item('reopen-students', 'Select students…'),
+          ...item('reopen-students', 'Select students'),
           onClick: pickStudents,
         },
       ],
@@ -118,14 +118,14 @@ function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
       submenu: [
         item('reopen-all', 'All students'),
         {
-          ...item('reopen-students', 'Select students…'),
+          ...item('reopen-students', 'Select students'),
           onClick: pickStudents,
         },
       ],
     });
     out.push(item('delete', 'Delete', true));
   }
-  out.push(item('share-plc-results', 'Share results with PLC…'));
+  out.push(item('share-plc-results', 'Share results with PLC'));
   return out;
 }
 

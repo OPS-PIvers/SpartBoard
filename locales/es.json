@@ -1767,7 +1767,7 @@
   },
   "collectionMenu": {
     "share": "Compartir carpeta",
-    "saveAsTemplate": "Guardar como Plantilla…",
+    "saveAsTemplate": "Guardar como Plantilla",
     "stopSharing": "Dejar de compartir",
     "stopSharingConfirm": "¿Dejar de compartir esta carpeta? Los docentes sincronizados conservan su propia copia. Los docentes de solo lectura la pierden.",
     "leaveShared": "Salir de la carpeta compartida",
@@ -4851,6 +4851,7 @@
     },
     "pausedOverlay": {
       "title": "En pausa para tu clase",
+      "aloneTitle": "Parado por ahora",
       "body": "Mantén esta pestaña abierta para conservar tus respuestas."
     }
   },

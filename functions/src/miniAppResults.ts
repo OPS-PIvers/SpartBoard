@@ -16,7 +16,7 @@ import {
   stripPrivateFields,
   type GradeOutcome,
 } from './miniAppGrading';
-import { isPeriodFrozen } from './quizSessionContent';
+import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -183,6 +183,8 @@ export async function handleSubmitMiniAppResult(
     nowMs >= session.closeAt + WINDOW_GRACE_MS
   )
     throw new HttpsError('failed-precondition', 'This assignment is closed.');
+  if (isStudentPaused(session, caller.uid, nowMs))
+    throw new HttpsError('failed-precondition', 'Stopped for now.');
   if (session.periodAccess && typeof session.periodAccess === 'object') {
     const seatSnap = await sessionRef.collection('seats').doc(caller.uid).get();
     const seat: Record<string, unknown> = seatSnap.exists

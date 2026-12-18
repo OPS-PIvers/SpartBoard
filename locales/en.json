@@ -3073,7 +3073,7 @@
       "move": "Move to",
       "color": "Set color",
       "share": "Share",
-      "saveAsTemplate": "Save as Template",
+      "saveAsTemplate": "Save as template",
       "delete": "Delete"
     }
   },
@@ -3132,7 +3132,7 @@
   },
   "collectionMenu": {
     "share": "Share folder",
-    "saveAsTemplate": "Save as Template…",
+    "saveAsTemplate": "Save as template",
     "stopSharing": "Stop sharing",
     "stopSharingConfirm": "Stop sharing this folder? Synced teachers keep their own copy. View-only teachers lose it.",
     "leaveShared": "Leave shared folder",
@@ -6179,6 +6179,7 @@
     },
     "pausedOverlay": {
       "title": "Paused for your class",
+      "aloneTitle": "Stopped for now",
       "body": "Keep this tab open to keep your answers."
     }
   },

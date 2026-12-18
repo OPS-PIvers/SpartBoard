@@ -5998,6 +5998,8 @@ export interface PeriodAccessSessionFields {
   studentTimes?: boolean;
   /** Marked Absent in the monitor: auth uid → epoch ms the block lasts until (end of the teacher's day). */
   absentUntil?: Record<string, number>;
+  /** Paused alone in the monitor: auth uid → epoch ms of the pause; Resume deletes the entry. */
+  pausedStudents?: Record<string, number>;
 }
 
 /** Students whose Let in or Schedule pass kept a fully closed run live, and when the last pass ends. */
@@ -12734,6 +12736,8 @@ export type GlobalFeature =
   | 'paper-copies-choice'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'
+  /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
+  | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links';
 

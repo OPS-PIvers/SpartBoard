@@ -91,6 +91,7 @@ describe('tour anchor registry', () => {
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
       'learning.module-assign',
+      'learning.path-assign',
       'learning.assign-back',
       'learning.assign-positions',
       'learning.assign-buildings',
@@ -98,6 +99,8 @@ describe('tour anchor registry', () => {
       'learning.assign-person-add',
       'learning.assign-person-remove',
       'learning.assign-due',
+      'learning.assign-repeat',
+      'learning.assign-reopens',
       'assign-live.edit',
       'assign-live.new-copy',
       'assign-live.cancel',

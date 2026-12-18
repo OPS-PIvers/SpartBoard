@@ -570,6 +570,65 @@ describe('runFinalizeIdleQuizAttempts - ended sessions', () => {
     expect(endedResult.finalized).toBe(2);
   });
 
+  it('waits for an unlocked attempt while the student holds a Let in pass', async () => {
+    const seedUnlock = (studentAccess: Record<string, number>) =>
+      makeStubDb({
+        responses: [
+          {
+            id: 'unlocked',
+            sid: 'sess1',
+            data: stale({ unlocked: true, studentUid: 'u1' }),
+          },
+        ],
+        sessions: {
+          sess1: {
+            createdAt: T - 2 * IDLE_MS,
+            status: 'active',
+            studentAccess,
+          },
+        },
+      });
+    const passing = seedUnlock({ u1: T + IDLE_MS });
+    expect((await runFinalizeIdleQuizAttempts(passing.db, T)).finalized).toBe(
+      0
+    );
+    expect(passing.responses[0].data.status).toBe('in-progress');
+    const expired = seedUnlock({ u1: T - 1 });
+    expect((await runFinalizeIdleQuizAttempts(expired.db, T)).finalized).toBe(
+      1
+    );
+    const classmate = seedUnlock({ u2: T + IDLE_MS });
+    expect((await runFinalizeIdleQuizAttempts(classmate.db, T)).finalized).toBe(
+      1
+    );
+  });
+
+  it('waits for an unlocked attempt in a closed class while its pass runs', async () => {
+    const seedClosed = (until: number) =>
+      makeStubDb({
+        responses: [
+          {
+            id: 'letin',
+            sid: 'sess1',
+            data: stale({ unlocked: true, studentUid: 'u1', classId: 'c1' }),
+          },
+        ],
+        sessions: {
+          sess1: {
+            createdAt: T - 2 * IDLE_MS,
+            status: 'active',
+            periodAccess: { c1: { state: 'closed', closedAt: T - IDLE_MS } },
+            studentAccess: { u1: until },
+          },
+        },
+      });
+    const passing = seedClosed(T + IDLE_MS);
+    expect((await runFinalizeIdleQuizAttempts(passing.db, T)).finalized).toBe(
+      0
+    );
+    expect(passing.responses[0].data.status).toBe('in-progress');
+  });
+
   it('keeps skipping a paused session even after an earlier End', async () => {
     const { db } = seed({ status: 'paused', endedAt: null });
     const result = await runFinalizeIdleQuizAttempts(db, T);

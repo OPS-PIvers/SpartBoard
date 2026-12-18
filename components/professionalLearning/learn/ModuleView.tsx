@@ -2,7 +2,7 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
-import { TextAreaField } from '@/components/common/TextField';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
 import {
   MODULE_FORMATS,
@@ -12,6 +12,7 @@ import {
 } from '@/config/professionalLearningModules';
 import {
   MAX_REFLECTION,
+  attemptStatus,
   dateText,
   hoursText,
   learnerState,
@@ -19,6 +20,7 @@ import {
   partSessionUrl,
   partStates,
   SESSION_PART_KINDS,
+  type AttemptStatus,
   type LearningProgress,
   type PartSession,
   type PartState,
@@ -50,9 +52,32 @@ interface PartProps {
   doneAt?: number;
   doneText?: string;
   doneScore?: number;
+  /** When the learner checked in to an Event Part. */
+  checkedInAt?: number;
+  /** Where the learner stands with a capped Part's attempts. */
+  attempts: AttemptStatus | null;
+  /** Who to ask for another attempt. */
+  author: string;
   /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
 }
+
+/** A code from a presenter's QR link, for the Event Part it opens. */
+const codeFromUrl = (): string =>
+  new URLSearchParams(window.location.search).get('code') ?? '';
+
+const timeText = (ms: number) =>
+  new Date(ms).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+const whenText = (ms: number) =>
+  new Date(ms).toLocaleString(undefined, {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 const PartRow: React.FC<PartProps> = ({
   moduleId,
@@ -62,9 +87,15 @@ const PartRow: React.FC<PartProps> = ({
   doneAt,
   doneText,
   doneScore,
+  checkedInAt,
+  attempts,
+  author,
   activityUrl,
 }) => {
   const [text, setText] = useState('');
+  const [code, setCode] = useState(() =>
+    part.kind === 'event' ? codeFromUrl() : ''
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [awaitingReturn, setAwaitingReturn] = useState(false);
@@ -72,13 +103,17 @@ const PartRow: React.FC<PartProps> = ({
   const key = String(index + 1);
   const activity = SESSION_PART_KINDS.includes(part.kind);
   const available =
-    part.kind === 'link' || part.kind === 'reflection' || !!activityUrl;
+    part.kind === 'link' ||
+    part.kind === 'reflection' ||
+    part.kind === 'event' ||
+    !!activityUrl;
 
-  const finish = async (reply?: string) => {
+  const finish = async (reply?: { text?: string; code?: string }) => {
     setBusy(true);
     setError(null);
     try {
       await completePart(moduleId, part.id, reply);
+      if (reply?.code) setCode('');
     } catch (err) {
       logError('ProfessionalLearning complete part', err, {
         moduleId,
@@ -159,7 +194,7 @@ const PartRow: React.FC<PartProps> = ({
             Open link
           </Button>
         )}
-        {state === 'open' && activity && activityUrl && (
+        {state === 'open' && activity && activityUrl && !attempts?.stuck && (
           <Button
             textCase="sentence"
             icon={<ExternalLink className="h-4 w-4" />}
@@ -192,37 +227,99 @@ const PartRow: React.FC<PartProps> = ({
             textCase="sentence"
             isLoading={busy}
             disabled={busy || !text.trim()}
-            onClick={() => void finish(text)}
+            onClick={() => void finish({ text })}
             {...tourFieldAttr('learning.part-submit', 'learning', key)}
           >
             Submit
           </Button>
         </div>
       )}
+      {state === 'open' && part.kind === 'event' && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void finish({ code });
+          }}
+        >
+          <p className="text-sm text-slate-600">
+            {checkedInAt
+              ? `Checked in at ${timeText(checkedInAt)}. Enter the check-out code at the end.`
+              : 'Enter the check-in code the presenter shows.'}
+          </p>
+          <div className="flex items-end gap-2">
+            <TextField
+              label={checkedInAt ? 'Check-out code' : 'Check-in code'}
+              labelHidden
+              placeholder={checkedInAt ? 'Check-out code' : 'Check-in code'}
+              value={code}
+              onChange={setCode}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={12}
+              className="w-44"
+              anchor={tourFieldAttr(
+                'learning.part-event-code',
+                'learning',
+                key
+              )}
+            />
+            <Button
+              type="submit"
+              textCase="sentence"
+              isLoading={busy}
+              disabled={busy || !code.trim()}
+              {...tourFieldAttr('learning.part-event-submit', 'learning', key)}
+            >
+              {checkedInAt ? 'Check out' : 'Check in'}
+            </Button>
+          </div>
+        </form>
+      )}
       {state === 'done' && doneText && (
         <p className="whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
           {doneText}
         </p>
       )}
-      {state === 'open' && activity && activityUrl && partNeedsWork(part) && (
-        <div className="flex items-center justify-end gap-3">
-          <span className="text-sm text-slate-600">
-            {part.requirement.kind === 'score'
-              ? `Score ${part.requirement.minPercent}% or higher.`
-              : 'Submit the activity.'}
-          </span>
-          <Button
-            variant="outline"
-            textCase="sentence"
-            isLoading={busy}
-            disabled={busy}
-            onClick={() => void finish()}
-            {...tourFieldAttr('learning.part-check', 'learning', key)}
-          >
-            Check my work
-          </Button>
-        </div>
+      {state === 'open' && attempts?.stuck && (
+        <p className="text-sm font-medium text-slate-700">
+          {`You have used all ${attempts.allowed} attempts. Ask ${author || 'the module’s author'} for another attempt.`}
+        </p>
       )}
+      {state === 'open' &&
+        activity &&
+        activityUrl &&
+        partNeedsWork(part) &&
+        !attempts?.stuck && (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <span className="text-sm text-slate-600">
+              {[
+                part.requirement.kind === 'score'
+                  ? `Score ${part.requirement.minPercent}% or higher.`
+                  : 'Submit the activity.',
+                attempts && attempts.allowed > 0
+                  ? `Attempt ${attempts.next} of ${attempts.allowed}.`
+                  : '',
+                attempts?.waitUntil
+                  ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </span>
+            <Button
+              variant="outline"
+              textCase="sentence"
+              isLoading={busy}
+              disabled={busy}
+              onClick={() => void finish()}
+              {...tourFieldAttr('learning.part-check', 'learning', key)}
+            >
+              Check my work
+            </Button>
+          </div>
+        )}
       {state === 'open' && !available && (
         <p className="text-sm text-slate-600">
           This Part isn&apos;t available yet.
@@ -317,6 +414,9 @@ export const ModuleParts: React.FC<
             doneAt={progress?.parts[part.id]?.at}
             doneText={progress?.parts[part.id]?.text}
             doneScore={progress?.parts[part.id]?.score}
+            checkedInAt={progress?.checkedIn?.[part.id]}
+            attempts={attemptStatus(part, progress?.attempts?.[part.id], now)}
+            author={module.ownerName}
             activityUrl={partSessionUrl(
               part,
               sessions.get(part.id),

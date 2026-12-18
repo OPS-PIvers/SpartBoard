@@ -51,6 +51,8 @@ const ITEM_LABELS: Record<string, string> = {
   guided_learning: 'Guided Learning activity',
   meeting_notes: 'meeting notes draft for',
   writing_assignment: 'Writing assignment',
+  learning_module: 'learning module',
+  learning_path: 'learning path',
 };
 
 const formatDate = (ms: number): string =>

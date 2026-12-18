@@ -9,6 +9,7 @@
  *   /video_activity_sessions/{sessionId}/responses/{studentUid} — VideoActivityResponse
  */
 
+import { warningTakeBack, type UnlockOpts } from '@/utils/unlockWarning';
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
@@ -228,7 +229,8 @@ export interface UseVideoActivitySessionTeacherResult {
    */
   unlockStudentAttempt: (
     sessionId: string,
-    responseKey: string
+    responseKey: string,
+    opts?: UnlockOpts
   ) => Promise<void>;
   loading: boolean;
   /**
@@ -496,7 +498,11 @@ export const useVideoActivitySessionTeacher =
     }, []);
 
     const unlockStudentAttempt = useCallback(
-      async (sessionId: string, responseKey: string): Promise<void> => {
+      async (
+        sessionId: string,
+        responseKey: string,
+        opts?: UnlockOpts
+      ): Promise<void> => {
         const responseRef = doc(
           db,
           SESSIONS_COLLECTION,
@@ -536,7 +542,10 @@ export const useVideoActivitySessionTeacher =
         // VA. Without this the student-side visibility handler bails
         // out on `myResponse?.completedAt != null` and the
         // instant-finalize-on-next-strike rule never engages.
-        batch.update(responseRef, unlockPatch(existing, Date.now()));
+        batch.update(responseRef, {
+          ...unlockPatch(existing, Date.now()),
+          ...warningTakeBack(existing, opts?.takeBackWarning),
+        });
         if (ledgerRef && ledgerSnap?.exists()) {
           const ledgerCurrent =
             (ledgerSnap.data() as VideoActivityAttemptLedger | undefined)

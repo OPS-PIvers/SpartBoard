@@ -61,7 +61,7 @@ export function useBankMenuActions({
       if (onShareBankWithPlc && plcs.length > 0) {
         actions.push({
           id: 'share-with-plc',
-          label: 'Share with PLC…',
+          label: 'Share with PLC',
           icon: Users2,
           onClick: () => onShareBankWithPlc(bank),
         });

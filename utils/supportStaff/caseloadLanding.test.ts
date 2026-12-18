@@ -149,6 +149,37 @@ describe('caseloadLanding uses the student page rows', () => {
     expect(out.assignments[0].dueAt).toBe(99);
   });
 
+  it('reads attempt caps and Focus mode from the trimmed option keys', () => {
+    const out = caseloadLanding([
+      cls([
+        work({
+          kind: 'video-activity',
+          sessionId: 'v1',
+          session: session({
+            sessionOptions: { attemptLimit: 2, requireSchoolProfile: true },
+          }),
+        }),
+        work({
+          kind: 'flashcards',
+          sessionId: 'f1',
+          session: session({
+            kind: 'check',
+            rules: {
+              attemptLimit: 4,
+              sessionOptions: { requireSchoolProfile: true },
+            },
+          }),
+        }),
+      ]),
+    ]);
+    expect(
+      out.assignments.map((a) => [a.attemptLimit, a.needsSchoolProfile])
+    ).toEqual([
+      [2, true],
+      [4, true],
+    ]);
+  });
+
   it('keeps the old row shape for a server without session fields', () => {
     const out = caseloadLanding([cls([work({ kind: 'flashcards' })])]);
     expect(out.assignments[0].workKind).toBe('work');

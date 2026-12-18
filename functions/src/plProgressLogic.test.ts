@@ -3,8 +3,19 @@ import {
   assignmentReaches,
   certificateCode,
   CODE_LENGTH,
+  checkInEvent,
+  attemptNumber,
   completePart,
   completionDocs,
+  currentCycle,
+  readRepeat,
+  renewsAt,
+  failedAttempt,
+  grantAttempt,
+  isStuck,
+  eventCode,
+  eventStage,
+  readEventCodes,
   moduleScore,
   readModuleInfo,
   responseSubmitted,
@@ -336,5 +347,247 @@ describe('completion record and certificate', () => {
     const p = run(['read', 'think', 'quiz']);
     expect(moduleScore(p)).toBe(90);
     expect(moduleScore({ ...p, parts: { a: { at: 1 } } })).toBeNull();
+  });
+});
+
+describe('Event Parts', () => {
+  const withEvent: PlModule = {
+    ...module,
+    parts: [
+      ...module.parts,
+      { id: 'pd', kind: 'event', itemId: '', requirement: req('submit') },
+    ],
+  };
+  const codes = { checkIn: 'ABC234', checkOut: 'XYZ789' };
+
+  it('reads the typed code as check-in, check-out or neither', () => {
+    expect(eventStage(codes, ' abc-234 ')).toBe('in');
+    expect(eventStage(codes, 'XYZ789')).toBe('out');
+    expect(eventStage(codes, 'XYZ78')).toBe(null);
+    expect(eventStage(null, 'ABC234')).toBe(null);
+    expect(readEventCodes({ pd: codes }, 'pd')).toEqual(codes);
+    expect(readEventCodes({ pd: { checkIn: 'A' } }, 'pd')).toBe(null);
+    expect(eventCode(new Uint8Array(6))).toBe('222222');
+  });
+
+  it('needs the check-in before the check-out, and is never locked', () => {
+    expect(completePart(withEvent, null, input('pd'), 100)).toBe(
+      'not-checked-in'
+    );
+    const inside = checkInEvent(withEvent, null, input('pd'), 100);
+    if (typeof inside === 'string') throw new Error(inside);
+    expect(inside).toMatchObject({
+      state: 'in-progress',
+      parts: {},
+      checkedIn: { pd: 100 },
+    });
+    expect(readProgress(inside)).toEqual(inside);
+    const out = completePart(withEvent, inside, input('pd'), 200);
+    if (typeof out === 'string') throw new Error(out);
+    expect(out.parts.pd).toEqual({ at: 200 });
+    expect(out.checkedIn).toEqual({ pd: 100 });
+    expect(checkInEvent(withEvent, null, input('read'), 1)).toBe(
+      'not-self-serve'
+    );
+  });
+});
+
+describe('attempt caps', () => {
+  const HOUR = 3600_000;
+  const capped: PlModule = {
+    ...module,
+    parts: module.parts.map((p) =>
+      p.id === 'quiz'
+        ? {
+            ...p,
+            requirement: { ...p.requirement, maxAttempts: 2, waitHours: 24 },
+          }
+        : p
+    ),
+  };
+  const quiz = capped.parts[2];
+  const started = completePart(capped, null, input('read'), 100);
+  if (typeof started === 'string') throw new Error(started);
+  const low = (attempt: number | null, submittedAt: number) => ({
+    submitted: true,
+    pct: 50,
+    attempt,
+    submittedAt,
+  });
+
+  it('records a missed score so the cap and the wait can count it', () => {
+    expect(completePart(capped, started, input('quiz'), 200, low(1, 150))).toBe(
+      'score-low'
+    );
+    const after = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(1, 150),
+      200
+    );
+    expect(after.attempts).toEqual({
+      quiz: { used: 1, failedAt: 150, extra: 0 },
+    });
+    expect(after.parts).toEqual(started.parts);
+    expect(isStuck(quiz, after)).toBe(false);
+  });
+
+  it('refuses an attempt that comes before the wait is over', () => {
+    const after = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(1, 150),
+      200
+    );
+    const early = {
+      submitted: true,
+      pct: 90,
+      attempt: 2,
+      submittedAt: 150 + HOUR,
+    };
+    expect(completePart(capped, after, input('quiz'), 300, early)).toBe(
+      'too-soon'
+    );
+    const later = { ...early, submittedAt: 150 + 25 * HOUR };
+    const done = completePart(capped, after, input('quiz'), 300, later);
+    expect(typeof done === 'string' ? done : done.parts.quiz.score).toBe(90);
+  });
+
+  it('is stuck past the cap until the author gives another attempt', () => {
+    const one = failedAttempt(started, input('quiz'), capped, low(1, 150), 200);
+    const two = failedAttempt(
+      one,
+      input('quiz'),
+      capped,
+      low(2, 150 + 30 * HOUR),
+      300
+    );
+    expect(isStuck(quiz, two)).toBe(true);
+    const third = {
+      submitted: true,
+      pct: 90,
+      attempt: 3,
+      submittedAt: 150 + 60 * HOUR,
+    };
+    expect(completePart(capped, two, input('quiz'), 400, third)).toBe('stuck');
+    const granted = grantAttempt(capped, 'quiz', two, 500);
+    if (typeof granted === 'string') throw new Error(granted);
+    expect(granted.attempts?.quiz.extra).toBe(1);
+    expect(isStuck(quiz, granted)).toBe(false);
+    const done = completePart(capped, granted, input('quiz'), 600, third);
+    expect(typeof done === 'string' ? done : done.parts.quiz.score).toBe(90);
+  });
+
+  it('gives no attempt to someone who still has some', () => {
+    expect(grantAttempt(capped, 'quiz', started, 500)).toBe('not-stuck');
+    expect(grantAttempt(capped, 'gone', started, 500)).toBe('not-found');
+  });
+
+  it('counts the same submission once when the activity keeps no count', () => {
+    const one = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(null, 150),
+      200
+    );
+    expect(attemptNumber(one, 'quiz', low(null, 150))).toBe(1);
+    expect(attemptNumber(one, 'quiz', low(null, 150 + 30 * HOUR))).toBe(2);
+  });
+
+  it('leaves an uncapped Part alone', () => {
+    expect(completePart(module, started, input('quiz'), 200, low(9, 150))).toBe(
+      'score-low'
+    );
+  });
+
+  it('reads attempts back from progress', () => {
+    const after = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(1, 150),
+      200
+    );
+    expect(readProgress(after)?.attempts).toEqual(after.attempts);
+    expect(
+      readModule({
+        status: 'published',
+        version: 1,
+        parts: [
+          {
+            id: 'q',
+            kind: 'quiz',
+            itemId: 'x',
+            requirement: {
+              kind: 'score',
+              minPercent: 80,
+              maxAttempts: 99,
+              waitHours: -3,
+            },
+          },
+        ],
+      })?.parts[0].requirement
+    ).toEqual({ kind: 'score', minPercent: 80, maxAttempts: 10 });
+  });
+});
+
+describe('repeating assignments', () => {
+  const at = (y: number, m: number, d: number, h = 12) =>
+    Date.UTC(y, m - 1, d, h);
+
+  it('reads only well-formed repeat rules', () => {
+    expect(readRepeat({ kind: 'yearly', month: 8, day: 15 })).toEqual({
+      kind: 'yearly',
+      month: 8,
+      day: 15,
+    });
+    expect(readRepeat({ kind: 'after', months: 24 })).toEqual({
+      kind: 'after',
+      months: 24,
+    });
+    expect(readRepeat({ kind: 'yearly', month: 13, day: 1 })).toBeUndefined();
+    expect(readRepeat({ kind: 'after', months: 0 })).toBeUndefined();
+    expect(readRepeat('yearly')).toBeUndefined();
+    expect(
+      readAssignment({ moduleId: 'm', repeat: { kind: 'after', months: 12 } })
+        ?.repeat
+    ).toEqual({ kind: 'after', months: 12 });
+  });
+
+  it('reopens on the next date after the completion', () => {
+    const aug15 = { kind: 'yearly' as const, month: 8, day: 15 };
+    expect(renewsAt(aug15, at(2026, 9, 1))).toBe(Date.UTC(2027, 7, 15, 6));
+    expect(renewsAt(aug15, at(2026, 3, 1))).toBe(Date.UTC(2026, 7, 15, 6));
+    const feb29 = { kind: 'yearly' as const, month: 2, day: 29 };
+    expect(renewsAt(feb29, at(2026, 3, 1))).toBe(Date.UTC(2027, 1, 28, 6));
+    expect(renewsAt({ kind: 'after', months: 24 }, at(2026, 9, 1))).toBe(
+      at(2028, 9, 1)
+    );
+  });
+
+  it('starts a fresh cycle once a completion has lapsed', () => {
+    const done = {
+      moduleId: 'm1',
+      moduleVersion: 1,
+      assignmentId: 'a',
+      state: 'completed' as const,
+      parts: { read: { at: at(2026, 9, 1) } },
+      startedAt: at(2026, 9, 1),
+      updatedAt: at(2026, 9, 1),
+      completedAt: at(2026, 9, 1),
+    };
+    const yearly = [{ kind: 'yearly' as const, month: 8, day: 15 }];
+    expect(currentCycle(done, yearly, at(2027, 8, 1))).toBe(done);
+    expect(currentCycle(done, yearly, at(2027, 8, 16))).toBeNull();
+    expect(currentCycle(done, [], at(2030, 1, 1))).toBe(done);
+    const open = { ...done, state: 'in-progress' as const, completedAt: null };
+    expect(currentCycle(open, yearly, at(2030, 1, 1))).toBe(open);
+    const next = completePart(module, null, input('read'), at(2027, 8, 20));
+    expect(typeof next === 'string' ? next : next.parts).toEqual({
+      read: { at: at(2027, 8, 20) },
+    });
   });
 });

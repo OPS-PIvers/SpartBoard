@@ -8,6 +8,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { plCanEdit, plEditorRole } from './plRoles';
 import {
   allocateJoinCode,
   fcCardsFromBundle,
@@ -303,21 +304,7 @@ async function canEditModule(
   email: string,
   ownerEmail: string
 ): Promise<boolean> {
-  const [adminSnap, roleSnap] = await Promise.all([
-    db.doc(`admins/${email}`).get(),
-    db.doc(`pl_roles/${email}`).get(),
-  ]);
-  const a = adminSnap.data();
-  if (
-    adminSnap.exists &&
-    (a?.source !== 'organizationMembersSync' ||
-      (a?.orgId === 'orono' &&
-        ['super_admin', 'domain_admin'].includes(String(a?.roleId))))
-  ) {
-    return true;
-  }
-  const role: unknown = roleSnap.data()?.role;
-  return role === 'manager' || (role === 'author' && ownerEmail === email);
+  return plCanEdit(await plEditorRole(db, email), email, ownerEmail);
 }
 
 /** Makes the staff session for each activity Part of a published module that has none (B11). */

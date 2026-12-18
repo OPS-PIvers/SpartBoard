@@ -1564,6 +1564,30 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'schoology-push-courses',
   },
+  'assignment-monitor.student-pause': {
+    label:
+      'Pause button on a working student row in the Video Activity, Flashcards, Writing, Mini App or Guided Learning monitor',
+    perField: true,
+    persists: true,
+  },
+  'assignment-monitor.student-resume': {
+    label:
+      'Resume button on a paused student row in the Video Activity, Flashcards, Writing, Mini App or Guided Learning monitor',
+    perField: true,
+    persists: true,
+  },
+  'assignment-monitor.row-actions': {
+    label:
+      'More actions button on a student row in the Writing, Mini App or Guided Learning monitor',
+    perField: true,
+    persists: true,
+  },
+  'assignment-monitor.student-action': {
+    label:
+      'Unsubmit, Reopen or Let in now in a student row menu in the Writing, Mini App or Guided Learning monitor',
+    perField: true,
+    persists: true,
+  },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
     panel: true,
@@ -12239,6 +12263,10 @@ export const TOUR_ANCHORS = {
   'learning.tab-manage': {
     label: 'Manage tab on the Professional Learning page',
   },
+  'learning.tab-reports': {
+    label:
+      'Reports tab on Professional Learning, for Managers, with the district report',
+  },
   'learning.module-new': {
     label: 'New module button on the Manage tab of Professional Learning',
     panel: true,
@@ -12348,6 +12376,38 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.report-grant-email': {
+    label:
+      'Email box for giving another attempt on a module report on Professional Learning, shown when someone is out of attempts',
+    panel: true,
+  },
+  'learning.report-grant-attempt': {
+    label:
+      'Give another attempt button on a module report on Professional Learning, shown when someone is out of attempts',
+    panel: true,
+    persists: true,
+  },
+  'learning.assign-repeat': {
+    label: 'Repeat select for a new module assignment on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-reopens': {
+    label:
+      'Reopens on date for a new assignment that repeats every year, on Professional Learning',
+    panel: true,
+  },
+  'learning.part-attempts': {
+    label:
+      "A Part's attempts select, shown with a lowest passing score, in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-wait': {
+    label:
+      "A Part's wait after a missed score select in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-up': {
     label:
       "A Part's move up button in the module editor on Professional Learning",
@@ -12380,6 +12440,70 @@ export const TOUR_ANCHORS = {
     label:
       'Assign button on a published module on the Manage tab of Professional Learning',
     perField: true,
+    panel: true,
+  },
+  'learning.module-report': {
+    label:
+      'Report button on a published module on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.module-event-codes': {
+    label:
+      'Event codes button on a published module with an Event Part on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.event-codes-back': {
+    label: 'Back button on the Event codes screen on Professional Learning',
+    panel: true,
+  },
+  'learning.event-codes-part': {
+    label:
+      'Event select on the Event codes screen, for a module with more than one Event Part',
+    panel: true,
+  },
+  'learning.event-codes-stage': {
+    label:
+      'Check-in and Check-out switch on the Event codes screen on Professional Learning',
+    panel: true,
+  },
+  'learning.event-codes-new': {
+    label:
+      'New codes button on the Event codes screen on Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'learning.path-report': {
+    label:
+      'Report button on a published path on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.report-back': {
+    label:
+      'Back button (Modules or Paths) that leaves a module or path report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-export': {
+    label:
+      'Export to Sheets button on a module or path report on Professional Learning',
+    panel: true,
+    creates: true,
+  },
+  'learning.report-year': {
+    label: 'School year select on the district report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required': {
+    label:
+      'Required training row on the district report on Professional Learning, which opens its counts by building and position',
+    perField: true,
+    panel: true,
+  },
+  'learning.report-open': {
+    label:
+      'Open sheet link on a module or path report on Professional Learning',
     panel: true,
   },
   'learning.assign-back': {
@@ -12427,6 +12551,202 @@ export const TOUR_ANCHORS = {
     persists: true,
     destructive: true,
   },
+  'learning.path-new': {
+    label: 'New path button on the Manage tab of Professional Learning',
+    panel: true,
+    creates: true,
+  },
+  'learning.path-edit': {
+    label: 'A path in the list on the Manage tab of Professional Learning',
+    panel: true,
+    perField: true,
+  },
+  'learning.path-assign': {
+    label:
+      'Assign button on a published path on the Manage tab of Professional Learning',
+    panel: true,
+    perField: true,
+  },
+  'learning.path-delete': {
+    label: 'Delete button on a path on the Manage tab of Professional Learning',
+    panel: true,
+    perField: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.path-back': {
+    label: 'Paths button that leaves the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-save': {
+    label: 'Save button in the path editor on Professional Learning',
+    panel: true,
+    persists: true,
+    creates: true,
+  },
+  'learning.path-status': {
+    label: 'Status menu in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-catalog': {
+    label:
+      'Show in the Catalog box in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-title': {
+    label: 'Title box in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-objective': {
+    label: 'Objective box in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-hours': {
+    label: 'Hours box in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-format': {
+    label: 'Format picker in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-category': {
+    label: 'Category picker in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-topics': {
+    label:
+      'Mandatory topics picker in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-positions': {
+    label: 'Positions picker in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-levels': {
+    label: 'Building levels picker in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-tags': {
+    label: 'Tags picker in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-module-add': {
+    label: 'Add module button in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-tab-map': {
+    label: 'Map tab in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-tab-details': {
+    label: 'Details tab in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-node': {
+    label:
+      "A module's card on the map in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-module': {
+    label: "A module's picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-next': {
+    label:
+      "A module's After this module picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-to': {
+    label:
+      "A module's Goes to picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-module-keep': {
+    label:
+      'A route to keep when removing a split module in the path editor on Professional Learning',
+    panel: true,
+    perField: true,
+    destructive: true,
+  },
+  'learning.path-insert': {
+    label:
+      'Add module button on a line of the map in the path editor on Professional Learning',
+    panel: true,
+    perField: true,
+  },
+  'learning.path-undo': {
+    label: 'Undo button in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-redo': {
+    label: 'Redo button in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-notice-undo': {
+    label:
+      'Undo button on the removed modules notice in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-module-remove': {
+    label:
+      "A module's remove button in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+    destructive: true,
+  },
+  'learning.path-score-part': {
+    label:
+      "A score route's Part picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-score-min': {
+    label:
+      "A score route's lowest score box in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-pass': {
+    label:
+      "A score route's or more Goes to picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-otherwise': {
+    label:
+      "A split's under the score or Everyone else Goes to picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-branch-ids': {
+    label:
+      "A route's positions or building levels picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-branch-to': {
+    label:
+      "A route's Goes to picker in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
+  'learning.path-branch-remove': {
+    label:
+      "A route's remove button in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+    destructive: true,
+  },
+  'learning.path-branch-add': {
+    label:
+      "A module's Add route button in the path editor on Professional Learning",
+    panel: true,
+    perField: true,
+  },
   'learning.catalog-search': {
     label: 'Search box on the Catalog tab of Professional Learning',
   },
@@ -12455,9 +12775,49 @@ export const TOUR_ANCHORS = {
     label: 'Back button that leaves an open module on Professional Learning',
     panel: true,
   },
+  'learning.path-open': {
+    label:
+      'A path in a Required, Catalog or Completed list on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.path-close': {
+    label: 'Back button that leaves an open path on Professional Learning',
+    panel: true,
+  },
+  'learning.path-open-next': {
+    label:
+      'Open button for the next module on an open path on Professional Learning',
+    panel: true,
+  },
+  'learning.path-map-module': {
+    label:
+      "A module's card on the map of an open path on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.path-retry': {
+    label:
+      'Try again button when a finished path record fails on Professional Learning',
+    panel: true,
+    persists: true,
+  },
   'learning.part-open-link': {
     label:
       "A Link Part's Open link button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-event-code': {
+    label:
+      "An Event Part's check-in or check-out code box in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-event-submit': {
+    label:
+      "An Event Part's Check in or Check out button in an open module on Professional Learning",
     perField: true,
     panel: true,
     persists: true,
@@ -12488,6 +12848,18 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
     persists: true,
+  },
+  'learning.record-certificate': {
+    label:
+      'Certificate button on a completed module in the Completed tab on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.record-copy': {
+    label:
+      'Copy for Keep Certified button on a completed module in the Completed tab on Professional Learning',
+    perField: true,
+    panel: true,
   },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',

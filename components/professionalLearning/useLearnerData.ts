@@ -3,16 +3,19 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { logError } from '@/utils/logError';
 import type { BuildingType } from '@/types/organization';
 import type { LearningModule } from '@/config/professionalLearningModules';
+import type { LearningPath } from '@/config/professionalLearningPaths';
 import {
   assignmentReaches,
   type LearnerFacts,
   type LearningAssignment,
   type LearningProgress,
 } from '@/config/professionalLearningDelivery';
+import type { LearningRecord } from '@/config/professionalLearningRecords';
 import {
   watchAssignmentsFor,
   watchMyMember,
   watchMyProgress,
+  watchMyRecords,
   watchPublishedModules,
 } from './data/learningDelivery';
 
@@ -20,9 +23,13 @@ export interface LearnerData {
   facts: LearnerFacts | null;
   /** Published modules by id. */
   modules: Map<string, LearningModule> | null;
+  /** Published paths by id. */
+  paths: Map<string, LearningPath> | null;
   /** The assignments that reach the signed-in person. */
   mine: LearningAssignment[] | null;
   progress: Map<string, LearningProgress> | null;
+  /** The signed-in person's completion records. */
+  records: LearningRecord[] | null;
   error: boolean;
 }
 
@@ -38,15 +45,17 @@ export function useLearnerData(): LearnerData {
   const orgId = auth?.orgId ?? null;
   const orgBuildings = auth?.orgBuildings;
   const [error, setError] = useState(false);
-  const [modules, setModules] = useState<Map<string, LearningModule> | null>(
-    null
-  );
+  const [pool, setPool] = useState<{
+    modules: Map<string, LearningModule>;
+    paths: Map<string, LearningPath>;
+  } | null>(null);
   const [assignments, setAssignments] = useState<LearningAssignment[] | null>(
     null
   );
   const [progress, setProgress] = useState<Loaded<
     Map<string, LearningProgress>
   > | null>(null);
+  const [records, setRecords] = useState<Loaded<LearningRecord[]> | null>(null);
   const [member, setMember] = useState<Loaded<{
     positionId: string;
     buildingIds: string[];
@@ -58,7 +67,11 @@ export function useLearnerData(): LearnerData {
       setError(true);
     };
     const stopModules = watchPublishedModules(
-      (list) => setModules(new Map(list.map((m) => [m.id, m]))),
+      (list) =>
+        setPool({
+          modules: new Map(list.modules.map((m) => [m.id, m])),
+          paths: new Map(list.paths.map((p) => [p.id, p])),
+        }),
       fail('published modules')
     );
     return () => {
@@ -81,6 +94,18 @@ export function useLearnerData(): LearnerData {
       (value) => setProgress({ key: email, value }),
       (err) => {
         logError('ProfessionalLearning progress', err);
+        setError(true);
+      }
+    );
+  }, [email]);
+
+  useEffect(() => {
+    if (!email) return;
+    return watchMyRecords(
+      email,
+      (value) => setRecords({ key: email, value }),
+      (err) => {
+        logError('ProfessionalLearning records', err);
         setError(true);
       }
     );
@@ -130,9 +155,11 @@ export function useLearnerData(): LearnerData {
 
   return {
     facts,
-    modules,
+    modules: pool?.modules ?? null,
+    paths: pool?.paths ?? null,
     mine,
     progress: progress && progress.key === email ? progress.value : null,
+    records: records && records.key === email ? records.value : null,
     error,
   };
 }

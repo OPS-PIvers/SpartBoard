@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { eventCodeUrl } from '@/config/professionalLearning';
+import * as server from '@/functions/src/plProgressLogic';
 import {
+  assignmentCycle,
   assignmentReaches,
+  attemptStatus,
+  learnerCycle,
+  parseRepeat,
+  renewsAt,
+  repeatText,
   catalogFits,
   dueAtFromDate,
   filterCatalog,
@@ -189,5 +197,147 @@ describe('part sessions', () => {
     expect(partSessionUrl(cards, sessions.get('p4'), 'https://x')).toBeNull();
     expect(partNeedsWork(quiz)).toBe(true);
     expect(partNeedsWork(video)).toBe(false);
+  });
+});
+
+describe('Event Parts', () => {
+  it('are never locked and keep their check-in time', () => {
+    const parts = [
+      {
+        id: 'a',
+        kind: 'link' as const,
+        title: '',
+        requirement: { kind: 'view' as const },
+      },
+      {
+        id: 'b',
+        kind: 'reflection' as const,
+        title: '',
+        requirement: { kind: 'submit' as const },
+      },
+      {
+        id: 'e',
+        kind: 'event' as const,
+        title: '',
+        requirement: { kind: 'submit' as const },
+      },
+    ];
+    expect(partStates(parts, undefined)).toEqual(['open', 'locked', 'open']);
+    expect(
+      parseProgress('m', { checkedIn: { e: 5, x: 'no' } }).checkedIn
+    ).toEqual({ e: 5 });
+    expect(eventCodeUrl('https://x.app', 'm 1', 'AB2345')).toBe(
+      'https://x.app/learning?module=m%201&code=AB2345'
+    );
+  });
+});
+
+describe('attempt caps', () => {
+  const HOUR = 3600_000;
+  const part = (requirement: ModulePart['requirement']): ModulePart => ({
+    id: 'q',
+    kind: 'quiz',
+    title: '',
+    itemId: 'x',
+    requirement,
+  });
+  const capped = part({
+    kind: 'score',
+    minPercent: 80,
+    maxAttempts: 2,
+    waitHours: 24,
+  });
+
+  it('is null for a Part with no cap or wait', () => {
+    expect(
+      attemptStatus(part({ kind: 'score', minPercent: 80 }), undefined, 0)
+    ).toBeNull();
+    expect(attemptStatus(part({ kind: 'submit' }), undefined, 0)).toBeNull();
+  });
+
+  it('counts attempts, the wait and attempts the author gave back', () => {
+    expect(attemptStatus(capped, undefined, 0)).toEqual({
+      allowed: 2,
+      next: 1,
+      stuck: false,
+      waitUntil: null,
+    });
+    const one = { used: 1, failedAt: 10 * HOUR, extra: 0 };
+    expect(attemptStatus(capped, one, 12 * HOUR)?.waitUntil).toBe(34 * HOUR);
+    expect(attemptStatus(capped, one, 40 * HOUR)?.waitUntil).toBeNull();
+    const two = { used: 2, failedAt: 40 * HOUR, extra: 0 };
+    expect(attemptStatus(capped, two, 90 * HOUR)?.stuck).toBe(true);
+    expect(attemptStatus(capped, { ...two, extra: 1 }, 90 * HOUR)).toEqual({
+      allowed: 3,
+      next: 3,
+      stuck: false,
+      waitUntil: null,
+    });
+  });
+
+  it('reads attempts from progress and limits from a module', () => {
+    expect(
+      parseProgress('m', { attempts: { q: { used: 2, failedAt: 5 }, x: 'no' } })
+        .attempts
+    ).toEqual({ q: { used: 2, failedAt: 5, extra: 0 } });
+  });
+});
+
+describe('repeating assignments', () => {
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, 12);
+  const done = parseProgress('m', {
+    state: 'completed',
+    completedAt: at(2026, 9, 1),
+    parts: { a: { at: at(2026, 9, 1) } },
+  });
+  const yearly = parseAssignment('a', {
+    moduleId: 'm',
+    dueAt: at(2026, 9, 15),
+    createdAt: at(2026, 8, 15),
+    repeat: { kind: 'yearly', month: 8, day: 15 },
+  });
+
+  it('reads repeat rules and says them in words', () => {
+    expect(yearly?.repeat).toEqual({ kind: 'yearly', month: 8, day: 15 });
+    expect(parseRepeat({ kind: 'after', months: 0 })).toBeUndefined();
+    expect(repeatText({ kind: 'yearly', month: 8, day: 15 })).toMatch(
+      /^Repeats every year on /
+    );
+    expect(repeatText({ kind: 'after', months: 24 })).toBe(
+      'Repeats 2 years after finishing'
+    );
+  });
+
+  it('renews on the same dates as the server', () => {
+    const rules = [
+      { kind: 'yearly' as const, month: 8, day: 15 },
+      { kind: 'yearly' as const, month: 2, day: 29 },
+      { kind: 'after' as const, months: 12 },
+      { kind: 'after' as const, months: 60 },
+    ];
+    for (const r of rules) {
+      for (const t of [at(2026, 1, 31), at(2026, 8, 15), at(2028, 2, 29)]) {
+        expect(renewsAt(r, t)).toBe(server.renewsAt(r, t));
+      }
+    }
+  });
+
+  it('starts a lapsed completion over, due the same time after it reopens', () => {
+    if (!yearly) throw new Error('no assignment');
+    expect(assignmentCycle(yearly, done, at(2027, 8, 1))).toEqual({
+      progress: done,
+      dueAt: yearly.dueAt,
+    });
+    const lapsed = assignmentCycle(yearly, done, at(2027, 8, 20));
+    expect(lapsed.progress).toBeUndefined();
+    expect(lapsed.dueAt).toBe(Date.UTC(2027, 7, 15, 6) + 31 * 86400_000);
+    expect(learnerState(lapsed.progress, lapsed.dueAt, at(2027, 8, 20))).toBe(
+      'not-started'
+    );
+    expect(learnerCycle([yearly], 'm', done, at(2027, 8, 20))).toEqual(lapsed);
+    expect(learnerCycle([yearly], 'other', done, at(2027, 8, 20))).toEqual({
+      progress: done,
+      dueAt: null,
+    });
   });
 });

@@ -7,11 +7,13 @@ import { TextAreaField, TextField } from '@/components/common/TextField';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { fieldClass } from '@/components/common/fieldStyles';
 import {
+  ATTEMPT_CHOICES,
   isActivityKind,
   MAX_TEXT,
   MAX_TITLE,
   PART_KIND_LABELS,
   REQUIREMENT_OPTIONS,
+  WAIT_HOUR_CHOICES,
   type ModulePart,
   type PartRequirement,
 } from '@/config/professionalLearningModules';
@@ -54,6 +56,18 @@ export const PartEditor: React.FC<Props> = ({
     ['none', 'view', 'submit', 'score'] as const
   ).filter((k) => k === 'none' || allowed[k]);
   const set = (patch: Partial<ModulePart>) => onChange({ ...part, ...patch });
+  const setLimits = (patch: { maxAttempts?: number; waitHours?: number }) => {
+    if (part.requirement.kind !== 'score') return;
+    const next = { ...part.requirement, ...patch };
+    set({
+      requirement: {
+        kind: 'score',
+        minPercent: next.minPercent,
+        ...(next.maxAttempts ? { maxAttempts: next.maxAttempts } : {}),
+        ...(next.waitHours ? { waitHours: next.waitHours } : {}),
+      },
+    });
+  };
   const setRequirement = (kind: RequirementKind) =>
     set({
       requirement:
@@ -122,11 +136,13 @@ export const PartEditor: React.FC<Props> = ({
         />
       )}
 
-      {(part.kind === 'reflection' || part.kind === 'upload') && (
+      {(part.kind === 'reflection' ||
+        part.kind === 'upload' ||
+        part.kind === 'event') && (
         <TextAreaField
           value={part.prompt ?? ''}
           onChange={(prompt) => set({ prompt })}
-          label="Prompt"
+          label={part.kind === 'event' ? 'When and where' : 'Prompt'}
           rows={3}
           maxLength={MAX_TEXT}
           anchor={tourFieldAttr('learning.part-prompt', 'learning', key)}
@@ -139,7 +155,10 @@ export const PartEditor: React.FC<Props> = ({
           onChange={setRequirement}
           options={requirementKinds.map((value) => ({
             value,
-            label: REQUIREMENT_LABELS[value],
+            label:
+              part.kind === 'event' && value === 'submit'
+                ? 'Must attend'
+                : REQUIREMENT_LABELS[value],
           }))}
           aria-label={`Requirement for Part ${n}`}
           className="w-56"
@@ -155,13 +174,47 @@ export const PartEditor: React.FC<Props> = ({
               aria-label={`Lowest passing score for Part ${n}`}
               className={`${fieldClass({ fullWidth: false })} w-20`}
               normalize={(v) => Math.min(100, Math.max(1, Math.round(v)))}
-              onCommit={(minPercent) =>
-                set({ requirement: { kind: 'score', minPercent } })
-              }
+              onCommit={(minPercent) => {
+                if (part.requirement.kind === 'score') {
+                  set({ requirement: { ...part.requirement, minPercent } });
+                }
+              }}
               {...tourFieldAttr('learning.part-min-score', 'learning', key)}
             />
             %
           </label>
+        )}
+        {part.requirement.kind === 'score' && (
+          <>
+            <Select
+              value={String(part.requirement.maxAttempts ?? 0)}
+              onChange={(v) => setLimits({ maxAttempts: Number(v) })}
+              options={ATTEMPT_CHOICES.map((c) => ({
+                value: String(c),
+                label:
+                  c === 0
+                    ? 'Unlimited attempts'
+                    : `${c} attempt${c === 1 ? '' : 's'}`,
+              }))}
+              aria-label={`Attempts for Part ${n}`}
+              className="w-44"
+              anchor={tourFieldAttr('learning.part-attempts', 'learning', key)}
+            />
+            <Select
+              value={String(part.requirement.waitHours ?? 0)}
+              onChange={(v) => setLimits({ waitHours: Number(v) })}
+              options={WAIT_HOUR_CHOICES.map((c) => ({
+                value: String(c),
+                label:
+                  c === 0
+                    ? 'No wait after a missed score'
+                    : `Wait ${c} hour${c === 1 ? '' : 's'} after a missed score`,
+              }))}
+              aria-label={`Wait after a missed score for Part ${n}`}
+              className="w-72"
+              anchor={tourFieldAttr('learning.part-wait', 'learning', key)}
+            />
+          </>
         )}
       </div>
     </li>

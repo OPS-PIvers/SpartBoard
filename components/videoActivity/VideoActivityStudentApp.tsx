@@ -312,6 +312,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     now: periodNow,
     canEnter,
     paused: periodPaused,
+    reason: gateReason,
     entered,
     hold: periodHold,
     freeze,
@@ -1239,6 +1240,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
               {periodPaused && (
                 <StudentPeriodPausedOverlay
                   closed={windowGated && studentWindow.state === 'closed'}
+                  alone={gateReason === 'student-paused'}
                 />
               )}
 

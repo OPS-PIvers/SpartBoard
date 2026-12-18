@@ -883,13 +883,45 @@ const PER_STUDENT_MAPS = [
   'studentAccessFrom',
   'studentLetIn',
   'absentUntil',
+  'pausedStudents',
 ] as const;
+
+/** Focus mode options and the attempt cap: the only sub-keys the student's page reads (useStudentAssignments). */
+const OPTION_KEYS = [
+  'attemptLimit',
+  'requireSchoolProfile',
+  'tabWarningsEnabled',
+] as const;
+
+/** Copies only the listed keys that are set; undefined when none are. */
+function pickKeys(v: unknown, keys: readonly string[]): Doc | undefined {
+  const r = asRecord(v);
+  const out: Doc = {};
+  for (const k of keys) if (r[k] !== undefined) out[k] = r[k];
+  return Object.keys(out).length ? out : undefined;
+}
 
 /** A session as the student's page reads it: top-level times in ms, per-student maps cut to this student. */
 export function studentSessionView(data: Doc, uid: string): Doc {
   const out: Doc = {};
-  for (const [k, v] of Object.entries(data))
+  for (const [k, v] of Object.entries(data)) {
+    if (k === 'teacherUid') continue;
     out[k] = typeof asRecord(v).toMillis === 'function' ? toMillis(v) : v;
+  }
+  const options = pickKeys(data.sessionOptions, OPTION_KEYS);
+  if (options) out.sessionOptions = options;
+  else delete out.sessionOptions;
+  const rulesOptions = pickKeys(
+    asRecord(data.rules).sessionOptions,
+    OPTION_KEYS
+  );
+  const rules = {
+    ...pickKeys(data.rules, ['attemptLimit']),
+    ...(rulesOptions ? { sessionOptions: rulesOptions } : {}),
+  };
+  // A Check's rules must stay present even when empty: their absence means one attempt.
+  if ('rules' in data && data.rules) out.rules = rules;
+  else delete out.rules;
   for (const field of PER_STUDENT_MAPS) {
     if (!(field in out)) continue;
     const own = asRecord(out[field])[uid];

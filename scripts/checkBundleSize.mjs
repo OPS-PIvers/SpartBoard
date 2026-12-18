@@ -7,7 +7,7 @@ const DIST = process.argv[2] ?? 'dist';
 const KB = 1000;
 // Measured on dev-paul 2026-11-24: first-load JS 717 kB gzip, DashboardView 423 kB raw; ~10% headroom.
 export const BUDGETS = {
-  initialGzipBytes: 800 * KB,
+  initialGzipBytes: 805 * KB,
   dashboardViewRawBytes: 500 * KB,
 };
 

@@ -7,7 +7,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { OPERATOR_ORG_ID, isLiveCaller } from './authz';
+import { isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { randomInt } from 'node:crypto';
@@ -16,7 +16,13 @@ import {
   CODE_ALPHABET_SIZE,
   CODE_LENGTH,
   certificateCode,
+  checkInEvent,
+  currentCycle,
+  failedAttempt,
   completionDocs,
+  eventStage,
+  readEventCodes,
+  isFoldedModule,
   readModuleInfo,
   SESSION_KINDS,
   assignmentReaches,
@@ -29,11 +35,21 @@ import {
   SCORED_KINDS,
   sessionVariant,
   type ActivityResult,
+  type PlProgress,
   type PlPart,
   type CompleteError,
+  type PlRepeat,
 } from './plProgressLogic';
 import { loadSessionContext } from './gradebook/gradeIndex';
 import { readSessionEntries } from './plSessions';
+import { isPathData, readPath } from './plPathLogic';
+import {
+  completePathsWith,
+  finishPath,
+  learnerFacts,
+  pathReach,
+  pathsWithModule,
+} from './plPaths';
 
 /** The caller's work on a Part's staff session: submitted, and its percent once scored. */
 async function activityResult(
@@ -77,6 +93,8 @@ async function activityResult(
   return {
     submitted: row.state === 'scored' || row.state === 'awaiting-grade',
     pct: row.state === 'scored' ? row.rawPct : null,
+    attempt: row.attemptNumber,
+    submittedAt: row.submittedAt,
   };
 }
 
@@ -99,12 +117,230 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
     'Your score isn’t ready yet. Check back after it is graded.',
   ],
   'score-low': ['failed-precondition', 'Your score is below the minimum.'],
+  'not-checked-in': ['failed-precondition', 'Enter the check-in code first.'],
+  stuck: [
+    'failed-precondition',
+    'You have used all your attempts. Ask the module’s author for another attempt.',
+  ],
+  'too-soon': [
+    'failed-precondition',
+    'This attempt came before the wait was over. Take it again after the wait.',
+  ],
 };
 
 const str = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.slice(0, max) : '';
 
-/** Records one finished Part for the caller (PROFESSIONAL_LEARNING.md L8, L13); progress is written only here. */
+export interface PlLearner {
+  email: string;
+  uid: string;
+  name: string;
+}
+
+type RecordOutcome =
+  | { ok: true; state: PlProgress['state'] }
+  | { ok: false; code: FunctionsErrorCode; message: string };
+
+const fail = (code: FunctionsErrorCode, message: string): RecordOutcome => ({
+  ok: false,
+  code,
+  message,
+});
+
+/** Records one finished Part for a verified district staff learner; the record and certificate come with the last Part (L8, L13, L22). */
+export async function recordPart(
+  db: admin.firestore.Firestore,
+  who: PlLearner,
+  moduleId: string,
+  partId: string,
+  text: string,
+  /** The code typed for an Event Part (L9). */
+  code = ''
+): Promise<RecordOutcome> {
+  const { email } = who;
+  const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+  if (isPathData(moduleData)) return recordPath(db, who, moduleId, moduleData);
+  const module = readModule(moduleData);
+  if (!module) return fail('not-found', 'This module is not available.');
+
+  // A Catalog or Assign to staff module is open to all staff; otherwise an assignment, or a path holding it, has to reach the learner.
+  let assignmentId: string | null = null;
+  const folded =
+    module.staffLink === true &&
+    isFoldedModule(
+      moduleId,
+      (await db.doc(`pl_sessions/${moduleId}`).get()).data()
+    );
+  // Repeating assignments that reach the learner reopen a finished module (L14), Catalog ones included.
+  const repeats: PlRepeat[] = [];
+  if (!folded) {
+    const me = await learnerFacts(db, email);
+    const assignments = await db
+      .collection('pl_assignments')
+      .where('moduleId', '==', moduleId)
+      .get();
+    const reaching = assignments.docs.flatMap((d) => {
+      const a = readAssignment(d.data());
+      return a !== null && assignmentReaches(a, me) ? [{ id: d.id, a }] : [];
+    });
+    for (const { a } of reaching) if (a.repeat) repeats.push(a.repeat);
+    if (reaching.length) {
+      assignmentId = reaching[0].id;
+    } else if (
+      !module.catalog &&
+      (await pathsWithModule(db, moduleId, me)).length === 0
+    ) {
+      return fail('permission-denied', 'This module is not assigned to you.');
+    }
+  }
+  const cycle = (data: unknown) =>
+    currentCycle(readProgress(data), repeats, Date.now());
+
+  const part = module.parts.find((p) => p.id === partId);
+  const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
+  if (part?.kind === 'event') {
+    const stage = eventStage(
+      readEventCodes(
+        (await db.doc(`pl_event_codes/${moduleId}`).get()).data(),
+        partId
+      ),
+      code
+    );
+    if (!stage) {
+      return fail(
+        'failed-precondition',
+        'That code doesn’t match. Check it and try again.'
+      );
+    }
+    if (stage === 'in') {
+      const checkedIn = await db.runTransaction(async (tx) => {
+        const next = checkInEvent(
+          module,
+          cycle((await tx.get(ref)).data()),
+          { moduleId, partId, assignmentId },
+          Date.now()
+        );
+        if (typeof next !== 'string') tx.set(ref, next);
+        return next;
+      });
+      if (typeof checkedIn === 'string') {
+        const [c, message] = MESSAGES[checkedIn];
+        return fail(c, message);
+      }
+      return { ok: true, state: checkedIn.state };
+    }
+  }
+  const checks =
+    !!part &&
+    SESSION_KINDS.includes(part.kind) &&
+    CHECKED_REQUIREMENTS.includes(part.requirement.kind);
+  const result = checks
+    ? await activityResult(db, moduleId, part, who.uid, email)
+    : null;
+  if (checks && result === null) {
+    return fail('failed-precondition', 'This activity isn’t ready yet.');
+  }
+
+  const outcome = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const prior = cycle(snap.data());
+    const next = completePart(
+      module,
+      prior,
+      { moduleId, partId, text, assignmentId },
+      Date.now(),
+      result
+    );
+    if (typeof next === 'string') {
+      // A missed score or a used-up cap is kept, so the cap and the wait can count it (L15).
+      if ((next === 'score-low' || next === 'stuck') && part && result) {
+        const capped =
+          (part.requirement.maxAttempts ?? 0) > 0 ||
+          (part.requirement.waitHours ?? 0) > 0;
+        if (capped) {
+          tx.set(
+            ref,
+            failedAttempt(
+              prior,
+              { moduleId, partId, assignmentId },
+              module,
+              result,
+              Date.now()
+            )
+          );
+        }
+      }
+      return next;
+    }
+    const code = certificateCode(
+      Uint8Array.from({ length: CODE_LENGTH }, () =>
+        randomInt(CODE_ALPHABET_SIZE)
+      )
+    );
+    const done = completionDocs(readModuleInfo(moduleData), next, who, code);
+    if (!done) {
+      tx.set(ref, next);
+      return next;
+    }
+    // The record and certificate are written once, with the Part that finishes the module (L22, L24).
+    const recordRef = db.collection('pl_records').doc();
+    tx.create(recordRef, done.record);
+    tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
+    tx.set(ref, { ...next, recordId: recordRef.id });
+    return next;
+  });
+  if (outcome === 'score-low' && part && result?.pct != null) {
+    return fail(
+      'failed-precondition',
+      `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
+    );
+  }
+  if (outcome === 'too-soon' && part) {
+    return fail(
+      'failed-precondition',
+      `This attempt came before the wait was over. Wait ${part.requirement.waitHours ?? 0} hours after a missed score, then take it again.`
+    );
+  }
+  if (typeof outcome === 'string') {
+    const [code, message] = MESSAGES[outcome];
+    return fail(code, message);
+  }
+  if (outcome.state === 'completed') {
+    await completePathsWith(db, who, moduleId);
+  }
+  return { ok: true, state: outcome.state };
+}
+
+/** Finishes a path whose route is already done, such as one that reached the learner after its modules (L20). */
+async function recordPath(
+  db: admin.firestore.Firestore,
+  who: PlLearner,
+  pathId: string,
+  data: Record<string, unknown>
+): Promise<RecordOutcome> {
+  const path = readPath(data);
+  if (!path) return fail('not-found', 'This path is not available.');
+  const me = await learnerFacts(db, who.email);
+  const assignmentId = await pathReach(db, pathId, path, me);
+  if (assignmentId === undefined) {
+    return fail('permission-denied', 'This path is not assigned to you.');
+  }
+  const outcome = await finishPath(db, who, me, {
+    id: pathId,
+    data,
+    path,
+    assignmentId,
+  });
+  if (outcome === 'open') {
+    return fail(
+      'failed-precondition',
+      'Finish the modules on your route first.'
+    );
+  }
+  return { ok: true, state: 'completed' };
+}
+
+/** Records one finished Part for the caller, or a finished path (PROFESSIONAL_LEARNING.md L8, L13, L20); progress is written only here and by the staff response triggers. */
 export const plProgressV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
@@ -136,105 +372,15 @@ export const plProgressV1 = onCall(
     if (!moduleId || !partId) {
       throw new HttpsError('invalid-argument', 'Module and Part required.');
     }
-    const text = str(data.text, 20000);
-
-    const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
-    const module = readModule(moduleData);
-    if (!module)
-      throw new HttpsError('not-found', 'This module is not available.');
-
-    // A Catalog module is open to all staff; otherwise an assignment has to reach the caller.
-    let assignmentId: string | null = null;
-    if (!module.catalog) {
-      const member = (
-        await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
-      ).data();
-      const me = {
-        email,
-        positionId:
-          typeof member?.positionId === 'string' ? member.positionId : '',
-        buildingIds: Array.isArray(member?.buildingIds)
-          ? member.buildingIds.filter(
-              (b: unknown): b is string => typeof b === 'string'
-            )
-          : [],
-      };
-      const assignments = await db
-        .collection('pl_assignments')
-        .where('moduleId', '==', moduleId)
-        .get();
-      const reaching = assignments.docs.find((d) => {
-        const a = readAssignment(d.data());
-        return a !== null && assignmentReaches(a, me);
-      });
-      if (!reaching) {
-        throw new HttpsError(
-          'permission-denied',
-          'This module is not assigned to you.'
-        );
-      }
-      assignmentId = reaching.id;
-    }
-
-    const part = module.parts.find((p) => p.id === partId);
-    const checks =
-      !!part &&
-      SESSION_KINDS.includes(part.kind) &&
-      CHECKED_REQUIREMENTS.includes(part.requirement.kind);
-    const result = checks
-      ? await activityResult(db, moduleId, part, auth.uid, email)
-      : null;
-    if (checks && result === null) {
-      throw new HttpsError(
-        'failed-precondition',
-        'This activity isn’t ready yet.'
-      );
-    }
-
-    const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
-    const outcome = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      const prior = readProgress(snap.data());
-      const next = completePart(
-        module,
-        prior,
-        { moduleId, partId, text, assignmentId },
-        Date.now(),
-        result
-      );
-      if (typeof next === 'string') return next;
-      const code = certificateCode(
-        Uint8Array.from({ length: CODE_LENGTH }, () =>
-          randomInt(CODE_ALPHABET_SIZE)
-        )
-      );
-      const done = completionDocs(
-        readModuleInfo(moduleData),
-        next,
-        { email, uid: auth.uid, name: str(auth.token.name, 200) },
-        code
-      );
-      if (!done) {
-        tx.set(ref, next);
-        return next;
-      }
-      // The record and certificate are written once, with the Part that finishes the module (L22, L24).
-      const recordRef = db.collection('pl_records').doc();
-      tx.create(recordRef, done.record);
-      tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
-      tx.set(ref, { ...next, recordId: recordRef.id });
-      return next;
-    });
-    if (outcome === 'score-low' && part && result?.pct != null) {
-      throw new HttpsError(
-        'failed-precondition',
-        `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
-      );
-    }
-    if (typeof outcome === 'string') {
-      const [code, message] = MESSAGES[outcome];
-      throw new HttpsError(code, message);
-    }
+    const outcome = await recordPart(
+      db,
+      { email, uid: auth.uid, name: str(auth.token.name, 200) },
+      moduleId,
+      partId,
+      str(data.text, 20000),
+      str(data.code, 40)
+    );
+    if (!outcome.ok) throw new HttpsError(outcome.code, outcome.message);
     return { state: outcome.state };
   }
 );

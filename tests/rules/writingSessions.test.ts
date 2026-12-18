@@ -433,6 +433,30 @@ describe('responses: student writes', () => {
     );
   });
 
+  it('refuses saves from a student paused alone, after the 15 s grace', async () => {
+    const pa = (state: string) => ({
+      [CLASS_A]: { state, openAt: null, closeAt: null },
+    });
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('open'),
+        pausedStudents: { [STUDENT]: Date.now() - 60_000 },
+      })
+    );
+    await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('open'),
+        pausedStudents: { [STUDENT]: Date.now() },
+      })
+    );
+    await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+  });
+
   it('a classmate cannot write my response, nor can the teacher', async () => {
     await assertFails(updateDoc(doc(asStudent(CLASSMATE), RESP), save()));
     await assertFails(updateDoc(doc(asTeacher(TEACHER), RESP), save()));

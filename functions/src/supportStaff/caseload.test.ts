@@ -620,6 +620,7 @@ describe('studentSessionView', () => {
         createdAt: { toMillis: () => 42 },
         studentAccess: { me: 100, other: 200 },
         absentUntil: { other: 300 },
+        pausedStudents: { me: 400, other: 500 },
         sessionOptions: { seconds: 5 },
       },
       'me'
@@ -628,7 +629,37 @@ describe('studentSessionView', () => {
       status: 'active',
       createdAt: 42,
       studentAccess: { [CASELOAD_STUDENT_KEY]: 100 },
-      sessionOptions: { seconds: 5 },
+      pausedStudents: { [CASELOAD_STUDENT_KEY]: 400 },
+    });
+  });
+
+  it('omits teacherUid and keeps only the option keys the page reads', () => {
+    const view = studentSessionView(
+      {
+        teacherUid: 't1',
+        sessionOptions: {
+          attemptLimit: 3,
+          tabWarningsEnabled: false,
+          answerKey: 'x',
+          seconds: 5,
+        },
+        rules: {
+          attemptLimit: 2,
+          shuffle: true,
+          sessionOptions: { requireSchoolProfile: true, secret: 1 },
+        },
+      },
+      'me'
+    );
+    expect(view).toEqual({
+      sessionOptions: { attemptLimit: 3, tabWarningsEnabled: false },
+      rules: {
+        attemptLimit: 2,
+        sessionOptions: { requireSchoolProfile: true },
+      },
+    });
+    expect(studentSessionView({ rules: { shuffle: true } }, 'me')).toEqual({
+      rules: {},
     });
   });
 

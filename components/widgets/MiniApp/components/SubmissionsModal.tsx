@@ -14,6 +14,7 @@
  * Unmatched doc IDs (legacy shared-link launches) fall back to the opaque id.
  */
 
+import { useStudentPause } from '@/hooks/useStudentPause';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -47,6 +48,8 @@ import type { StudentResultsActions } from '@/components/widgets/QuizWidget/comp
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { hasPeriodAccess } from '@/utils/periodAccess';
+import { resumePassUntil } from '@/utils/perClassConversion';
+import { getServerNow } from '@/utils/serverTime';
 import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
 import {
@@ -96,7 +99,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     canAccessFeature,
   } = useAuth();
   const { rosters, addToast } = useDashboard();
-  // No Let in now here: a student shows up only once they submit.
+  // Let in now reaches roster students who haven't submitted (flag student-let-in).
   const perPeriod = hasPeriodAccess(session) && session.status === 'active';
   const periodActions = usePeriodAccess(
     perPeriod ? session : null,
@@ -109,10 +112,19 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     rosters
   );
   const runPeriod = usePeriodRunner('MiniAppSubmissionsModal.periodAccess');
+  const handlePause = useStudentPause({
+    sessionCollection: 'mini_app_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'MiniAppSubmissionsModal',
+  });
+  const pauseOn =
+    canAccessFeature('student-let-in') && session.status !== 'ended';
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
     error: namesError,
+    studentUidByAssignmentPseudonym,
   } = useAssignmentPseudonymsMulti(sessionId, classIds ?? null, orgId);
   const [allSubmissions, setSubmissions] = useState<SubmissionRow[]>([]);
   // Staff-audience submissions carry their own name and email.
@@ -274,6 +286,20 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         orgId={orgId}
         onClose={onClose}
         pageViews={pageViews('students')}
+        uidOf={(id) => studentUidByAssignmentPseudonym?.get(id) ?? null}
+        onPause={
+          pauseOn
+            ? (uid, paused, classId) => void handlePause(uid, paused, classId)
+            : undefined
+        }
+        onLetIn={
+          pauseOn && perPeriod
+            ? (uid) =>
+                void runPeriod(() =>
+                  periodActions.letIn(uid, resumePassUntil(getServerNow()))
+                )
+            : undefined
+        }
       />
     );
   }

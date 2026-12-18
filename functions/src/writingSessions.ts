@@ -482,6 +482,24 @@ export function applyPasses(
   return changed ? { studentAccess: access, studentAccessFrom: from } : null;
 }
 
+/** The session's one-student pauses after this request (uid → pause time, null resumes); null when it changes none. */
+export function applyPausedStudents(session: Data, d: Data): Data | null {
+  if (!isObj(d.pausedStudents)) return null;
+  const paused: Data = { ...((session.pausedStudents ?? {}) as Data) };
+  let changed = false;
+  for (const [uid, at] of Object.entries(d.pausedStudents).slice(0, MAX_REFS)) {
+    if (!passUid(uid)) continue;
+    if (isNum(at)) {
+      paused[uid] = at;
+      changed = true;
+    } else if (at === null && uid in paused) {
+      delete paused[uid];
+      changed = true;
+    }
+  }
+  return changed ? paused : null;
+}
+
 /** Teacher edits from the hub and Start/Pause/Let in/Schedule; no client writes a Writing session. */
 export async function handleUpdateWritingSession(
   db: Firestore,
@@ -525,6 +543,8 @@ export async function handleUpdateWritingSession(
       sessionOnly.studentAccess = passes.studentAccess;
       sessionOnly.studentAccessFrom = passes.studentAccessFrom;
     }
+    const pausedStudents = applyPausedStudents(session, d);
+    if (pausedStudents) sessionOnly.pausedStudents = pausedStudents;
     const recordOnly: Data = {};
     const r = (d.record ?? {}) as Data;
     if (Array.isArray(r.targetGroupIds))

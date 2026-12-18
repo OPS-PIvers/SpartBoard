@@ -1,3 +1,4 @@
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import React from 'react';
 import { Hand } from 'lucide-react';
 import type { FlashcardSession } from '@/types';
@@ -11,11 +12,14 @@ import {
 import {
   RosterOnQuestion,
   RosterRow,
+  RosterPauseButton,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import {
+  type FlashcardRowAction,
   FLASHCARD_TOOLBAR_ANCHORS,
   flashcardMenuItems,
   orderFlashcardRoster,
@@ -44,11 +48,13 @@ export const FlashcardCheckRoster: React.FC<{
   sortNameFor?: (studentUid: string) => string | undefined;
   prefs: MonitorRosterPrefs;
   onUpdatePrefs: (updates: Partial<MonitorRosterPrefs>) => void;
-  letInFor: (studentUid: string) => (() => void) | undefined;
+  letInFor: (studentUid: string) => FlashcardRowAction | undefined;
+  /** Pause or Resume one working student; undefined hides the button. */
+  onPause?: (studentUid: string, paused: boolean) => void;
   onRemove: (studentUid: string) => void;
   /** Unlock results for a student locked out of them; undefined hides the item. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
-  unlockAttemptFor?: (studentUid: string) => (() => void) | undefined;
+  unlockAttemptFor?: (studentUid: string) => FlashcardRowAction | undefined;
   /** Lowers a raised hand; undefined hides Clear. */
   onClearHand?: (studentUid: string) => void;
   /** Flagged answers a student has, so anchor numbering is worked out up front. */
@@ -63,6 +69,7 @@ export const FlashcardCheckRoster: React.FC<{
   prefs,
   onUpdatePrefs,
   letInFor,
+  onPause,
   onRemove,
   unlockFor,
   unlockAttemptFor,
@@ -115,6 +122,10 @@ export const FlashcardCheckRoster: React.FC<{
         )}
       {rows.map((s, rowIndex) => {
         const name = nameFor(s.studentUid);
+        const letIn = letInFor(s.studentUid);
+        // A shut class shows Resume on the row, which lets this one student back in.
+        const doorResume = !!onPause && bucket !== 'done' && !!letIn?.resumes;
+        const pausedNow = isPausedAlone(session, s.studentUid) || doorResume;
         const field = `row-${rowIndex + 1}`;
         const rounded = s.score === null ? null : Math.round(s.score);
         const band =
@@ -178,6 +189,27 @@ export const FlashcardCheckRoster: React.FC<{
               />
             )}
             {showScores && <RosterScorePill score={rounded} suffix="%" />}
+            {letIn?.note && <RosterDoorNote text={letIn.note} />}
+            {onPause && bucket !== 'done' && (
+              <RosterPauseButton
+                name={name}
+                paused={pausedNow}
+                onToggle={() => onPause(s.studentUid, !pausedNow)}
+                anchor={
+                  pausedNow
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        'flashcards',
+                        field
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        'flashcards',
+                        field
+                      )
+                }
+              />
+            )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(
@@ -186,7 +218,7 @@ export const FlashcardCheckRoster: React.FC<{
                 field
               )}
               items={flashcardMenuItems(
-                letInFor(s.studentUid),
+                doorResume ? undefined : letIn,
                 () => onRemove(s.studentUid),
                 unlockFor?.(s.studentUid),
                 unlockAttemptFor?.(s.studentUid)

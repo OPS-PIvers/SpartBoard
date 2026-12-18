@@ -1,4 +1,11 @@
+import { useStudentPause } from '@/hooks/useStudentPause';
 import React, { useMemo, useState } from 'react';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  doorClosedFor,
+  doorNote,
+} from '@/utils/studentRowAction';
+import type { FlashcardRowAction } from './flashcardRoster';
 import { BarChart3 } from 'lucide-react';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import type { FlashcardAssignment } from '@/types';
@@ -110,7 +117,17 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   const runPeriod = usePeriodRunner('FlashcardResultsView.periodAccess');
   const periodNow = useServerNow(perPeriod ? 30_000 : null);
   // Only students with progress are listed, so one who never got in can't be let in from here.
-  const letInFor = (studentUid: string): (() => void) | undefined => {
+  // One row action (flag student-let-in): Reopen past a close, Let in now otherwise; Unlock after a focus lockout, Unsubmit otherwise.
+  const rowActionOn = canAccessFeature('student-let-in');
+  const handlePause = useStudentPause({
+    sessionCollection: 'flashcard_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'FlashcardResultsView',
+  });
+  const labelled = (run: () => void, label: string | null) =>
+    Object.assign(run, label ? { label } : {});
+  const letInFor = (studentUid: string): FlashcardRowAction | undefined => {
     const result = results.find((r) => r.studentUid === studentUid);
     if (!perPeriod || !result || typeof result.submittedAt === 'number')
       return undefined;
@@ -123,7 +140,25 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
       )
     )
       return undefined;
-    return () => void runPeriod(() => periodActions.letIn(studentUid));
+    const note = rowActionOn
+      ? doorNote({ ...session }, studentUid, result.classId, periodNow)
+      : null;
+    const closed = doorClosedFor(
+      { ...session },
+      studentUid,
+      result.classId,
+      periodNow
+    );
+    return labelled(
+      Object.assign(
+        () => void runPeriod(() => periodActions.letIn(studentUid)),
+        note ? { note } : {},
+        rowActionOn && !closed ? { resumes: true } : {}
+      ),
+      rowActionOn
+        ? STUDENT_ROW_ACTION_LABEL[closed ? 'reopen' : 'let-in']
+        : null
+    );
   };
 
   const classIds = useMemo(
@@ -213,10 +248,25 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   };
 
   // Quiz's Unlock attempt: the student picks up with their saved answers.
-  const handleUnlockAttempt = async (studentUid: string): Promise<void> => {
+  const handleUnlockAttempt = async (
+    studentUid: string,
+    action?: 'unlock' | 'unsubmit'
+  ): Promise<void> => {
     const ok = await showConfirm(
-      "Unlock this student's attempt so they can resume? Their answers are preserved.",
-      { title: 'Unlock attempt?', variant: 'warning', confirmLabel: 'Unlock' }
+      action === 'unsubmit'
+        ? 'This student will be able to change their answers and submit again. Their score is cleared until they submit.'
+        : action === 'unlock'
+          ? 'This student will be able to continue their attempt. Their answers are saved.'
+          : "Unlock this student's attempt so they can resume? Their answers are preserved.",
+      action === 'unsubmit'
+        ? { title: 'Unsubmit flashcards?', confirmLabel: 'Unsubmit' }
+        : action === 'unlock'
+          ? { title: 'Unlock flashcards?', confirmLabel: 'Unlock' }
+          : {
+              title: 'Unlock attempt?',
+              variant: 'warning',
+              confirmLabel: 'Unlock',
+            }
     );
     if (!ok) return;
     try {
@@ -441,7 +491,18 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
           return session.rules &&
             typeof r?.submittedAt === 'number' &&
             (r.forcedSubmit === 'tab' || !canTryAgain(session, r))
-            ? () => void handleUnlockAttempt(uid)
+            ? rowActionOn
+              ? labelled(
+                  () =>
+                    void handleUnlockAttempt(
+                      uid,
+                      r.forcedSubmit === 'tab' ? 'unlock' : 'unsubmit'
+                    ),
+                  STUDENT_ROW_ACTION_LABEL[
+                    r.forcedSubmit === 'tab' ? 'unlock' : 'unsubmit'
+                  ]
+                )
+              : () => void handleUnlockAttempt(uid)
             : undefined;
         }}
         onClearHand={handleClearHand}
@@ -449,6 +510,16 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         onUpdatePrefs={onUpdateMonitorPrefs}
         onResolveFlag={handleResolveFlag}
         letInFor={letInFor}
+        onPause={
+          rowActionOn && session.status !== 'ended'
+            ? (uid, paused) =>
+                void handlePause(
+                  uid,
+                  paused,
+                  results.find((r) => r.studentUid === uid)?.classId
+                )
+            : undefined
+        }
         onEnd={onEnd ? handleCloseAll : undefined}
         onEditSettings={session.status !== 'ended' ? onEditSettings : undefined}
         classControls={classControls}

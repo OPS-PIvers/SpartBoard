@@ -1,5 +1,10 @@
 import React from 'react';
-import { dateText, learnerState } from '@/config/professionalLearningDelivery';
+import {
+  dateText,
+  learnerCycle,
+  learnerState,
+} from '@/config/professionalLearningDelivery';
+import { pathState } from '@/config/professionalLearningPaths';
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
 
@@ -7,29 +12,38 @@ interface Props {
   data: LearnerData;
   now: number;
   onOpen: (moduleId: string) => void;
+  onOpenPath: (pathId: string) => void;
 }
 
-/** The modules assigned to the signed-in person that aren't completed, soonest due first (L13). */
-export const RequiredList: React.FC<Props> = ({ data, now, onOpen }) => {
-  const { modules, mine, progress } = data;
-  const due = new Map<string, number | null>();
-  for (const a of mine ?? []) {
-    if (!modules?.has(a.moduleId)) continue;
-    const prev = due.get(a.moduleId);
-    if (prev === undefined || prev === null) due.set(a.moduleId, a.dueAt);
-    else if (a.dueAt !== null) due.set(a.moduleId, Math.min(prev, a.dueAt));
-  }
-  const rows = [...due.entries()]
-    .map(([id, dueAt]) => ({
-      module: modules?.get(id),
-      dueAt,
-      state: learnerState(progress?.get(id), dueAt, now),
-    }))
-    .filter((r) => r.module && r.state !== 'completed')
+/** The modules and paths assigned to the signed-in person that aren't completed, soonest due first (L13). */
+export const RequiredList: React.FC<Props> = ({
+  data,
+  now,
+  onOpen,
+  onOpenPath,
+}) => {
+  const { modules, paths, mine, progress } = data;
+  const ids = new Set(
+    (mine ?? [])
+      .map((a) => a.moduleId)
+      .filter((id) => (modules?.has(id) ?? false) || (paths?.has(id) ?? false))
+  );
+  const rows = [...ids]
+    .map((id) => {
+      const path = paths?.get(id);
+      const item = path ?? modules?.get(id);
+      const cycle = learnerCycle(mine ?? [], id, progress?.get(id), now);
+      const dueAt = cycle.dueAt;
+      const state = path
+        ? pathState(path, progress ?? new Map(), dueAt, now)
+        : learnerState(cycle.progress, dueAt, now);
+      return { item, isPath: !!path, dueAt, state };
+    })
+    .filter((r) => r.item && r.state !== 'completed')
     .sort(
       (a, b) =>
         (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) ||
-        (a.module?.title ?? '').localeCompare(b.module?.title ?? '')
+        (a.item?.title ?? '').localeCompare(b.item?.title ?? '')
     );
 
   if (rows.length === 0) {
@@ -42,14 +56,15 @@ export const RequiredList: React.FC<Props> = ({ data, now, onOpen }) => {
   }
   return (
     <ModuleList>
-      {rows.map(({ module, dueAt, state }) =>
-        module ? (
+      {rows.map(({ item, isPath, dueAt, state }) =>
+        item ? (
           <ModuleRow
-            key={module.id}
-            module={module}
+            key={item.id}
+            module={item}
+            path={isPath}
             state={state}
             meta={dueAt !== null ? [`Due ${dateText(dueAt)}`] : []}
-            onOpen={() => onOpen(module.id)}
+            onOpen={() => (isPath ? onOpenPath(item.id) : onOpen(item.id))}
           />
         ) : null
       )}
