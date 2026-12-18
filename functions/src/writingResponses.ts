@@ -11,7 +11,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isPeriodFrozen } from './quizSessionContent';
+import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import {
   WRITING_CLOSE_GRACE_MS,
   WRITING_HTML_MAX_BYTES,
@@ -259,7 +259,10 @@ function assertPeriodOpen(
   classId: unknown,
   now: number
 ): void {
-  if (isPeriodFrozen(session, { studentUid: uid, classId }, now))
+  if (
+    isStudentPaused(session, uid, now) ||
+    isPeriodFrozen(session, { studentUid: uid, classId }, now)
+  )
     throw new HttpsError(
       'failed-precondition',
       "Your class period isn't open right now.",

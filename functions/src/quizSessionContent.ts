@@ -65,6 +65,18 @@ export function setTimeStart(
   return nowMs < Math.max(from + withinMs, until) ? from : null;
 }
 
+/** True once a teacher's Pause for this student (pausedStudents, flag student-let-in) is past the rules' 15 s grace. */
+export function isStudentPaused(
+  session: Record<string, unknown>,
+  uid: string,
+  nowMs: number
+): boolean {
+  const at = (session.pausedStudents as Record<string, unknown> | undefined)?.[
+    uid
+  ];
+  return typeof at === 'number' && at <= nowMs - 15_000;
+}
+
 /** True when a per-period session has this response's period closed or paused, so the attempt is frozen, not idle. */
 export function isPeriodFrozen(
   session: Record<string, unknown>,

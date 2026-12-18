@@ -1320,7 +1320,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       )
     )
       await runPeriod(() =>
-        periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+        authContext?.canAccessFeature?.('student-let-in') === true
+          ? periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+          : periodActions.letIn(r.studentUid)
       );
   };
 
