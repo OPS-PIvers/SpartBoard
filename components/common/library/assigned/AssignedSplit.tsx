@@ -327,7 +327,7 @@ export function AssignedSplit<T extends SplitItem>({
       data-assigned-split=""
       className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col"
     >
-      <aside className="flex w-[min(280px,34cqw)] shrink-0 flex-col border-r border-slate-200 [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0">
+      <aside className="flex w-[min(280px,34cqw)] shrink-0 flex-col border-r border-slate-200 [@container(max-width:640px)]:max-h-[50%] [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:overflow-y-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0">
         <div
           className="flex shrink-0 flex-col"
           style={{
@@ -376,7 +376,7 @@ export function AssignedSplit<T extends SplitItem>({
           className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${NARROW_HIDE}`}
           style={{
             gap: 'min(6px, 1.4cqmin)',
-            padding: '0 min(10px, 2.2cqmin) min(10px, 2.2cqmin)',
+            padding: '2px min(10px, 2.2cqmin) min(10px, 2.2cqmin)',
           }}
         >
           {rail}
