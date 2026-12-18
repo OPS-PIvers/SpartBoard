@@ -9,6 +9,10 @@ import {
   where,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import {
+  parseModuleReport,
+  type ModuleReport,
+} from '@/config/professionalLearningReports';
 import { db, functions } from '@/config/firebase';
 import {
   PL_MODULES_COLLECTION,
@@ -221,4 +225,13 @@ export async function publishPartSessions(
   >(functions, 'plPublishModuleV1');
   const res = await call({ moduleId, content });
   return res.data.created;
+}
+
+/** A module's report for its editors: counts and group results, never one person's score (L36). */
+export async function loadModuleReport(moduleId: string): Promise<ModuleReport> {
+  const call = httpsCallable<{ moduleId: string }, unknown>(
+    functions,
+    'plModuleReportV1'
+  );
+  return parseModuleReport((await call({ moduleId })).data);
 }

@@ -3962,6 +3962,7 @@ describe('index barrel — deployed export set', () => {
     // Professional Learning progress
     'plProgressV1',
     'plPublishModuleV1',
+    'plModuleReportV1',
     'plFoldQuizSession',
     'plFoldVideoSession',
     'plFoldGuidedSession',

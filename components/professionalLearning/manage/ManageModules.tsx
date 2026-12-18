@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { Plus, Route, Trash2, Users } from 'lucide-react';
+import { BarChart3, Plus, Route, Trash2, Users } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -21,6 +21,7 @@ import { useLearningConfig } from '../useLearningConfig';
 import { useModules } from '../useModules';
 import { ModuleAssignments } from './ModuleAssignments';
 import { ModuleEditor } from './ModuleEditor';
+import { ModuleReport } from './ModuleReport';
 import { PathEditor } from './PathEditor';
 
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
@@ -45,7 +46,18 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     item: LearningModule | LearningPath;
     kind: 'module' | 'path';
   } | null>(null);
+  const [reporting, setReporting] = useState<LearningModule | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+
+  if (reporting) {
+    return (
+      <ModuleReport
+        key={reporting.id}
+        module={reporting}
+        onClose={() => setReporting(null)}
+      />
+    );
+  }
 
   if (assigning) {
     return (
@@ -205,6 +217,19 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     {meta.join(' · ')}
                   </span>
                 </button>
+                {m.status === 'published' && (
+                  <IconButton
+                    icon={<BarChart3 className="h-4 w-4" />}
+                    label={`Report for ${m.title || 'Untitled module'}`}
+                    variant="ghost"
+                    onClick={() => setReporting(m)}
+                    {...tourFieldAttr(
+                      'learning.module-report',
+                      'learning',
+                      m.id
+                    )}
+                  />
+                )}
                 {m.status === 'published' && (
                   <IconButton
                     icon={<Users className="h-4 w-4" />}
