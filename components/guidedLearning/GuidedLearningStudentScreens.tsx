@@ -22,6 +22,8 @@ import { StudentPeriodPicker } from '@/components/student/StudentPeriodScreens';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { PageLoader } from '@/components/common/PageLoader';
+import { BackToModuleLink } from '@/components/student/BackToModuleLink';
+import { learningReturnHref } from '@/config/professionalLearning';
 // The student app's light full-page screens: loading, error, start and end.
 
 export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
@@ -266,9 +268,15 @@ export const CompletionScreen: React.FC<{
         <p className="mt-3 text-sm text-slate-600">
           {t('glStudent.complete.submitted')}
         </p>
-        <p className="mt-1 text-sm text-slate-500">
-          {t('glStudent.complete.askTeacher')}
-        </p>
+        {!learningReturnHref(session) && (
+          <p className="mt-1 text-sm text-slate-500">
+            {t('glStudent.complete.askTeacher')}
+          </p>
+        )}
+        <BackToModuleLink
+          session={session}
+          className={`mt-7 ${GL_PRIMARY_BUTTON}`}
+        />
       </GuidedLearningScreenShell>
     );
   }
@@ -296,6 +304,10 @@ export const CompletionScreen: React.FC<{
       <p className="mt-3 text-sm text-slate-500">
         {t('glStudent.complete.submitted')}
       </p>
+      <BackToModuleLink
+        session={session}
+        className={`mt-7 ${GL_PRIMARY_BUTTON}`}
+      />
     </GuidedLearningScreenShell>
   );
 };

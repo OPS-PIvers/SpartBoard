@@ -309,7 +309,7 @@ The printable proof that a staff member finished a Module or Path, with its hour
 _Avoid_: badge, transcript, award
 
 **Licensure profile**:
-A staff member's own, private note of their license tier, renewal date, approved hours and finished topics, used to filter the Catalog.
+A staff member's own, private note of their license tier, renewal date, approved hours and finished topics, used to filter the Catalog. On screen it is "license details".
 _Avoid_: license record (that is PELSB's), relicensure file
 
 ## Getting Started

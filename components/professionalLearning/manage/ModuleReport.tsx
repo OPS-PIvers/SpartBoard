@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
@@ -9,7 +10,11 @@ import {
   type PartResults,
 } from '@/config/professionalLearningReports';
 import type { LearningModule } from '@/config/professionalLearningModules';
-import { grantAttempt, loadModuleReport } from '../data/learningDelivery';
+import {
+  grantAttempt,
+  loadModuleReport,
+  remindNotFinished,
+} from '../data/learningDelivery';
 import { ReportCard, ReportFrame, Stat, StatusCards } from './ReportParts';
 import { share, useReport } from './useReport';
 
@@ -154,13 +159,76 @@ const AttemptsCard: React.FC<{
   );
 };
 
+const remindText = (r: { sent: number; open: number }): string => {
+  if (r.sent > 0)
+    return `Reminder sent to ${r.sent} ${r.sent === 1 ? 'person' : 'people'}.`;
+  if (r.open > 0) return 'Everyone who hasn’t finished got a reminder today.';
+  return 'Nobody has this module left to finish.';
+};
+
+/** Emails assigned staff who haven't finished, at most once a day each (L29). */
+const RemindCard: React.FC<{
+  moduleId: string;
+  open: number;
+  remind: (moduleId: string) => Promise<{ sent: number; open: number }>;
+}> = ({ moduleId, open, remind }) => {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const send = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      setNote({ text: remindText(await remind(moduleId)), ok: true });
+    } catch (err) {
+      logError('ProfessionalLearning remind', err, { moduleId });
+      setNote({ text: "Reminders couldn't be sent. Try again.", ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ReportCard label="Reminders">
+      <Stat label="Not finished" value={open} />
+      <div>
+        <Button
+          variant="outline"
+          textCase="sentence"
+          isLoading={busy}
+          disabled={busy}
+          onClick={() => void send()}
+          {...tourAttr('learning.report-remind')}
+        >
+          Email a reminder
+        </Button>
+      </div>
+      {note && (
+        <p
+          role={note.ok ? 'status' : 'alert'}
+          className={`text-sm font-medium ${note.ok ? 'text-emerald-700' : 'text-brand-red-primary'}`}
+        >
+          {note.text}
+        </p>
+      )}
+    </ReportCard>
+  );
+};
+
 /** A published module's report (L28, L36): where assigned staff are, and each scored Part's group results. */
 export const ModuleReport: React.FC<{
   module: Pick<LearningModule, 'id' | 'title'>;
   onClose: () => void;
   grant?: (moduleId: string, email: string) => Promise<number>;
   load?: (moduleId: string) => Promise<ModuleReportData>;
-}> = ({ module, onClose, grant = grantAttempt, load = loadModuleReport }) => {
+  remind?: (moduleId: string) => Promise<{ sent: number; open: number }>;
+}> = ({
+  module,
+  onClose,
+  grant = grantAttempt,
+  load = loadModuleReport,
+  remind = remindNotFinished,
+}) => {
+  const auth = useContext(AuthContext);
+  const remindOn = auth?.canAccessFeature('pl-reminder-emails') ?? false;
   const { report, error } = useReport(
     load,
     module.id,
@@ -179,6 +247,13 @@ export const ModuleReport: React.FC<{
       {report && (
         <>
           <StatusCards counts={report} />
+          {remindOn && report.assigned.people > report.assigned.finished && (
+            <RemindCard
+              moduleId={module.id}
+              open={report.assigned.people - report.assigned.finished}
+              remind={remind}
+            />
+          )}
           {report.stuck > 0 && (
             <AttemptsCard
               moduleId={module.id}

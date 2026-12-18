@@ -1,5 +1,7 @@
 import type { QuizResponse, QuizResponseAnswer } from '@/types';
 import { hasReachedTabWarningThreshold } from '@/utils/tabWarningThreshold';
+import { handedBack } from '@/utils/studentAccess';
+import { getServerNow } from '@/utils/serverTime';
 
 /** Only a response the student hasn't turned in yet can be submitted for them. */
 export function canTeacherSubmit(
@@ -107,18 +109,20 @@ export function isTabLockedOut(
   );
 }
 
-/** unlockedAt is the teacher's clock; this much slack covers a device running behind the server. */
-const UNLOCK_CLOCK_SLACK_MS = 30_000;
-
-/** A teacher unlocked this attempt after its close time passed, so the close no longer ends it. */
-export function unlockedAfterClose(
-  response: Pick<QuizResponse, 'unlocked' | 'unlockedAt'> | null | undefined,
+/** The teacher handed this attempt back (Reopen, a running pass, or an unlock after the close), so the close doesn't submit it. */
+export function staysPastClose(
+  session: object,
+  response: QuizResponse | null | undefined,
   closeAt: number | null | undefined
 ): boolean {
   return (
-    response?.unlocked === true &&
-    typeof response.unlockedAt === 'number' &&
-    typeof closeAt === 'number' &&
-    response.unlockedAt >= closeAt - UNLOCK_CLOCK_SLACK_MS
+    !!response &&
+    handedBack(
+      { ...session },
+      { ...response },
+      response.studentUid ?? null,
+      getServerNow(),
+      closeAt
+    )
   );
 }

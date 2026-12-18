@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { tourAttr } from '@/config/tourAnchors';
 import {
   dateText,
+  LEARNER_STATE_LABELS,
   learnerCycle,
   learnerState,
 } from '@/config/professionalLearningDelivery';
+import { matchesSearch } from '@/config/professionalLearning';
+import { ListFilterBar } from '../ListFilterBar';
 import { pathState } from '@/config/professionalLearningPaths';
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
@@ -22,6 +26,8 @@ export const RequiredList: React.FC<Props> = ({
   onOpen,
   onOpenPath,
 }) => {
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
   const { modules, paths, mine, progress } = data;
   const ids = new Set(
     (mine ?? [])
@@ -54,20 +60,55 @@ export const RequiredList: React.FC<Props> = ({
       />
     );
   }
+  const shown = rows.filter(
+    (r) =>
+      (!status || r.state === status) &&
+      matchesSearch(search, r.item?.title, r.item?.objective)
+  );
   return (
-    <ModuleList>
-      {rows.map(({ item, isPath, dueAt, state }) =>
-        item ? (
-          <ModuleRow
-            key={item.id}
-            module={item}
-            path={isPath}
-            state={state}
-            meta={dueAt !== null ? [`Due ${dateText(dueAt)}`] : []}
-            onOpen={() => (isPath ? onOpenPath(item.id) : onOpen(item.id))}
-          />
-        ) : null
+    <div className="flex flex-col gap-4">
+      <ListFilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search required learning"
+        anchor={tourAttr('learning.required-search')}
+        clearAnchor={tourAttr('learning.required-search-clear')}
+        filters={[
+          {
+            value: status,
+            onChange: setStatus,
+            options: [
+              { value: '', label: 'All statuses' },
+              ...(['not-started', 'in-progress', 'overdue'] as const).map(
+                (v) => ({ value: v, label: LEARNER_STATE_LABELS[v] })
+              ),
+            ],
+            label: 'Status',
+            anchor: tourAttr('learning.required-status'),
+          },
+        ]}
+      />
+      {shown.length === 0 ? (
+        <EmptyState
+          title="No matching learning"
+          line="Change the search or filters to see more."
+        />
+      ) : (
+        <ModuleList>
+          {shown.map(({ item, isPath, dueAt, state }) =>
+            item ? (
+              <ModuleRow
+                key={item.id}
+                module={item}
+                path={isPath}
+                state={state}
+                meta={dueAt !== null ? [`Due ${dateText(dueAt)}`] : []}
+                onOpen={() => (isPath ? onOpenPath(item.id) : onOpen(item.id))}
+              />
+            ) : null
+          )}
+        </ModuleList>
       )}
-    </ModuleList>
+    </div>
   );
 };

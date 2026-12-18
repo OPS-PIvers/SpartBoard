@@ -226,6 +226,17 @@ export async function grantAttempt(
   return (await call({ moduleId, email })).data.granted;
 }
 
+/** Emails a reminder to assigned staff who haven't finished a module (L29). */
+export async function remindNotFinished(
+  moduleId: string
+): Promise<{ sent: number; open: number }> {
+  const call = httpsCallable<
+    { moduleId: string },
+    { sent: number; open: number }
+  >(functions, 'plRemindNotFinishedV1');
+  return (await call({ moduleId })).data;
+}
+
 /** The staff session for each activity Part of a module. */
 export function watchPartSessions(
   moduleId: string,

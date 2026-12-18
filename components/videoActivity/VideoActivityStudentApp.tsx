@@ -14,6 +14,7 @@
 
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
+import { learningReturnHref } from '@/config/professionalLearning';
 import { remainingAttempts } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
@@ -32,6 +33,7 @@ import {
   Trophy,
   Unlock as UnlockIcon,
   ShieldAlert,
+  ArrowRight,
 } from 'lucide-react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
@@ -521,6 +523,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const [activeNote, setActiveNote] = useState<VideoActivityNote | null>(null);
 
   const sessionQuestions = session?.questions;
+  const moduleHref = learningReturnHref(session);
   const sessionPublicQuestions = session?.publicQuestions;
   const sortedQuestions = React.useMemo(
     () =>
@@ -1048,7 +1051,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                   ) : (
                     <div className="flex items-center justify-center gap-2 text-emerald-600 text-sm font-bold">
                       <CheckCircle2 className="w-4 h-4" />
-                      Results submitted to your teacher
+                      {moduleHref
+                        ? 'Results submitted'
+                        : 'Results submitted to your teacher'}
                     </div>
                   )}
 
@@ -1061,15 +1066,20 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       />
                     )}
 
-                  {isStudentRole && !finishSaving && !liveNeedsComplete && (
-                    <a
-                      {...tourAttr('student.video-activity.back-link')}
-                      href="/my-assignments"
-                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-2xl bg-brand-blue-primary py-3 font-bold text-white hover:bg-brand-blue-dark"
-                    >
-                      Back to my assignments
-                    </a>
-                  )}
+                  {(isStudentRole || moduleHref) &&
+                    !finishSaving &&
+                    !liveNeedsComplete && (
+                      <a
+                        {...tourAttr('student.video-activity.back-link')}
+                        href={moduleHref ?? '/my-assignments'}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-3 font-bold text-white hover:bg-brand-blue-dark"
+                      >
+                        {moduleHref ? 'Continue' : 'Back to my assignments'}
+                        {moduleHref && (
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </a>
+                    )}
                 </div>
               </div>
             </div>

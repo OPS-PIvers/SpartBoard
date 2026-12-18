@@ -3339,10 +3339,11 @@ export interface TalkingToolSignal {
   imageUrl?: string;
 }
 
-/** A building's own set: sentence starters plus picture signal cards. */
+/** A building's own set: starters plus signal cards, or its own Arts & Letters categories. */
 export interface BuildingTalkingToolContent {
   starters: TalkingToolStem[];
   signals: TalkingToolSignal[];
+  categories?: TalkingToolCategory[];
 }
 
 export interface TalkingToolGlobalConfig {
@@ -5910,6 +5911,10 @@ export type AssignmentAudience = 'students' | 'staff';
 /** Frozen on a session and its assignment doc at assign time. */
 export interface AudienceSessionFields {
   audience?: AssignmentAudience;
+  /** A Professional Learning Part's session: the module it belongs to. */
+  plModuleId?: string;
+  /** A Professional Learning Part's session: the Part it serves. */
+  plPartId?: string;
 }
 
 /** A Staff-audience joiner's identity, copied from their ID token; the rules check both. */
@@ -12676,6 +12681,8 @@ export type GlobalFeature =
   | 'staff-audience'
   /** Professional Learning: staff PD modules, records and certificates (docs/plans/PROFESSIONAL_LEARNING.md L31). */
   | 'professional-learning'
+  /** Professional Learning emails: assigned, due soon, Monday digest and Email a reminder (L29). */
+  | 'pl-reminder-emails'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */

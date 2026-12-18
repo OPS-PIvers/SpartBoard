@@ -251,6 +251,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'lunch-count-server-send': 'operator',
   'support-staff': 'operator',
   'professional-learning': 'operator',
+  'pl-reminder-emails': 'operator',
   'support-notes': 'operator',
   'support-staff-run': 'operator',
 };

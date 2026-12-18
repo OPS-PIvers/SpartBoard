@@ -501,7 +501,7 @@ function picked(
     session,
     { ...r, studentUid: uidOf(r, docId) },
     now,
-    { blank: isBlank }
+    { blank: isBlank, closeAt: m.closedAt }
   );
 }
 
