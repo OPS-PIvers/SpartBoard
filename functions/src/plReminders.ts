@@ -85,21 +85,22 @@ async function loadWork(db: Db, moduleId?: string) {
   return { assignments, titles, staff, progress: byItem };
 }
 
-/** Whether a person may get Professional Learning mail: the page is open to them, so the email isn't a dead end. */
+const granted = (db: Db, feature: string, email: string, uid = '') =>
+  isGlobalFeatureGranted(db, feature, email, uid).catch((err: unknown) => {
+    logger.warn('plReminders: flag check failed', { err: safeErr(err) });
+    return false;
+  });
+
+/** Whether a person may get Professional Learning mail: the page and its reminder emails are both on for them. */
 function flagChecker(db: Db) {
   const cache = new Map<string, Promise<boolean>>();
   return (email: string) => {
     let hit = cache.get(email);
     if (!hit) {
-      hit = isGlobalFeatureGranted(
-        db,
-        'professional-learning',
-        email,
-        ''
-      ).catch((err: unknown) => {
-        logger.warn('plReminders: flag check failed', { err: safeErr(err) });
-        return false;
-      });
+      hit = Promise.all([
+        granted(db, 'professional-learning', email),
+        granted(db, 'pl-reminder-emails', email),
+      ]).then(([page, mail]) => page && mail);
       cache.set(email, hit);
     }
     return hit;
@@ -149,10 +150,10 @@ export async function sendAssignedEmails(
     assignments: work.assignments.filter((r) => r.id === assignmentId),
     now,
   });
-  const granted = flagChecker(db);
+  const mayGet = flagChecker(db);
   let sent = 0;
   for (const [email, items] of open) {
-    if (!(await granted(email))) continue;
+    if (!(await mayGet(email))) continue;
     const item = items[0];
     const ok = await queue(
       db,
@@ -174,10 +175,10 @@ export async function sendScheduledReminders(
   const work = await loadWork(db);
   const created = new Map(work.assignments.map((r) => [r.id, r.createdAt]));
   const open = openWork({ ...work, now });
-  const granted = flagChecker(db);
+  const mayGet = flagChecker(db);
   const counts = { dueSoon: 0, digests: 0 };
   for (const [email, items] of open) {
-    if (!(await granted(email))) continue;
+    if (!(await mayGet(email))) continue;
     for (const item of items) {
       if (item.dueAt === null) continue;
       if (!dueSoon(item, created.get(item.assignmentId) ?? 0, now)) continue;
@@ -244,6 +245,11 @@ export const plRemindNotFinishedV1 = onCall(
       throw new HttpsError('permission-denied', 'Open your own account.');
     }
     const { db, email } = await reportCaller(request);
+    if (
+      !(await granted(db, 'pl-reminder-emails', email, request.auth?.uid ?? ''))
+    ) {
+      throw new HttpsError('permission-denied', 'Reminder emails are off.');
+    }
     const body: unknown = request.data;
     const data: Record<string, unknown> =
       body && typeof body === 'object' ? { ...body } : {};
@@ -265,13 +271,13 @@ export const plRemindNotFinishedV1 = onCall(
     }
     const now = Date.now();
     const open = openWork({ ...(await loadWork(db, moduleId)), now });
-    const granted = flagChecker(db);
+    const mayGet = flagChecker(db);
     const token: Record<string, unknown> = { ...request.auth?.token };
     const sender = typeof token.name === 'string' ? token.name : '';
     let sent = 0;
     let reached = 0;
     for (const [to, items] of open) {
-      if (!(await granted(to))) continue;
+      if (!(await mayGet(to))) continue;
       reached++;
       const item = items[0];
       const ok = await queue(

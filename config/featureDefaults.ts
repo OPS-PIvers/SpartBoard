@@ -1656,6 +1656,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'pl-reminder-emails': {
+    label: 'Professional Learning: reminder emails',
+    icon: BellRing,
+    description:
+      'Emails staff when a module is assigned, 3 days before it is due and every Monday. Adds Email a reminder to module reports.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'groups',
+    requires: 'professional-learning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'universal-import': {
     label: 'Import anything',
     icon: Download,

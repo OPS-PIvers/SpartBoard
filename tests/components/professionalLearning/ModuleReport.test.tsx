@@ -7,7 +7,14 @@ import type { ModuleReport as Report } from '@/config/professionalLearningReport
 
 const render = (ui: ReactElement) =>
   rtlRender(
-    <AuthContext.Provider value={{ ensureGoogleScope: mocks.scope } as never}>
+    <AuthContext.Provider
+      value={
+        {
+          ensureGoogleScope: mocks.scope,
+          canAccessFeature: (id: string) => mocks.features.has(id),
+        } as never
+      }
+    >
       {ui}
     </AuthContext.Provider>
   );
@@ -16,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   sheet: vi.fn(),
   scope: vi.fn(),
+  features: new Set(['pl-reminder-emails']),
 }));
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   loadModuleReport: mocks.load,
@@ -163,6 +171,23 @@ describe('ModuleReport', () => {
     expect(
       screen.queryByRole('button', { name: 'Email a reminder' })
     ).toBeNull();
+  });
+
+  it('hides reminders when reminder emails are off', async () => {
+    mocks.load.mockResolvedValue(REPORT);
+    mocks.features.delete('pl-reminder-emails');
+    try {
+      render(
+        <ModuleReport
+          module={{ id: 'm1', title: 'Circles' }}
+          onClose={vi.fn()}
+        />
+      );
+      await screen.findByText('Not started');
+      expect(screen.queryByText('Not finished')).toBeNull();
+    } finally {
+      mocks.features.add('pl-reminder-emails');
+    }
   });
 
   it('hides the attempts card when nobody is out of attempts', async () => {
