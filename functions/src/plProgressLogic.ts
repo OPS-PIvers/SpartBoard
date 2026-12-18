@@ -22,11 +22,72 @@ export interface PlModule {
   staffLink?: boolean;
 }
 
+/** A required assignment that reopens (L14): every year on a date, or a set number of months after finishing. */
+export type PlRepeat =
+  | { kind: 'yearly'; month: number; day: number }
+  | { kind: 'after'; months: number };
+
 export interface PlAssignment {
   moduleId: string;
   positionIds: string[];
   buildingIds: string[];
   emails: string[];
+  repeat?: PlRepeat;
+}
+
+/** Reads a stored repeat rule, or undefined when it has none or it is malformed. */
+export function readRepeat(raw: unknown): PlRepeat | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r: Record<string, unknown> = { ...raw };
+  const whole = (v: unknown, min: number, max: number) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+      ? v
+      : null;
+  if (r.kind === 'yearly') {
+    const month = whole(r.month, 1, 12);
+    const day = whole(r.day, 1, 31);
+    return month && day ? { kind: 'yearly', month, day } : undefined;
+  }
+  if (r.kind === 'after') {
+    const months = whole(r.months, 1, 120);
+    return months ? { kind: 'after', months } : undefined;
+  }
+  return undefined;
+}
+
+// Dates turn over at 06:00 UTC, about midnight in Minnesota.
+const DAY_START_UTC_HOUR = 6;
+
+/** When a completion stops counting under a repeat rule: the next reopen date after it. */
+export function renewsAt(repeat: PlRepeat, completedAt: number): number {
+  const done = new Date(completedAt);
+  if (repeat.kind === 'after') {
+    const at = new Date(completedAt);
+    at.setUTCMonth(at.getUTCMonth() + repeat.months);
+    return at.getTime();
+  }
+  const on = (year: number) => {
+    const last = new Date(Date.UTC(year, repeat.month, 0)).getUTCDate();
+    return Date.UTC(
+      year,
+      repeat.month - 1,
+      Math.min(repeat.day, last),
+      DAY_START_UTC_HOUR
+    );
+  };
+  const year = done.getUTCFullYear();
+  return on(year) > completedAt ? on(year) : on(year + 1);
+}
+
+/** The progress that counts now: a completion past any repeat rule's reopen date starts a fresh cycle (L14). */
+export function currentCycle(
+  prior: PlProgress | null,
+  repeats: readonly PlRepeat[],
+  now: number
+): PlProgress | null {
+  if (prior?.state !== 'completed' || !prior.completedAt) return prior;
+  const done = prior.completedAt;
+  return repeats.some((r) => renewsAt(r, done) <= now) ? null : prior;
 }
 
 export interface PlMember {
@@ -151,11 +212,13 @@ export function readAssignment(data: unknown): PlAssignment | null {
   if (!data || typeof data !== 'object') return null;
   const d: Record<string, unknown> = { ...data };
   if (typeof d.moduleId !== 'string') return null;
+  const repeat = readRepeat(d.repeat);
   return {
     moduleId: d.moduleId,
     positionIds: strings(d.positionIds),
     buildingIds: strings(d.buildingIds),
     emails: strings(d.emails).map((e) => e.toLowerCase()),
+    ...(repeat ? { repeat } : {}),
   };
 }
 

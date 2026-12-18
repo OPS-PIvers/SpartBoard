@@ -2792,6 +2792,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'learning.part-min-score': ['board.professional-learning'],
     'learning.report-grant-email': ['board.professional-learning'],
     'learning.report-grant-attempt': ['board.professional-learning'],
+    'learning.assign-repeat': ['board.professional-learning'],
+    'learning.assign-reopens': ['board.professional-learning'],
     'learning.part-attempts': ['board.professional-learning'],
     'learning.part-wait': ['board.professional-learning'],
     'learning.part-up': ['board.professional-learning'],

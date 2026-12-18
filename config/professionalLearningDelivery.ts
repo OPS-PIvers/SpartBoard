@@ -20,6 +20,115 @@ export interface LearningAssignment {
   /** End of the due day in ms, or null for no due date. */
   dueAt: number | null;
   createdAt: number;
+  /** How a required module reopens after it is finished (L14). */
+  repeat?: AssignmentRepeat;
+}
+
+export type AssignmentRepeat =
+  | { kind: 'yearly'; month: number; day: number }
+  | { kind: 'after'; months: number };
+
+/** The repeat choices an author can pick: every year on a date, or some years after finishing. */
+export const REPEAT_AFTER_YEARS = [1, 2, 3, 5] as const;
+
+export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r: Record<string, unknown> = { ...raw };
+  const whole = (v: unknown, min: number, max: number) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+      ? v
+      : null;
+  if (r.kind === 'yearly') {
+    const month = whole(r.month, 1, 12);
+    const day = whole(r.day, 1, 31);
+    return month && day ? { kind: 'yearly', month, day } : undefined;
+  }
+  if (r.kind === 'after') {
+    const months = whole(r.months, 1, 120);
+    return months ? { kind: 'after', months } : undefined;
+  }
+  return undefined;
+}
+
+// Dates turn over at 06:00 UTC, about midnight in Minnesota, as on the server.
+const DAY_START_UTC_HOUR = 6;
+
+/** When a completion stops counting under a repeat rule; mirrors functions/src/plProgressLogic.ts. */
+export function renewsAt(
+  repeat: AssignmentRepeat,
+  completedAt: number
+): number {
+  if (repeat.kind === 'after') {
+    const at = new Date(completedAt);
+    at.setUTCMonth(at.getUTCMonth() + repeat.months);
+    return at.getTime();
+  }
+  const on = (year: number) => {
+    const last = new Date(Date.UTC(year, repeat.month, 0)).getUTCDate();
+    return Date.UTC(
+      year,
+      repeat.month - 1,
+      Math.min(repeat.day, last),
+      DAY_START_UTC_HOUR
+    );
+  };
+  const year = new Date(completedAt).getUTCFullYear();
+  return on(year) > completedAt ? on(year) : on(year + 1);
+}
+
+/** A learner's progress and soonest due date for one module across their assignments, with lapsed repeats started over. */
+export function learnerCycle(
+  mine: readonly LearningAssignment[],
+  moduleId: string,
+  progress: LearningProgress | undefined,
+  now: number
+): { progress: LearningProgress | undefined; dueAt: number | null } {
+  let current = progress;
+  const dates: number[] = [];
+  for (const a of mine) {
+    if (a.moduleId !== moduleId) continue;
+    const cycle = assignmentCycle(a, progress, now);
+    if (!cycle.progress) current = undefined;
+    if (cycle.dueAt !== null) dates.push(cycle.dueAt);
+  }
+  return {
+    progress: current,
+    dueAt: dates.length > 0 ? Math.min(...dates) : null,
+  };
+}
+
+/** A repeat rule in words, for the assignment list. */
+export function repeatText(repeat: AssignmentRepeat): string {
+  if (repeat.kind === 'yearly') {
+    const date = new Date(Date.UTC(2001, repeat.month - 1, repeat.day));
+    return `Repeats every year on ${date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })}`;
+  }
+  const years = repeat.months / 12;
+  return Number.isInteger(years)
+    ? `Repeats ${years} year${years === 1 ? '' : 's'} after finishing`
+    : `Repeats ${repeat.months} months after finishing`;
+}
+
+/** Where a learner is with an assignment now: a lapsed completion of a repeating one starts over, due the same time after it reopens (L14). */
+export function assignmentCycle(
+  a: Pick<LearningAssignment, 'repeat' | 'dueAt' | 'createdAt'>,
+  progress: LearningProgress | undefined,
+  now: number
+): { progress: LearningProgress | undefined; dueAt: number | null } {
+  if (!a.repeat || progress?.state !== 'completed' || !progress.completedAt) {
+    return { progress, dueAt: a.dueAt };
+  }
+  const reopens = renewsAt(a.repeat, progress.completedAt);
+  if (reopens > now) return { progress, dueAt: a.dueAt };
+  return {
+    progress: undefined,
+    dueAt:
+      a.dueAt === null ? null : reopens + Math.max(0, a.dueAt - a.createdAt),
+  };
 }
 
 export interface PartDone {
@@ -85,6 +194,7 @@ export function parseAssignment(
   const d: Record<string, unknown> =
     data && typeof data === 'object' ? { ...data } : {};
   if (typeof d.moduleId !== 'string' || !d.moduleId) return null;
+  const repeat = parseRepeat(d.repeat);
   return {
     id,
     moduleId: d.moduleId,
@@ -94,6 +204,7 @@ export function parseAssignment(
     emails: strings(d.emails).map((e) => e.toLowerCase()),
     dueAt: typeof d.dueAt === 'number' ? d.dueAt : null,
     createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
+    ...(repeat ? { repeat } : {}),
   };
 }
 

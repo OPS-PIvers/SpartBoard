@@ -174,6 +174,7 @@ Choices made while building, which change the sketch above:
 - **B25 (PR 15).** The check page is `/learning/check/<code>`, anonymous and outside the flag, since anyone a staff member hands a certificate to must open it. It reads `pl_certificates/{code}` (public get, as in Phase 1) and shows only the printed fields. A typed code is read without case, spaces or dashes, and a code the server could never make is not looked up. The printed certificate adds a QR code and the check link under its code; the QR picture comes from the same service as the board's QR codes.
 - **B26 (PR 16).** An Event Part has a When and where line and Must attend as its requirement. Its module's editors open Event codes from the Manage tab: a six-letter check-in code and check-out code with a QR each, kept server-only in `pl_event_codes/{moduleId}` and made by `plEventCodesV1`. New codes replace both; anyone already checked in stays checked in. The QR opens the module with the code filled in. `plProgressV1` takes the typed code: the check-in code records the time in the progress doc's `checkedIn`, and the check-out code finishes the Part only after a check-in. An Event is never locked behind earlier Parts, since it meets on its day, but its requirement still gates the Parts after it. The connector can draft Event Parts.
 - **B27 (PR 17).** The UI says attempts, never tries, as the copy guard requires. A score Part can cap attempts (1 to 5, or unlimited) and set a wait after a missed score (1 to 72 hours). `plProgressV1` reads the quiz or video's own attempt number and submit time. A missed score on a capped Part is kept in the progress doc's `attempts` as the attempts used and when the last one failed, and the same submission is counted once. An attempt past the cap is refused as out of attempts, and one submitted before the wait ends doesn't count. The learner sees Attempt 2 of 3 and when the next attempt opens; out of attempts, they see who to ask. The module report shows only a count of people out of attempts, in line with L36, and its editors give one person another attempt by typing their email (`plGrantAttemptV1`). The connector can set both limits.
+- **B28 (PR 18).** A module assignment can repeat every year on a date, or 1, 2, 3 or 5 years after finishing; paths don't repeat yet. Renewal is worked out when progress is read, so no scheduled function reopens anything. A completion counts until the first reopen date after it; past that, the module reads as Not started for that person, with a due date the same distance after the reopen date as the first due date was after the assignment. `plProgressV1` starts a fresh progress doc on the next Part, and the earlier record and certificate stay, so each cycle has its own record (L23). The module and district reports count a lapsed completion as not finished. New hires get a repeating assignment the same way as any other, as soon as their member record matches.
 
 ## Phases
 
@@ -195,7 +196,7 @@ Choices made while building, which change the sketch above:
    - PR 8: the learner's path page, path rows in Required and Catalog, and path records on the Completed tab.
 3. **Licensure and upkeep:**
    - Licensure profile and its filters (L19).
-   - Repeats (L14).
+   - Repeats (L14): PR 18.
    - Tries cap and Stuck (L15): PR 17.
    - Reminders (L29).
    - Event part with codes (L9): PR 16.

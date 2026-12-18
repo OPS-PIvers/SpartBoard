@@ -11,7 +11,11 @@ import {
 } from './buildingIds';
 import { plEditorRole } from './plRoles';
 import { readPlConfig } from './plAuthoring';
-import { readAssignment, type PlAssignment } from './plProgressLogic';
+import {
+  currentCycle,
+  readAssignment,
+  type PlAssignment,
+} from './plProgressLogic';
 import { isPathData } from './plPathLogic';
 import { assignedPeople } from './plReportLogic';
 import { learnerProgress, reportCaller, staffMembers } from './plReports';
@@ -97,9 +101,14 @@ export async function buildDistrictReport(
     const data = snap.data();
     if (!data) return [];
     const title: unknown = data.title;
+    // A completion past a repeat's reopen date no longer counts (L14).
+    const repeats = (byItem.get(snap.id) ?? []).flatMap((a) =>
+      a.repeat ? [a.repeat] : []
+    );
+    const now = Date.now();
     const finished = new Set(
       [...progress[i]]
-        .filter(([, p]) => p.state === 'completed')
+        .filter(([, p]) => currentCycle(p, repeats, now)?.state === 'completed')
         .map(([email]) => email)
     );
     return [

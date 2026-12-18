@@ -12387,6 +12387,15 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'learning.assign-repeat': {
+    label: 'Repeat select for a new module assignment on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-reopens': {
+    label:
+      'Reopens on date for a new assignment that repeats every year, on Professional Learning',
+    panel: true,
+  },
   'learning.part-attempts': {
     label:
       "A Part's attempts select, shown with a lowest passing score, in the module editor on Professional Learning",

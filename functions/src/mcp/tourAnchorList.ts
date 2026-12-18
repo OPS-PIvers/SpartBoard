@@ -51818,6 +51818,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.assign-repeat",
+    "label": "Repeat select for a new module assignment on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-reopens",
+    "label": "Reopens on date for a new assignment that repeats every year, on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.part-attempts",
     "label": "A Part's attempts select, shown with a lowest passing score, in the module editor on Professional Learning",
     "scope": "field",

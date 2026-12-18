@@ -99,6 +99,8 @@ describe('tour anchor registry', () => {
       'learning.assign-person-add',
       'learning.assign-person-remove',
       'learning.assign-due',
+      'learning.assign-repeat',
+      'learning.assign-reopens',
       'assign-live.edit',
       'assign-live.new-copy',
       'assign-live.cancel',
