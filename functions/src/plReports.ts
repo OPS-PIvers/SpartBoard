@@ -93,12 +93,21 @@ export function partResults(
   };
 }
 
-export async function activeMembers(db: Db): Promise<PlMember[]> {
+/** Active members, plus the emails of members who have left, so a named assignment skips them too. */
+export interface PlStaff {
+  members: PlMember[];
+  left: Set<string>;
+}
+
+export async function staffMembers(db: Db): Promise<PlStaff> {
   const snap = await db
     .collection(`organizations/${OPERATOR_ORG_ID}/members`)
     .get();
-  return snap.docs
-    .filter((d) => !isRevokedMemberStatus(d.get('status')))
+  const gone = (d: (typeof snap.docs)[number]) =>
+    isRevokedMemberStatus(d.get('status'));
+  const left = new Set(snap.docs.filter(gone).map((d) => d.id.toLowerCase()));
+  const members = snap.docs
+    .filter((d) => !gone(d))
     .map((d) => ({
       email: d.id.toLowerCase(),
       positionId: text(d.get('positionId')),
@@ -106,6 +115,7 @@ export async function activeMembers(db: Db): Promise<PlMember[]> {
         (x): x is string => typeof x === 'string'
       ),
     }));
+  return { members, left };
 }
 
 /** Each learner's progress with this module, by email. */
@@ -150,7 +160,7 @@ async function partSummary(
   );
 }
 
-async function assignedTo(db: Db, id: string, members: PlMember[]) {
+async function assignedTo(db: Db, id: string, staff: PlStaff) {
   const snap = await db
     .collection('pl_assignments')
     .where('moduleId', '==', id)
@@ -159,7 +169,7 @@ async function assignedTo(db: Db, id: string, members: PlMember[]) {
     snap.docs
       .map((d) => readAssignment(d.data()))
       .filter((a): a is PlAssignment => a !== null),
-    members
+    staff
   );
 }
 
@@ -171,7 +181,7 @@ export async function buildModuleReport(
 ): Promise<PlModuleReport> {
   const module = readModule(moduleData);
   const [assigned, progress, sessions] = await Promise.all([
-    activeMembers(db).then((members) => assignedTo(db, moduleId, members)),
+    staffMembers(db).then((staff) => assignedTo(db, moduleId, staff)),
     learnerProgress(db, moduleId),
     db.doc(`pl_sessions/${moduleId}`).get(),
   ]);
@@ -210,17 +220,17 @@ export async function buildPathReport(
   const path = readPath(pathData);
   if (!path) throw new HttpsError('invalid-argument', 'This is not a path.');
   const moduleIds = [...new Set(path.nodes.map((n) => n.moduleId))];
-  const [members, buildings, progress] = await Promise.all([
-    activeMembers(db),
+  const [staff, buildings, progress] = await Promise.all([
+    staffMembers(db),
     db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
     Promise.all(moduleIds.map((id) => learnerProgress(db, id))),
   ]);
-  const assigned = await assignedTo(db, pathId, members);
+  const assigned = await assignedTo(db, pathId, staff);
   const levelOf = new Map(
     buildings.docs.map((b) => [b.id, text(b.get('type'))])
   );
   const facts = new Map<string, WalkLearnerFacts>(
-    members.map((m) => [
+    staff.members.map((m) => [
       m.email,
       {
         positionId: m.positionId,

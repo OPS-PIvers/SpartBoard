@@ -10,7 +10,7 @@ import { readPlConfig } from './plAuthoring';
 import { readAssignment, type PlAssignment } from './plProgressLogic';
 import { isPathData } from './plPathLogic';
 import { assignedPeople } from './plReportLogic';
-import { activeMembers, learnerProgress, reportCaller } from './plReports';
+import { learnerProgress, reportCaller, staffMembers } from './plReports';
 import {
   FIRST_SCHOOL_YEAR,
   districtCounts,
@@ -29,19 +29,18 @@ export async function buildDistrictReport(
   schoolYear: number
 ): Promise<PlDistrictReport> {
   const { start, end } = schoolYearRange(schoolYear);
-  const [members, buildings, config, recordSnap, assignSnap] =
-    await Promise.all([
-      activeMembers(db),
-      db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
-      db.doc('pl_config/settings').get(),
-      db
-        .collection('pl_records')
-        .where('completedAt', '>=', start)
-        .where('completedAt', '<', end)
-        .select('email', 'hours')
-        .get(),
-      db.collection('pl_assignments').get(),
-    ]);
+  const [staff, buildings, config, recordSnap, assignSnap] = await Promise.all([
+    staffMembers(db),
+    db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
+    db.doc('pl_config/settings').get(),
+    db
+      .collection('pl_records')
+      .where('completedAt', '>=', start)
+      .where('completedAt', '<', end)
+      .select('email', 'hours')
+      .get(),
+    db.collection('pl_assignments').get(),
+  ]);
   const records: PlRecordFact[] = recordSnap.docs.flatMap((d) => {
     const email: unknown = d.get('email');
     const hours: unknown = d.get('hours');
@@ -81,7 +80,7 @@ export async function buildDistrictReport(
         id: snap.id,
         title: typeof title === 'string' ? title : '',
         kind: isPathData(data) ? 'path' : 'module',
-        assigned: assignedPeople(byItem.get(snap.id) ?? [], members),
+        assigned: assignedPeople(byItem.get(snap.id) ?? [], staff),
         finished,
       },
     ];
@@ -96,7 +95,7 @@ export async function buildDistrictReport(
   const positions = readPlConfig(config.data()).positions;
   return districtCounts({
     schoolYear,
-    members,
+    members: staff.members,
     records,
     required,
     buildingName: (id) => (id ? (buildingNames.get(id) ?? id) : 'No building'),
