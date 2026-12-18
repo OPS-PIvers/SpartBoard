@@ -1,18 +1,15 @@
-// Callable-side enforcement of a super admin "View as" token (docs/plans/shipped/ADMIN_VIEW_AS.md D7).
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { hasDeactivatedClaim, isStrictSuperAdmin } from './authz';
 
 export const VIEW_AS_SESSIONS = 'view_as_sessions';
 
-/** The `viewAs` claim minted by startViewAsSessionV1; `exp` is epoch ms. Mirrors types/viewAs.ts. */
 export interface ViewAsClaim {
   by: string;
   sid: string;
   ro: boolean;
   adminTarget: boolean;
   exp: number;
-  /** A student preview token (viewAsStudent.ts): signed in as the student, not the session's target. */
   student?: boolean;
 }
 
@@ -22,15 +19,11 @@ interface RequestWithAuth {
 }
 
 export interface ViewAsGuardOptions {
-  /** A read-only callable: only the expiry is enforced. */
   read?: boolean;
-  /** Assign, start, share, invite, AI or export (D14). Needs an unlocked session. */
   outward?: boolean;
-  /** Lets a deactivated account through (sign-in resolution only). */
   allowDeactivated?: boolean;
 }
 
-/** The parsed claim, or null for an ordinary token. A malformed claim reads as expired and read-only. */
 export function readViewAsClaim(request: RequestWithAuth): ViewAsClaim | null {
   const token = request.auth?.token;
   if (!token || typeof token !== 'object') return null;
@@ -47,10 +40,8 @@ export function readViewAsClaim(request: RequestWithAuth): ViewAsClaim | null {
   };
 }
 
-// A pre-scope PIN token (no pinSessionId) keeps its old reach this long after sign-in, as firestore.rules does.
 export const LEGACY_PIN_TOKEN_GRACE_MS = 12 * 60 * 60 * 1000;
 
-/** A pinLoginV1 token is proven for one session, so it may not name any other `sessionId`. */
 export function assertPinLoginSession(
   request: RequestWithAuth,
   now: number = Date.now()
@@ -89,7 +80,6 @@ function toMillis(value: unknown): number {
   return typeof t?.toMillis === 'function' ? Number(t.toMillis()) : 0;
 }
 
-/** End, expiry or a lost super admin cut a view-as token off before its own `exp`. */
 async function assertSessionLive(
   claim: ViewAsClaim,
   uid: string | undefined,
@@ -113,7 +103,6 @@ async function assertSessionLive(
   }
 }
 
-/** Throws when a view-as token may not run this callable; returns the claim (or null) so callers can audit. */
 export async function assertViewAsAllowed(
   request: RequestWithAuth,
   options: ViewAsGuardOptions = {},

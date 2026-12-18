@@ -1,4 +1,3 @@
-// Copy image: puts one Piece or Frame on the clipboard as a PNG for Canva or Slides.
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import {
@@ -11,11 +10,9 @@ type CopyState = 'idle' | 'copying' | 'copied' | 'failed';
 interface Props {
   getElement: () => HTMLElement | null;
   options?: CopyImageOptions;
-  /** Icon only, beside a gallery tile's name. */
   compact?: boolean;
   className?: string;
   anchor?: Record<string, string>;
-  /** Replaces the copy glyph, e.g. where a Duplicate button sits beside it. */
   icon?: React.ComponentType<{ className?: string }>;
 }
 
@@ -44,7 +41,6 @@ export const CopyImageButton: React.FC<Props> = ({
   );
 
   const copy = async (e: React.SyntheticEvent) => {
-    // On a gallery tile a click adds the piece; copying must not.
     e.stopPropagation();
     e.preventDefault();
     const el = getElement();

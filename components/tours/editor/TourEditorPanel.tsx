@@ -120,20 +120,14 @@ interface TourEditorPanelProps {
   playback: TourEditPlayback;
   readAloud: { on: boolean; onToggle: () => void };
   onClose: () => void;
-  /** The Settings tab's body; the tab shows only when given. */
   settings?: React.ReactNode;
-  /** Harness: starts collapsed or on a side regardless of what was remembered. */
   initialCollapsed?: boolean;
   initialSide?: Side;
-  /** Copies a Claude connector prompt for the tour, or for one step; shown only when given. */
   onCopyForClaude?: (stepId?: string) => void;
-  /** Publishing for the header's main button; without it the button waits. */
   publish?: LiveTourPublish;
-  /** Playtest notes are open and the tour hasn't been played through since. */
   checkNeeded?: boolean;
 }
 
-/** The board editor: the shared tour editor shell docked over the real board. */
 export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
   session,
   playback,
@@ -156,12 +150,10 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       (readStored(TOUR_EDITOR_SIDE_KEY) === 'left' ? 'left' : 'right')
   );
   const [tab, setTab] = useState<'steps' | 'settings'>('steps');
-  // Which step is choosing its control, on the board or from the list.
   const [picking, setPickingState] = useState<{
     stepId: string;
     from: 'board' | 'list';
   } | null>(null);
-  // Picking on the board clears the tour off the stage so the control can be clicked.
   const setPicking = (next: typeof picking) => {
     setPickingState(next);
     setTourEditPicking(next?.from === 'board');
@@ -181,7 +173,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     );
     setTourEditPaused(true);
   };
-  // Resuming can keep the arranged board as where this step starts.
   const resume = async () => {
     const step = set.steps[selected];
     const message = t('tours.editor.saveStartBody', { n: selected + 1 });
@@ -250,7 +241,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     setPicking({ stepId: created.id, from: 'board' });
   };
   const addStep = () => addStepAfter(set.steps[selected]?.id ?? null);
-  // The last deleted step and the ids that came before it, nearest first.
   const [deleted, setDeleted] = useState<{
     removed: GuidedLearningStep;
     before: string[];
@@ -270,7 +260,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       n: at + 1,
     });
   };
-  // Undo puts the step back after the nearest step before it that is still here.
   const notice: TourShellNotice | null = deleted
     ? {
         key: deleted.removed.id,
@@ -287,7 +276,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
         onDismiss: () => setDeleted(null),
       }
     : null;
-  // The step new recorded clicks go after; the panel steps aside while recording.
   const [recording, setRecording] = useState<{ afterId: string | null } | null>(
     null
   );
@@ -688,7 +676,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
   );
 };
 
-/** Focuses the step's Title now and again once the runner shows it, since a new step's tip takes focus. */
 const focusTitleOnArrival = (stepId: string, index: number): void => {
   focusStepTitle(stepId);
   const timer = { id: 0 };
@@ -702,7 +689,6 @@ const focusTitleOnArrival = (stepId: string, index: number): void => {
   timer.id = window.setTimeout(stop, 5000);
 };
 
-/** A Live step's outline row: its title, and what the runner last saw of it. */
 const outlineStep = (
   step: GuidedLearningStep,
   index: number,
@@ -712,7 +698,6 @@ const outlineStep = (
   paused = false
 ): TourShellStep => {
   const status = tourStepStatus(step, playback.missing);
-  // A paused stage plays nothing, so the steps before the selection aren't "playing".
   const jumping = index === selected && playback.jumping && !paused;
   const waiting =
     index === playback.index && playback.jumping && playback.blocked && !paused;
@@ -790,7 +775,6 @@ const SaveAlert: React.FC<{ state: TourEditorSession['saveState'] }> = ({
   );
 };
 
-/** Under the header: broken links that block publishing, or a failed publish. */
 const PublishNotice: React.FC<{ publish: LiveTourPublish }> = ({ publish }) => {
   const { t } = useTranslation();
   if (publish.confirming)
@@ -843,7 +827,6 @@ const PublishNotice: React.FC<{ publish: LiveTourPublish }> = ({ publish }) => {
   return null;
 };
 
-/** The selected Live step in the shared card: Title, Tip, its control and action; rare tools under More. */
 const LiveStepCard: React.FC<{
   step: GuidedLearningStep;
   session: TourEditorSession;
@@ -853,7 +836,6 @@ const LiveStepCard: React.FC<{
 }> = ({ step, session, slots, onPick, onDelete }) => {
   const { t } = useTranslation();
   const tour = step.tour;
-  // A choice step on a native dropdown lists its real options instead of a raw value.
   const dropdown =
     tour?.action === 'select' ? nativeSelectOf(tour, slots) : null;
   const choices = dropdown ? selectChoices(dropdown) : [];
@@ -865,7 +847,6 @@ const LiveStepCard: React.FC<{
     session.updateStep(step.id, bindWithStarterText(step, next, labelOf));
   const thumb = tourThumbnail(step);
   const bound = !!tour?.anchor && tour.anchor !== WHOLE_BOARD_ANCHOR;
-  // An unbound step can carry a picture from where it came from (a recording or a converted slide).
   const pictured = bound || (!!tour && !tour.anchor);
   const type = (
     <>
@@ -1076,7 +1057,6 @@ const LiveStepCard: React.FC<{
   );
 };
 
-/** Records the widgets now on the stage as the tour's layout, after a confirm; hidden on an empty board. */
 const CaptureLayoutButton: React.FC<{
   onCapture: (layouts: TourWidgetLayout[]) => void;
 }> = ({ onCapture }) => {
@@ -1097,7 +1077,6 @@ const CaptureLayoutButton: React.FC<{
       : window.confirm(message);
     if (ok) onCapture(buildRecordedLayouts(boardLayoutOf(board), []).layouts);
   };
-  // An empty board has no layout to capture.
   if (board.length === 0) return null;
   return (
     <button

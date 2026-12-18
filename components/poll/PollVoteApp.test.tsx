@@ -101,8 +101,6 @@ beforeEach(() => {
       data: sessionDoc,
     })
   );
-  // Two listeners: the votes collection (ref === 'votes-col' from
-  // mockCollection) and the session doc (a doc ref from mockDoc).
   mockOnSnapshot.mockImplementation(
     (ref: unknown, cb: (snap: unknown) => void) => {
       if (ref === 'votes-col') {
@@ -235,7 +233,6 @@ describe('PollVoteApp', () => {
     render(<PollVoteApp />);
     await screen.findByText('Favorite fruit?');
 
-    // Question 1's votes only — the question-2 vote must not leak in.
     expect(await screen.findByTestId('poll-tally-0')).toHaveTextContent(
       '2 (67%)'
     );
@@ -325,7 +322,6 @@ describe('PollVoteApp', () => {
     expect(await screen.findByTestId('poll-scale-ballot')).toBeInTheDocument();
     expect(screen.getByText('Not sure')).toBeInTheDocument();
     expect(screen.getByText('Very sure')).toBeInTheDocument();
-    // This device's earlier vote, keyed by its voter id, shows as pressed.
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^4/ })).toHaveAttribute(
         'aria-pressed',
@@ -340,7 +336,6 @@ describe('PollVoteApp', () => {
       expect.anything(),
       expect.objectContaining({ questionIndex: 0, optionIndex: 4 })
     );
-    // The change overwrites the voter-id vote; nothing is keyed by the account.
     expect(mockDoc).toHaveBeenCalledWith(
       {},
       'poll_sessions',

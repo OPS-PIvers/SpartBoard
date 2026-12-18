@@ -31,7 +31,6 @@ const sameWindow = (a: FocusWindow, b: FocusWindow) =>
   a.timeZone === b.timeZone &&
   [...a.days].sort().join() === [...b.days].sort().join();
 
-/** F6: the hours and days focus sessions may run, in Central time; the server enforces them. */
 export const FocusHoursRow: React.FC = () => {
   const { user, roleId, orgId } = useAuth();
   const locked = !isSuperAdminActor(user?.email, roleId, orgId);

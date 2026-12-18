@@ -8,7 +8,6 @@ import {
 
 const VIEWPORT_MARGIN = 8;
 
-/** Shared behaviour for the card action menus: viewport clamping, outside-click and Escape close, initial focus. */
 export const useCardMenu = (
   position: { x: number; y: number },
   onClose: () => void
@@ -16,7 +15,6 @@ export const useCardMenu = (
   const menuRef = useRef<HTMLDivElement>(null);
   const [clamped, setClamped] = useState(position);
 
-  // offsetWidth/Height ignore the zoom-in entrance transform.
   useLayoutEffect(() => {
     const el = menuRef.current;
     if (!el) return;
@@ -61,7 +59,6 @@ export const useCardMenu = (
     );
     const index = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === 'Escape') {
-      // Keep the Boards modal's own Escape handler from closing the whole modal.
       e.preventDefault();
       e.stopPropagation();
       onClose();

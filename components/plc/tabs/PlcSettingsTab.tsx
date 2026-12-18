@@ -32,7 +32,6 @@ interface FeatureRow {
   titleDefault: string;
 }
 
-// Pages are set in the layout editor, so only non-page switches stay here.
 const FEATURE_ROWS: readonly FeatureRow[] = [
   {
     key: 'printForTeammates',
@@ -51,8 +50,6 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
   const { canAccessFeature, user } = useAuth();
   const features = getPlcFeatures(plc);
   const [busyKey, setBusyKey] = useState<keyof PlcFeatureSettings | null>(null);
-  // Trash is a collapsed subsection inside Settings (Decision §6.1) — it mounts
-  // its own (heavy-ish) listeners only once expanded.
   const [trashOpen, setTrashOpen] = useState(false);
   const trashRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +57,6 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
     const opening = !trashOpen;
     setTrashOpen(opening);
     if (!opening) return;
-    // Settings is long; bring the expanded Trash into view once it renders.
     requestAnimationFrame(() => {
       trashRef.current?.scrollIntoView?.({
         block: 'nearest',
@@ -68,8 +64,6 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
       });
     });
   };
-  // Opt-in weekly digest (Decision 2.3). The flag lives on the PLC root doc;
-  // any member can flip it. `digestOptIn` defaults to false (absent ⇒ off).
   const digestOptIn = plc.digestOptIn === true;
   const [digestBusy, setDigestBusy] = useState(false);
 
@@ -116,7 +110,6 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
     }
   };
 
-  // Assessment settings (printing, meetings, norming, gradebook) apply only to PLC teams.
   const isPlcTeam = getPlcGroupType(plc) === 'plc';
   const rows = isPlcTeam ? FEATURE_ROWS : [];
 
@@ -128,10 +121,6 @@ export const PlcSettingsTab: React.FC<PlcSettingsTabProps> = ({ plc }) => {
             const Icon = row.icon;
             const enabled = features[row.key] !== false;
             const isBusy = busyKey === row.key;
-            // While any toggle is in-flight, lock out every row so the UI
-            // visibly matches the in-handler `if (busyKey) return` guard.
-            // Otherwise an unrelated row would look interactive but silently
-            // ignore clicks.
             const anyBusy = busyKey !== null;
             return (
               <ToggleRow

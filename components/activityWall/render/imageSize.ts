@@ -10,7 +10,6 @@ export const WALL_IMAGE_SIZE_LABEL: Record<WallImageSize, string> = {
   large: 'Large',
 };
 
-/** Next size in the small → medium → large → small cycle. */
 export const nextWallImageSize = (size: WallImageSize): WallImageSize =>
   WALL_IMAGE_SIZES[
     (WALL_IMAGE_SIZES.indexOf(size) + 1) % WALL_IMAGE_SIZES.length
@@ -19,7 +18,6 @@ export const nextWallImageSize = (size: WallImageSize): WallImageSize =>
 export const isWallImageSize = (value: unknown): value is WallImageSize =>
   typeof value === 'string' && (WALL_IMAGE_SIZES as string[]).includes(value);
 
-/** Photo caps per size; the widget face uses cqmin, other modes use px only. */
 export const wallImageDimensions = (
   size: WallImageSize,
   isWidget: boolean
@@ -45,7 +43,6 @@ export const WallImageSizeContext = createContext<WallImageSize>('medium');
 export const useWallImageSize = (): WallImageSize =>
   useContext(WallImageSizeContext);
 
-/** Inline overrides for the submission card surface; unset keeps the default glass card. */
 export interface WallCardStyle {
   background?: string;
   color?: string;

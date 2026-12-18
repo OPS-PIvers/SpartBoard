@@ -54,8 +54,6 @@ const notebookDoc = (id: string, fields: Record<string, unknown>) => ({
 const customWidget = (id: string, customWidgetId: string | null) =>
   ({
     id,
-    // `satisfies WidgetType` on purpose: the first cut of this said
-    // 'customWidget', which the bundler's filter never matched.
     type: 'custom-widget' satisfies WidgetType,
     config: { customWidgetId },
   }) as unknown as WidgetData;
@@ -86,8 +84,6 @@ const groupSnap = (groups: Record<string, unknown>[]) => ({
 const wallWidget = (id: string, activityId: string | null) =>
   ({
     id,
-    // `satisfies WidgetType` on purpose: the content kind is camelCase but
-    // this literal is kebab, and the fixtures' casts would hide a wrong one.
     type: 'activity-wall' satisfies WidgetType,
     config: { activeActivityId: activityId },
   }) as unknown as WidgetData;
@@ -150,8 +146,6 @@ describe('bundleSubShareContent', () => {
     });
   });
 
-  // A widget that never migrated still carries its strokes in the board's own
-  // config, which the snapshot already copies — bundling it would duplicate it.
   it('skips a drawing that has not migrated to the subcollection', async () => {
     const bundle = await bundleSubShareContent({
       hostUid: 'teacher-1',
@@ -178,8 +172,6 @@ describe('bundleSubShareContent', () => {
     );
   });
 
-  // Shipping a widget the sub will find empty, with nobody told, is the thing
-  // bundling exists to prevent.
   it('reports an item it could not read rather than shipping it empty', async () => {
     mockGetDocs.mockRejectedValue(new Error('offline'));
 
@@ -258,8 +250,6 @@ describe('bundleSubShareContent', () => {
       expect(mockGetDoc).not.toHaveBeenCalled();
     });
 
-    // Two boards of the day's plan can open the same notebook; bundling it
-    // twice would write the same doc twice and count against the batch twice.
     it('bundles a notebook shared by two boards once', async () => {
       mockGetDoc.mockResolvedValue(
         notebookDoc('nb-1', { title: 'Fractions', pageUrls: [] })
@@ -277,8 +267,6 @@ describe('bundleSubShareContent', () => {
       expect(mockGetDoc).toHaveBeenCalledTimes(1);
     });
 
-    // A deleted notebook still referenced by the board reads as a missing doc,
-    // which the teacher must be told about rather than the sub finding out.
     it('reports a notebook that no longer exists', async () => {
       mockGetDoc.mockResolvedValue({ id: 'nb-1', exists: () => false });
 
@@ -340,8 +328,6 @@ describe('bundleSubShareContent', () => {
       expect(ref.__path).toBe('custom_widgets/cw-1');
     });
 
-    // `content/` is readable by any verified district account holding the
-    // share, so the definition's own access list must not travel with it.
     it('leaves the beta-access email list out of the bundle', async () => {
       mockGetDoc.mockResolvedValue(
         customWidgetDoc('cw-1', {
@@ -461,7 +447,6 @@ describe('bundleSubShareContent', () => {
       updatedAt: 9,
     };
 
-    // D13 — the run id is derived from the pair, never stored in config.
     it('bundles the run derived from the host uid and its groups', async () => {
       mockGetDoc.mockResolvedValue(runDoc('teacher-1_p-1', run));
       mockGetDocs.mockResolvedValue(groupSnap([group]));
@@ -502,8 +487,6 @@ describe('bundleSubShareContent', () => {
       expect(groupsRef.__path).toBe('project_runs/teacher-1_p-1/groups');
     });
 
-    // `content/` is readable by any verified district account holding the
-    // share, so nothing the tracker does not draw may travel with it.
     it('leaves student uids, work links and the rubric out of the bundle', async () => {
       mockGetDoc.mockResolvedValue(runDoc('teacher-1_p-1', run));
       mockGetDocs.mockResolvedValue(groupSnap([group]));
@@ -635,8 +618,6 @@ describe('bundleSubShareContent', () => {
       expect(ref.__path).toBe('users/teacher-1/activity_wall_activities/aw-1');
     });
 
-    // `content/` is readable by any verified district account holding the
-    // share, and a substitute launches nothing, so the targeting stays out.
     it('leaves the class and roster targeting out of the bundle', async () => {
       mockGetDoc.mockResolvedValue(wallDoc('aw-1', entry));
 
@@ -678,9 +659,6 @@ describe('bundleSubShareContent', () => {
       expect(json).not.toContain('roster-7');
     });
 
-    // The teacher's own view runs the doc through the normalizer, which
-    // derives these from the legacy `mode`; without it the sub's copy of an
-    // unmigrated wall would be missing the layout and the background.
     it('derives the legacy fields a wall predating the redesign has none of', async () => {
       mockGetDoc.mockResolvedValue(
         wallDoc('aw-1', {
@@ -710,7 +688,6 @@ describe('bundleSubShareContent', () => {
       expect(payload.entry.showNames).toBe(true);
     });
 
-    // The posts are the students' own words, names and uids.
     it('never reads the wall’s submissions', async () => {
       mockGetDoc.mockResolvedValue(wallDoc('aw-1', entry));
       mockGetDocs.mockResolvedValue({ docs: [] });
@@ -812,11 +789,9 @@ describe('bundleSubShareContent', () => {
         'coach@school.org',
       ]);
       const payload = bundle.items[0].doc.payload as { events: unknown[] };
-      // Flattened across both calendars, as the widget itself merges them.
       expect(payload.events).toHaveLength(4);
     });
 
-    // The plan's §3.3 Calendar row: the share carries two weeks, not a year.
     it('asks for a fortnight from today', async () => {
       const readCalendar = vi.fn().mockResolvedValue([]);
 
@@ -847,8 +822,6 @@ describe('bundleSubShareContent', () => {
         approvedCalendarIds: ['primary', 'coach@school.org'],
       });
 
-      // Two widgets on one calendar are two items: a teacher can set a
-      // different `daysVisible` on each, so neither can stand in for the other.
       expect(bundle.items.map((i) => i.id)).toEqual([
         'calendar_w1',
         'calendar_w2',
@@ -870,8 +843,6 @@ describe('bundleSubShareContent', () => {
       expect(readCalendar).not.toHaveBeenCalled();
     });
 
-    // A teacher who never granted the scope gets told, rather than shipping a
-    // calendar that silently drops their events.
     it('reports a failure when no reader was supplied', async () => {
       const bundle = await bundleSubShareContent({
         hostUid: 'teacher-1',
@@ -972,8 +943,6 @@ describe('bundleSubShareContent', () => {
       expect(payload.set.cards).toHaveLength(1);
     });
 
-    // `content/` is readable by any verified district account holding the
-    // share, and `publicShareId` is a link they could then open.
     it('leaves the public share link and the folder out', async () => {
       mockGetDoc.mockResolvedValue(setDoc('s-1', set));
 
@@ -1038,7 +1007,6 @@ describe('bundleSubShareContent', () => {
       ]);
     });
   });
-  // A quiz is an answer key, so it goes to `keys/` rather than `content/`.
   describe('quiz', () => {
     const quizWidget = (id: string, quizId: string | null) =>
       ({
@@ -1126,8 +1094,6 @@ describe('bundleSubShareContent', () => {
     });
   });
 
-  // A video activity is an answer key too, and unlike a quiz its questions
-  // live in the teacher's Drive rather than Firestore.
   describe('video activity', () => {
     const vaWidget = (id: string, activityId: string | null) =>
       ({
@@ -1178,7 +1144,6 @@ describe('bundleSubShareContent', () => {
       expect(bundle.items).toEqual([]);
       expect(bundle.keys).toHaveLength(1);
       expect(bundle.keys[0].id).toBe('videoActivity_va-1');
-      // The PLC sync linkage and the folder are the teacher's own filing.
       expect(bundle.keys[0].doc.payload).toEqual({
         activity: {
           id: 'va-1',
@@ -1225,8 +1190,6 @@ describe('bundleSubShareContent', () => {
       expect(bundle.keys).toEqual([]);
     });
 
-    // A teacher who never connected Drive gets a line on the share screen,
-    // not a widget that silently shows the sub nothing.
     it('reports the activity when no Drive reader was passed', async () => {
       const bundle = await bundleSubShareContent({
         hostUid: 'teacher-1',
@@ -1281,7 +1244,6 @@ describe('bundleSubShareContent', () => {
     });
   });
 
-  // A guided learning set carries its answers into `keys/` like the other two.
   describe('guided learning', () => {
     const glWidget = (id: string, setId: string | null) =>
       ({
@@ -1353,12 +1315,9 @@ describe('bundleSubShareContent', () => {
       const payload = bundle.keys[0].doc.payload as {
         set: { steps: { question?: { correctAnswer?: string } }[] };
       };
-      // The whole point of `keys/`: the sub covering the lesson sees the key.
       expect(payload.set.steps[0].question?.correctAnswer).toBe('Nucleus');
     });
 
-    // `types.ts` calls the live-tour binding teacher-only, and the author's uid
-    // and raw Storage paths are no use to a sub who cannot read them.
     it('leaves the teacher-only parts behind', async () => {
       mockGetDoc.mockResolvedValue(
         personalMeta({ title: 'Plant cell', driveFileId: 'file-1' })
@@ -1395,12 +1354,10 @@ describe('bundleSubShareContent', () => {
         voice: 'en-US-1',
         durationMs: 4200,
       });
-      // The tokenized urls are what a sub can actually read, so they stay.
       expect(set.imageUrls).toEqual(['https://storage/one?token=abc']);
       expect(set.steps[0].audioUrl).toBe('https://storage/audio?token=abc');
     });
 
-    // A sub with no district member doc cannot read the collection, so the host bundles it.
     it('bundles a building set without Drive and marks it', async () => {
       mockGetDoc
         .mockResolvedValueOnce({ exists: () => false })
@@ -1462,10 +1419,6 @@ describe('bundleSubShareContent', () => {
       ]);
     });
 
-    // Every other Drive load path migrates the raw JSON, so a set authored
-    // before the current schema has to reach the sub the same way it reaches
-    // the teacher: with its legacy single image read and its step indexes in
-    // bounds.
     it('migrates a legacy set the way the teacher’s own load does', async () => {
       mockGetDoc.mockResolvedValue(
         personalMeta({ title: 'Plant cell', driveFileId: 'file-1' })

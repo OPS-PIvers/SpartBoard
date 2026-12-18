@@ -1,4 +1,3 @@
-// Phase 5 — dedupes Drive set loads so card-select prefetch makes Play instant.
 interface CacheEntry<T> {
   version?: number;
   promise: Promise<T>;
@@ -7,9 +6,6 @@ interface CacheEntry<T> {
 export class SetPrefetchCache<T> {
   private cache = new Map<string, CacheEntry<T>>();
 
-  // Returns the cached in-flight/settled promise or starts a new fetch.
-  // A `version` mismatch (e.g. metadata updatedAt changed) forces a refetch.
-  // Rejected fetches are evicted so the next call retries fresh.
   async fetch(
     setId: string,
     fetcher: () => Promise<T>,
@@ -21,7 +17,6 @@ export class SetPrefetchCache<T> {
         return await entry.promise;
       } catch {
         const current = this.cache.get(setId);
-        // Only evict if a newer fetch hasn't replaced this entry.
         if (current === entry) this.cache.delete(setId);
         else if (current) return this.fetch(setId, fetcher, version);
       }

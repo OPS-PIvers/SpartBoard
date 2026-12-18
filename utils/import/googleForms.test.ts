@@ -11,7 +11,6 @@ import type { ImportForm } from './contract';
 
 const PIC = (n: number) => `https://lh3.googleusercontent.com/forms-pic-${n}`;
 
-// The shape of a Forms API `forms.get` reply (developers.google.com/forms/api/reference/rest/v1/forms).
 const API_REPLY = {
   formId: 'form123',
   info: { title: 'Cells quiz', documentTitle: 'Cells quiz (copy)' },
@@ -252,7 +251,6 @@ describe('formToExtractedQuiz', () => {
       'MC',
       'MC',
     ]);
-    // The picture on its own and the question's picture both show with the question.
     expect(qs[0].imageIds).toHaveLength(2);
     expect(qs[0]).toMatchObject({ correctAnswer: 'Mitochondria', points: 2 });
     expect(qs[1].correctAnswer).toBe('Nucleus|Vacuole');
@@ -260,7 +258,6 @@ describe('formToExtractedQuiz', () => {
       correctAnswer: 'nucleus',
       blankAlternates: [{ answers: ['the nucleus'] }],
     });
-    // The rating scale stays out of the quiz.
     expect(qs.some((q) => q.text === 'How sure are you?')).toBe(false);
     expect(qs[4]).toMatchObject({
       text: 'Match each to its job: Nucleus',

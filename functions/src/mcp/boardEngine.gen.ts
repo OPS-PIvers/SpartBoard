@@ -1,12 +1,11 @@
 // Generated from config/snapZones.ts, config/boardTemplates.ts and utils/boardLayout/ by tests/mcpBoardEngineCopy.test.ts; rerun it with UPDATE_BOARD_ENGINE_COPY=1.
 type WidgetType = string;
-// Pure snap zone data, shared with the board layout engine and its functions/ copy.
 export interface SnapZone {
   id: string;
-  x: number; // 0.0 to 1.0 (Percentage of safe width)
-  y: number; // 0.0 to 1.0 (Percentage of safe height)
-  w: number; // 0.0 to 1.0 (Percentage of safe width)
-  h: number; // 0.0 to 1.0 (Percentage of safe height)
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export interface SnapZoneLayout {
@@ -135,7 +134,6 @@ export const SNAP_ZONE_LAYOUTS: readonly SnapZoneLayout[] = [
   },
 ];
 
-// Activity templates for AI boards (docs/plans/shipped/AI_BOARDS.md D9); every zone is a snap zone.
 export interface BoardTemplateSlot {
   zoneId: string;
   role: string;
@@ -498,11 +496,9 @@ export interface LayoutWidget {
   isPinned?: boolean;
 }
 
-/** Minimized and maximized widgets are not on the canvas layout. */
 export const isOffCanvas = (widget: LayoutWidget): boolean =>
   widget.minimized === true || widget.maximized === true;
 
-/** Widgets the teacher locked or pinned in place; layout never moves them. */
 export const isFixed = (widget: LayoutWidget): boolean =>
   widget.isLocked === true || widget.isPinned === true;
 
@@ -515,7 +511,6 @@ export interface ChromeBand extends Rect {
 
 export const DEFAULT_SCREEN: ScreenShape = { w: 1920, h: 1080 };
 
-// Mirrors utils/layoutMath.ts SNAP_LAYOUT_CONSTANTS and the fixed app chrome measured in docs/plans/shipped/AI_BOARDS.md.
 export const BOARD_LAYOUT = {
   PADDING: 16,
   GAP: 12,
@@ -544,7 +539,6 @@ export const normalizeScreen = (screen?: ScreenShape): ScreenShape => {
   };
 };
 
-/** Board area that stays clear of the app buttons above and the dock below. */
 export const contentArea = (screen?: ScreenShape): Rect => {
   const { w, h } = normalizeScreen(screen);
   const { PADDING, GAP, APP_BUTTONS_BOTTOM, DOCK_FROM_BOTTOM } = BOARD_LAYOUT;
@@ -599,7 +593,6 @@ const safeSize = (screen: ScreenShape) => ({
   safeH: Math.max(1, screen.h - BOARD_LAYOUT.PADDING * 2),
 });
 
-/** Stored geometry for a pixel rect, with the aspect ratio that fills it exactly on this screen. */
 export const toPlacedRect = (rect: Rect, screen?: ScreenShape): PlacedRect => {
   const shape = normalizeScreen(screen);
   const { safeW, safeH } = safeSize(shape);
@@ -635,7 +628,6 @@ export const zoneRect = (zone: SnapZone, screen?: ScreenShape): Rect => {
 export const placeInZone = (zone: SnapZone, screen?: ScreenShape): PlacedRect =>
   toPlacedRect(zoneRect(zone, screen), screen);
 
-// Keeps absurd stored or requested numbers from overflowing the layout math.
 const MAX_COORD = 1e6;
 const bound = (v: number, min: number) => Math.min(MAX_COORD, Math.max(min, v));
 const boundRect = (r: Rect): Rect => ({
@@ -645,7 +637,6 @@ const boundRect = (r: Rect): Rect => ({
   h: bound(r.h, 0),
 });
 
-/** The widget's outer rect on this screen; null when it has no usable geometry. */
 export const widgetRect = (
   widget: LayoutWidget,
   screen?: ScreenShape
@@ -655,7 +646,6 @@ export const widgetRect = (
   const finite = [xProp, yProp, wProp, hProp].every(
     (v) => typeof v === 'number' && Number.isFinite(v)
   );
-  // Same range test as widgetNeedsProportionalMigration: out-of-range proportions are really pixels.
   if (
     finite &&
     Number(wProp) > 0 &&
@@ -716,7 +706,6 @@ export interface AppliedTemplate<F extends TemplateFill> {
   issues: TemplateFillIssue[];
 }
 
-/** Places each fill on its template zone; unknown and repeated zones are reported, never guessed. */
 export const applyTemplate = <F extends TemplateFill>(
   template: BoardTemplate,
   fills: readonly F[],
@@ -749,7 +738,6 @@ export const applyTemplate = <F extends TemplateFill>(
 };
 
 export interface BoardGap extends Rect {
-  /** Share of the board area this empty space covers, 0 to 1. */
   share: number;
 }
 
@@ -772,7 +760,6 @@ export interface BoardAnalysis {
   chromeCollisions: ChromeCollision[];
 }
 
-// Touching edges and rounding never count as an overlap or a collision.
 const MIN_OVERLAP_PX = 2;
 const MIN_GAP_PX = 120;
 const MIN_GAP_SHARE = 0.03;
@@ -784,7 +771,6 @@ const DRAWER_WIDGET_TYPE = 'need-do-put-then';
 const significant = (r: Rect | null): r is Rect =>
   r !== null && r.w >= MIN_OVERLAP_PX && r.h >= MIN_OVERLAP_PX;
 
-/** Where Need/Do/Put/Then drawers reach when opened at their default size. */
 export const drawerRects = (rect: Rect): { side: DrawerSide; rect: Rect }[] => {
   const {
     DRAWER_SIDE_MAX,
@@ -821,7 +807,6 @@ const offScreen = (rect: Rect, screen: ScreenShape): boolean =>
   rect.x + rect.w > screen.w + 1 ||
   rect.y + rect.h > screen.h + 1;
 
-// Largest empty rectangles in the board area, found on the grid every widget edge draws.
 const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
   const clampX = (v: number) => Math.min(area.x + area.w, Math.max(area.x, v));
   const clampY = (v: number) => Math.min(area.y + area.h, Math.max(area.y, v));
@@ -895,7 +880,6 @@ const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
       h: ys[best.r1 + 1] - ys[best.r0],
     };
     if (best.size / areaSize < MIN_GAP_SHARE) break;
-    // A thin strip is not a gap, but smaller real gaps may still sit beside it.
     if (gap.w >= MIN_GAP_PX && gap.h >= MIN_GAP_PX)
       gaps.push({ ...gap, share: best.size / areaSize });
     for (let r = best.r0; r <= best.r1; r++)
@@ -904,7 +888,6 @@ const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
   return gaps;
 };
 
-/** Empty space, overlapping widgets, and widgets under the app's buttons, dock or off the screen. */
 export const analyze = (
   widgets: readonly LayoutWidget[],
   screen?: ScreenShape
@@ -933,7 +916,6 @@ export const analyze = (
       (band) => band.id === 'dock' && significant(intersection(rect, band))
     );
     for (const band of bands) {
-      // The board buttons sit inside the dock band; report them only for widgets that miss the dock.
       if (underDock && band.id.startsWith('board-buttons')) continue;
       const hit = intersection(rect, band);
       if (significant(hit))
@@ -969,12 +951,9 @@ export const analyze = (
 };
 
 export interface TidyResult<T extends LayoutWidget> {
-  /** The snap layout every widget now sits on; null when the board needed zones from several layouts. */
   layoutId: string | null;
   widgets: (T & PlacedRect)[];
-  /** Zone each widget landed on, by widget id; widgets left in place are absent. */
   zones: Record<string, string>;
-  /** Widgets that found no free zone and still overlap others; the teacher should remove or rearrange some. */
   unplaced: string[];
 }
 
@@ -989,7 +968,6 @@ const TIDY_LAYOUTS: readonly SnapZoneLayout[] = [
   ...SNAP_ZONE_LAYOUTS,
 ];
 
-// An empty zone costs a quarter of its share of the board, so boards fill out without forcing widgets far.
 const EMPTY_ZONE_WEIGHT = 0.25;
 const SAME_SPOT = 1e-6;
 
@@ -1007,7 +985,6 @@ const moveCost = (from: Rect, to: Rect, area: Rect): number =>
     Math.abs(from.h - to.h)) /
     area.h;
 
-// Cheapest way to give every widget its own zone of one layout (exact, over zone subsets).
 const assignToLayout = (
   rects: Rect[],
   zones: Rect[],
@@ -1104,7 +1081,6 @@ const tidyMovable = <T extends LayoutWidget>(
     const zoneRects = free.map((zone) => zoneRect(zone, shape));
     const { move, cost, picks } = assignToLayout(rects, zoneRects, area);
     const usable = { ...layout, zones: free };
-    // A board already sitting exactly on one layout keeps it, so tidying twice changes nothing.
     if (move < SAME_SPOT) {
       best = { layout: usable, picks, cost };
       break;
@@ -1124,7 +1100,6 @@ const tidyMovable = <T extends LayoutWidget>(
     return { layoutId: layout.id, widgets: placed, zones, unplaced: [] };
   }
 
-  // More widgets than any layout has zones: give each the nearest free zone from any layout.
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
   for (const layout of SNAP_ZONE_LAYOUTS)
@@ -1183,7 +1158,6 @@ const tidyMovable = <T extends LayoutWidget>(
   };
 };
 
-/** Moves widgets onto the best-fitting snap layout, or the nearest free zones; only geometry changes. Locked, pinned, minimized and maximized widgets stay put. */
 export const tidy = <T extends LayoutWidget>(
   widgets: readonly T[],
   screen?: ScreenShape

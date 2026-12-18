@@ -1,12 +1,3 @@
-// Firestore security rules regression coverage for
-// `/users/{uid}/plc_state/{plcId}` (Decision 2.2, §3.4): the per-user private
-// unread cursor for a PLC's activity feed.
-//   - Strictly owner-only read/create/update/delete.
-//   - Schema locked to a single timestamp `lastSeenAt` field (int retired, PT-175).
-//   - Another user cannot read or write someone else's cursor.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

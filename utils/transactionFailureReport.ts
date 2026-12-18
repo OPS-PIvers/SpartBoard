@@ -15,19 +15,16 @@ const failures = new Map<string, number[]>();
 let reports = 0;
 let lastReportAt = 0;
 
-/** A doc path with every id replaced, so a report names the call site and no person. */
 export const pathShape = (path: string): string =>
   path
     .split('/')
     .map((segment, i) => (i % 2 === 1 ? '{id}' : segment))
     .join('/');
 
-/** The distinct `op shape` pairs one transaction attempt touched, in order. */
 export const touchedShapes = (touched: readonly TouchedDoc[]): string[] => [
   ...new Set(touched.map((t) => `${t.op} ${pathShape(t.path)}`)),
 ];
 
-/** Counts one failed transaction; reports the call site once the same one keeps failing in this tab. */
 export function noteTransactionFailure(
   code: string,
   touched: readonly TouchedDoc[],
@@ -59,7 +56,6 @@ export function noteTransactionFailure(
   });
 }
 
-/** Test-only: clears the per-page counts and cap. */
 export function resetTransactionFailuresForTest(): void {
   failures.clear();
   reports = 0;

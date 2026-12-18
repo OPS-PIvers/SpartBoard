@@ -30,7 +30,6 @@ export const ExpectationsConfigurationPanel: React.FC<
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // useAdminBuildings() can return a legacy long-form id; key `buildings` off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingsConfig = canonicalizeBuildingKeyedRecord(
     config.buildings ?? {}

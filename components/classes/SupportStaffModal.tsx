@@ -43,7 +43,6 @@ interface SupportStaffModalProps {
   onClose: () => void;
 }
 
-/** One staff member's admin-added grants on this Class that wait on the teacher (S10). */
 interface WaitingGroup {
   staffEmail: string;
   addedByEmail: string;
@@ -57,7 +56,6 @@ interface Row {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// The student list gets a search box once it is longer than this.
 const SEARCH_AFTER = 12;
 const USER_ERRORS = new Set([
   'functions/invalid-argument',
@@ -71,7 +69,6 @@ const btnRow =
 const inputCls =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
 
-/** Teacher's Support staff dialog for one ClassLink Class (S7, S11, S13, S22). */
 export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
   roster,
   onClose,
@@ -80,7 +77,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
   const { orgId, user } = useAuth();
   const myEmail = user?.email?.toLowerCase() ?? '';
   const { staff: directory, load: loadDirectory } = useStaffDirectory(orgId);
-  // Same rule as the server: a ClassLink roster wins over a mock test class.
   const isTestClass =
     !(roster.origin === 'classlink' && roster.classlinkClassId) &&
     !!roster.testClassId;
@@ -88,23 +84,18 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
   const [entries, setEntries] = useState<SupportStaffListEntry[] | null>(null);
   const [log, setLog] = useState<SupportStaffLogRow[] | null>(null);
   const [requests, setRequests] = useState<SupportStaffRequestRow[]>([]);
-  // Notices shown on this open; dismissed on the server as soon as they load.
   const [newKeys, setNewKeys] = useState<Set<string>>(new Set());
   const [showLog, setShowLog] = useState(false);
   const [reload, setReload] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Unsaved student picks per staff member; a staff member with no draft shows their saved students.
   const [drafts, setDrafts] = useState<Record<string, Set<string>>>({});
-  // Staff picked in this dialog who have no saved students yet.
   const [added, setAdded] = useState<string[]>([]);
-  // The one staff member being added or edited.
   const [active, setActive] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [email, setEmail] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Students pre-selected from each new staff member's own ClassLink classes; null while checking.
   const [suggested, setSuggested] = useState<Record<string, number | null>>({});
 
   const errorText = (err: unknown): string => {
@@ -119,7 +110,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     });
   };
 
-  // Callable reads; reload bumps after each change.
   useEffect(() => {
     let live = true;
     loadDirectory();
@@ -140,7 +130,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roster.id, reload, loadDirectory]);
 
-  // S10: admin adds that wait on this teacher, and Notices they haven't seen.
   useEffect(() => {
     let live = true;
     listSupportStaffRequests().then(
@@ -215,7 +204,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       });
   }, [rows, t]);
 
-  // Slice 5 adds approve and decline rows for pending admin adds; only approved grants list here.
   const listed = (entries ?? [])
     .map((e) => ({
       ...e,
@@ -228,7 +216,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
         .find((e) => e.staffEmail === staff)
         ?.students.map((s) => s.studentSourcedId) ?? []
     );
-  // Admin-added students can't be unticked here (S13).
   const lockedOf = (staff: string): ReadonlySet<string> => {
     const entry = listed.find((e) => e.staffEmail === staff);
     if (!entry) return NONE;
@@ -423,8 +410,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     return supportStaffLogLine(t, row, vars);
   };
 
-  // --- Shared pieces -------------------------------------------------------
-
   const query = search.trim().toLowerCase();
   const shownRows = query
     ? rows.filter((r) => r.name.toLowerCase().includes(query))
@@ -482,7 +467,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     />
   );
 
-  /** One staff member's student checklist. */
   const checklist = (staff: string) => {
     const picked = pickedOf(staff);
     const locked = lockedOf(staff);

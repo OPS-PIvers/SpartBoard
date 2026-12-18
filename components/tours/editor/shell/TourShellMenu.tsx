@@ -7,11 +7,9 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { headerIconBtn } from '@/components/common/lightChrome';
 import type { TourAnchorAttrs, TourShellMenuItem } from './types';
 
-/** The header's ⋯ menu; drops down inside the panel so it sits above the stage. */
 export const TourShellMenu: React.FC<{
   items: readonly TourShellMenuItem[];
   footer?: React.ReactNode;
-  /** Replaces the shared trigger anchor. */
   anchor?: TourAnchorAttrs;
 }> = ({ items, footer, anchor }) => {
   const { t } = useTranslation();

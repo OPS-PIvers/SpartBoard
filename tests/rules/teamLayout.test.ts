@@ -1,6 +1,3 @@
-// Rules for the team layout on plcs/{id} (readable by members, writes run in plcSettingsV1) and admin_settings/team_type_defaults.
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -85,7 +82,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// PLC create needs district staff: a verified district address with an active member doc.
 const staffDb = (uid: string) =>
   testEnv
     .authenticatedContext(uid, {

@@ -20,22 +20,18 @@ export interface AssignedChipOption {
   id: string;
   label: string;
   icon?: IconType;
-  /** Colours the option's icon. */
   iconClass?: string;
   selected?: boolean;
-  /** Absent on the selected option, which only closes the menu. */
   onSelect?: () => void;
   anchor?: TourAnchorAttrs;
 }
 
 interface AssignedChipProps {
   label: string;
-  /** Text colour of the chip, from the status tone. */
   textClass: string;
   icon?: IconType | null;
   dot?: boolean;
   options: AssignedChipOption[];
-  /** One more action under a hairline, e.g. Publish settings. */
   footer?: AssignedChipOption;
   ariaLabel: string;
   anchor?: TourAnchorAttrs;
@@ -50,7 +46,6 @@ const ICON_SIZE = {
   height: 'min(12px, 3.4cqmin)',
 };
 
-/** A status word that opens a menu of the other states (Assigned tab). */
 export const AssignedChip: React.FC<AssignedChipProps> = ({
   label,
   textClass,
@@ -89,7 +84,6 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
     setPos({ top, left });
   }, [open, options.length, footer]);
 
-  // Focus the selected row so arrow keys start from it.
   useEffect(() => {
     if (!open || !pos) return;
     const rows =

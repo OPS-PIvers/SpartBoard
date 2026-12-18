@@ -11,13 +11,11 @@ import { NOT_CHOSEN } from '@/types';
 import { logError } from '@/utils/logError';
 import { notChosenQuestionIds } from '@/utils/quizSections';
 
-/** A server-saved copy of one finished attempt (docs/plans/shipped/QUIZ_ATTEMPT_HISTORY.md D1). */
 export type QuizAttemptCopy = Partial<QuizResponse> & {
   n: number;
   closed?: boolean;
 };
 
-/** An earlier attempt read as a finished response; its own grades replace the live ones. */
 export function attemptAsResponse(
   live: QuizResponse,
   copy: QuizAttemptCopy,
@@ -28,7 +26,6 @@ export function attemptAsResponse(
     servedQuestionIds: copy.servedQuestionIds,
     status: 'completed',
   };
-  // The copy keeps the pick its score was computed with.
   const notChosen = notChosenQuestionIds(
     {
       ...asCompleted,
@@ -41,20 +38,17 @@ export function attemptAsResponse(
     ...live,
     ...asCompleted,
     status: 'completed',
-    // Its random numbers belong to this attempt, not the live one.
     completedAttempts: copy.n,
     grading: copy.grading,
     score: copy.score ?? null,
     submittedAt: copy.submittedAt ?? null,
     [NOT_CHOSEN]: notChosen.length > 0 ? notChosen : undefined,
-    // The picker edits the live attempt only.
     countedChoices: undefined,
     tabSwitchWarnings: copy.tabSwitchWarnings,
     tabExits: copy.tabExits,
     autoSubmitted: copy.autoSubmitted,
     timeUp: copy.timeUp,
     attemptStartedAt: copy.attemptStartedAt,
-    // Recordings archived after the copy was saved land on the live doc only.
     artifactArchive:
       copy.artifactArchive || live.artifactArchive
         ? { ...copy.artifactArchive, ...live.artifactArchive }
@@ -62,18 +56,15 @@ export function attemptAsResponse(
   };
 }
 
-/** True when a response has a finished attempt before its current one (a retake in progress counts). */
 export function hasEarlierAttempts(r: QuizResponse): boolean {
   const done = r.completedAttempts ?? (r.status === 'completed' ? 1 : 0);
   return r.status === 'completed' ? done >= 2 : done >= 1;
 }
 
-/** Every finished attempt of each response, oldest first, the latest being the live doc; for exports and print. */
 export async function loadEveryAttempt(
   sessionId: string,
   responses: readonly QuizResponse[],
   keyOf: (response: QuizResponse) => string,
-  /** A dev harness's copies, used instead of Firestore. */
   source?: QuizAttemptSource | null,
   sections?: readonly QuizSessionSection[]
 ): Promise<Map<string, QuizResponse[]>> {
@@ -119,7 +110,6 @@ export async function loadEveryAttempt(
   return out;
 }
 
-/** A finished attempt that answered nothing; an empty retake can leave its count unchanged, so its copies are checked too. */
 function finishedBlank(r: QuizResponse): boolean {
   return (
     r.status === 'completed' &&
@@ -134,7 +124,6 @@ function finishedBlank(r: QuizResponse): boolean {
 const mayHaveEarlier = (r: QuizResponse) =>
   hasEarlierAttempts(r) || finishedBlank(r);
 
-/** Every attempt of each student who has an earlier one, oldest first, the last being the live response; follows grade writes. */
 export function useEveryQuizAttempt(
   sessionId: string | null | undefined,
   responses: readonly QuizResponse[],
@@ -207,12 +196,10 @@ export type QuizAttemptSource = (
   responseKey: string
 ) => QuizAttemptCopy[] | null;
 
-/** Lets a dev harness supply attempt copies without Firestore. */
 export const QuizAttemptSourceContext = createContext<QuizAttemptSource | null>(
   null
 );
 
-/** Saved attempt copies for one response, oldest first; null while loading or when off. */
 export function useQuizResponseAttempts(
   sessionId: string | null | undefined,
   responseKey: string | null | undefined,
@@ -257,23 +244,18 @@ export function useQuizResponseAttempts(
   return state?.key === key ? state.copies : null;
 }
 
-/** One earlier attempt as `getMyQuizAttemptsV1` returns it to its student. */
 export interface MyQuizAttempt {
   n: number;
   submittedAt: number | null;
   score: number | null;
-  /** Point total behind `score`; absent from older servers and ungraded attempts. */
   points?: { earned: number; possible: number };
   answers?: { questionId: string; answer: string; isCorrect?: boolean }[];
   grading?: QuizResponse['grading'];
   servedQuestionIds?: string[];
-  /** The teacher's choose-N pick for this attempt. */
   countedChoices?: QuizCountedChoices;
-  /** Random-number answers from this attempt's own numbers, when answers are shown. */
   calcAnswers?: Record<string, string>;
 }
 
-/** The score that counts when the teacher picked Highest or Average; absent for Latest. */
 export interface MyQuizFinalScore {
   policy: 'highest' | 'average';
   score: number;
@@ -297,15 +279,12 @@ const callMyQuizAttempts: MyQuizAttemptsLoader = async (req) =>
     )(req)
   ).data;
 
-/** Lets a dev harness or test supply a student's earlier attempts. */
 export const MyQuizAttemptsLoaderContext =
   createContext<MyQuizAttemptsLoader>(callMyQuizAttempts);
 
-/** A student's own earlier attempts and Final score as their results settings allow; none when off. */
 export function useMyQuizAttempts(
   sessionId: string,
   responseKey: string | undefined,
-  /** Changes whenever the server's answer could (new attempt, results setting). */
   refreshKey: string | null
 ): MyQuizAttemptsResult {
   const load = useContext(MyQuizAttemptsLoaderContext);
@@ -345,7 +324,6 @@ export function useMyQuizAttempts(
 
 const NO_ATTEMPTS: MyQuizAttemptsResult = { attempts: [] };
 
-/** The student's live response with an earlier attempt's answers and grades in place. */
 export function myAttemptAsResponse<R extends QuizResponse>(
   live: R,
   attempt: MyQuizAttempt
@@ -358,7 +336,6 @@ export function myAttemptAsResponse<R extends QuizResponse>(
     score: attempt.score,
     submittedAt: attempt.submittedAt,
     servedQuestionIds: attempt.servedQuestionIds,
-    // The live pick and attempt count belong to the current attempt.
     countedChoices: attempt.countedChoices,
     completedAttempts: attempt.n,
     artifactArchive: undefined,

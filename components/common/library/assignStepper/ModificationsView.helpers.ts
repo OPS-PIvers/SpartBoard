@@ -11,9 +11,7 @@ import {
 
 export interface ModificationsScope {
   rosters: ClassRoster[];
-  /** Ids of the checked classes; omitted = every roster. */
   selectedRosterIds?: string[];
-  /** False on a re-edit: standing roster accommodations must not apply retroactively. */
   useRosterDefaults?: boolean;
 }
 
@@ -28,7 +26,6 @@ export const effectiveRosterIdsFor = ({
 }: ModificationsScope): string[] =>
   selectedRosterIds ?? rosters.map((r) => r.id);
 
-/** Individually targetable students in the checked classes, standing defaults dropped on a re-edit. */
 export function modificationRows(scope: ModificationsScope): ClassStudentRow[] {
   const rows = classStudentRows({
     rosters: scope.rosters,
@@ -40,7 +37,6 @@ export function modificationRows(scope: ModificationsScope): ClassStudentRow[] {
   );
 }
 
-/** Students in the checked classes with no school sign-in: the class channel still reaches them. */
 export function countUnresolvableStudents(scope: ModificationsScope): number {
   const selected = new Set(effectiveRosterIdsFor(scope));
   let count = 0;
@@ -53,7 +49,6 @@ export function countUnresolvableStudents(scope: ModificationsScope): number {
   return count;
 }
 
-/** Skips pruned to the listed rows, so an unchecked class never keeps one. */
 export function skippedInScope(
   excluded: StudentTargetRef[] | undefined,
   rows: ClassStudentRow[]
@@ -78,7 +73,6 @@ export function countModifications(
   return { modified, skipped: skipped.length };
 }
 
-/** The value with every edit and skip this dialog made dropped. */
 export const clearedModifications = (
   value: AssignTargetingValue
 ): AssignTargetingValue => ({
@@ -88,7 +82,6 @@ export const clearedModifications = (
   excludedStudents: [],
 });
 
-/** Collapsed value for the Modifications link: "None", "1 modified", "1 modified, 2 skipped". */
 export function formatModificationsValue(
   counts: ModificationCounts,
   t: TFunction
@@ -110,16 +103,13 @@ export function formatModificationsValue(
     : t('assignTargeting.modificationsNone', 'None');
 }
 
-/** A saved class group offered in the Modifications Students menu. */
 export interface ModificationClassGroup {
   id: string;
   name: string;
   rosterName: string;
-  /** Row keys of its members who are among the listed rows. */
   keys: string[];
 }
 
-/** Saved groups of the checked classes, each mapped to the listed rows it covers. */
 export function modificationClassGroups(
   rosters: ClassRoster[],
   selectedRosterIds: string[],

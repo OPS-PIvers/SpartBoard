@@ -100,7 +100,6 @@ describe('seating chart room_plan', () => {
     ]);
     expect(furniture[0]).toMatchObject({ width: 320, rotation: 90 });
     expect(furniture[1].label).toBe('Small group');
-    // Centred on the given point: 10 ft = 400 units, less half a 100 x 80 desk.
     expect(furniture[2]).toMatchObject({ x: 350, y: 360 });
     expect(out).not.toHaveProperty('room_plan');
   });
@@ -223,7 +222,6 @@ describe('room_plan sketch', () => {
       height: 100,
     });
     expect(d).toMatchObject({ type: 'bookshelf' });
-    // A turned 90 covers x 100-200, so C starts at its right edge.
     expect(Number(a.x) + Number(a.width) / 2 + Number(a.height) / 2).toBe(c.x);
   });
 

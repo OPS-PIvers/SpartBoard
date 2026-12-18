@@ -16,18 +16,12 @@ interface PlcTargetPickerProps {
   disabled?: boolean;
 }
 
-/**
- * Radio: "All PLCs" vs "Selected PLCs" + a multi-select list.
- * Admins can read /plcs per Wave-1 rule change.
- */
 export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
   value,
   onChange,
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  // Admin read mode: sees every PLC in scope, not just ones they're a member of
-  // (whole collection for a super admin, same-org only otherwise) — see usePlcs.
   const { plcs, loading, error } = usePlcs({ asAdmin: true });
 
   const handleScopeChange = (scope: PlcResourceScope) => {
@@ -102,10 +96,6 @@ export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
               })}
             </p>
           ) : error ? (
-            /* Render a load-failure message instead of the misleading
-               "No PLCs available" empty state — an empty list on error
-               doesn't mean there are no PLCs, just that we couldn't read
-               them. */
             <p className="text-xs text-brand-red-primary" role="alert">
               {t('plcDashboard.resources.loadPlcsError', {
                 defaultValue: "Couldn't load PLCs. Please try again.",

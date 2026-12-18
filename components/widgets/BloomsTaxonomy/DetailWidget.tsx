@@ -34,7 +34,6 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
   const { parentWidgetId, level } = config;
   const buildingId = useWidgetBuildingId(widget) ?? '';
 
-  // Read admin building config from feature permissions
   const bloomsPerm = featurePermissions.find(
     (p) => p.widgetType === 'blooms-taxonomy'
   );
@@ -45,7 +44,6 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
   const { availableCategories, contentOverrides, defaultEnabledCategories } =
     buildingConfig;
 
-  // Read parent widget to get user's enabled categories
   const parentWidget = activeDashboard?.widgets.find(
     (w) => w.id === parentWidgetId
   );
@@ -53,13 +51,11 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
   const enabledCategories = parentConfig?.enabledCategories ??
     defaultEnabledCategories ?? [...CONTENT_CATEGORIES];
 
-  // Filter categories: intersection of admin-available and user-enabled
   const activeCategories = CONTENT_CATEGORIES.filter((cat) => {
     if (availableCategories && !availableCategories.includes(cat)) return false;
     return enabledCategories.includes(cat);
   });
 
-  // Content merging: admin overrides > default content
   const getContent = (category: BloomsCategoryKey): string[] => {
     return (
       contentOverrides?.[level]?.[category] ??
@@ -72,7 +68,6 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
     view: 'categories',
   });
 
-  // Reset to categories when level changes from parent
   const [prevLevel, setPrevLevel] = useState(level);
   if (level !== prevLevel) {
     setPrevLevel(level);

@@ -3,21 +3,18 @@ import { hasReachedTabWarningThreshold } from '@/utils/tabWarningThreshold';
 import { handedBack } from '@/utils/studentAccess';
 import { getServerNow } from '@/utils/serverTime';
 
-/** Only a response the student hasn't turned in yet can be submitted for them. */
 export function canTeacherSubmit(
   response: Pick<QuizResponse, 'status'>
 ): boolean {
   return response.status === 'joined' || response.status === 'in-progress';
 }
 
-/** A scanned written-answers row the student never opened; End leaves it open for the import (AB-152). */
 export function isUnopenedScanRow(
   r: Pick<QuizResponse, 'status' | 'paperWrittenBatchId' | 'lastWriteAt'>
 ): boolean {
   return r.status === 'joined' && !!r.paperWrittenBatchId && !r.lastWriteAt;
 }
 
-/** The questions this student was served; mirrors resolveUnrespondedQuestionIds in finalizeIdleQuizAttempts. */
 function servedQuestionIds(
   sessionQuestionIds: readonly string[],
   served: unknown
@@ -29,13 +26,6 @@ function servedQuestionIds(
   return sessionQuestionIds.filter((id) => set.has(id));
 }
 
-/**
- * The response update that turns in a student's saved work, used by Submit for
- * student and the teacher's End and mirrored by functions/src/quizFinalize.ts:
- * drafts become submitted, unreached questions are marked abandoned on sessions
- * that understand them, and a blank attempt uses no slot.
- * Returns null when the response is already turned in.
- */
 export function buildTeacherSubmitUpdate(
   response: Pick<
     QuizResponse,
@@ -78,7 +68,6 @@ export function buildTeacherSubmitUpdate(
     answers: missing.length > 0 ? [...finalAnswers, ...missing] : finalAnswers,
     unlocked: false,
   };
-  // A one-student pause ends with the attempt; the held time goes back on the clock.
   const heldAt = response.supportRun?.pausedAt;
   if (typeof heldAt === 'number') {
     update.supportRun = {
@@ -94,11 +83,9 @@ export function buildTeacherSubmitUpdate(
   return update;
 }
 
-/** Why a teacher can't reopen a student's quiz on an ended assignment. */
 export const REOPEN_ENDED_REASON =
   'This assignment has ended. Reopen the assignment first.';
 
-/** A turned-in attempt the student lost for leaving the tab; it unlocks with the one-exit rule instead of reopening. */
 export function isTabLockedOut(
   response: Pick<QuizResponse, 'status' | 'tabSwitchWarnings'>,
   threshold: number | 'off'
@@ -109,7 +96,6 @@ export function isTabLockedOut(
   );
 }
 
-/** The teacher handed this attempt back (Reopen, a running pass, or an unlock after the close), so the close doesn't submit it. */
 export function staysPastClose(
   session: object,
   response: QuizResponse | null | undefined,

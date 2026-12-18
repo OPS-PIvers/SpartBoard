@@ -142,7 +142,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
         parent: { parent },
       },
     });
-    // 600 attempts in a paused session sort ahead of the one that just expired.
     const all = [
       ...Array.from({ length: 600 }, (_, i) =>
         snap(`p${i}`, NOW - 300 * MIN + i, pausedRef)
@@ -203,7 +202,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
       data: () => ({ status: 'in-progress', attemptStartedAt: ts(startedAt) }),
       ref: { id, path, parent: { parent } },
     });
-    // 5,100 flashcard attempts sort ahead of the one quiz attempt that expired.
     const all = [
       ...Array.from({ length: 5100 }, (_, i) =>
         snap(
@@ -263,7 +261,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
       data: () => ({ status: 'in-progress', attemptStartedAt: ts(startedAt) }),
       ref: { id, path, parent: { parent } },
     });
-    // 10,100 other-kind attempts sort ahead of the one quiz attempt that expired.
     const build = () => [
       ...Array.from({ length: 10_100 }, (_, i) =>
         snap(
@@ -369,7 +366,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
       );
       const res = await runFinalizeExpiredQuizAttempts(db as never, NOW);
       expect(res.candidates).toBe(0);
-      // The fresh scan stopped at its budget, so the cursor is replaced with a good one.
       expect(getState()).toMatchObject({
         path: 'flashcard_sessions/x/responses/f9999',
       });

@@ -1,4 +1,3 @@
-// Live view and Nudge on a Writing response (D15); the rules let only the session's teacher write `liveView`.
 import { deleteField, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { QuizNudgeNoteId } from '@/types';
@@ -8,7 +7,6 @@ import { getServerNow } from '@/utils/serverTime';
 const responseRef = (sessionId: string, studentUid: string) =>
   doc(db, 'writing_assignment_sessions', sessionId, 'responses', studentUid);
 
-/** Stamps or renews the watch; the student saves faster while `until` is ahead. */
 export const stampWritingLiveView = (
   sessionId: string,
   studentUid: string,

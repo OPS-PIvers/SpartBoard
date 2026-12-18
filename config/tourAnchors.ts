@@ -1,40 +1,21 @@
-// Stable live-tour anchors; tests/tourAnchors.test.ts fails if a key stops being rendered.
-// Separately, `data-pii` marks student faces, photos and free-form work, which tour recordings always blur.
 export interface TourAnchorDef {
   label: string;
-  /** One element per widget instance, scoped by `data-tour-widget`. */
   perWidget?: true;
-  /** One element per widget type, scoped by `data-tour-widget-type`. */
   perWidgetType?: true;
-  /** One element per schema field, scoped by `data-tour-field` plus widget type. Ref: `id:type#fieldKey`. */
   perField?: true;
-  /** Autopilot never clicks it for the teacher by default. */
   destructive?: true;
-  /** Its effect outlives the tour: assigns, shares, publishes, starts a live session or changes account settings. */
   persists?: true;
-  /** Its persists effect goes through the tour sandbox, so a tour with materials can autopilot it. */
   sandboxed?: true;
-  /** Can make a real board, collection or item, so an editor fast-forward stops before it. */
   creates?: true;
-  /** Shown only once a menu, the dock or another panel is open. */
   panel?: true;
-  /** A menu row that opens a side menu on hover or click; heal opens the side menu through it. */
   sideMenu?: true;
-  /** State the runner sets up before it looks for the anchor. */
   requires?: TourAnchorPrerequisite;
-  /** Regex over the whole `type#key` suffix (or `type`), for keys the app computes; the dry run refuses others. */
   keyPattern?: string;
-  /** Example keys in words, shown with keyPattern. */
   keyHint?: string;
-  /** A button that steps to the next option on each click; names the anchor where the option is chosen instead. */
   cycles?: string;
-  /** Opens this anchor namespace's list empty, so its row-N positions are rows the tour adds. */
   opensEmpty?: string;
-  /** Surface id its click closes, or 'own' for the dialog it sits in; the dry run warns on a later step inside it. */
   closes?: string;
-  /** One element per row of a list, so a step can bind `#row-*` to whichever row the teacher picks. */
   rows?: true;
-  /** The list its `row-N` keys count in, by key or by place on the page; a later step keyed to a row follows the row picked on that list. */
   rowList?: string;
 }
 
@@ -409,7 +390,6 @@ export const TOUR_ANCHORS = {
     label: 'Show button on the "Claude is editing" notice',
     panel: true,
   },
-  // Help Center round trip: the recorded-tour toast (workstream B).
   'board.help-center-toast-open': {
     label: 'Open in Help Center button on the recorded-tour notice',
     panel: true,
@@ -810,7 +790,6 @@ export const TOUR_ANCHORS = {
     label: "Edit wall button on a colleague's Activity Wall",
     perWidget: true,
   },
-  // Student Activity Wall page (/activity-wall/{sessionId}).
   'student.activity-wall.identity-name': {
     label: 'Your name box before a student posts on a wall',
   },
@@ -1021,7 +1000,6 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
 
-  // Student My Assignments page (/my-assignments).
   'student.assignments.class-menu': {
     label: 'Class name button that opens the class list on a phone',
   },
@@ -1683,7 +1661,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Assign dialogs round 2: switches, rule toggles and numbers.
   'assign-top.pacing': {
     label: 'Pacing switch at the top of the Assign dialog',
     panel: true,
@@ -1761,7 +1738,6 @@ export const TOUR_ANCHORS = {
     label: 'Time limit switch in the Quiz assign settings',
     panel: true,
   },
-  // Assign dialogs: stepper steps, legacy Assign window, student pickers, settings and publish.
   'assign-when.mode': {
     label: 'Manual or Scheduled switch in the Assign dialog',
     panel: true,
@@ -6533,6 +6509,10 @@ export const TOUR_ANCHORS = {
     label: 'Remove a point for a team in Scoreboard',
     perField: true,
   },
+  'scoreboard.team-name': {
+    label: 'Team name in Scoreboard, renames the team',
+    perField: true,
+  },
   'scoreboard.more-amounts': {
     label: 'Team score in Scoreboard, opens more amounts',
     perField: true,
@@ -8449,7 +8429,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  // PLC deferred controls: drag handles, invite email, gradebook classes
   'plc-settings.gradebook-classes': {
     label: 'Use in my gradebook classes select in the PLC settings tab',
     persists: true,
@@ -8476,7 +8455,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'plc-assessments-rows',
   },
-  // PLC pages, modals and admin tools
   'admin-plc.group-new': {
     label: 'Group new button in the PLC admin tools',
     persists: true,
@@ -9552,8 +9530,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  // Teams pages: Notes & Docs, Updates, shell, building, mentoring, data, department and admin defaults.
-  // Teams: shared-component controls (ordering rows, filters, chart toggles, dialog close buttons)
   'teams.add-doc.close': {
     label: 'Close button in the Add a doc dialog header',
     panel: true,
@@ -10761,7 +10737,6 @@ export const TOUR_ANCHORS = {
     label: 'Fullscreen toggle button in the resource viewer',
     panel: true,
   },
-  // Admin Settings (thread: tour anchors admin settings)
   'admin.settings.tab': {
     label: 'Section tab in Admin Settings',
     perField: true,
@@ -14523,7 +14498,6 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
 
-  // Activity Wall, Projects and Review start.
   'activity-wall.visibility': {
     label: 'Visible/Hidden posts toggle in Activity Wall',
     perWidget: true,
@@ -15091,7 +15065,6 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
 
-  // Flashcards and Mini Apps editors, assign, results and modals.
   'flashcards.card-move': {
     label: 'Drag handle on a card in the Flashcards editor',
     perField: true,
@@ -15626,7 +15599,6 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
 
-  // Video Activity editor, live monitor, results and student app.
   'video-activity.creator-back': {
     label: 'Back arrow in the video activity creator',
   },
@@ -15976,7 +15948,6 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
 
-  // Guided Learning editor, Studio, player and results.
   'gl-results.error-back': {
     label: 'Back to library button in the results error state',
   },
@@ -16908,7 +16879,6 @@ export const TOUR_ANCHORS = {
     label: 'Slide image in the Studio, clicked to place a new step',
     panel: true,
   },
-  // Dashboard shell and classroom-tool anchors.
   'dock.live-session': { label: 'Live session button in the dock' },
   'dock.live-popover-end': {
     label: 'End live session button in the live session popover',
@@ -19783,7 +19753,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'absent-students-student',
   },
-  // Video Activity shared-prop controls.
   'editor.save': {
     label:
       'Save button in an editor dialog footer (not in editors that save as you go, like the quiz editor)',
@@ -19842,7 +19811,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Activity Wall, Projects and Review shared-prop controls.
   'activity-wall-editor.layout-card': {
     label: 'Layout card in the Activity Wall editor layout picker',
     perField: true,
@@ -19877,7 +19845,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Flashcards and Mini Apps shared-prop controls.
   'flashcards.stepper-class-picker': {
     label: 'Class list in the Flashcards assign dialog',
     perWidgetType: true,
@@ -20220,7 +20187,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Gradebook: toggles, option menus and numeric fields added in round two.
   'gradebook.view.scores-format': {
     label: 'Percent and Points switch in the gradebook View menu',
     panel: true,
@@ -20290,7 +20256,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Gradebook: toolbar, grid, popovers, settings, analysis and student views.
   'gradebook.tabs': {
     label: 'Grades and Analysis tabs in the gradebook header',
   },
@@ -21388,7 +21353,6 @@ export const TOUR_ANCHORS = {
     label: 'Done assignment row on the student home page',
     perField: true,
   },
-  // Guided Learning shared-prop controls.
   'gl-editor.pulse': {
     label: 'Pulse setting chip in the classic editor',
     panel: true,
@@ -21461,7 +21425,6 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'gl-folder-picker-folder',
   },
-  // Folder controls for the other library widgets.
   'flashcards.folder-new': {
     label: 'New folder button in the Flashcards library',
     panel: true,
@@ -22123,7 +22086,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Text widget formatting toolbar, shown while editing a note.
   'text-toolbar.font-menu': {
     label: 'Font family menu button in the Text formatting toolbar',
     perWidgetType: true,
@@ -22218,7 +22180,6 @@ export const TOUR_ANCHORS = {
     label: 'Add to board button on the sent-pages notice on the board',
     panel: true,
   },
-  // Add to board window: a sent page or a board drop into SpartBoard (IMPORT.md D1).
   'import-screen.close': {
     label: 'Close button in the Add to board window',
     panel: true,
@@ -22239,7 +22200,6 @@ export const TOUR_ANCHORS = {
       'Whole course button for a Schoology course export in the Add to board window',
     panel: true,
   },
-  // A Schoology rubric sent from the extension, reviewed before it saves (IMPORT.md D22).
   'import-rubric.cancel': {
     label: 'Cancel button on the review of an imported rubric',
     panel: true,
@@ -22252,7 +22212,6 @@ export const TOUR_ANCHORS = {
     label: 'Cancel button while AI reads an imported rubric',
     panel: true,
   },
-  // Whole-course import from a Schoology export (IMPORT.md D23, D24).
   'import-course.close': {
     label: 'Close button in the Schoology course import',
     panel: true,
@@ -22304,7 +22263,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     creates: true,
   },
-  // Library Import wizard (Quiz, Video Activity, Guided Learning, Mini App, Flashcards).
   'import-wizard.close': {
     label: 'Close button in the Import wizard',
     panel: true,
@@ -22426,7 +22384,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Instructional routines template editor (Admin Settings routine library).
   'admin.routines.editor-back': {
     label: 'Back button in the routine template editor',
     panel: true,
@@ -22606,7 +22563,6 @@ export const TOUR_ANCHORS = {
     label: 'Add Student button on the empty roster editor Accommodations tab',
     panel: true,
   },
-  // Quiz student app (/quiz): join, questions, answer tools, review, recordings and results.
   'student.quiz.quote-selection': {
     label: 'Quote button over selected passage text',
   },
@@ -23036,7 +22992,6 @@ export const TOUR_ANCHORS = {
   'student.quiz.written-answer': {
     label: 'Response box for a written answer',
   },
-  // Quiz library kebab items that open dialogs.
   'quiz-library.assign-paper': {
     label: 'Assign on paper button in the quiz assign dialog',
     perWidgetType: true,
@@ -23332,7 +23287,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  // Quiz assignment Settings dialog (from an assignment row menu).
   'quiz-settings-modal.plc-results': {
     label:
       'Share results with PLC button in the quiz assignment Settings dialog',
@@ -23346,7 +23300,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Share results with PLC dialog.
   'plc-results-pool.close': {
     label: 'Close button in the Share results with PLC dialog',
     perWidgetType: true,
@@ -23389,7 +23342,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  // Assignments hub (sidebar menu > Assignments).
   'assignments-hub.close': {
     label: 'Close button in the Assignments hub',
     panel: true,
@@ -23453,7 +23405,6 @@ export const TOUR_ANCHORS = {
       'Add students button for an empty roster in the Assignments hub detail pane',
     panel: true,
   },
-  // Substitute start-as-teacher panel in a sub share widget.
   'sub-launch.start': {
     label: 'Start button in the substitute launch panel',
     persists: true,
@@ -23491,7 +23442,6 @@ export const TOUR_ANCHORS = {
     label: 'Cancel button when ending a substitute-started run',
     panel: true,
   },
-  // Substitute portal (/subs): the building and board pickers, the sub board's chrome and Help.
   'student.help': { label: 'Help button on student pages (bottom right)' },
   'student.help-tour': {
     label: 'A live tour in the student Help menu, keyed row-N',
@@ -23605,7 +23555,6 @@ export const TOUR_ANCHORS = {
   'subs.error-back': {
     label: 'Back button after a substitute board expired or failed to load',
   },
-  // A colleague's quiz, video activity or guided activity open on a shared board.
   'colleague-item.assign': {
     label: "Assign button on a colleague's item on a shared board",
     persists: true,
@@ -23613,7 +23562,6 @@ export const TOUR_ANCHORS = {
   'colleague-item.back': {
     label: "Back to the colleague's item after assigning a copy",
   },
-  // Routine Guide widget.
   'routine-guide.search': {
     label: 'Search routines box in the Routine Guide library',
     perWidgetType: true,
@@ -23663,7 +23611,6 @@ export const TOUR_ANCHORS = {
     label: 'Open attached tool button on a Routine Guide step',
     perWidgetType: true,
   },
-  // Expectations widget face.
   'ai-responsible-use.tab': {
     label: 'View tab in AI Responsible Use, by view id',
     perField: true,
@@ -23737,7 +23684,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  // Board and collection card menu items in Manage Boards.
   'boards-modal.board-menu-open': {
     label: 'Open item in the board card menu',
     panel: true,
@@ -24020,13 +23966,11 @@ export const TOUR_ANCHORS = {
 
 export type TourAnchorId = keyof typeof TOUR_ANCHORS;
 
-/** Opening and closing steps of a tour-mode set observe the board itself. */
 export const WHOLE_BOARD_ANCHOR: TourAnchorId = 'board.whole';
 
 export const isTourAnchorId = (id: string): id is TourAnchorId =>
   Object.prototype.hasOwnProperty.call(TOUR_ANCHORS, id);
 
-// Widget-scoped anchors also carry the type, so a recording saves `id:type`.
 export const tourAttr = (
   id: TourAnchorId,
   widgetId?: string,
@@ -24037,7 +23981,6 @@ export const tourAttr = (
   ...(widgetType ? { 'data-tour-widget-type': widgetType } : {}),
 });
 
-/** Attrs a shared component spreads onto its control; accepts `tourAttr`, `tourTypeAttr` and `tourFieldAttr` output. */
 export type TourAnchorAttrs = Partial<
   Record<
     | 'data-tour'
@@ -24053,7 +23996,6 @@ export const tourTypeAttr = (id: TourAnchorId, widgetType: string) => ({
   'data-tour-widget-type': widgetType,
 });
 
-// Schema-rendered field rows: one tag in the shared renderer covers every field.
 export const tourFieldAttr = (
   id: TourAnchorId,
   widgetType: string,
@@ -24064,8 +24006,6 @@ export const tourFieldAttr = (
   'data-tour-field': fieldKey,
 });
 
-// A tour step's anchor ref: the registry id, plus `:<widgetType>` for per-type anchors
-// and `#<fieldKey>` for a single field of that widget type.
 export const tourAnchorRef = (
   id: TourAnchorId,
   widgetType?: string,
@@ -24077,10 +24017,8 @@ export const tourAnchorRef = (
       ? `${id}:${widgetType}`
       : id;
 
-/** The field key that binds a step to every row of a `rows` anchor. */
 export const ROW_WILDCARD = 'row-*';
 
-/** Whether a ref binds to whichever row the teacher picks; never on a destructive anchor. */
 export const isRowWildcardRef = (ref: string): boolean => {
   const { id, fieldKey } = parseTourAnchorRef(ref);
   if (fieldKey !== ROW_WILDCARD || !isTourAnchorId(id)) return false;
@@ -24100,7 +24038,6 @@ export const parseTourAnchorRef = (
     : { id: head.slice(0, sep), widgetType: head.slice(sep + 1), fieldKey };
 };
 
-/** The state a step's anchor needs before it can be found, if any. */
 export const anchorPrerequisite = (
   ref: string
 ): TourAnchorPrerequisite | undefined => {
@@ -24110,7 +24047,6 @@ export const anchorPrerequisite = (
   return def.requires;
 };
 
-/** Whether a step's anchor ref points at an anchor registered as destructive. */
 export const isDestructiveAnchor = (ref: string): boolean => {
   const { id } = parseTourAnchorRef(ref);
   if (!isTourAnchorId(id)) return false;
@@ -24118,7 +24054,6 @@ export const isDestructiveAnchor = (ref: string): boolean => {
   return !!def.destructive;
 };
 
-/** Whether a step's anchor ref points at an anchor registered as persists. */
 export const isPersistsAnchor = (ref: string): boolean => {
   const { id } = parseTourAnchorRef(ref);
   if (!isTourAnchorId(id)) return false;
@@ -24126,7 +24061,6 @@ export const isPersistsAnchor = (ref: string): boolean => {
   return !!def.persists;
 };
 
-/** Whether a menu row opens a side menu, so heal may open it to reach a row folded inside. */
 export const isSideMenuAnchor = (ref: string): boolean => {
   const { id } = parseTourAnchorRef(ref);
   if (!isTourAnchorId(id)) return false;
@@ -24134,7 +24068,6 @@ export const isSideMenuAnchor = (ref: string): boolean => {
   return !!def.sideMenu;
 };
 
-/** Whether a step's anchor makes a real board or collection. */
 export const isCreatesAnchor = (ref: string): boolean => {
   const { id } = parseTourAnchorRef(ref);
   if (!isTourAnchorId(id)) return false;
@@ -24142,7 +24075,6 @@ export const isCreatesAnchor = (ref: string): boolean => {
   return !!def.creates;
 };
 
-/** Whether a step's anchor is a persists click that the tour sandbox absorbs. */
 export const isSandboxedAnchor = (ref: string): boolean => {
   const { id } = parseTourAnchorRef(ref);
   if (!isTourAnchorId(id)) return false;

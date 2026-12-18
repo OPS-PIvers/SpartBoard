@@ -38,8 +38,6 @@ describe('PollConfigurationPanel', () => {
 
     render(<PollConfigurationPanel config={config} onChange={mockOnChange} />);
 
-    // If the lookup missed (raw-id bug), it would fall back to the default
-    // question instead of the saved one.
     expect(screen.getByDisplayValue('Saved question?')).toBeInTheDocument();
   });
 

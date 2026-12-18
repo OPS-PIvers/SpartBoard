@@ -13,9 +13,6 @@ export const meta = {
   ],
 };
 
-// ───────────────────────────────────────────────────────────────────────────
-// Repo contract injected into every agent. Keep in sync with CLAUDE.md.
-// ───────────────────────────────────────────────────────────────────────────
 const REPO = `SpartBoard — React 19 + TypeScript + Vite classroom dashboard. Firebase (Auth/Firestore/Storage), i18next, Tailwind.
 
 STRUCTURE: FLAT — there is NO src/ directory. All code is in root-level dirs (components/, context/, hooks/, config/, utils/). Path alias '@/' maps to the ROOT.
@@ -34,9 +31,6 @@ HOUSE RULES (hard constraints — a change that breaks any of these is invalid):
   - Firestore is a school-district cost line: the diff must NOT add reads, writes, listeners, Storage ops, or AI calls. Debounced-write patterns must keep or lower their write frequency.
   - Match surrounding code style, naming, and comment density. Reference code as file:line.`;
 
-// ───────────────────────────────────────────────────────────────────────────
-// Schemas
-// ───────────────────────────────────────────────────────────────────────────
 const BASELINE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -200,9 +194,6 @@ const COST_SCHEMA = {
   },
 };
 
-// ───────────────────────────────────────────────────────────────────────────
-// Helpers
-// ───────────────────────────────────────────────────────────────────────────
 function groupByFileOverlap(items) {
   let groups = [];
   for (const item of items) {
@@ -221,8 +212,6 @@ function groupByFileOverlap(items) {
 
 const ARGS = typeof args === 'string' ? (args.trim() ? JSON.parse(args) : {}) : (args ?? {});
 const TARGET = ARGS.target;
-// Optional filename prefix for tests/perf/results/* so a pass over a NEW
-// surface doesn't overwrite a previously committed ruler (e.g. 'dashboard-').
 const PREFIX = ARGS.resultsPrefix ?? '';
 if (!TARGET || !TARGET.name || !TARGET.files?.length || !TARGET.harnessSpec) {
   throw new Error(
@@ -235,12 +224,6 @@ ${TARGET.description || ''}
 CORE FILES:
 ${TARGET.files.map((f) => `  - ${f}`).join('\n')}`;
 
-// ───────────────────────────────────────────────────────────────────────────
-// Phase 1+2 combined wall-clock: baseline builders and read-only finders are
-// independent (harness only ADDS files under tests/perf/), so run them in one
-// parallel() — the barrier IS needed because Synthesize wants all findings and
-// the implementers must not start before the baseline exists.
-// ───────────────────────────────────────────────────────────────────────────
 log(`perf-ux-pass targeting: ${TARGET.name}`);
 
 const LENSES = [
@@ -319,7 +302,6 @@ log(
 );
 if (!findings.length) return { baseline: harnessBaseline, bundleBaseline, result: 'No findings — nothing to implement.' };
 
-// ───────────────────────────────────────────────────────────────────────────
 phase('Synthesize');
 const ranked = await agent(
   `${REPO}
@@ -346,7 +328,6 @@ if (!ranked.approved.length) {
   return { baseline: harnessBaseline, bundleBaseline, ranked, result: 'Nothing approved for implementation.' };
 }
 
-// ───────────────────────────────────────────────────────────────────────────
 phase('Implement');
 const groups = groupByFileOverlap(ranked.approved);
 log(`Implementing ${ranked.approved.length} items via ${groups.length} file-disjoint agent(s).`);
@@ -386,9 +367,7 @@ REQUIREMENTS:
 const blocked = implResults.filter((r) => r.status !== 'done');
 log(`Implementation: ${implResults.length} agent(s) finished, ${blocked.length} not fully done.`);
 
-// ───────────────────────────────────────────────────────────────────────────
 phase('Verify');
-// Quality gates first (with one fix round), THEN re-measure on the settled tree.
 let gates = await agent(
   `${REPO}
 

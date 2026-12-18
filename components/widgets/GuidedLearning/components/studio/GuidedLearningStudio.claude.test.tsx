@@ -101,7 +101,6 @@ function renderStudio(
   return { onSave: (props.onSave as typeof onSave | undefined) ?? onSave };
 }
 
-// A revision watch the test drives by hand.
 function manualWatch() {
   let emit: (r: GuidedLearningStoredRevision) => void = () => undefined;
   const watch = (cb: (r: GuidedLearningStoredRevision) => void) => {

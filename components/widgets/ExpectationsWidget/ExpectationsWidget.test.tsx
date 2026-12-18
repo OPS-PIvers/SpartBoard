@@ -99,11 +99,9 @@ describe('ExpectationsWidget', () => {
 
   it('renders "Level" label and number for volume options', () => {
     render(<ExpectationsWidget widget={mockWidget} />);
-    // In main view
     expect(screen.getAllByText('Level').length).toBeGreaterThan(0);
     expect(screen.getByText('0')).toBeInTheDocument();
 
-    // In sub view
     fireEvent.click(screen.getByText('Silence'));
     expect(screen.getAllByText('Level').length).toBeGreaterThan(0);
     expect(screen.getByText('0')).toBeInTheDocument();
@@ -116,7 +114,7 @@ describe('ExpectationsWidget', () => {
   it('navigates back to main menu from sub-views', () => {
     render(<ExpectationsWidget widget={mockWidget} />);
     fireEvent.click(screen.getByText('Silence'));
-    const backButton = screen.getByRole('button', { name: '' }); // ArrowLeft icon button
+    const backButton = screen.getByRole('button', { name: '' });
     fireEvent.click(backButton);
     expect(screen.queryByText('Volume Level')).not.toBeInTheDocument();
     expect(screen.getByText('Volume')).toBeInTheDocument();
@@ -125,7 +123,7 @@ describe('ExpectationsWidget', () => {
   it('deselects an option when clicking it again in sub-view', () => {
     render(<ExpectationsWidget widget={mockWidget} />);
     fireEvent.click(screen.getByText('Silence'));
-    fireEvent.click(screen.getByText('Silence')); // Deselect
+    fireEvent.click(screen.getByText('Silence'));
 
     expect(mockUpdateWidget).toHaveBeenCalledWith(mockWidget.id, {
       config: expect.objectContaining({

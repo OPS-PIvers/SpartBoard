@@ -1,11 +1,3 @@
-/**
- * Tests for VideoActivityManager's assign stepper and archive rows.
- *
- * Mocking strategy:
- *   - Heavy hooks (useSessionViewCount, useFolders, useAuth, useDialog) are
- *     stubbed to return minimal safe values.
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   render,
@@ -22,10 +14,6 @@ import type {
   VideoActivityMetadata,
 } from '@/types';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
-
-// ---------------------------------------------------------------------------
-// Heavy hook stubs
-// ---------------------------------------------------------------------------
 
 vi.mock('@/hooks/useSessionViewCount', () => ({
   useSessionViewCount: () => ({ count: 0 }),
@@ -79,10 +67,6 @@ vi.mock('@/context/useDialog', () => ({
   }),
 }));
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const ROSTERS: ClassRoster[] = [
   {
     id: 'r1',
@@ -107,10 +91,6 @@ function makeVaMeta(
   };
 }
 
-/**
- * Render VideoActivityManager at the library tab with one activity so the
- * Assign button is visible. Returns the `onAssign` spy.
- */
 function renderManager(
   activityMeta: VideoActivityMetadata,
   onAssignFn: ReturnType<typeof vi.fn> = vi.fn(),
@@ -260,10 +240,6 @@ describe('VideoActivityManager assign stepper — make-up prefill', () => {
     expect(onPendingAssignDone).toHaveBeenCalledOnce();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Tests — delete from the row menu confirms in one click
-// ---------------------------------------------------------------------------
 
 describe('VideoActivityManager — delete in progress assignment', () => {
   beforeEach(() => {

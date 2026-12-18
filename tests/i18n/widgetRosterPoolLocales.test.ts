@@ -1,15 +1,3 @@
-/**
- * Locale parity for the pool controls on Checklist and Poll
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21/D22).
- *
- * `widgetSettings.checklist` and `widgetSettings.poll` were English-only
- * before this feature, so the easy mistake is to add the new strings to EN
- * alone and let i18next's fallback hide it — the same failure the classes
- * panel and the Scoreboard strings already have a test for.
- *
- * Reads the locale JSON directly; going through i18next would make a missing
- * key look present.
- */
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';

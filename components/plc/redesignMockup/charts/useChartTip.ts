@@ -1,12 +1,9 @@
-// Hover and focus state for chart marks; the tooltip reads it.
-
 import type React from 'react';
 import { useState } from 'react';
 
 export interface TipRow {
   value: string;
   label: string;
-  /** Background class for the key swatch; omit for plain rows. */
   swatch?: string;
 }
 

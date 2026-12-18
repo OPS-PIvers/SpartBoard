@@ -7,7 +7,6 @@ const GuidedLearningStudio = lazy(() =>
   )
 );
 
-/** Opens a Help Center Picture guide in the Guided Learning Studio. */
 export const PictureGuideStudio: React.FC<{
   set: GuidedLearningSet;
   onSave: (set: GuidedLearningSet) => Promise<void>;

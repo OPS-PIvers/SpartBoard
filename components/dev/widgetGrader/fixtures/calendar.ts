@@ -8,7 +8,6 @@ const dateOffset = (days: number): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-// Building sync reads Firestore, so fixtures use only the teacher's own events.
 const own = { isBuildingSyncEnabled: false, personalCalendarIds: [] };
 
 export const calendarFixtures = defineFixtures<'calendar'>({

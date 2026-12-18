@@ -1,5 +1,3 @@
-/** Meeting-note template sections stored as markdown with a block marker under each heading (TEAMS_REDESIGN T12, T13). */
-
 export type MeetingNoteBlockKind = 'text' | 'data' | 'decision' | 'actionItems';
 
 export const MEETING_NOTE_BLOCK_KINDS: readonly MeetingNoteBlockKind[] = [
@@ -12,12 +10,10 @@ export const MEETING_NOTE_BLOCK_KINDS: readonly MeetingNoteBlockKind[] = [
 export interface MeetingNoteTemplateSection {
   heading: string;
   kind: MeetingNoteBlockKind;
-  /** Markdown under the heading, kept as written. */
   body: string;
 }
 
 export interface ParsedMeetingNoteTemplate {
-  /** Markdown before the first heading. */
   preamble: string;
   sections: MeetingNoteTemplateSection[];
 }
@@ -69,7 +65,6 @@ export function parseMeetingNoteTemplate(
   };
 }
 
-/** Sections with a blank heading are dropped; no sections and no preamble gives ''. */
 export function serializeMeetingNoteTemplate(
   template: ParsedMeetingNoteTemplate
 ): string {

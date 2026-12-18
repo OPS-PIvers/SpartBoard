@@ -1,5 +1,3 @@
-// One working widget on grader fixtures, alone in a page a Playground Frame loads in an iframe (UI_PLAYGROUND.md D24 to D26).
-
 import { applyLiveEdits, readLiveEditsMessage } from './liveEditsPage';
 import React, {
   Suspense,
@@ -81,16 +79,13 @@ import { findWidgetView, type WidgetViewOption } from './widgetViews';
 import { listenForTestClicks, replayClicks, unblockAudio } from './pageClicks';
 
 const WIDGET_ID = 'playground-widget';
-// Without window chrome the widget sits square-cornered on the canvas itself.
 const BARE_STYLE: GlobalStyle = {
   ...DEFAULT_GLOBAL_STYLE,
   windowBorderRadius: 'none',
 };
-// Passes the widgets' Drive sign-in check; the network guard keeps every Drive request from going out.
 const OFFLINE_DRIVE_TOKEN = 'playground-offline';
 const BLOCKED_TOAST_KEY = 'playground-blocked-save';
 const PENDING_PROBE_MS = 1000;
-// The window stays where the Frame put it; the canvas moves and resizes Frames.
 const PINNED_KEYS = new Set<keyof WidgetData>([
   'x',
   'y',
@@ -103,14 +98,12 @@ const PINNED_KEYS = new Set<keyof WidgetData>([
 
 const noop = (): void => undefined;
 
-// Sample screens load only when a Frame asks for one.
 const SceneHost = lazy(() =>
   import('@/components/dev/playgroundScenes').then((m) => ({
     default: ({ params }: { params: WorkingWidgetParams }) => {
       const Scene = params.view
         ? m.sceneFor(params.widgetType, params.view)
         : null;
-      // The marker renders only once the scene's Suspense resolves, so Unpack waits for it.
       return Scene ? (
         <>
           <Scene />
@@ -123,7 +116,6 @@ const SceneHost = lazy(() =>
 
 const ALL_ACCESS = (): boolean => true;
 
-// Every feature the widget checks, with its value before the Frame's switches, for the Frame's Previews menu.
 const askedFlags = new Map<GlobalFeature, boolean>();
 let reportTimer: number | undefined;
 const reportAskedFlags = (): void => {
@@ -140,12 +132,10 @@ const reportAskedFlags = (): void => {
   }, 150);
 };
 
-/** Applies the Frame's own switches over a feature check and records what was asked. */
 const withFrameFlags =
   (check: (id: GlobalFeature) => boolean) =>
   (id: GlobalFeature): boolean => {
     const base = check(id);
-    // The first answer stands, so a view's window and its scene never flip one feature back and forth.
     if (!askedFlags.has(id)) {
       askedFlags.set(id, base);
       reportAskedFlags();
@@ -154,7 +144,6 @@ const withFrameFlags =
     return frameFlags?.[id] ?? base;
   };
 
-/** The previews a widget names in the registry show in the menu before the widget checks them. */
 const seedWidgetFlags = (
   type: WidgetType,
   check: (id: GlobalFeature) => boolean
@@ -167,7 +156,6 @@ const seedWidgetFlags = (
       withFrameFlags(check)(id);
 };
 
-/** A widget view on sample data, as an admin sees it, with sample classes. */
 const SceneContent: React.FC<{ params: WorkingWidgetParams }> = ({
   params,
 }) => {
@@ -203,7 +191,6 @@ const SceneContent: React.FC<{ params: WorkingWidgetParams }> = ({
   );
 };
 
-/** A view that sits inside the widget window keeps the window's real chrome around it. */
 const SceneWindow: React.FC<{
   widget: WidgetData;
   globalStyle: GlobalStyle;
@@ -231,12 +218,10 @@ const SceneWindow: React.FC<{
   );
 };
 
-// In a Claude chat the canvas frames this page from Claude's origin; only a window colour crosses.
 const IN_CHAT =
   typeof window !== 'undefined' &&
   window.location.pathname.startsWith('/mcp-app/');
 
-// The Frame's window colour, posted in by the parent Playground page.
 let windowColor: string | undefined;
 const colorListeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
@@ -248,14 +233,12 @@ if (typeof window !== 'undefined') {
     windowColor = msg.color;
     colorListeners.forEach((fn) => fn());
   });
-  // This chunk can load after the Frame's load event, so ask for the colour.
   if (window.parent !== window)
     window.parent.postMessage(
       { type: WINDOW_COLOR_READY },
       IN_CHAT ? '*' : window.location.origin
     );
 }
-// An edited Frame's changes, kept on the live widget while it runs (Preview).
 let stopEdits: () => void = noop;
 if (typeof window !== 'undefined') {
   window.addEventListener('message', (e) => {
@@ -276,18 +259,14 @@ const resolved = (): Promise<void> => Promise.resolve();
 const noSession = (): Promise<LiveSession> =>
   Promise.reject(new Error(BLOCKED_MESSAGE));
 
-// One listener: the mounted board shows the toast.
 let showBlockedToast: () => void = noop;
 const reportBlocked = (): void => showBlockedToast();
 
-// Classes the sample data needs on the board, so responses show student names.
 let liveRosters: ClassRoster[] = [];
 let LiveWrapper: React.FC<{ children: React.ReactNode }> = React.Fragment;
-// Each feature as the district's saved access gives it to a teacher; unsaved ones keep their code default.
 let savedAccess: ReadonlyMap<GlobalFeature, boolean> = new Map();
 const SAVED_ACCESS_MS = 3000;
 
-/** Reads the saved access settings once, while the page is still online. */
 const loadSavedAccess = async (): Promise<void> => {
   if (isAuthBypass) return;
   try {
@@ -312,18 +291,14 @@ const loadSavedAccess = async (): Promise<void> => {
   }
 };
 
-// Preview features the sample data turns on, so the widget shows the views an admin sees.
 let liveFeatures: ReadonlySet<GlobalFeature> = new Set();
-// Where the widget starts on sample data, so its own buttons are in view.
 let liveConfig: Record<string, unknown> = {};
 
-/** Cuts this page off from the backend before any fixture data is written. Runs once. */
 let isolation: Promise<void> | null = null;
 const isolate = (params: WorkingWidgetParams): Promise<void> => {
   isolation ??= (async () => {
     await disableNetwork(db);
     installNetworkGuard(window, reportBlocked);
-    // A view is a sample screen, so it never opens on the empty library.
     const data =
       params.view && params.fixture === 'empty' ? 'typical' : params.fixture;
     const fixture = WIDGET_FIXTURES[params.widgetType]?.[data];
@@ -341,7 +316,6 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
       liveFeatures = new Set(live.features ?? []);
       liveConfig = live.config ?? {};
       if (live.Wrapper) LiveWrapper = live.Wrapper;
-      // The bypass harness has no signed-in user; student-name lookups need the teacher's uid.
       if (isAuthBypass && !auth.currentUser)
         Object.defineProperty(auth, 'currentUser', {
           configurable: true,
@@ -351,7 +325,6 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
           }),
           set: noop,
         });
-      // The auth-bypass harness reads Drive files from its local mock Drive instead.
       if (isAuthBypass && live.bypassDrivePrefix)
         for (const [id, body] of Object.entries(live.driveFiles))
           localStorage.setItem(
@@ -371,14 +344,12 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
             liveFeatures.has(id) ||
             (savedAccess.get(id) ?? pageAuth.canAccessFeature(id))
     );
-    // Offline, a widget's Firestore write never settles. Seeds stay pending, so a seeded page watches its collections instead.
     if (Object.keys(seeds).length === 0) watchPendingWrites();
     else watchSeededCollections(Object.keys(seeds));
   })();
   return isolation;
 };
 
-// A probe still waiting after this long means a write is queued for good; a busy page only delays it.
 const PENDING_AFTER_MS = 3000;
 
 const watchPendingWrites = (): void => {
@@ -397,7 +368,6 @@ const watchPendingWrites = (): void => {
   }, PENDING_PROBE_MS);
 };
 
-/** Reports a write to any collection the fixture seeded: any change after the first snapshot. */
 const watchSeededCollections = (paths: string[]): void => {
   const parents = new Set(
     paths.map((path) => path.split('/').slice(0, -1).join('/'))
@@ -450,7 +420,6 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
     buildWidget(params)
   );
   const color = useSyncExternalStore(subscribeColor, readColor);
-  // The Frame's saved clicks run once the widget has drawn.
   useEffect(() => {
     void replayClicks(params);
   }, [params]);
@@ -461,7 +430,6 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
   const [selectedIdState, setSelectedId] = useState<string | null>(
     params.showSettings || params.showToolbar ? WIDGET_ID : null
   );
-  // Selection shows the tool menu, which only has room when the toolbar is on.
   const selectedId =
     params.showToolbar || params.showSettings ? selectedIdState : null;
   const sceneView: WidgetViewOption | null = findWidgetView(
@@ -469,7 +437,6 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
     params.view
   );
   const globalStyle = params.showChrome ? DEFAULT_GLOBAL_STYLE : BARE_STYLE;
-  // No page around the window: the Frame on the canvas is the window's edge.
   const background = 'bg-transparent';
   useEffect(() => {
     document.body.style.backgroundColor = 'transparent';
@@ -646,7 +613,6 @@ if (PARSED.ok && window.parent !== window) {
 
 type Gate = 'checking' | 'denied' | 'ready' | 'failed';
 
-// One read of the admin doc, then offline for good; no AuthProvider, so nothing here refreshes or signs out the shared session.
 const checkAdmin = (): Promise<boolean> => {
   if (isAuthBypass) return Promise.resolve(true);
   return new Promise((resolve) => {
@@ -663,7 +629,6 @@ const checkAdmin = (): Promise<boolean> => {
   });
 };
 
-/** The /playground-widget route: admins only, then offline, then the widget; in a Claude chat the connector checked the admin. */
 export const PlaygroundWidgetPage: React.FC<{ adminCheck?: boolean }> = ({
   adminCheck = true,
 }) => {

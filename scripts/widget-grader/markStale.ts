@@ -1,12 +1,8 @@
-// R26 minor bump: mark changed criteria stale on every scorecard so the loop re-grades them.
-// node scripts/widget-grader/markStale.ts --criteria S1,V3
-
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CriterionId, Rubric, Scorecard } from './types.ts';
 
-/** Marks graded, non-Paul entries stale; Paul's scores and N/A entries stay (R2, R15). */
 export function markStale(card: Scorecard, ids: CriterionId[]): number {
   let marked = 0;
   for (const id of ids) {

@@ -1,8 +1,3 @@
-/**
- * QuizPreview — interactive preview of a quiz in student-like view.
- * Teachers navigate through questions and see correct/incorrect highlighting.
- */
-
 import { Button } from '@/components/common/Button';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
@@ -65,7 +60,6 @@ const WrittenResponseEditor = React.lazy(() =>
   }))
 );
 
-/** Unbiased Fisher-Yates in-place shuffle (returns new array) */
 function fisherYatesShuffle<T>(arr: T[]): T[] {
   const result = [...arr];
   for (let i = result.length - 1; i > 0; i--) {
@@ -77,11 +71,8 @@ function fisherYatesShuffle<T>(arr: T[]): T[] {
 
 interface QuizPreviewProps {
   quiz: QuizData;
-  /** Absent inside a substitute share, where the preview is the whole widget. */
   onBack?: () => void;
-  /** Student highlights, notes and guide bar on stimuli, as assigned quizzes get them. */
   passageToolsOn?: boolean;
-  /** Student "Add to response" from stimuli into a written answer. */
   stimulusQuotesOn?: boolean;
 }
 
@@ -96,7 +87,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   const [showAnswer, setShowAnswer] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [prevIndex, setPrevIndex] = useState(currentIndex);
-  // Same tools the Student view session gets; highlights stay in memory for this preview.
   const passageTools = useQuizPassageTools(
     {
       id: STUDENT_VIEW_SESSION_ID,
@@ -106,13 +96,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     },
     null
   );
-  // Written answers typed in this preview, by question; never saved.
   const [written, setWritten] = useState<Record<string, string>>({});
   const [writtenRev, setWrittenRev] = useState(0);
   const writtenRef = useRef<WrittenResponseEditorHandle | null>(null);
 
   const rawQuestion = quiz.questions[currentIndex];
-  // Random-number questions preview with one sample student's numbers.
   const question = useMemo(
     () => (rawQuestion ? sampleCalcQuestion(rawQuestion) : rawQuestion),
     [rawQuestion]
@@ -125,13 +113,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     setTimeLeft(tl > 0 ? tl : null);
   }, [question]);
 
-  // Derived state pattern: Reset state when question changes
   if (currentIndex !== prevIndex) {
     setPrevIndex(currentIndex);
     reset();
   }
 
-  // Derived state pattern: End countdown
   if (
     currentIndex === prevIndex &&
     timeLeft !== null &&
@@ -141,7 +127,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     setShowAnswer(true);
   }
 
-  // Countdown timer
   useEffect(() => {
     if (timeLeft === null || showAnswer || timeLeft <= 0) return;
     const id = setInterval(
@@ -151,7 +136,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     return () => clearInterval(id);
   }, [timeLeft, showAnswer]);
 
-  // Shuffle once per question
   const shuffledOptions = useMemo(() => {
     if (question?.type !== 'MA' && question?.type !== 'MC') return [];
     const all =
@@ -197,7 +181,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   }
 
   const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
-  // Same box students write in; spoken and whiteboard answers keep the note.
   const writtenBox =
     stimulusQuotesOn &&
     isFreeResponseType(question.type) &&
@@ -564,8 +547,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   );
 };
 
-// ─── Sub-components ────────────────────────────────────────────────────────────
-
 const PreviewAnswerImage: React.FC<{ src?: string }> = ({ src }) =>
   src?.startsWith('https://') ? (
     <img
@@ -579,7 +560,6 @@ const PreviewAnswerImage: React.FC<{ src?: string }> = ({ src }) =>
     />
   ) : null;
 
-/** An answer's text, kept for screen readers only when the answer is just a picture. */
 const PreviewLabel: React.FC<{ question: QuizQuestion; text: string }> = ({
   question,
   text,

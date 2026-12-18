@@ -29,7 +29,6 @@ const base: QuizResultsPrintOptions = {
   layout: 'report',
 };
 
-/** The table in docs/plans/shipped/QUIZ_RESULTS_PRINT.md D8. */
 export const RESULTS_PRINT_PRESETS: readonly ResultsPrintPreset[] = [
   { id: 'student-copy', label: 'Student copy', options: base },
   {
@@ -93,7 +92,6 @@ export const RESULTS_PRINT_PRESETS: readonly ResultsPrintPreset[] = [
   },
 ];
 
-/** The two report choices teachers pick between when the results tools are on. */
 export const REPORT_CHOICE_PRESETS: readonly ResultsPrintPresetId[] = [
   'full-report',
   'missed-only',
@@ -109,7 +107,6 @@ export function applyPreset(id: ResultsPrintPresetId): QuizResultsPrintOptions {
 }
 
 export interface SavedResultsPrintChoice {
-  /** Null once the teacher has changed a toggle away from the preset. */
   preset: ResultsPrintPresetId | null;
   options: QuizResultsPrintOptions;
 }
@@ -128,7 +125,6 @@ const BOOLEAN_KEYS = [
   'duplexPadding',
 ] as const;
 
-/** A stored choice read back field by field; anything unknown falls back to `defaultPreset`. */
 export function parseResultsPrintChoice(
   parsed: unknown,
   defaultPreset: ResultsPrintPresetId = DEFAULT_RESULTS_PRINT_PRESET
@@ -169,7 +165,6 @@ export function parseResultsPrintChoice(
   return { preset, options };
 }
 
-/** The last preset and toggles on this browser, or the default preset (D11). */
 export function loadResultsPrintChoice(
   defaultPreset: ResultsPrintPresetId = DEFAULT_RESULTS_PRINT_PRESET
 ): SavedResultsPrintChoice {

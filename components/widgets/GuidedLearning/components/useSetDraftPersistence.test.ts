@@ -37,7 +37,6 @@ const buildSet = (
   ...overrides,
 });
 
-// Editor state as the Studio would hold it after the teacher's edits.
 const editorFor = (
   set: GuidedLearningSet,
   edits: Partial<GuidedLearningEditorController> = {}

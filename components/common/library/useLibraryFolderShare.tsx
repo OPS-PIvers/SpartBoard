@@ -1,4 +1,3 @@
-// Share with PLC for a whole library folder: the dialog, Copy or Sync, and the Sync pass that keeps synced folders shared.
 import React, {
   use,
   useContext,
@@ -25,7 +24,6 @@ import {
 import { publishFolderLink, type FolderLinkAdapter } from './folderLink';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
-// Waits for a burst of moves or edits to settle before a Sync pass.
 const SYNC_DELAY_MS = 1500;
 
 interface Options {
@@ -34,20 +32,14 @@ interface Options {
     folderId: string,
     plcSync: LibraryFolderPlcSync[]
   ) => Promise<void>;
-  /** The library's own PLC share paths; omit where the library has none. */
   adapter?: FolderPlcShareAdapter;
-  /** The library's own item copy links; omit where items have none. */
   link?: FolderLinkAdapter;
 }
 
 export interface LibraryFolderShare {
-  /** Pass to FolderSidebar's `onShareFolder`; undefined hides the menu item. */
   onShareFolder?: (folder: LibraryFolder) => void;
-  /** Pass to FolderSidebar's `onCopyFolderLink`; undefined hides the menu item. */
   onCopyFolderLink?: (folder: LibraryFolder) => void;
-  /** Both folder menu handlers, to spread onto FolderSidebar. */
   sidebarProps: Pick<LibraryFolderShare, 'onShareFolder' | 'onCopyFolderLink'>;
-  /** The Share with PLC dialog; render it once beside the library. */
   dialog: React.ReactNode;
 }
 
@@ -63,7 +55,6 @@ export function useLibraryFolderShare({
   const auth = useContext(AuthContext);
   const uid = auth?.user?.uid;
   const enabled = adapter != null && uid != null;
-  // PLC pages render outside DashboardProvider, where there is nowhere to toast.
   const addToast =
     useContext(DashboardActionsContext)?.addToast ??
     use(DashboardContext)?.addToast;
@@ -79,7 +70,6 @@ export function useLibraryFolderShare({
   const syncAgain = useRef(false);
   const [syncTick, setSyncTick] = useState(0);
 
-  // Share passes run one at a time, so a Sync pass and a dialog share never both share an item.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const serial = <T,>(run: () => Promise<T>): Promise<T> => {
     const next = queue.current.then(run, run);
@@ -87,14 +77,12 @@ export function useLibraryFolderShare({
     return next;
   };
 
-  /** Shares new items and pushes newer edits; resolves to the titles that failed. */
   const sharePass = async (
     a: FolderPlcShareAdapter,
     plc: Plc,
     itemIds: ReadonlySet<string>,
     fromSync: boolean
   ): Promise<{ shared: number; failedIds: string[]; failed: string[] }> => {
-    // Read fresh each pass: shares from card menus, other tabs or teammates land outside this hook.
     const shared = await a.loadShared(plc, fromSync);
     const items = a.items.filter((i) => itemIds.has(i.id));
     const plan = folderSharePlan(items, shared, fromSync && !!a.update);
@@ -158,7 +146,6 @@ export function useLibraryFolderShare({
       });
     } finally {
       syncRunning.current = false;
-      // A change that landed mid-pass gets its own pass with fresh data.
       if (syncAgain.current) {
         syncAgain.current = false;
         setSyncTick((t) => t + 1);
@@ -231,7 +218,6 @@ export function useLibraryFolderShare({
     const plc = adapter.plcs.find((p) => p.id === plcId);
     if (!plc) throw new Error('That PLC is no longer available.');
     const inFolder = itemsInFolderTree(target.id, folders, adapter.items);
-    // An explicit share retries items an earlier Sync pass gave up on.
     failedSync.current.clear();
     let result: { shared: number; failed: string[] };
     try {

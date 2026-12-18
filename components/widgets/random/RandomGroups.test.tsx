@@ -1,27 +1,9 @@
-/**
- * Regression tests for RandomGroups / GroupDropZone.
- *
- * Bug: onBlur/Escape stale-closure in group rename input
- * -------------------------------------------------------
- * When the user pressed Escape to cancel a group rename, React queued the
- * state updates from cancel() (setEditingName(false), setDraft(groupName))
- * but the DOM blur event fired synchronously BEFORE those updates were
- * applied.  The onBlur={commit} handler ran with a stale draft closure that
- * still held the edited text, so pressing Escape persisted the value the
- * user intended to discard.
- *
- * Fix: `cancelledRef.current = true` is set at the very start of cancel()
- * (a ref write, synchronous and immediate), and commit() bails out early
- * when it sees that flag.
- */
-
 import React from 'react';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RandomGroups } from './RandomGroups';
 import type { RandomGroup } from '@/types';
 
-// dnd-kit needs minimal stubs so components render without a real drag context.
 vi.mock('@dnd-kit/core', () => ({
   useDroppable: () => ({ isOver: false, setNodeRef: vi.fn() }),
   useDraggable: () => ({
@@ -106,50 +88,21 @@ describe('GroupDropZone — rename input', () => {
     expect(onRenameGroup).toHaveBeenCalledWith('g1', 'Team Gamma');
   });
 
-  // ─── Regression: Escape + onBlur stale-closure ────────────────────────────
-  //
-  // BEFORE the fix:
-  //   1. User types "Bad Name" into the input.
-  //   2. User presses Escape (intending to cancel).
-  //   3. cancel() queues state updates (setEditingName(false), setDraft(orig)).
-  //   4. Removing focus from the now-unmounting input fires a synchronous blur.
-  //   5. onBlur={commit} fires — draft closure still holds "Bad Name" (state
-  //      not yet flushed) → onRenameGroup("g1", "Bad Name") is called. WRONG.
-  //
-  // AFTER the fix:
-  //   cancel() sets cancelledRef.current = true synchronously before touching
-  //   state. commit() checks this flag first and returns early, so the blur
-  //   that fires during unmount is a no-op. onRenameGroup is never called.
   it('REGRESSION: does NOT call onRenameGroup when Escape is pressed to cancel a rename', () => {
     renderEditable();
 
-    // Open the rename input.
     fireEvent.click(screen.getByRole('button', { name: /Rename Team Alpha/i }));
     const input = screen.getByRole('textbox', {
       name: /Rename Team Alpha/i,
     });
 
-    // Type a new (unwanted) name.
     fireEvent.change(input, { target: { value: 'Unwanted Name' } });
 
-    // Simulate the browser's Escape-then-blur sequence inside a single act()
-    // so React processes them in order before flushing the state batch:
-    //   1. keyDown schedules cancel() → sets cancelledRef + queues state updates
-    //   2. blur fires (still in same synchronous sequence, before React commits)
-    //      → calls commit() with the stale draft — on the ORIGINAL code this
-    //      persists 'Unwanted Name'; with the fix it sees cancelledRef and exits.
-    //
-    // jsdom does not fire blur automatically when a DOM node is removed, so we
-    // replicate the browser's synchronous blur-during-unmount by firing both
-    // events inside the same act() — matching the DraggableWindow #1965 pattern.
     act(() => {
       fireEvent.keyDown(input, { key: 'Escape' });
-      // blur fires while the input is still mounted (React defers the state
-      // flush until act() exits), replicating the browser's focus-manager order.
       fireEvent.blur(input);
     });
 
-    // The rename must NOT have been persisted.
     expect(onRenameGroup).not.toHaveBeenCalled();
   });
 
@@ -159,7 +112,6 @@ describe('GroupDropZone — rename input', () => {
     const input = screen.getByRole('textbox', {
       name: /Rename Team Alpha/i,
     });
-    // No change — blur without editing.
     fireEvent.blur(input);
     expect(onRenameGroup).not.toHaveBeenCalled();
   });
@@ -178,7 +130,6 @@ describe('GroupDropZone — rename input', () => {
   it('allows a subsequent rename after a cancelled one', () => {
     renderEditable();
 
-    // First rename attempt — cancel it.
     fireEvent.click(screen.getByRole('button', { name: /Rename Team Alpha/i }));
     let input = screen.getByRole('textbox', {
       name: /Rename Team Alpha/i,
@@ -187,7 +138,6 @@ describe('GroupDropZone — rename input', () => {
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(onRenameGroup).not.toHaveBeenCalled();
 
-    // Second rename attempt — commit it.
     fireEvent.click(screen.getByRole('button', { name: /Rename Team Alpha/i }));
     input = screen.getByRole('textbox', {
       name: /Rename Team Alpha/i,
@@ -199,7 +149,6 @@ describe('GroupDropZone — rename input', () => {
   });
 });
 
-// Regression: portalled color-picker popover had no local Escape handling at all.
 describe('GroupDropZone — color picker Escape', () => {
   const groups = makeGroups({ g1: ['Alice', 'Bob'], g2: ['Carol'] });
   const sharedGroups = [{ id: 'g1', name: 'Team Alpha' }];
@@ -230,14 +179,12 @@ describe('GroupDropZone — color picker Escape', () => {
       expect(
         screen.queryByLabelText('Reset to default color')
       ).not.toBeInTheDocument();
-      // Must never reach DashboardView's window handler (would minimize an unrelated widget).
       expect(windowKeydownSpy).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener('keydown', windowKeydownSpy);
     }
   });
 
-  // isEscapeFromWidgetInput() needs a [data-draggable-window] ancestor to fire, which DraggableWindow supplies in the real tree.
   it('leaves the color picker open when Escape comes from the rename input', () => {
     render(
       <div data-draggable-window="">
@@ -260,7 +207,6 @@ describe('GroupDropZone — color picker Escape', () => {
 
     fireEvent.keyDown(input, { key: 'Escape', bubbles: true });
 
-    // Escape belongs to the input (cancel the rename); the picker must not consume it.
     expect(screen.getByLabelText('Reset to default color')).toBeInTheDocument();
   });
 });
@@ -283,7 +229,6 @@ describe('RandomGroups — group looks and display names', () => {
     );
     const first = screen.getByText('Blue Barracudas');
     expect(first.parentElement?.className).toContain('bg-blue-500');
-    // A teacher-picked color still wins over the default.
     const second = screen.getByText('Red Raccoons');
     expect(second.parentElement?.className).toContain('bg-pink-500');
   });

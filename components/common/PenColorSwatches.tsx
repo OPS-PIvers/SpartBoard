@@ -49,17 +49,14 @@ const VARIANTS: Record<PenColorVariant, VariantStyles> = {
 };
 
 interface PenColorSwatchesProps {
-  /** Current pen color; anything that isn't one of the presets lights up the custom button. */
   value: string;
   onSelect: (color: string) => void;
   variant: PenColorVariant;
   className?: string;
   anchor?: TourAnchorAttrs;
-  /** Called after a preset swatch click, e.g. to close a popover. */
   onPresetPick?: () => void;
 }
 
-/** The teacher's 5 pen presets + a custom color picker; right-click or long-press a preset to change it. */
 export const PenColorSwatches: React.FC<PenColorSwatchesProps> = ({
   value,
   onSelect,
@@ -72,7 +69,6 @@ export const PenColorSwatches: React.FC<PenColorSwatchesProps> = ({
   const { colors, canEdit, isCustomized, replaceColor, resetColors } =
     usePenColors();
   const [editIndex, setEditIndex] = useState<number | null>(null);
-  // Mirrors editIndex so a long-press and contextmenu firing together open one editor.
   const editIndexRef = useRef<number | null>(null);
   const editContainerRef = useRef<HTMLDivElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
@@ -99,8 +95,6 @@ export const PenColorSwatches: React.FC<PenColorSwatchesProps> = ({
     }
   };
 
-  // A mouse right-click still carries user activation, so the native picker can
-  // open immediately; touch long-press and the keyboard menu key cannot.
   const startEditing = (index: number, via: 'mouse' | 'touch' | 'keyboard') => {
     if (!canEdit || editIndexRef.current !== null) return;
     editIndexRef.current = index;
@@ -119,11 +113,6 @@ export const PenColorSwatches: React.FC<PenColorSwatchesProps> = ({
     setEditIndex(null);
   };
 
-  // Touch long-press never focuses the group, so a local onKeyDown can't see
-  // Escape; capture it on window instead, before it falls through and minimizes the widget.
-  // Paired with an outside-pointerdown dismiss (mirroring DraggableWindow's showMaxMenu
-  // effect) so the editor can't be left open indefinitely — with no such dismissal, this
-  // listener would keep intercepting every later Escape anywhere in the app.
   useEffect(() => {
     if (editIndex === null) return;
     const onPointerDown = (e: PointerEvent) => {

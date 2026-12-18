@@ -1,4 +1,3 @@
-// Share a library rubric with one of the teacher's PLCs from the rubric editor.
 import React from 'react';
 import type { Plc, Rubric } from '@/types';
 import { useAuth } from '@/context/useAuth';

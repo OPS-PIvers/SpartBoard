@@ -1,6 +1,3 @@
-// Guided Learning PIN and turn-in time, stamped student pointers and View as expiry (Claude Security batch R4).
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

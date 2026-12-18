@@ -25,10 +25,8 @@ describe('useDebounce', () => {
 
     rerender({ value: 'updated', delay: 500 });
 
-    // Value should still be initial before timer advances
     expect(result.current).toBe('initial');
 
-    // Advance timer but not enough
     act(() => {
       vi.advanceTimersByTime(250);
     });
@@ -43,7 +41,6 @@ describe('useDebounce', () => {
 
     rerender({ value: 'updated', delay: 500 });
 
-    // Advance timer to trigger the update
     act(() => {
       vi.advanceTimersByTime(500);
     });
@@ -58,23 +55,18 @@ describe('useDebounce', () => {
 
     rerender({ value: 'update 1', delay: 500 });
 
-    // Advance timer slightly
     act(() => {
       vi.advanceTimersByTime(250);
     });
     expect(result.current).toBe('initial');
 
-    // Update value again before previous timer completes
     rerender({ value: 'update 2', delay: 500 });
 
-    // Advance timer by 250 (which would have completed the first timer)
     act(() => {
       vi.advanceTimersByTime(250);
     });
-    // Value should still be initial because timer was reset
     expect(result.current).toBe('initial');
 
-    // Advance timer by remaining 250 to complete the second timer
     act(() => {
       vi.advanceTimersByTime(250);
     });

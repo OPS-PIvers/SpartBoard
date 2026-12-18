@@ -1,8 +1,4 @@
-// Pure schedule math for group email alerts; tests/serverMirrorParity.test.ts checks it against utils/groupReminders.ts.
-
-/** Late alerts still send within this window, covering scheduler jitter. */
 export const SEND_WINDOW_MIN = 10;
-/** Same caps as `MAX_ALERTS` and `EMAIL_MESSAGE_MAX` in utils/groupReminders.ts and the rules check. */
 export const MAX_EMAIL_ALERTS = 6;
 export const EMAIL_MESSAGE_MAX = 500;
 
@@ -25,7 +21,6 @@ export interface DueEmailAlert {
   time: string;
 }
 
-/** Local calendar date, ISO weekday and minute of day of `now` in `timeZone`. */
 export function localParts(
   now: Date,
   timeZone: string
@@ -57,7 +52,6 @@ const dayNumber = (dateKey: string) => {
   return Date.UTC(y, m - 1, d) / DAY_MS;
 };
 
-/** Days since the Monday that starts the week of `dateKey` (1970-01-05 was a Monday). */
 const mondayOf = (dateKey: string) => {
   const n = dayNumber(dateKey);
   return n - ((((n - 4) % 7) + 7) % 7);
@@ -66,7 +60,6 @@ const mondayOf = (dateKey: string) => {
 const dateKeyOf = (dayNum: number) =>
   new Date(dayNum * DAY_MS).toISOString().slice(0, 10);
 
-/** Alerts whose show time (time minus lead) passed within the send window; a lead can reach back across midnight. */
 export function dueEmailAlerts(doc: EmailAlertDoc, now: Date): DueEmailAlert[] {
   let local;
   try {
@@ -77,7 +70,6 @@ export function dueEmailAlerts(doc: EmailAlertDoc, now: Date): DueEmailAlert[] {
   if (!DATE_RE.test(doc.startDate)) return [];
   const today = dayNumber(local.dateKey);
   const out: DueEmailAlert[] = [];
-  // Yesterday and tomorrow too, as the client does: the alert's day can differ from the day its show time falls on.
   for (const offset of [-1, 0, 1]) {
     const dateKey = dateKeyOf(today + offset);
     const weekday = ((((today + offset - 4) % 7) + 7) % 7) + 1;

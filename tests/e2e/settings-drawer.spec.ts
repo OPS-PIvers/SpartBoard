@@ -12,7 +12,6 @@ const addNoteWidget = async (page: Page) => {
   await expect(noteButton).toBeVisible();
   await noteButton.click({ force: true });
 
-  // Close the dock, then select the new widget: the gear only renders while selected.
   await page.mouse.click(0, 0);
   const noteWidget = page
     .locator('.widget', { has: page.locator('[contenteditable]') })
@@ -53,23 +52,19 @@ test.describe('settings drawer at 1280x800', () => {
     await expect(drawer).toHaveAttribute('aria-modal', 'false');
     await expect(drawer).not.toHaveAttribute('data-placement', 'bottom');
 
-    // Tabs are always both present until a query is active.
     const tabs = drawer.getByRole('tab');
     await expect(tabs).toHaveCount(2);
 
-    // Find-a-setting: typing hides the tab bar, clearing restores it.
     const filter = drawer.getByRole('searchbox', { name: 'Find a setting' });
     await filter.fill('trans');
     await expect(drawer.getByRole('tab')).toHaveCount(0);
 
-    // Escape ladder: clear the query, blur the input, then close the drawer.
     await filter.press('Escape');
     await expect(filter).toHaveValue('');
     await expect(drawer.getByRole('tab')).toHaveCount(2);
     await filter.press('Escape');
     await expect(filter).not.toBeFocused();
 
-    // Resize handle: keyboard-operable, reports its width in px.
     const handle = drawer.locator('[data-testid="settings-drawer-resize"]');
     await expect(handle).toHaveAttribute('aria-orientation', 'vertical');
     const startWidth = Number(await handle.getAttribute('aria-valuenow'));
@@ -78,11 +73,9 @@ test.describe('settings drawer at 1280x800', () => {
       .poll(async () => Number(await handle.getAttribute('aria-valuenow')))
       .toBeGreaterThan(startWidth);
 
-    // Third Escape (from the drawer, outside a form field) closes it.
     await drawer.getByRole('heading').first().press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // §4.9: the drawer must never move a widget.
     const after = await widget.boundingBox();
     expect(after).toEqual(before);
   });

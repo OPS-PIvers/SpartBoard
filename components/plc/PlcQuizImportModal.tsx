@@ -1,5 +1,3 @@
-// Sync-or-copy picker for adding a PLC item to your own library.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cloud, X } from 'lucide-react';
@@ -10,13 +8,10 @@ import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
 
 interface PlcQuizImportModalProps {
-  /** Title of the PLC quiz being imported, displayed under the modal header. */
   quizTitle: string;
-  /** Optional originator name (the teacher who first shared the quiz). */
   sharedByName?: string;
   onPick: (mode: SharedAssignmentImportMode) => void;
   onClose: () => void;
-  /** False for a team viewer: only the copy option is offered. */
   canSync?: boolean;
 }
 

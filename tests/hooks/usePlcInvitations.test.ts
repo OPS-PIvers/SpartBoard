@@ -47,8 +47,6 @@ describe('usePlcInvitations — acceptInvite', () => {
       },
     });
 
-    // onSnapshot subscribes twice (pending + sent). Return a no-op unsubscribe
-    // and don't deliver any snapshot so state stays quiet.
     (firestore.onSnapshot as unknown as Mock).mockImplementation(() => vi.fn());
     (firestore.collection as unknown as Mock).mockReturnValue({});
     (firestore.query as unknown as Mock).mockReturnValue({});

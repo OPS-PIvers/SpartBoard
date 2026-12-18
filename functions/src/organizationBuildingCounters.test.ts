@@ -2,9 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type TriggerHandler = (event: unknown) => Promise<void>;
 
-// `vi.mock` is hoisted above all imports, so the factory cannot close over
-// module-scope variables. `vi.hoisted` gives us a shared holder that runs in
-// the same pre-import phase and is safe to reference from the mock factory.
 const triggerHolder = vi.hoisted(() => ({
   handler: null as TriggerHandler | null,
 }));
@@ -25,10 +22,6 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 
-// Shared test state for the firebase-admin mock, hoisted so the factory can
-// reference it. Each test seeds `buildingsByOrg` with the expected post-event
-// count; `shouldFailNext` forces a transient recount failure to exercise the
-// retry-on-error path.
 const mockState = vi.hoisted(() => ({
   buildingsByOrg: new Map<string, number>(),
   shouldFailNext: false,
@@ -50,7 +43,6 @@ vi.mock('./firebaseAdmin', () => {
               mockState.shouldFailNext = false;
               return Promise.reject(new Error('firestore transient failure'));
             }
-            // Expected path: organizations/{orgId}/buildings
             const match = /^organizations\/([^/]+)\/buildings$/.exec(path);
             const orgId = match?.[1] ?? '';
             const count = mockState.buildingsByOrg.get(orgId) ?? 0;
@@ -74,7 +66,6 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
-// Import after mocks so the module's onDocumentWritten call lands in our stub.
 import './organizationBuildingCounters';
 
 const makeEvent = (opts: {
@@ -164,8 +155,6 @@ describe('organizationBuildingCounters trigger', () => {
   });
 
   it('self-heals pre-existing drift: stored value is irrelevant, write uses live count', async () => {
-    // Even if the org doc already had `buildings: 99` (wrong), the trigger
-    // recounts the subcollection and overwrites with the live value.
     mockState.buildingsByOrg.set('orono', 6);
 
     await invoke(
@@ -184,7 +173,6 @@ describe('organizationBuildingCounters trigger', () => {
   });
 
   it('rethrows recount failures so Cloud Functions retries the invocation', async () => {
-    // Force the `.get()` to reject, simulating a transient Firestore failure.
     mockState.shouldFailNext = true;
     mockState.buildingsByOrg.set('orono', 1);
 
@@ -205,7 +193,6 @@ describe('organizationBuildingCounters trigger', () => {
   it('drops events older than the retry budget without recounting (bounded retry)', async () => {
     mockState.buildingsByOrg.set('orono', 6);
 
-    // Event timestamp ~1 hour ago — well past the 600s budget.
     const staleTime = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const event = {
       ...makeEvent({

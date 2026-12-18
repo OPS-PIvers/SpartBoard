@@ -19,8 +19,6 @@ import { getAvailableSoundboardSounds } from '@/utils/soundboardConfig';
 import { getAudioCtx } from '@/utils/timeToolAudio';
 import { GAP_EM, ICON_PER_FONT, soundLabelFontSize } from './labelFit';
 
-// ─── Web Audio API synthesis ─────────────────────────────────────────────────
-
 async function playSynthesizedSound(id: string): Promise<void> {
   const ctx = getAudioCtx();
   if (!ctx) return;
@@ -29,7 +27,7 @@ async function playSynthesizedSound(id: string): Promise<void> {
     try {
       await ctx.resume();
     } catch {
-      return; // autoplay policy refused; stay silent
+      return;
     }
   }
 
@@ -199,8 +197,6 @@ async function playSynthesizedSound(id: string): Promise<void> {
   run();
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
-
 export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -217,7 +213,6 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
     return perm?.config;
   }, [featurePermissions]);
 
-  // All sounds the teacher has made available (selectedSoundIds pool)
   const visibleSounds = useMemo(() => {
     const availableSounds = getAvailableSoundboardSounds(
       globalConfig,
@@ -232,23 +227,19 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }, [globalConfig, buildingId, selectedSoundIds]);
 
-  // activeSoundIds defaults to selectedSoundIds (backwards compatible)
   const effectiveActiveIds = useMemo(
     () => activeSoundIds ?? selectedSoundIds,
     [activeSoundIds, selectedSoundIds]
   );
 
-  // Sounds shown as big play buttons in the main grid
   const activeSounds = useMemo(
     () => visibleSounds.filter((s) => effectiveActiveIds.includes(s.id)),
     [visibleSounds, effectiveActiveIds]
   );
 
-  // Smart grid: maximize cell size for any number of sounds
   const { cols, rows } = useMemo(() => {
     const count = activeSounds.length;
     if (count === 0) return { cols: 1, rows: 1 };
-    // When focused, selection bar takes ~22% of height
     const selBarH = isFocused ? Math.max(64, Math.min(80, widget.h * 0.22)) : 0;
     const availH = Math.max(60, widget.h - selBarH - 24);
     let bestCols = 1;
@@ -306,9 +297,6 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
           });
         })
         .catch((err: unknown) => {
-          // The token only covers files the app created or the user picked
-          // (drive.file scope), so pasted Drive links can 403 here. Fall back
-          // to the public download URL, which works for link-shared files.
           console.error(
             `[Soundboard] Failed to fetch Drive audio ${sound.id}, falling back to public URL:`,
             err
@@ -322,7 +310,6 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
           });
         });
     } else {
-      // Non-Drive URL, or no token available — fall back to direct URL.
       const audio = new Audio(normalizeSoundboardAudioUrl(url));
       void audio.play().catch((err: unknown) => {
         console.error(`[Soundboard] Failed to play sound ${sound.id}:`, err);
@@ -396,7 +383,6 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
                 })}
               </div>
             ) : (
-              /* Focused with nothing active yet */
               <ScaledEmptyState icon={Music} title="Select sounds below" />
             )}
           </div>

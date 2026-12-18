@@ -1,7 +1,6 @@
 import type { FurnitureItem } from '@/types';
 import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
 
-// Landscape letter less the drawn margins, the header and the front-of-room band, with room to spare.
 const AREA_W_MM = 250;
 const AREA_H_MM = 150;
 const MARGIN_MM = { vertical: 10, horizontal: 12 };
@@ -13,7 +12,6 @@ export interface SeatingChartPrintJob {
   className?: string;
   date: Date;
   furniture: FurnitureItem[];
-  /** Student names per furniture id, already filtered to what the board shows. */
   namesBySeat: Map<string, string[]>;
 }
 
@@ -36,7 +34,6 @@ interface Box {
   rotation: number;
 }
 
-// Bounding box of the item as drawn, rotated about its centre.
 const extents = (b: Box) => {
   const rad = (b.rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rad));
@@ -48,7 +45,6 @@ const extents = (b: Box) => {
   return { minX: cx - hw, maxX: cx + hw, minY: cy - hh, maxY: cy + hh };
 };
 
-// Largest size (6-14pt) where every word fits the width and all wrapped lines fit the height.
 const fitNamePt = (names: string[], innerW: number, innerH: number): number => {
   const words = names.flatMap((n) => n.split(/[\s-]+/));
   const longestWord = Math.max(1, ...words.map((w) => w.length));
@@ -89,7 +85,6 @@ export const buildSeatingChartPrint = (
   const pieces = boxes
     .map((b) => {
       const names = job.namesBySeat.get(b.item.id) ?? [];
-      // Text sits upright; a quarter-turned seat swaps the space it has.
       const quarter = Math.round(((b.rotation % 180) + 180) % 180) === 90;
       const textW = (quarter ? b.h : b.w) * scale;
       const textH = (quarter ? b.w : b.h) * scale;

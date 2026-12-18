@@ -8,17 +8,13 @@ import { copyText } from '@/utils/copyText';
 type CopyState = 'idle' | 'copied' | 'failed';
 
 interface CopyForClaudeButtonProps {
-  /** With its frames and pieces, the copy also lists what was changed on unpacked widgets. */
   sketch: Pick<Sketch, 'id' | 'title'> &
     Partial<Pick<Sketch, 'frames' | 'pieces'>>;
-  /** Icon only, for a Sketch list row. */
   compact?: boolean;
   className?: string;
-  /** Classes for the text label, such as hiding it on narrow screens. */
   labelClassName?: string;
 }
 
-/** D31: copies a line naming the Sketch, plus every change to unpacked widgets, for pasting into a chat with Claude. */
 export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   sketch,
   compact = false,
@@ -36,7 +32,6 @@ export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   );
 
   const copy = async (e: React.MouseEvent) => {
-    // A list row opens the Sketch on click; copying must not.
     e.stopPropagation();
     const text =
       sketch.frames && sketch.pieces

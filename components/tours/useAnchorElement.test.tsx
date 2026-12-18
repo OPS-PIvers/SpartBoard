@@ -47,7 +47,6 @@ beforeEach(() => {
   h.searches = 0;
   h.fallbackScans = 0;
   rectReads = 0;
-  // jsdom has no layout: anything under [hidden] is zero-size, the rest is a 40px box.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {
       rectReads++;
@@ -107,7 +106,6 @@ describe('useAnchorElement', () => {
       await advance(10);
     }
     await advance(50);
-    // 250ms of mutations at most one search per 16ms frame.
     expect(h.searches - afterFirst).toBeGreaterThan(0);
     expect(h.searches - afterFirst).toBeLessThanOrEqual(Math.ceil(250 / 16));
   });
@@ -128,10 +126,8 @@ describe('useAnchorElement', () => {
       });
       await advance(10);
     }
-    // 200ms of mutations: one scan after the throttle gap from the first, then one more.
     await advance(ANCHOR_SEARCH_THROTTLE_MS);
     expect(h.fallbackScans - afterFirst).toBeLessThanOrEqual(2);
-    // A recorded tour still finds its tagged control within a frame or two.
     addAnchor();
     await advance(40);
     expect(result.current.status).toBe('found');
@@ -166,7 +162,6 @@ describe('useAnchorElement', () => {
     const { result } = renderHook(() => useAnchorElement(binding, scope));
     await advance(50);
     expect(result.current.status).toBe('searching');
-    // The panel starts sliding in: no mutation and no transitionend until it lands.
     act(() => {
       panel.dispatchEvent(new Event('transitionrun', { bubbles: true }));
     });
@@ -340,7 +335,6 @@ describe('useAnchorElement', () => {
     expect(h.searches).toBe(before);
   });
 
-  // A scrolling panel whose row starts 1500px down, below the window.
   const scrollPanel = (inDrawer: boolean) => {
     const root = document.createElement('div');
     if (inDrawer) root.setAttribute('data-tour', 'settings.root');
@@ -394,7 +388,6 @@ describe('useAnchorElement', () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(result.current.status).toBe('searching');
     await advance(2100 + ANCHOR_SEARCH_MS);
-    // Still below the window, so there is nothing to point at yet.
     expect(result.current.status).toBe('missing');
   });
 
@@ -460,7 +453,6 @@ describe('useAnchorElement with a #row-* ref', () => {
     };
     labelled(1, 50);
     const last = labelled(2, 100);
-    // The last label runs past its checkbox, as a name beside a box does.
     last.getBoundingClientRect = () => new DOMRect(100, 10, 200, 40);
     const { result } = renderHook(() =>
       useAnchorElement({ anchor: 'plcs.open-plc:plcs#row-*' }, scope)

@@ -6,16 +6,12 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
 interface QuizStopScreenProps {
-  /** The part the student waits to start. */
   nextPart: number;
-  /** The teacher opened `nextPart`; the student taps to continue. */
   ready: boolean;
   onStart: () => Promise<void>;
-  /** Empty for SSO joiners. */
   pin: string;
 }
 
-/** A self-paced student at a Stop section (QUIZ_IMPORT_VERSIONS.md V20). */
 export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
   nextPart,
   ready,

@@ -1,14 +1,3 @@
-/**
- * Locale-parity regression test for the four M17 individual-assignment
- * namespaces (F4 fix) — mirrors sidebarClassesGroupsLocales.test.ts's
- * pattern of loading each locale JSON directly (not via i18next) so a
- * missing key is caught before i18next silently falls back to English.
- *
- * Namespaces covered: assignStudentPicker (B1 picker), studentOverride (B2
- * per-student override editor), assignTargeting (B3 shared targeting
- * section), assignmentsHub (D2/D3 unified assignments hub + detail pane).
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -18,7 +7,6 @@ import fr from '@/locales/fr.json';
 type JsonObject = Record<string, unknown>;
 type LocaleFile = typeof en;
 
-/** Every dotted leaf key path under a namespace, e.g. "chip.hiddenOptions_one". */
 function collectKeyPaths(obj: JsonObject, prefix = ''): string[] {
   const paths: string[] = [];
   for (const [key, value] of Object.entries(obj)) {

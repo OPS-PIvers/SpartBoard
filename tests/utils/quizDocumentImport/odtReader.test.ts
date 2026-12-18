@@ -1,4 +1,3 @@
-/** The OpenDocument reader, against real .odt archives built with JSZip. */
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { readOdt } from '@/utils/quizDocumentImport/odtReader';

@@ -10,6 +10,7 @@
     "pnpm": ">=10.0.0"
   },
   "scripts": {
+    "preinstall": "node -e \"if(!(process.env.npm_config_user_agent||'').startsWith('pnpm/')){console.error('This repo uses pnpm only. Run: pnpm run install:all');process.exit(1)}\"",
     "dev": "node scripts/generate-version.js && vite",
     "dev:prod": "node scripts/generate-version.js && vite --mode prod-local",
     "dev:verify": "node scripts/serve-verify.mjs",
@@ -22,6 +23,7 @@
     "lint:functions": "pnpm -C functions run lint",
     "lint:extension": "pnpm -C extension run lint",
     "build:extension": "pnpm -C extension run package",
+    "comments:baseline": "node scripts/commentBaseline.mjs",
     "lint:fix": "eslint -c eslint.config.js . --fix && pnpm -C functions run lint:fix && pnpm -C extension run lint:fix",
     "type-check": "node node_modules/typescript-7/bin/tsc --noEmit",
     "report:unused": "node scripts/reportUnusedLocals.mjs",

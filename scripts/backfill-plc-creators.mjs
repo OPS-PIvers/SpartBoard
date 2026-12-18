@@ -1,5 +1,3 @@
-// One-off (security batch 2D): write plcCreators/{plcId} for PLCs made before creators were recorded, then the done marker; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -32,8 +30,12 @@ export function legacyCreatorUid(root) {
       }
     }
     const lead = root.leadUid;
-    // Bulk-stamped joinedAt values tie, so the earliest can't name the creator; the lead is the better guess then.
-    if (tied && typeof lead === 'string' && lead && Object.hasOwn(members, lead))
+    if (
+      tied &&
+      typeof lead === 'string' &&
+      lead &&
+      Object.hasOwn(members, lead)
+    )
       return lead;
     if (best) return best.uid;
   }
@@ -43,7 +45,11 @@ export function legacyCreatorUid(root) {
 
 /** The plcCreators record for one PLC root; '' creatorUid means nobody qualified. */
 export function creatorRecord(root, rootCreateMs) {
-  return { creatorUid: legacyCreatorUid(root), rootCreateMs, source: 'backfill' };
+  return {
+    creatorUid: legacyCreatorUid(root),
+    rootCreateMs,
+    source: 'backfill',
+  };
 }
 
 function parseArgs(argv) {
@@ -84,7 +90,10 @@ async function main() {
     process.exit(args.help ? 0 : 1);
   }
 
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
 
   const snap = await db.collection('plcs').get();
@@ -105,7 +114,8 @@ async function main() {
     `${args.project}: ${snap.size} PLCs, ${plans.length} without a creator record.`
   );
   for (const p of plans) {
-    const same = p.record.creatorUid === p.leadUid ? '' : '  (differs from lead)';
+    const same =
+      p.record.creatorUid === p.leadUid ? '' : '  (differs from lead)';
     console.log(
       `  plcs/${p.plcId}  creator=${p.record.creatorUid || '(none)'}  lead=${p.leadUid}${same}`
     );
@@ -122,13 +132,14 @@ async function main() {
       await p.ref.create(p.record);
       wrote++;
     } catch (err) {
-      // ALREADY_EXISTS: a new PLC's own record landed first, which is the better one.
       if (err?.code === 6) continue;
       failed++;
       console.error(`  plcs/${p.plcId}: ${err?.message ?? err}`);
     }
   }
-  console.log(`Wrote ${wrote} of ${plans.length} creator records; ${failed} failed.`);
+  console.log(
+    `Wrote ${wrote} of ${plans.length} creator records; ${failed} failed.`
+  );
   if (failed > 0) {
     console.log('Not marking the backfill done; fix the failures and re-run.');
     process.exit(1);
@@ -136,7 +147,9 @@ async function main() {
   await db
     .doc('plcCreatorsMeta/backfill')
     .set({ doneAt: FieldValue.serverTimestamp(), records: wrote });
-  console.log('Marked the backfill done; older PLCs no longer use the fallback.');
+  console.log(
+    'Marked the backfill done; older PLCs no longer use the fallback.'
+  );
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {

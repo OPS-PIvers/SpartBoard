@@ -1,4 +1,3 @@
-// View Student Page's Open: one assignment as its students see it, local only; nothing is written.
 import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -45,7 +44,6 @@ const VideoActivityPreviewPlayer = lazy(() =>
 const noWrite = (): Promise<void> => Promise.resolve();
 const noop = (): void => undefined;
 
-/** The quiz and mini app views bring their own bar; the rest share this one. */
 const Frame: React.FC<{
   title: string;
   onExit: () => void;

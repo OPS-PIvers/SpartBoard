@@ -16,14 +16,6 @@ import { ShortLink } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
-// LinksPanel surfaces the click data the link shortener (phase 1) already
-// collects on each `short_links/{code}` doc. It is read-only analytics — no
-// edit/delete here; admins manage links from the dedicated Link Shortener tab.
-//
-// Deliberately NO time-series chart: a clicks-over-time view needs the
-// per-click event log (phase 2 PR2), which isn't shipped. All we have today
-// is a lifetime `clicks` counter, so bucketing by date would be misleading.
-
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
@@ -54,10 +46,6 @@ const formatRelative = (
   return formatDate(epoch);
 };
 
-// Local KPI card mirroring AnalyticsManager's `KpiCard` visual language so the
-// Links panel matches every other analytics panel. Kept local (the wrapper in
-// AnalyticsManager isn't exported) — a tiny presentational duplication that
-// keeps panels independent.
 const KpiCard: React.FC<{
   title: string;
   value: string | number;
@@ -111,10 +99,6 @@ interface LinksKpis {
   zeroClickLinks: number;
 }
 
-/**
- * Pure KPI math, exported so unit tests can exercise it directly without
- * mounting the component or the Firestore-backed hook.
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export const computeLinksKpis = (
   links: ShortLink[],
@@ -158,24 +142,9 @@ const LinkCell: React.FC<{ link: ShortLink }> = ({ link }) => (
   </td>
 );
 
-// Renders a destination as a real link only when it passes validation.
-// A malformed/non-http(s) destination (e.g. an Admin-SDK write) renders as
-// plain text instead of an inert <a> — an hrefless anchor still looks like a
-// link and is announced as one by screen readers, which is misleading.
-//
-// The security decision (protocol allowlist) lives in `validateDestination`,
-// so it is single-source. The render shell here is intentionally NOT shared
-// with `DestinationCell` in LinkShortenerManager.tsx: that one uses a
-// different truncation/layout structure (inline-flex + inner truncate span +
-// icon) that doesn't collapse behind one component without restructuring this
-// table's truncation DOM. If you change the validate→link/span/rel pattern,
-// update BOTH this and DestinationCell to keep them in sync.
 const DestinationLink: React.FC<{ destination: string }> = ({
   destination,
 }) => {
-  // Use the normalized URL validateDestination already computed (.url) for the
-  // href, not the raw prop, so the link target matches exactly what passed
-  // validation. The visible text/title still shows the stored value.
   const result = validateDestination(destination);
   return result.ok ? (
     <a
@@ -196,15 +165,10 @@ const DestinationLink: React.FC<{ destination: string }> = ({
 
 export const LinksPanel: React.FC = () => {
   const { links, loading, error } = useShortLinks();
-  // Stable per-mount "now" so relative timestamps and the 7-day KPI cutoff
-  // don't re-evaluate Date.now() on every render (React purity).
   const [now] = useState(() => Date.now());
 
   const kpis = useMemo(() => computeLinksKpis(links, now), [links, now]);
 
-  // The admin listing is capped at ADMIN_LIST_LIMIT, so once a district has
-  // more links than that, "Total Links" / "Total Clicks" reflect only the most
-  // recent page. Surface that so the numbers aren't read as district totals.
   const isTruncated = links.length >= ADMIN_LIST_LIMIT;
 
   const topLinks = useMemo(

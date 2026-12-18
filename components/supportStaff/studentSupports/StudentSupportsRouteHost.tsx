@@ -17,7 +17,6 @@ import { StudentSupportsPage } from './StudentSupportsPage';
 
 export const STUDENT_SUPPORTS_PATH = '/student-supports';
 
-/** `/student-supports`, mounted over the board inside the teacher shell like Caseload. */
 export const StudentSupportsRouteHost: React.FC = () => {
   const { canAccessFeature, user } = useAuth();
   const { rosters } = useDashboard();
@@ -32,7 +31,6 @@ export const StudentSupportsRouteHost: React.FC = () => {
         loadAll: fetchTeacherSharedSets,
         load: async (key) =>
           teacherSetsForStudent(await fetchTeacherSharedSets(), key, uid),
-        // Rosters reload the shared sets after either save.
         save: saveSharedAccommodations,
         ...(run ? { setStartHold } : {}),
       },

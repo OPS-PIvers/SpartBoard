@@ -2,9 +2,7 @@ import type { GuidedLearningTourBinding } from '@/types';
 import type { RedactRect } from '../../utils/redactImage';
 import { rectToFrameBox, type Size } from './resolveAnchor';
 
-/** Single names shorter than this only match as part of a full name. */
 const MIN_SINGLE_NAME = 3;
-// Form controls are covered whole, by value.
 const SKIP_TAGS = new Set([
   'SCRIPT',
   'STYLE',
@@ -18,20 +16,17 @@ const IGNORE = '[data-tour-ignore]';
 export interface RosterPerson {
   firstName: string;
   lastName: string;
-  /** Nicknames or pseudonyms, where a roster has them. */
   otherNames?: string[];
 }
 
 export interface NameMatcher {
   test: (text: string) => boolean;
-  /** [start, end) offsets of every name in the text. */
   ranges: (text: string) => [number, number][];
 }
 
 const escapeRe = (s: string) =>
   s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 
-/** Case-insensitive, word-bounded matcher for every roster name; null when there are none. */
 export function buildNameMatcher(
   people: readonly RosterPerson[]
 ): NameMatcher | null {
@@ -54,7 +49,6 @@ export function buildNameMatcher(
     }
   }
   if (terms.size === 0) return null;
-  // Longest first, so a full name wins over its parts.
   const alternation = [...terms.entries()]
     .sort((a, b) => b[0].length - a[0].length)
     .map(([, re]) => re)
@@ -92,7 +86,6 @@ const fieldValue = (el: Element): string => {
   return '';
 };
 
-/** Viewport rects of every roster name in text or form fields, and every `data-pii` element. */
 export function collectRedactionRects(
   root: Element,
   matcher: NameMatcher | null,
@@ -136,7 +129,6 @@ export function collectRedactionRects(
   return out;
 }
 
-/** Converts viewport rects to padded, de-duplicated image-% boxes on the frame. */
 export function toFrameRedactions(
   rects: readonly ViewportRect[],
   viewport: Size,
@@ -157,7 +149,6 @@ export function toFrameRedactions(
   return out;
 }
 
-/** Drops a role-and-name fallback whose name is a student's, so it is never stored. */
 export function scrubFallback(
   fallback: GuidedLearningTourBinding['fallback'],
   matcher: NameMatcher | null

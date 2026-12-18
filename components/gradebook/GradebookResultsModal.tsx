@@ -7,13 +7,11 @@ import { GradebookGuidedLearningResultsContent } from './GradebookGuidedLearning
 
 interface GradebookResultsModalProps {
   kind: GradebookResultsKind;
-  /** Session id, which is also the quiz and VA assignment id. */
   sessionId: string;
   title: string;
   onClose: () => void;
 }
 
-/** The header popover's Results button: the assignment's existing Results view in a large modal. */
 export const GradebookResultsModal: React.FC<GradebookResultsModalProps> = ({
   kind,
   sessionId,

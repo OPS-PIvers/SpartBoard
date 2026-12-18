@@ -11,15 +11,12 @@ export interface AiIntegrationUsage {
   outputTokens: number;
   fallbacks: number;
   errors: number;
-  /** Calls per model id. */
   byModel: Record<string, number>;
-  /** Tokens per model id, for a cost estimate. */
   tokensByModel: Record<string, { input: number; output: number }>;
 }
 
 export const USAGE_WINDOW_DAYS = 30;
 
-/** Claude spend from token counts; Gemini is billed through Google Cloud. */
 export const claudeCost = (usage: AiIntegrationUsage | undefined): number => {
   if (!usage) return 0;
   return Object.entries(usage.tokensByModel).reduce((sum, [model, t]) => {
@@ -32,7 +29,6 @@ export const claudeCost = (usage: AiIntegrationUsage | undefined): number => {
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
 
-/** Sums `ai_call_log` rows from the last 30 days by integration. */
 export const summarizeCallLog = (
   rows: Record<string, unknown>[]
 ): Record<string, AiIntegrationUsage> => {
@@ -63,7 +59,6 @@ export const summarizeCallLog = (
   return out;
 };
 
-/** Last-30-day AI usage per integration, and whether a Claude key is stored. */
 export const useAiUsageLog = () => {
   const [usage, setUsage] = useState<Record<string, AiIntegrationUsage>>({});
   const [claudeConfigured, setClaudeConfigured] = useState<boolean | null>(

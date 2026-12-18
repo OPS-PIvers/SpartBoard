@@ -1,4 +1,3 @@
-// Professional Learning attempt caps (docs/plans/PROFESSIONAL_LEARNING.md L15): an author gives a stuck learner one more attempt.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -14,11 +13,9 @@ import {
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
 
-/** One more attempt on every capped Part a learner is stuck on, for the module's editors. */
 export const plGrantAttemptV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
-    // A view-as tab never counts as an editor, as in the rules' plSees.
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }

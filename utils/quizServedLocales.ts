@@ -1,4 +1,3 @@
-// Languages a live quiz session serves: the locales its public questions carry.
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -16,7 +15,6 @@ export function servedLocalesOf(questions: LocalizedQuestions): string[] {
   return [...codes];
 }
 
-/** Reads the session once; a per-period session keeps its questions in the content doc. */
 export async function loadServedLocales(sessionId: string): Promise<string[]> {
   const snap = await getDoc(doc(db, 'quiz_sessions', sessionId));
   const data = snap.data();

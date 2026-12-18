@@ -3,19 +3,14 @@ import { FurnitureItem } from '@/types';
 const DESK_W = 80;
 const DESK_H = 65;
 
-// Named layout constants — keeps geometry calculations self-documenting
-// and ensures a single place to adjust spacing if desk sizes change.
-const ROWS_MARGIN = 40; // canvas edge margin for rows layout
-const PODS_MARGIN = 30; // canvas edge margin for pods layout
-const PODS_HEADER_OFFSET = 40; // extra top offset so pods don't crowd the top edge
+const ROWS_MARGIN = 40;
+const PODS_MARGIN = 30;
+const PODS_HEADER_OFFSET = 40;
 
 function snapToGrid(val: number, gridSize: number): number {
   return Math.round(val / gridSize) * gridSize;
 }
 
-// Columns layout: the teacher's "rows" input is really a column count.
-// Each column is a vertical stack of desks; numColumns controls how many
-// side-by-side columns are placed across the canvas.
 export function generateColumnsLayout(
   numStudents: number,
   numColumns: number,
@@ -27,7 +22,6 @@ export function generateColumnsLayout(
 
   const desksPerColumn = Math.ceil(numStudents / numColumns);
 
-  // Count actual columns that will have at least one desk
   const actualColumns = Math.min(
     numColumns,
     Math.ceil(numStudents / desksPerColumn)
@@ -36,8 +30,6 @@ export function generateColumnsLayout(
   const availW = canvasW - ROWS_MARGIN * 2;
   const availH = canvasH - ROWS_MARGIN * 2;
 
-  // Spacing between desk top-left corners along each axis.
-  // Base spacing on actual columns placed so the grid fills the canvas evenly.
   const colSpacing =
     actualColumns > 1 ? (availW - DESK_W) / (actualColumns - 1) : availW / 2;
   const rowSpacing =
@@ -46,7 +38,6 @@ export function generateColumnsLayout(
   const items: FurnitureItem[] = [];
   let count = 0;
 
-  // Outer loop = columns (x-axis); inner loop = desks within each column (y-axis).
   for (let col = 0; col < numColumns && count < numStudents; col++) {
     const x = snapToGrid(
       actualColumns === 1
@@ -77,50 +68,29 @@ export function generateColumnsLayout(
   return items;
 }
 
-// Horseshoe layout: outer U + inner U, both opening upward toward the teacher.
-//
-// Rotation geometry for 90°/270° rotated desks (CSS rotates around the element
-// centre, not the top-left corner):
-//   A desk at CSS (cssX, cssY) with width=W, height=H, rotated 90° CW has:
-//     visual_left   = cssX + (W − H) / 2      visual_right  = cssX + (W + H) / 2
-//     visual_top    = cssY − (W − H) / 2      visual_bottom = cssY + (W + H) / 2
-//
-// So for our 80 × 65 desk  (ROT_HALF = 7.5):
-//   Visual width  = H = 65, visual height = W = 80.
-//   To place a rotated desk with its visual left at VL and visual top at VT:
-//     cssX = VL − ROT_HALF      cssY = VT + ROT_HALF
-//
-// All layout arithmetic below is done in visual-space to avoid placement bugs.
 export function generateHorseshoeLayout(
   _numStudents: number,
   canvasW: number,
   canvasH: number,
   gridSize: number
 ): FurnitureItem[] {
-  const ROT_HALF = (DESK_W - DESK_H) / 2; // 7.5 px
-  const VIS_W = DESK_H; // 65 – visual width  of a 90°-rotated desk
-  const VIS_H = DESK_W; // 80 – visual height of a 90°-rotated desk
+  const ROT_HALF = (DESK_W - DESK_H) / 2;
+  const VIS_W = DESK_H;
+  const VIS_H = DESK_W;
 
-  const EDGE = 20; // canvas edge margin
-  const TOP_SPACE = 60; // reserved above the first arm desk (teacher area)
-  const GAP = 14; // visual edge-to-edge gap between adjacent desks
-  const BETWEEN = 24; // visual gap between outer and inner arm columns
+  const EDGE = 20;
+  const TOP_SPACE = 60;
+  const GAP = 14;
+  const BETWEEN = 24;
 
-  // Outer U desk counts
   const N_OUTER_ARM = 4;
   const N_OUTER_BOT = 6;
-  // Inner U desk counts
   const N_INNER_ARM = 3;
   const N_INNER_BOT = 3;
 
   const items: FurnitureItem[] = [];
   const snap = (v: number) => Math.round(v / gridSize) * gridSize;
 
-  // ── Helpers ─────────────────────────────────────────────────────────────────
-
-  // Place N desks in a vertical arm.
-  //   vLeft  = visual left edge of the arm column.
-  //   armVTop / armVBot = visual top of first desk / visual BOTTOM of last desk.
   function placeArm(
     n: number,
     vLeft: number,
@@ -130,9 +100,7 @@ export function generateHorseshoeLayout(
   ) {
     if (n <= 0) return;
     const cssX = snap(vLeft - ROT_HALF);
-    // arm_span = visual distance from top-of-first to bottom-of-last desk
     const span = armVBot - armVTop;
-    // step between successive visual tops  (step = VIS_H means desks touch edge-to-edge)
     const step = n > 1 ? (span - VIS_H) / (n - 1) : 0;
     for (let i = 0; i < n; i++) {
       const vt = n === 1 ? armVTop + (span - VIS_H) / 2 : armVTop + i * step;
@@ -148,10 +116,6 @@ export function generateHorseshoeLayout(
     }
   }
 
-  // Place N desks in a horizontal row.
-  //   vTop   = visual / CSS top (rotation 0° – no vertical offset).
-  //   xFirst = visual left of the first desk.
-  //   xLast  = visual left of the last  desk.
   function placeRow(
     n: number,
     vTop: number,
@@ -176,18 +140,13 @@ export function generateHorseshoeLayout(
     }
   }
 
-  // ── Outer U ──────────────────────────────────────────────────────────────────
+  const oArmL_vLeft = EDGE;
+  const oArmR_vLeft = canvasW - EDGE - VIS_W;
 
-  const oArmL_vLeft = EDGE; // outer-left arm visual left
-  const oArmR_vLeft = canvasW - EDGE - VIS_W; // outer-right arm visual left
-
-  // Bottom row sits flush with the canvas bottom edge
   const outerRowVTop = canvasH - EDGE - DESK_H;
-  // Arms run from TOP_SPACE to just above the outer bottom row
   const outerArmVTop = EDGE + TOP_SPACE;
-  const outerArmVBot = outerRowVTop - GAP; // visual BOTTOM of last arm desk
+  const outerArmVBot = outerRowVTop - GAP;
 
-  // Bottom row extends between the two arm columns (with a gap on each side)
   const outerRowXFirst = oArmL_vLeft + VIS_W + GAP;
   const outerRowXLast = oArmR_vLeft - GAP - DESK_W;
 
@@ -195,15 +154,10 @@ export function generateHorseshoeLayout(
   placeArm(N_OUTER_ARM, oArmR_vLeft, outerArmVTop, outerArmVBot, 270);
   placeRow(N_OUTER_BOT, outerRowVTop, outerRowXFirst, outerRowXLast, 0);
 
-  // ── Inner U ──────────────────────────────────────────────────────────────────
-
-  // Inner arms are BETWEEN px inward from the outer arms
   const iArmL_vLeft = oArmL_vLeft + VIS_W + BETWEEN;
   const iArmR_vLeft = oArmR_vLeft - VIS_W - BETWEEN;
 
-  // Inner bottom row sits BETWEEN px above the outer bottom row
   const innerRowVTop = outerRowVTop - DESK_H - BETWEEN;
-  // Inner arms start at the same height as outer arms
   const innerArmVTop = outerArmVTop;
   const innerArmVBot = innerRowVTop - GAP;
 
@@ -229,11 +183,10 @@ export function generatePodsLayout(
   const remainder = numStudents % 4;
   const numPods = fullPods + (remainder > 0 ? 1 : 0);
 
-  // Pod is 2x2 arrangement of desks
-  const podGapInner = 10; // gap between desks within a pod
+  const podGapInner = 10;
   const podW = DESK_W * 2 + podGapInner;
   const podH = DESK_H * 2 + podGapInner;
-  const podGapOuter = 40; // gap between pods
+  const podGapOuter = 40;
 
   const availW = canvasW - PODS_MARGIN * 2;
 
@@ -242,12 +195,10 @@ export function generatePodsLayout(
     Math.floor((availW + podGapOuter) / (podW + podGapOuter))
   );
 
-  // Centre the pod grid horizontally
   const totalGridW = podsPerRow * podW + (podsPerRow - 1) * podGapOuter;
   const startX = Math.max(PODS_MARGIN, (canvasW - totalGridW) / 2);
   const startY = PODS_MARGIN + PODS_HEADER_OFFSET;
 
-  // 2x2 desk offsets: top-left, top-right, bottom-left, bottom-right
   const podDeskOffsets = [
     { dx: 0, dy: 0 },
     { dx: DESK_W + podGapInner, dy: 0 },

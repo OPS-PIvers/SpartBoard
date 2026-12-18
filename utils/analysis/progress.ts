@@ -10,14 +10,10 @@ import type { AnalysisColumn, AnalysisData } from './analysisData';
 type Evidence = { pct: number; at: number };
 
 export interface LevelSharePoint {
-  /** Start of the local day the evidence in this point was submitted. */
   at: number;
   titles: string[];
-  /** Students at each level, top level first, counting evidence submitted by the end of this day. */
   counts: number[];
-  /** Students with evidence so far. */
   n: number;
-  /** Students in the selection. */
   total: number;
 }
 
@@ -26,7 +22,6 @@ const dayStart = (ms: number): number => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 };
 
-/** ANALYSIS.md D17: per target, one point per submission date with the students at each level so far. */
 export function levelProgress(
   data: AnalysisData,
   columns: readonly AnalysisColumn[],

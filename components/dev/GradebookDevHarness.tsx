@@ -1,5 +1,3 @@
-// Gradebook grid on fixture data at /gradebook-dev (auth-bypass builds only), for layout checks.
-
 import React, { useCallback, useMemo, useState } from 'react';
 import type { ClassRoster, Student } from '@/types';
 import {
@@ -269,7 +267,6 @@ const INITIAL_MARKS: GradebookMark[] = [
   updatedAt: NOW,
 }));
 
-// The header popover's push button reads rosters from the dashboard.
 const dashboardStub = {
   rosters: ROSTERS,
   addToast: () => undefined,

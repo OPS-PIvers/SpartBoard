@@ -6,7 +6,6 @@ import type { ClockConfig, WidgetData } from '@/types';
 
 const clockDefaults = WIDGET_DEFAULTS.clock.config as ClockConfig;
 
-// Pre-migration fixture from docs/plans/shipped/widget-settings-inventory.md ("## clock").
 const PRE_MIGRATION_CONFIG = {
   format24: true,
   showSeconds: true,
@@ -33,8 +32,6 @@ describe('clock config migration', () => {
   it('has no registered migration steps (no key renames in this wave)', () => {
     const widget = baseWidget(PRE_MIGRATION_CONFIG);
     const migrated = migrateWidget(widget);
-    // No steps registered for 'clock' -> config is untouched, only the version
-    // stamp is added (schema.configVersion is omitted, so target is 0).
     expect(migrated.config).toEqual(PRE_MIGRATION_CONFIG);
     expect(migrated.configVersion).toBe(0);
   });
@@ -64,9 +61,6 @@ describe('clock config migration', () => {
   });
 
   it('round-trips through mergeWidgetConfig + migrateWidget without losing a key the front face reads', () => {
-    // Simulate a saved-appearance-defaults merge (fontFamily is the only
-    // appearance key clock declares via styleKeys) landing on a brand-new
-    // widget, then loading it through the migration pipeline.
     const merged = mergeWidgetConfig(
       WIDGET_DEFAULTS.clock.config,
       undefined,

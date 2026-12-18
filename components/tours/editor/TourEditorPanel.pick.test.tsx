@@ -149,7 +149,6 @@ describe('TourEditorPanel picking', () => {
     });
   });
 
-  // The dropdown is on the board before the panel renders, as in the app.
   const renderWithDropdown = (session: TourEditorSession) => {
     vi.spyOn(
       HTMLSelectElement.prototype,

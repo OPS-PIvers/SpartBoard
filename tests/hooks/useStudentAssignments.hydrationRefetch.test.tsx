@@ -77,7 +77,6 @@ describe('useStudentAssignments — pointer hydration refetch', () => {
     );
     await waitFor(() => expect(firestore.getDoc).toHaveBeenCalledTimes(1));
 
-    // An unrelated quiz session arrives while the hydration fetch is in flight.
     const quiz = listeners.find((l) => l.name === 'quiz_sessions');
     expect(quiz).toBeDefined();
     act(() => {

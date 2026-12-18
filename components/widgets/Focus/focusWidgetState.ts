@@ -1,4 +1,3 @@
-// Pure view logic for the Focus widget: session phase, roster rows and what a typed site covers.
 import {
   FOCUS_MAX_SITES,
   FOCUS_NOT_CONNECTED_MS,
@@ -23,7 +22,6 @@ export interface FocusSessionRow extends FocusSessionDoc {
 export const isFocusSessionLive = (s: FocusSessionDoc, now: number): boolean =>
   s.endedAt === null && s.endsAt > now;
 
-/** The class's running session, if any; one per class is a server rule, so the newest wins a stale overlap. */
 export function liveFocusSession(
   sessions: readonly FocusSessionRow[],
   now: number
@@ -35,7 +33,6 @@ export function liveFocusSession(
   );
 }
 
-/** Ended sessions still inside the retention window, newest first (the TTL can lag a day). */
 export function pastFocusSessions(
   sessions: readonly FocusSessionRow[],
   now: number
@@ -46,7 +43,6 @@ export function pastFocusSessions(
     .sort((a, b) => b.startedAt - a.startedAt);
 }
 
-/** Rosters a session can target: ClassLink classes and the admin mock classes. */
 export function focusClassRosters(
   rosters: readonly ClassRoster[]
 ): ClassRoster[] {
@@ -64,7 +60,6 @@ export type FocusRowStatus =
   | { kind: 'released' }
   | { kind: 'other-session'; endsAt: number | null };
 
-/** Total time away so far, including a running stretch. */
 export function focusAwayMs(
   s: Pick<FocusStudentDoc, 'awayMs' | 'awaySince'>,
   now: number
@@ -75,7 +70,6 @@ export function focusAwayMs(
   );
 }
 
-/** F4: a student counts as Not connected after 3 minutes with no report (from their last one, or the session start). */
 export function focusRowStatus(
   s: FocusStudentDoc,
   startedAt: number,
@@ -121,7 +115,6 @@ export function focusCounts(statuses: readonly FocusRowStatus[]): FocusCounts {
   return c;
 }
 
-/** Roster order: students who need the teacher first, then by name. */
 const ROW_ORDER: Record<FocusRowStatus['kind'], number> = {
   away: 0,
   'not-connected': 1,
@@ -145,7 +138,6 @@ export const isFocusSummary = (
   d: FocusStudentDoc | FocusStudentSummary
 ): d is FocusStudentSummary => d.status === 'ended';
 
-/** 'm:ss' under an hour, else 'h:mm:ss'. */
 export function formatFocusDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -155,7 +147,6 @@ export function formatFocusDuration(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-/** Whole minutes left, rounded up so "1 min" shows until the end. */
 export const focusMinutesLeft = (endsAt: number, now: number): number =>
   Math.max(0, Math.ceil((endsAt - now) / 60_000));
 
@@ -176,7 +167,6 @@ export type FocusSiteInput =
   | { kind: 'query-id' }
   | { kind: 'ok'; site: FocusSite; covers: string };
 
-/** Parses what the teacher typed and says, in words, what it will allow. */
 export function explainFocusSite(input: string): FocusSiteInput {
   const text = input.trim();
   if (!text) return { kind: 'empty' };
@@ -217,7 +207,6 @@ export function explainFocusSite(input: string): FocusSiteInput {
   return { kind: 'ok', site, covers };
 }
 
-/** Adds a site unless it is already listed or the list is full. */
 export function addFocusSite(
   sites: readonly FocusSite[],
   site: FocusSite
@@ -227,7 +216,6 @@ export function addFocusSite(
   return [...sites, site];
 }
 
-/** Sites from the board's Links and Embed widgets that the list does not have yet. */
 export function boardFocusSites(
   widgets: readonly WidgetData[],
   current: readonly FocusSite[]

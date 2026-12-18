@@ -21,10 +21,8 @@ interface ButtonProps {
 }
 
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
-// Photos are shrunk before they save, so the picker takes any size like the old button did.
 const NO_SIZE_CAP = Number.MAX_SAFE_INTEGER;
 
-/** Inside the field: picks a picture, or shows it small and opens a preview. */
 export const CardImageButton: React.FC<ButtonProps> = ({
   image,
   url,

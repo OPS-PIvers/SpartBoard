@@ -1,8 +1,3 @@
-/**
- * Standalone unit tests for OrderingResponseInput. Covers the tap-to-place
- * flow, hydration from saved answers, slot-to-slot moves via the up/down
- * arrows, and reset.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,7 +25,6 @@ describe('OrderingResponseInput', () => {
         onChange={onChange}
       />
     );
-    // Three bank chips render as draggable buttons.
     expect(
       screen.getByRole('button', { name: /First, in word bank/ })
     ).toBeInTheDocument();
@@ -40,7 +34,6 @@ describe('OrderingResponseInput', () => {
     expect(
       screen.getByRole('button', { name: /Third, in word bank/ })
     ).toBeInTheDocument();
-    // Three empty slot drop zones render with their position aria-labels.
     expect(
       screen.getByRole('button', { name: /Empty drop zone, position 1/ })
     ).toBeInTheDocument();
@@ -111,8 +104,6 @@ describe('OrderingResponseInput', () => {
         onChange={onChange}
       />
     );
-    // Move position-2 (B) up → expected order A,C,B... no wait, A,B,C with
-    // B moved up = B,A,C. Confirm:
     await user.click(
       screen.getByRole('button', { name: /Move position 2 up/ })
     );
@@ -131,7 +122,6 @@ describe('OrderingResponseInput', () => {
     );
     await user.click(screen.getByRole('button', { name: /Reset/ }));
     expect(onChange).toHaveBeenLastCalledWith('||');
-    // All three items are back in the bank.
     expect(
       screen.getByRole('button', { name: /A, in word bank/ })
     ).toBeInTheDocument();

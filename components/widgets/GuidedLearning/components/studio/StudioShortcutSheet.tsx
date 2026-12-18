@@ -21,7 +21,6 @@ interface ShortcutGroup {
   rows: ShortcutRow[];
 }
 
-/** Every Studio shortcut, grouped; `keys` are alternatives for the same action. */
 function useShortcutGroups(): ShortcutGroup[] {
   const { t } = useTranslation();
   const shift = t('glStudio.key_shift');
@@ -77,7 +76,6 @@ function useShortcutGroups(): ShortcutGroup[] {
   ];
 }
 
-/** The `?` sheet: a modal list of every Studio shortcut. */
 export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {

@@ -1,11 +1,3 @@
-// Security batch 2A: quiz and video activity response integrity.
-//   - a turned-in quiz attempt's answers are final for the student, except a
-//     teacher unlock or a retake that clears them; teacher and own reads still work
-//   - quiz submittedAt and video completedAt must sit on the server clock
-//   - bank-slot served lists are server-written; a student may only clear one for a retake
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

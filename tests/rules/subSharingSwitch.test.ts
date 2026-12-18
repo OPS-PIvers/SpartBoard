@@ -1,4 +1,3 @@
-// global_permissions/substitute-sharing gates sub share and launched-run reads with the server's targeting; hosts keep theirs.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -313,7 +312,6 @@ beforeAll(async () => {
       doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`),
       { status: 'on-task' }
     );
-    // A pre-AB-97 stamp names no share.
     await setDoc(doc(db, `focus_sessions/${LEGACY_FOCUS_ID}`), focus);
   });
 }, 60_000);
@@ -385,7 +383,6 @@ describe('substitute sharing switch', () => {
     }
   });
 
-  // Rules can't lower-case a list, so a stored mixed-case entry misses; the editor and lowercase-excluded-users.mjs store it lower-case.
   describe('Public with the sub excluded by a legacy mixed-case entry', () => {
     beforeEach(() => setSwitch('excluded-mixed-case'));
     for (const { kind, read } of READS) {

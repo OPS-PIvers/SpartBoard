@@ -1,4 +1,3 @@
-// DEV-only: the v2 Mini App results view over the widget, for /assign-stepper-dev mockups.
 import React from 'react';
 import {
   MiniAppResultsView,
@@ -128,7 +127,6 @@ const attemptsFor = (rowId: string): MiniAppAttemptView[] => {
   });
 };
 
-// `fill` sizes it to its parent, for the Playground.
 const Preview: React.FC<{ fill?: boolean }> = ({ fill = false }) => (
   <div
     className={

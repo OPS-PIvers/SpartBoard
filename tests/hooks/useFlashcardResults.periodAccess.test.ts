@@ -1,4 +1,3 @@
-// Per-period Flashcards keep cards in content/cards; results stay loading until that read settles.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

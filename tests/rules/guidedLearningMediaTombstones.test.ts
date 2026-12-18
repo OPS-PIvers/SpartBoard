@@ -1,7 +1,3 @@
-// Firestore security-rules regression for `/users/{uid}/gl_media_tombstones/{setId}`: owner-only.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

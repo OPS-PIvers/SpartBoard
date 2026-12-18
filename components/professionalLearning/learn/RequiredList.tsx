@@ -19,7 +19,6 @@ interface Props {
   onOpenPath: (pathId: string) => void;
 }
 
-/** The modules and paths assigned to the signed-in person that aren't completed, soonest due first (L13). */
 export const RequiredList: React.FC<Props> = ({
   data,
   now,

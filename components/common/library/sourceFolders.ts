@@ -1,4 +1,3 @@
-// Pinned read-only folders for items the teacher doesn't own (LIBRARY_FOLDERS D21).
 import type { LibraryFolder } from '@/types';
 import {
   placementSourceOf,
@@ -25,7 +24,6 @@ export const SOURCE_LABELS: Record<
 export const sourceFolderId = (source: PlacementSource): string =>
   `${SOURCE_FOLDER_PREFIX}${source}`;
 
-/** Real folder ids are Firestore ids and never contain ":". */
 export const isSourceFolderId = (id: string | null | undefined): boolean =>
   id != null && id.startsWith(SOURCE_FOLDER_PREFIX);
 
@@ -38,7 +36,6 @@ export const sourceFolder = (source: PlacementSource): LibraryFolder => ({
   color: 'gray',
 });
 
-/** A source folder takes back only its own shared items; other folders take anything. */
 export const acceptsItem = (
   folderId: string | null,
   itemId: string
@@ -48,6 +45,5 @@ export const acceptsItem = (
   return source != null && sourceFolderId(source) === folderId;
 };
 
-/** Where a drag-created folder goes: never inside a source folder. */
 export const ownParentId = (folderId: string | null): string | null =>
   isSourceFolderId(folderId) ? null : folderId;

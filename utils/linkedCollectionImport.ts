@@ -1,5 +1,3 @@
-// Pure helpers for importing a Synced / View-Only shared collection (docs/plans/shipped/COLLECTION_SHARING.md slice 3).
-
 import type {
   Dashboard,
   DashboardShareRole,
@@ -10,10 +8,8 @@ import type {
 } from '@/types';
 import { importedConnections } from '@/utils/dashboardSanitize';
 
-/** Recipient landing route for a Synced / View-Only collection link. */
 export const LINKED_COLLECTION_SHARE_PREFIX = '/share/collection/';
 
-/** The link id in a `/share/collection/{linkId}` path, or null. */
 export const parseLinkedCollectionPath = (path: string): string | null => {
   if (!path.startsWith(LINKED_COLLECTION_SHARE_PREFIX)) return null;
   const id = path.slice(LINKED_COLLECTION_SHARE_PREFIX.length).split('/')[0];
@@ -25,7 +21,6 @@ export const parseLinkedCollectionPath = (path: string): string | null => {
   }
 };
 
-/** Trust rule: a listed share is only imported when its own doc names this link and mode. */
 export const sharedBoardBelongsToLink = (
   board: {
     linkedCollectionId?: string;
@@ -42,15 +37,12 @@ const str = (value: unknown, max = 200): string | undefined =>
 const num = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
-/** A short CSS color or icon name from a collaborator-written field, else undefined. */
 export const safeStyleValue = (value: unknown): string | undefined =>
   str(value, 50);
 
-/** A non-empty display name, falling back when a collaborator wrote a blank or non-string one. */
 export const safeName = (value: unknown, fallback: string): string =>
   str(value) ?? fallback;
 
-/** Board entries narrowed to their typed fields, without duplicate share ids, in display order. */
 export const uniqueLinkedBoards = (
   boards: unknown
 ): LinkedCollectionBoard[] => {
@@ -72,7 +64,6 @@ export const uniqueLinkedBoards = (
   return result.sort((a, b) => a.order - b.order);
 };
 
-/** Sections ordered so every parent comes before its children; orphans and cycles land at the top level. */
 export const orderSectionsParentsFirst = (
   sections: unknown
 ): LinkedCollectionSection[] => {
@@ -103,7 +94,6 @@ export const orderSectionsParentsFirst = (
     }
   };
   place(null);
-  // Missing parents and cycles: re-root each unplaced section so nothing is dropped.
   for (const s of unique) {
     if (placed.has(s.id)) continue;
     placed.add(s.id);
@@ -113,7 +103,6 @@ export const orderSectionsParentsFirst = (
   return result;
 };
 
-/** The local id for a listed share's board: `linked-{shareId}`, or a numbered one when a board already has it. */
 export const freeLinkedBoardId = (
   shareId: string,
   takenIds?: ReadonlySet<string>
@@ -125,7 +114,6 @@ export const freeLinkedBoardId = (
   return `${base}-${n}`;
 };
 
-/** A local board mirroring one listed share, before `createNewDashboard` gives it an id. */
 export const linkedBoardFromShare = (
   entry: LinkedCollectionBoard,
   snap: Dashboard & { originalAuthor?: string },
@@ -134,11 +122,9 @@ export const linkedBoardFromShare = (
     role: Exclude<DashboardShareRole, 'owner'>;
     fallbackName: string;
     order: number;
-    /** Local board ids already in use; the import never takes one of them. */
     takenIds?: ReadonlySet<string>;
   }
 ): Dashboard => ({
-  // Same id in every tab and device, so the board is imported once.
   id: freeLinkedBoardId(entry.shareId, opts.takenIds),
   name: safeName(entry.name, safeName(snap.name, opts.fallbackName)),
   background: snap.background,

@@ -369,7 +369,6 @@ describe('ModuleView', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
     expect(onClose).toHaveBeenCalled();
     pick(/Part 2: Reflect/);
-    // The rail's Finish item comes first, then the done Part's Finish button.
     fireEvent.click(screen.getAllByRole('button', { name: /^Finish$/ })[1]);
     expect(
       screen.getByRole('heading', { name: 'You finished this module' })

@@ -1,4 +1,3 @@
-// Client calls for the support staff teacher route (functions/src/supportStaff/callables.ts).
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { Student } from '@/types';
@@ -30,7 +29,6 @@ export const removeSupportStaff = (input: {
     input
   ).then((r) => r.data);
 
-/** Students in this Class who are also in the staff member's own ClassLink classes. */
 export const suggestSupportStaffStudents = (input: {
   rosterId: string;
   staffEmail: string;
@@ -49,13 +47,11 @@ export const listSupportStaffLog = (rosterId: string) =>
     'listSupportStaffLogV1'
   )({ rosterId }).then((r) => r.data.entries);
 
-/** One student's record across the caller's own Classes and the Classes their grants cover (C21). */
 export const listStudentSupportLog = (studentSourcedId: string) =>
   call<{ studentSourcedId: string }, { entries: SupportStaffLogRow[] }>(
     'listSupportStaffLogV1'
   )({ studentSourcedId }).then((r) => r.data.entries);
 
-/** The id a grant names this roster student by: the ClassLink sourcedId, or the test key on a mock class. */
 export function supportStaffStudentKey(
   student: Pick<Student, 'classLinkSourcedId' | 'email'>,
   isTestClass: boolean

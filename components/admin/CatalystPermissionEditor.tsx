@@ -1,11 +1,6 @@
 import React from 'react';
 import { Settings2 } from 'lucide-react';
 
-/**
- * Catalyst routines are now managed via the dedicated Catalyst Configuration
- * Modal (opened from the Feature Permissions settings gear). This component is
- * kept as a stub for backward compatibility with any existing imports.
- */
 export const CatalystPermissionEditor: React.FC = () => {
   return (
     <div className="flex flex-col items-center justify-center h-full p-6 text-center text-slate-500">

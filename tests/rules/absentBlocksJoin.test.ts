@@ -1,8 +1,3 @@
-// Firestore rules tests for the monitor's Absent block (session `absentUntil`): a marked student
-// can't make a first join until the mark ends or the teacher lets them in; a student already
-// in keeps going. Shared through `periodJoinOk`, so quiz, Video Activity and seated kinds all hold.
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -10,7 +10,6 @@ const RESPONSES = 'responses';
 const PAPER_PRIVATE = 'paperPrivate';
 const EMPTY: ReadonlyMap<string, PaperPrivateAnswer> = new Map();
 
-/** Response keys that carry at least one handwritten paper answer. */
 export function paperResponseKeys(
   responses: readonly QuizResponse[]
 ): string[] {
@@ -22,7 +21,6 @@ export function paperResponseKeys(
   return keys.sort();
 }
 
-/** Teacher-only transcription records, keyed by `paperPrivateKey`. */
 export function usePaperPrivateAnswers(
   sessionId: string | undefined,
   responses: readonly QuizResponse[],

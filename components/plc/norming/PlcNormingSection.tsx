@@ -1,4 +1,3 @@
-// PLC assessment page: flagged answers for norming, by question then level; never shows the student.
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBlob, ref } from 'firebase/storage';
@@ -13,7 +12,6 @@ import { groupNormingCopies, normingLabelFor } from '@/utils/plcNorming';
 import { NormingLevelSymbol } from './NormingLevelSymbol';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Fetches through the rules-checked read (never a public download URL) on first play. */
 const NormingAudio: React.FC<{ path: string }> = ({ path }) => {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);

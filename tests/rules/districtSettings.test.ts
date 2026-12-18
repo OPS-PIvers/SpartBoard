@@ -1,6 +1,3 @@
-// organizations/{orgId}/district_settings is read by the district's own members and written only by orgAdminV1.
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

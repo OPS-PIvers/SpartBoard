@@ -12,12 +12,6 @@ import type {
 import { slugOrFallback } from '@/utils/slug';
 import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 
-/**
- * Subscribes to `/organizations/{orgId}/domains`. Reads allowed for org
- * members + super admins via Firestore rules.
- *
- * Writes (add/remove) are scoped to domain+ admins at the rules tier.
- */
 export const useOrgDomains = (orgId: string | null) => {
   const { user } = useAuth();
   const [domains, setDomains] = useState<DomainRecord[]>([]);
@@ -64,11 +58,6 @@ export const useOrgDomains = (orgId: string | null) => {
       throw new Error('Domain is required.');
     }
     const id = domain.id ?? slugOrFallback(domain.domain, 'domain');
-    // `status`, `users`, and `addedAt` are server-managed (status is
-    // DNS-verified by a Cloud Function; users is a derived count; addedAt is
-    // the admin's create stamp). Hard-code safe defaults so caller data can
-    // never spoof the verification state — the rules also reject a
-    // client-supplied `status != 'pending'` on create.
     const record: DomainRecord = {
       id,
       orgId,

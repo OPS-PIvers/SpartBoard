@@ -38,8 +38,6 @@ describe('EmbedConfigurationPanel', () => {
 
     render(<EmbedConfigurationPanel config={config} onChange={mockOnChange} />);
 
-    // If the lookup missed (raw-id bug), the whitelist would render the
-    // empty state instead of the saved domain.
     expect(
       screen.queryByText('No custom domains whitelisted yet.')
     ).not.toBeInTheDocument();

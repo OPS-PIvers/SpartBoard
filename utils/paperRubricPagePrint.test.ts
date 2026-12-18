@@ -66,7 +66,6 @@ describe('rubric page print', () => {
     expect(page).toContain('Category &lt;a&gt;');
     expect(page).toContain('Exceeds');
     expect(page).toContain('4 pts');
-    // One bubble per level of each category, printing its points.
     expect(page.match(/class="rb-bub"/g)).toHaveLength(8);
     const bits = encodePaperMarker({
       batchTag: paperBatchTag('b1'),

@@ -1,8 +1,3 @@
-// preset_sub_emails/{buildingId}: a site admin edits any building, a building admin only their own (Uc9us).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

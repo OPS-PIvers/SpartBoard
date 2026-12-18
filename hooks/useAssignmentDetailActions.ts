@@ -1,42 +1,3 @@
-/**
- * useAssignmentDetailActions — save wiring for the Assignments hub detail
- * pane's edit-in-place actions (M17 spec §5 D3): window edits, add/remove
- * students + overrides, and close-early.
- *
- * Writes directly to the owning assignment + session docs (mirroring the
- * per-kind hooks' collection layout, `ASSIGNMENT_COLLECTION_BY_KIND` /
- * `SESSION_COLLECTION_BY_KIND` matching `functions/src/studentAssignmentTargets.ts`)
- * rather than depending on all four assignment hooks — `updateAssignmentSettings`
- * on those hooks types its patch as `Partial<*AssignmentSettings>`, which does
- * not include `openAt`/`closeAt`/`targetStudents` (those live only on the full
- * assignment doc type), so a dedicated writer here avoids widening that
- * contract for a hub-only edit path.
- *
- * `setAssignmentTargetsV1` (M17 §5 A2) is the sole writer of `targetStudents`,
- * `targetMode`, and `overridesByStudentUid` on the assignment doc — this hook
- * never writes those fields itself, only the client-owned
- * `overridesBySourcedId` / `targetGroupIds` / `targetSkippedCount` /
- * `removedStudentRefs` siblings. `overridesBySourcedId` is written per key
- * through a `FieldPath` update (with `deleteField()` for a cleared/removed
- * key), since its keys hold dots and a whole-map replace would strand
- * cleared overrides. The CF is invoked ONLY when targeting
- * actually changed (student add/remove/override diff) or `targetMode` is
- * 'students' — a pure window edit on a class-wide assignment never calls it
- * (spec §3a-G: the class-wide flow stays untouched).
- *
- * Window mirroring: the CF only rewrites a pointer doc's `openAt`/`closeAt`/
- * `dueAt` for students in THIS call's `add` list (see
- * `functions/src/studentAssignmentTargets.ts` — the per-student write loop
- * iterates `admitted`, not the full carried set). `useStudentAssignments`
- * falls back to the session doc's window when a pointer has none
- * (`pointer.openAt ?? base.openAt`), so mirroring the edited window directly
- * onto BOTH the assignment and session docs here is what actually makes a
- * window edit on already-targeted (not newly-added) students take effect —
- * matching Decision 17 r2 (window edits affect not-yet-submitted students
- * only, since already-submitted responses are already recorded and unaffected
- * by a later window change).
- */
-
 import { useCallback } from 'react';
 import {
   doc,
@@ -96,14 +57,11 @@ const SESSION_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
 
 export interface SaveAssignmentEditResult {
   skipped: { ref: StudentTargetRef; reason: SkipReason }[];
-  /** Subset of `skipped` whose SKIP did not land, so they still see the work. */
   skippedExclusions: { ref: StudentTargetRef; reason: SkipReason }[];
 }
 
 export interface UseAssignmentDetailActionsResult {
-  /** Reconstructs the row's current `AssignTargetingValue` (spec §5 D3 "previous"). */
   toTargetingValue: (row: UnifiedAssignmentRow) => AssignTargetingValue;
-  /** Diffs `next` against the row's current state and saves window + targeting + overrides. */
   saveEdit: (
     row: UnifiedAssignmentRow,
     userId: string,
@@ -111,7 +69,6 @@ export interface UseAssignmentDetailActionsResult {
     classContext?: ClassTargetingContext,
     mixed?: MixedTargetingEdit
   ) => Promise<SaveAssignmentEditResult>;
-  /** Convenience: sets `closeAt` to now, leaving targeting/overrides untouched. */
   closeNow: (
     row: UnifiedAssignmentRow,
     userId: string,
@@ -119,7 +76,6 @@ export interface UseAssignmentDetailActionsResult {
   ) => Promise<void>;
 }
 
-/** Reconstructs the row's current targeting value — the "previous" side of the D3 diff. */
 export function assignmentRowToTargetingValue(
   row: UnifiedAssignmentRow
 ): AssignTargetingValue {
@@ -141,7 +97,6 @@ export function assignmentRowToTargetingValue(
   };
 }
 
-/** A Manual due date that moved: class rows still locked at the old due follow it. */
 export function dueLockRowCaps(
   row: Pick<UnifiedAssignmentRow, 'dueLocks' | 'dueAt' | 'periodAccess'>,
   window: { dueAt?: number | null }
@@ -157,9 +112,7 @@ export function dueLockRowCaps(
   return Object.keys(caps).length > 0 ? caps : null;
 }
 
-/** An edit that changes which students a narrowed class reaches. */
 export interface MixedTargetingEdit {
-  /** Session classes narrowed before this edit. */
   previousClassIds: string[];
   current: MixedTargeting;
 }
@@ -178,9 +131,6 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       if (row.kind === 'activity-wall')
         throw new Error('Activity Walls change classes through Assign.');
       const previous = assignmentRowToTargetingValue(row);
-      // Expand once so the assignment doc stores the same snapshot the CF fans
-      // out. Roster defaults are NOT re-applied: the stored snapshot is frozen,
-      // so a standing accommodation added later never lands retroactively.
       const effective = mixed
         ? mixed.current.targeting
         : classContext
@@ -198,8 +148,6 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
           )
         : buildSetAssignmentTargetsPayload(previous, effective);
 
-      // A window edit must still reach the pointer docs this assignment
-      // already fanned out, or "Close now" never reaches accommodated students.
       const hasExistingPointers = hasStudentPointers({
         targetStudents: previous.targetStudents,
         excludedTargets: previous.excludedStudents,
@@ -232,14 +180,11 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       const unskippedKeys = new Set(
         (payload.unskipped ?? []).map(studentTargetRefKey)
       );
-      // An un-skip deletes a marker pointer; it is not a de-targeting, so it
-      // must never be archived as a removed student.
       const deTargeted = payload.remove.filter(
         (ref) => !unskippedKeys.has(studentTargetRefKey(ref))
       );
       const rowCaps = dueLockRowCaps(row, payload.window);
 
-      // No client writes a Writing session or its record; the server applies the same edit.
       if (row.kind === 'writing') {
         const window: UpdateWritingSessionInput['window'] = {};
         if ('openAt' in payload.window)
@@ -287,11 +232,8 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
 
       const assignmentPatch: Record<string, unknown> = {
         updatedAt: Date.now(),
-        // Client-owned sibling the CF never writes (spec §2a division of labor).
-        // `targetGroupIds` is safe to replace wholesale — it isn't a nested map.
         targetGroupIds: effective.targetGroupIds,
       };
-      // Keys can hold dots, so each override is its own FieldPath in an update.
       const overrideKeys = new Set([
         ...Object.keys(previous.overridesByKey),
         ...Object.keys(effective.overridesByKey),
@@ -350,7 +292,6 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
       userId: string,
       classContext?: ClassTargetingContext
     ): Promise<void> => {
-      // Writing's close is the teacher's End, which the server stamps on the session and record.
       if (row.kind === 'writing') {
         await endWritingSession(row.sessionId);
         return;
@@ -373,5 +314,4 @@ export function useAssignmentDetailActions(): UseAssignmentDetailActionsResult {
   };
 }
 
-// Re-exported for tests that only need the ref-key helper alongside this hook.
 export { studentTargetRefKey };

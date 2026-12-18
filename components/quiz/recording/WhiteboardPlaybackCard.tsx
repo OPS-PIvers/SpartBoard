@@ -36,11 +36,9 @@ export interface WhiteboardPlaybackCardProps {
   startingPage?: WhiteboardStartingPage;
   gradedTakeIndex?: number;
   annotations?: readonly WrittenAnswerAnnotation[];
-  /** Injected by tests and the DEV harness only. */
   fetchPlayback?: FetchPlayback;
 }
 
-/** The student's own whiteboard take on the published-results screen (D26). */
 export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
   sessionId,
   responseKey,
@@ -107,7 +105,6 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
 
   if (!take) return null;
 
-  // Whiteboard UI is light only, like the replay view it frames.
   const labelCls = 'text-slate-500';
   const bodyCls = 'text-slate-600';
   const noticeCls = 'border-slate-200 bg-slate-50';
@@ -141,7 +138,6 @@ export const WhiteboardPlaybackCard: React.FC<WhiteboardPlaybackCardProps> = ({
           ? t('quizMediaResponse.whiteboardPlayback.missing')
           : t('quizMediaResponse.whiteboardPlayback.archiving');
 
-  // A comment is "active" from its moment until the next one starts.
   const activeCommentId = timelineComments.reduce<string | undefined>(
     (id, a) => (a.from <= positionMs ? a.id : id),
     undefined

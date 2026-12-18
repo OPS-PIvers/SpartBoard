@@ -29,7 +29,6 @@ type RadioGroupProps<V> = {
   anchor?: ReturnType<typeof tourAttr>;
 };
 
-// Segmented-style radiogroup for Custom fields; labelId (from FieldRenderer) names it, falling back to aria-label only when no labelId arrives.
 function TimeToolRadioGroup<V extends string | number | null>({
   id,
   labelId,
@@ -95,7 +94,6 @@ const MODE_LABEL_LEAF: Record<TimeToolMode, string> = {
   stopwatch: 'modeStopwatch',
 };
 
-// Mode switch that also resets the runtime keys, exactly like the legacy panel's selectMode.
 export const TimeToolModeField: React.FC<CustomFieldProps> = ({ ctx }) => {
   const leaf = leafResolver(ctx);
   const config = ctx.config as Partial<TimeToolConfig>;
@@ -130,7 +128,6 @@ export const TimeToolModeField: React.FC<CustomFieldProps> = ({ ctx }) => {
 
 const VOICE_LEVELS: ReadonlyArray<number> = [0, 1, 2, 3, 4];
 
-// "None" writes null; the front face treats null and absent alike. The partner card gates it on the Expectations widget.
 export const TimeToolVoiceLevelField: React.FC<CustomFieldProps> = ({
   ctx,
 }) => {
@@ -181,7 +178,6 @@ const trafficSelectedClass = (color: TrafficColor | null) => {
   }
 };
 
-// The partner card gates it on the Traffic Light widget.
 export const TimeToolTrafficColorField: React.FC<CustomFieldProps> = ({
   ctx,
 }) => {
@@ -215,7 +211,6 @@ export const TimeToolTrafficColorField: React.FC<CustomFieldProps> = ({
 const START_INPUT_CLASS =
   'w-16 px-2 py-1.5 text-sm text-center border border-slate-200 rounded-lg tabular-nums focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary';
 
-// The teacher's own starting length for new timers (profile, all boards); blank falls back to the building default.
 export const TimeToolStartLengthField: React.FC<CustomFieldProps> = ({
   ctx,
 }) => {
@@ -226,13 +221,11 @@ export const TimeToolStartLengthField: React.FC<CustomFieldProps> = ({
     featurePermissions,
     selectedBuildings,
   } = useAuth();
-  // The building layer new timers actually start from, resolved like addWidget does.
   const buildingSeconds = normalizeTimerStartSeconds(
     getAdminBuildingConfig('time-tool', featurePermissions, selectedBuildings)
       .duration
   );
   const seconds = timeToolStartSeconds || buildingSeconds || 600;
-  // Holds a 0:00 entry so the other box can finish it (0 min, then 30 s) instead of building on the old value.
   const [zeroDraft, setZeroDraft] = useState<{ m: number; s: number } | null>(
     null
   );
@@ -240,7 +233,6 @@ export const TimeToolStartLengthField: React.FC<CustomFieldProps> = ({
   const secs = zeroDraft?.s ?? seconds % 60;
   const save = (m: number, s: number) => {
     const total = Math.max(0, Math.trunc(m)) * 60 + Math.max(0, Math.trunc(s));
-    // A zero length would make every new timer finished; hold it until the other box adds time.
     if (total <= 0) {
       setZeroDraft({ m, s });
       return;

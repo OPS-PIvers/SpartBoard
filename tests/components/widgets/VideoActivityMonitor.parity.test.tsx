@@ -303,7 +303,6 @@ describe('VideoActivityLiveMonitor — Quiz monitor layout', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
     fireEvent.click(bucket('Not started'));
-    // The row's Resume lets a student in past a class that isn't open yet.
     expect(
       screen.queryByRole('button', { name: 'Actions for 1111' })
     ).toBeNull();

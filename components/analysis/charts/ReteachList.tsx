@@ -21,11 +21,9 @@ interface ReteachListProps {
   value: (uid: string, targetId: string) => number | null;
   onSelectTarget?: (id: string) => void;
   onSelectStudent?: (uid: string) => void;
-  /** Saves the group as a Student team on the Class roster; absent across several Classes. */
   onSaveTeam?: (name: string, uids: string[]) => Promise<void>;
 }
 
-/** The Reteach card: each standard with its Reteach group. */
 export const ReteachList: React.FC<ReteachListProps> = ({
   scale,
   targets,
@@ -57,7 +55,6 @@ export const ReteachList: React.FC<ReteachListProps> = ({
   const n = scale.levels.length;
   const colors = levelColors(scale);
   const top = scale.levels[0].name;
-  // "Saved" holds only while the group on screen has the members that were saved.
   const keyOf = (g: ReteachGroup) =>
     `${g.target.id}|${g.below
       .map((x) => x.uid)

@@ -9,7 +9,6 @@ const subscribe = (onChange: () => void): (() => void) => {
   };
 };
 
-/** False while the browser reports no network connection. */
 export function useOnlineStatus(): boolean {
   return useSyncExternalStore(
     subscribe,

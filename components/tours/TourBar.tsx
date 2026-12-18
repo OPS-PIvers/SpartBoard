@@ -17,10 +17,8 @@ import { iconBtn, primaryBtn, secondaryBtn } from './tourButtons';
 import { TourWaitingChip, type TourWaiting } from './TourWaitingChip';
 import { ToggleRow } from '@/components/common/ToggleRow';
 
-// Up to this many steps get a dot each; longer tours share the width.
 const FIXED_DOTS = 24;
 
-/** One dot per step: filled when passed, hollow when catch-up skipped it, a longer pill for the current one (TOURS_10X.md P3). */
 const StepDots: React.FC<{
   current: number;
   total: number;
@@ -38,7 +36,6 @@ const StepDots: React.FC<{
         const now = i === current - 1;
         const skipped = skip.has(i);
         const upcoming = !now && !skipped && i >= current - 1;
-        // Skipped is a heavier ring at full size; upcoming is a smaller grey dot, so they differ in shape, not colour alone.
         const tone = now
           ? 'bg-brand-blue-primary'
           : skipped
@@ -72,23 +69,16 @@ interface TourBarProps {
   total: number;
   onBack?: () => void;
   onNext: () => void;
-  /** Shown while the step's target can't be found. */
   onRetry?: () => void;
-  /** Left out where Autopilot never runs (web tours, D3). */
   autopilot?: { on: boolean; onChange: (on: boolean) => void };
   readAloud?: { on: boolean; onToggle: () => void };
   onExit: () => void;
-  /** Called after the bar moves, so the tip can re-place around it. */
   onPlace?: () => void;
-  /** Where the dragged position is remembered; null keeps it for this tour only. */
   positionKey?: string | null;
-  /** Tour pacing: one dot per step, with the steps catch-up passed over (0-based) drawn hollow. */
   skipped?: readonly number[];
-  /** Tour pacing: the tip folded into a chip under the bar while the step waits for its control. */
   waiting?: TourWaiting;
 }
 
-/** The tour's controls, in a slim bar at the top that the teacher can drag aside. */
 export const TourBar: React.FC<TourBarProps> = ({
   current,
   total,

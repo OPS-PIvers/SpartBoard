@@ -14,12 +14,10 @@ interface PlayerShellProps {
   footer?: React.ReactNode;
   children: React.ReactNode;
   rootRef?: React.Ref<HTMLDivElement>;
-  /** Studio canvas: the bars are a preview, not controls. */
   inertChrome?: boolean;
   testId?: string;
 }
 
-/** Top bar, stage and footer shared by the player and the Studio canvas; the root is the cqmin box. */
 export const PlayerShell: React.FC<PlayerShellProps> = ({
   topBar,
   footer,
@@ -81,7 +79,6 @@ interface PlayerTopBarProps {
   onSelectImage?: (imageIndex: number) => void;
 }
 
-/** The player's controls bar: close, title, mode chip and explore's slide buttons. */
 export const PlayerTopBar: React.FC<PlayerTopBarProps> = ({
   title,
   mode,
@@ -180,11 +177,9 @@ const never = () => false;
 interface PlayerFooterPreviewProps {
   steps: readonly GuidedLearningPublicStep[];
   stepIndex: number;
-  /** The frame is narrower than FOOTER_COMPACT_PX, so speed sits in the overflow menu. */
   compact: boolean;
 }
 
-/** Studio canvas footer: the player footer's controls at their real sizes, shown inert. */
 export const PlayerFooterPreview: React.FC<PlayerFooterPreviewProps> = ({
   steps,
   stepIndex,

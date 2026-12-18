@@ -1,4 +1,3 @@
-// Geometry for the Tell Claude note callouts and block arrows, in canvas coordinates.
 import type { SketchInstruction } from '@/types/sketch';
 import { tokenHex } from '@/config/playgroundTokens';
 
@@ -13,7 +12,6 @@ export const MIN_ARROW_LENGTH = 24;
 export const insideNote = (n: NoteIns, p: Pt) =>
   p.x >= n.x && p.x <= n.x + n.w && p.y >= n.y && p.y <= n.y + n.h;
 
-/** Where the line from the note's centre to `tip` leaves the box. */
 export function noteEdgePoint(n: NoteIns, tip: Pt): Pt {
   const cx = n.x + n.w / 2;
   const cy = n.y + n.h / 2;
@@ -26,7 +24,6 @@ export function noteEdgePoint(n: NoteIns, tip: Pt): Pt {
   return { x: cx + dx * s, y: cy + dy * s };
 }
 
-/** Midpoints just outside each side: where a new callout arrow is dragged from. */
 export const noteSidePoints = (n: NoteIns, gap: number): Pt[] => [
   { x: n.x + n.w / 2, y: n.y - gap },
   { x: n.x + n.w + gap, y: n.y + n.h / 2 },
@@ -35,13 +32,11 @@ export const noteSidePoints = (n: NoteIns, gap: number): Pt[] => [
 ];
 
 export interface ArrowFrame {
-  /** Tail centre. */
   ox: number;
   oy: number;
   len: number;
   angle: number;
   thickness: number;
-  /** Shaft width, canvas px. */
   shaftW: number;
   head: number;
 }
@@ -62,14 +57,12 @@ export function arrowFrame(a: ArrowIns): ArrowFrame {
   };
 }
 
-/** Local (along, across) to canvas. */
 export function fromLocal(f: ArrowFrame, u: number, v: number): Pt {
   const c = Math.cos(f.angle);
   const s = Math.sin(f.angle);
   return { x: f.ox + u * c - v * s, y: f.oy + u * s + v * c };
 }
 
-/** Canvas to local (along, across). */
 export function toLocal(f: ArrowFrame, p: Pt): { u: number; v: number } {
   const c = Math.cos(f.angle);
   const s = Math.sin(f.angle);
@@ -78,7 +71,6 @@ export function toLocal(f: ArrowFrame, p: Pt): { u: number; v: number } {
   return { u: dx * c + dy * s, v: -dx * s + dy * c };
 }
 
-/** The block arrow's outline, tail to tip. */
 export function arrowPolygon(f: ArrowFrame): Pt[] {
   const neck = f.len - f.head;
   const s = f.shaftW / 2;
@@ -103,7 +95,6 @@ export function arrowBounds(a: ArrowIns) {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
-/** Turns the arrow about its middle so its top handle faces `p`. Shift snaps to 15 degrees. */
 export function rotateArrow(a: ArrowIns, p: Pt, snap: boolean): ArrowIns {
   const f = arrowFrame(a);
   const mid = fromLocal(f, f.len / 2, 0);
@@ -120,7 +111,6 @@ export function rotateArrow(a: ArrowIns, p: Pt, snap: boolean): ArrowIns {
   };
 }
 
-/** The yellow handle: along the arrow sets the head length, across it sets the shaft width. */
 export function adjustArrow(a: ArrowIns, p: Pt): ArrowIns {
   const f = arrowFrame(a);
   const { u, v } = toLocal(f, p);
@@ -132,21 +122,17 @@ export function adjustArrow(a: ArrowIns, p: Pt): ArrowIns {
   return { ...a, head, shaft };
 }
 
-/** A side handle: the arrow's width is twice the pointer's distance from the middle line. */
 export function widenArrow(a: ArrowIns, p: Pt): ArrowIns {
   const f = arrowFrame(a);
   const { v } = toLocal(f, p);
   return { ...a, thickness: Math.round(Math.max(16, 2 * Math.abs(v))) };
 }
 
-/** Text upright: an arrow pointing left gets its text turned half a turn. */
 export const textAngle = (angle: number) =>
   Math.cos(angle) < 0 ? angle + Math.PI : angle;
 
-/** Amber, like the Tell Claude button. */
 export const DEFAULT_CALLOUT_COLOR = 'bg-amber-500';
 
-/** The fill and a readable text colour for a note or arrow. */
 export function calloutColors(ins: SketchInstruction) {
   const fill =
     tokenHex(ins.color) ?? tokenHex(DEFAULT_CALLOUT_COLOR) ?? '#f59e0b';

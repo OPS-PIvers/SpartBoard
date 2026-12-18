@@ -1,5 +1,3 @@
-/** Live view of the student Grammarly switch in `admin_settings`. */
-
 import {
   createAdminSwitchStore,
   type AdminSwitchState,
@@ -16,5 +14,4 @@ const grammarlyStore = createAdminSwitchStore(
   (raw) => normalizeStudentGrammarlySettings(raw).enabled
 );
 
-/** Starts the Grammarly switch listener; mounted once by the root student guard. */
 export const useStudentGrammarlyBlock = grammarlyStore.useWatched;

@@ -1,12 +1,3 @@
-/**
- * PlcTeammatePrintModal — pick a PLC teammate who is out, see what would print
- * for them, then print it (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §6).
- *
- * The browser never plans the batch: it sends selections and prints whatever
- * seat map the server hands back (D16), so a peer cannot point a seat at an
- * arbitrary student.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -61,19 +52,15 @@ interface PlcTeammatePrintModalProps {
   plc: Plc;
   plcQuizId: string;
   quizTitle: string;
-  /** Teammates the caller may print for — the PLC's members minus themselves. */
   teammates: PlcMember[];
-  /** Who shared the quiz — the person to ask about an unshared image (D6). */
   ownerName?: string;
   onClose: () => void;
-  /** Test seam mirroring the self-print path. */
   print?: typeof printPaperSheets;
 }
 
 const bannerClass =
   'flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed';
 
-/** Stem per written question, matched to the test paper by its printed number. */
 function writtenTextsFor(
   pageMaps: readonly PaperPageMap[],
   testPaper: readonly PaperTestQuestion[]
@@ -135,8 +122,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   );
 
   const rosters = context?.rosters ?? [];
-  // Only the link-shared route can work here: `drive.file` gives this teacher
-  // nothing on somebody else's upload (D6).
   const sheetStimuli = useMemo(
     () => context?.quiz.paperSheetStimuli ?? [],
     [context?.quiz.paperSheetStimuli]
@@ -158,7 +143,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const sheetImages = usePaperSheetStimulusImages(imageStimuli, {
     publicOnly: true,
   });
-  // The owner's question stimuli, fetched only through their shared links (D6).
   const quizStimuli = useMemo(
     () => teammateQuizStimuli(context?.quiz),
     [context?.quiz]
@@ -193,14 +177,11 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     excludedStudentIds
   );
   const totalSheetCount = sheetCount + spareCount;
-  // Their copy is built on their own next sign-in when they have none and their
-  // Drive is out of reach (D20), so nothing here waits on their account.
   const copyDeferred = !!context && !context.hasCopy && !context.driveReachable;
   const canPrint =
     !!context &&
     totalSheetCount > 0 &&
     !printing &&
-    // A click that beat the image loads would drop every one of them silently.
     !sheetImages.loading &&
     !testStimulusFiles.loading;
 
@@ -236,7 +217,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     if (!context || !targetUid) return;
     setPrinting(true);
     setPrintError(null);
-    // A box whose image the owner never shared keeps printing as lines.
     const writtenImages = Object.fromEntries(
       [...boxImages].flatMap(([id, image]) => {
         const src = sheetImages.src[image.id];
@@ -277,8 +257,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
       setPrinting(false);
       return;
     }
-    // The batch is recorded before the paper exists, so a failed print leaves a
-    // stack to take back rather than sheets nothing can import.
     setPrinted(result);
     setPrinting(false);
     try {
@@ -310,15 +288,12 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 : {}),
             }
           : {}),
-        // An image the owner never shared is left out rather than blocking the
-        // print: the page keeps its layout and the banner says what is missing.
         ...(printableStimuli.length > 0
           ? {
               sheetStimuli: printableStimuli,
               stimulusImageSrc: sheetImages.src,
             }
           : {}),
-        // Each packet opens with the test paper, lettered to match its sheet.
         ...(answersOnly
           ? {}
           : {

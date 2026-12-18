@@ -75,12 +75,10 @@ describe('isCimdClientId', () => {
     expect(isCimdClientId(CODE_ID)).toBe(true);
     expect(isCimdClientId(`https://claude.ai${MCP_PATH}`)).toBe(true);
     expect(isCimdClientId(`https://claude.com${MCP_PATH}`)).toBe(true);
-    // Path guard: Claude host, https, but not a pinned document.
     expect(isCimdClientId('https://claude.com/oauth/x')).toBe(false);
     expect(isCimdClientId('https://claude.ai/public/artifacts/x')).toBe(false);
     expect(isCimdClientId(`${CODE_ID}/x`)).toBe(false);
     expect(isCimdClientId('https://claude.ai/')).toBe(false);
-    // Every other guard, each probed on a pinned path so only that guard can refuse it.
     expect(isCimdClientId(`https://evil.example${MCP_PATH}`)).toBe(false);
     expect(isCimdClientId(`https://claude.ai.evil.com${MCP_PATH}`)).toBe(false);
     expect(isCimdClientId(`http://claude.ai${MCP_PATH}`)).toBe(false);

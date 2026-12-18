@@ -1,4 +1,3 @@
-// Every place a Guided Learning Storage file can be referenced (GUIDED_LEARNING_STUDIO.md P5-3).
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 
@@ -13,18 +12,15 @@ const TOMBSTONES_COLLECTION = 'gl_media_tombstones';
 const ASSIGNMENTS_COLLECTION = 'guided_learning_assignments';
 const MAX_DEPTH = 16;
 
-// Custom metadata the client stamps on every GL upload; the sweep only considers marked files.
 export const GL_MEDIA_MARKER = 'glMedia';
 const GL_MEDIA_PATH = /^users\/([^/]+)\/hotspot_images\/.+$/s;
 
-/** True for a GL media path, optionally only one owned by `ownerUid`. */
 export function isGlMediaPath(path: string, ownerUid?: string): boolean {
   const owner = GL_MEDIA_PATH.exec(path)?.[1];
   if (!owner || path.includes('/../')) return false;
   return ownerUid === undefined || owner === ownerUid;
 }
 
-/** The object path behind a Firebase Storage download URL or a public GCS URL. */
 export function storagePathFromUrl(url: string): string | null {
   let parsed: URL;
   try {
@@ -52,7 +48,6 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => {
   return proto === Object.prototype || proto === null;
 };
 
-/** Adds every string in `value` (keys included) and the Storage path behind each URL. */
 export function collectReferences(
   value: unknown,
   into: Set<string>,
@@ -86,7 +81,6 @@ async function scan(
   }
 }
 
-// A tombstone holds its files while any assignment it lists is still open; a malformed one always holds.
 async function tombstoneHolds(
   db: Firestore,
   doc: admin.firestore.QueryDocumentSnapshot
@@ -124,7 +118,6 @@ async function addSessionReferences(
   });
 }
 
-// Sub-share bundles copy a personal set, tokenized URLs included, into shared_collections/{id}/keys.
 async function addSubShareReferences(
   db: Firestore,
   into: Set<string>
@@ -138,7 +131,6 @@ async function addSubShareReferences(
 const REVISIONS_COLLECTION = 'claude_revisions';
 const REVISION_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
-// A restorable Claude revision can name files its item no longer lists.
 async function addRevisionReferences(
   db: Firestore,
   into: Set<string>,
@@ -174,20 +166,16 @@ async function addRevisionReferences(
   await scan(query, visit);
 }
 
-/** Scan every recent revision under these editors' uids, whichever set it belongs to. */
 export interface RevisionOwners {
   ownerUids: string[];
 }
 
 export interface ReferenceScanOptions {
-  /** A building set whose own listing does not count (its editor just removed the file). */
   ignoreBuildingSetId?: string;
   now?: number;
-  /** Also scan Claude revisions: every one, one personal set's, or every set's under some editors. */
   revisions?: 'all' | IgnoredPersonalSet | RevisionOwners;
 }
 
-/** Building and Help Center sets, published tours, sessions, sub-share keys, open tombstones and, when asked, recent Claude revisions. */
 export async function loadSharedReferences(
   db: Firestore,
   opts: ReferenceScanOptions = {}
@@ -198,7 +186,6 @@ export async function loadSharedReferences(
       if (doc.id !== opts.ignoreBuildingSetId)
         collectReferences(doc.data(), refs);
     }),
-    // A published tour keeps showing its slides until it is republished.
     scan(db.collection(TOURS_COLLECTION), (doc) =>
       collectReferences(doc.data(), refs)
     ),
@@ -219,7 +206,6 @@ export async function loadSharedReferences(
   return refs;
 }
 
-/** Everything `loadSharedReferences` covers plus every personal set's metadata. */
 export async function loadAllReferences(
   db: Firestore,
   now?: number
@@ -243,7 +229,6 @@ export interface IgnoredPersonalSet {
   setId: string;
 }
 
-/** True when a personal set other than `ignore` lists `path` in its imagePaths. */
 export async function personalSetListsPath(
   db: Firestore,
   path: string,
@@ -262,7 +247,6 @@ export async function personalSetListsPath(
   );
 }
 
-/** True when the owner has a personal set last saved by a client that did not record its files. */
 export async function ownerHasUnrecordedSet(
   db: Firestore,
   uid: string
@@ -271,7 +255,6 @@ export async function ownerHasUnrecordedSet(
   return snap.docs.some((doc) => !Array.isArray(doc.get('driveFileIds')));
 }
 
-/** The uploading user of a GL media path. */
 export function glMediaOwner(path: string): string | undefined {
   return GL_MEDIA_PATH.exec(path)?.[1];
 }

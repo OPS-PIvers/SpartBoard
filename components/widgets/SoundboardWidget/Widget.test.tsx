@@ -37,7 +37,6 @@ vi.stubGlobal(
   }
 );
 
-// Widget with sound-1 active (activeSoundIds defaults to selectedSoundIds when undefined)
 const defaultWidget = {
   id: 'soundboard-1',
   type: 'soundboard',
@@ -98,10 +97,8 @@ describe('SoundboardWidget', () => {
   it('filters visible sounds by selectedSoundIds and non-empty URLs', () => {
     render(<SoundboardWidget widget={defaultWidget} />);
 
-    // Applause should be visible (in active grid since activeSoundIds defaults to selectedSoundIds)
     expect(screen.getByText('Applause')).toBeInTheDocument();
 
-    // Not selected should be hidden
     expect(screen.queryByText('Not Selected')).not.toBeInTheDocument();
   });
 
@@ -114,7 +111,6 @@ describe('SoundboardWidget', () => {
       <SoundboardWidget widget={emptyUrlWidget as unknown as WidgetData} />
     );
 
-    // Empty URL should be filtered out, showing empty state
     expect(screen.queryByText('Empty URL')).not.toBeInTheDocument();
     expect(screen.getByText('No Sounds Selected')).toBeInTheDocument();
   });
@@ -276,7 +272,6 @@ describe('SoundboardWidget', () => {
 
     render(<SoundboardWidget widget={defaultWidget} />);
 
-    // Sound should appear in both the main grid and the selection bar
     const buttons = screen.getAllByText('Applause');
     expect(buttons.length).toBeGreaterThanOrEqual(1);
   });
@@ -304,7 +299,6 @@ describe('SoundboardWidget', () => {
       ],
     } as unknown as ReturnType<typeof useAuth>);
 
-    // Both selected, but only sound-1 is active
     const subsetWidget = {
       ...defaultWidget,
       config: {
@@ -315,11 +309,9 @@ describe('SoundboardWidget', () => {
 
     render(<SoundboardWidget widget={subsetWidget as unknown as WidgetData} />);
 
-    // Applause (active) is in the main grid
     expect(
       screen.getByRole('button', { name: /Applause/i })
     ).toBeInTheDocument();
-    // Gong (not active, not focused) should not appear in the main grid
     expect(
       screen.queryByRole('button', { name: /Gong/i })
     ).not.toBeInTheDocument();

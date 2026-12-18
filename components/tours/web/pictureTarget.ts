@@ -7,12 +7,9 @@ export interface FracRect {
   h: number;
 }
 
-// Mirrors the recorder's crop (extension/src/recorder/geometry.ts cropCss).
 const MARGIN_PX = 200;
 const MIN_CROP = { w: 640, h: 360 };
-/** Older recordings kept no viewport size, so their estimate assumes a common laptop one. */
 export const ASSUMED_VIEWPORT = { w: 1440, h: 900 };
-/** How far the estimated crop's shape may differ from the picture's before the estimate is refused. */
 const ASPECT_TOLERANCE = 0.04;
 const MIN_FRAC = 0.005;
 const MAX_FRAC = 0.95;
@@ -20,7 +17,6 @@ const MAX_FRAC = 0.95;
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-/** The recorder's crop for a viewport box, unclamped target included, in assumed viewport pixels. */
 function estimateCrop(box: FracRect, viewport: { w: number; h: number }) {
   const t = {
     x: box.x * viewport.w,
@@ -55,14 +51,11 @@ const plausible = (r: FracRect) =>
   r.h <= MAX_FRAC;
 
 export interface StagePlacement {
-  /** The target in the picture as 0-1 fractions; null when it can't be placed with confidence. */
   rect: FracRect | null;
-  /** The picture's width in CSS pixels at capture, which sets the tour chrome's scale. */
   cssW: number;
   source: 'recorded' | 'estimate' | 'none';
 }
 
-/** Where to draw the ring on a step's picture: the recorded place, else an estimate that passes its checks, else none. */
 export function stagePlacement(
   picture: Pick<WebTourPicture, 'w' | 'h' | 'target' | 'cssW'>,
   locator: Pick<WebTourLocator, 'box'> | undefined,
@@ -82,7 +75,6 @@ export function stagePlacement(
     const aspect = cw / ch / (picture.w / picture.h);
     if (plausible(rect) && Math.abs(aspect - 1) <= ASPECT_TOLERANCE)
       return { rect, cssW: picture.cssW ?? cw, source: 'estimate' };
-    // Too unsure for a ring, but the crop's width still sizes the chrome better than a guess.
     return { rect: null, cssW: picture.cssW ?? cw, source: 'none' };
   }
   return { rect: null, cssW: picture.cssW ?? fallbackCss, source: 'none' };
@@ -96,14 +88,11 @@ export interface TipPlace {
   top?: number;
   bottom?: number;
   width: number;
-  /** Set when neither side fits the whole tip: the tip's height on the side it was given. */
   maxH?: number;
 }
 
-// A side with less room than this can't hold a readable tip, so the tip may cover the target instead.
 export const MIN_TIP_ROOM = 120;
 
-/** The extension overlay's tip placement, shared with the editor preview so both put the tip in the same spot. */
 export function placeTourTip(
   rect: { x: number; y: number; width: number; height: number } | null,
   view: { w: number; h: number },
@@ -118,7 +107,6 @@ export function placeTourTip(
   );
   const below = rect.y + rect.height + GUTTER * 2;
   if (below + tipH + GUTTER <= view.h) return { left, top: below, width };
-  // Above is pinned by its bottom edge, so a tip that grows after it is measured still clears the target.
   if (rect.y - GUTTER * 2 >= tipH + GUTTER)
     return { left, bottom: view.h - rect.y + GUTTER * 2, width };
   const roomBelow = view.h - below - GUTTER;
@@ -132,10 +120,8 @@ export function placeTourTip(
 
 export const placePreviewTip = placeTourTip;
 
-/** Largest picture magnification, so a capture never goes soft on a big screen. */
 export const MAX_MAGNIFY = 1.5;
 
-/** The scale for the frame drawn at CSS size: fits the room and never magnifies the picture's pixels past MAX_MAGNIFY. */
 export function stageScale(
   css: { w: number; h: number },
   pictureW: number,

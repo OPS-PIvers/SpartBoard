@@ -121,7 +121,6 @@ describe('FlashcardSetEditorModal', () => {
     await waitFor(() => expect(onPersist).toHaveBeenCalledTimes(1));
     expect(onPersist.mock.calls[0][1]).toEqual({ final: false });
     expect(onPersist.mock.calls[0][0].cards[0].term).toBe('buenos días');
-    // The stale reference is dropped, not re-looked-up, while typing.
     expect(onPersist.mock.calls[0][0].cards[0].speak).toBeUndefined();
     expect(lookup).not.toHaveBeenCalled();
 

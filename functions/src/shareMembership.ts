@@ -1,4 +1,3 @@
-// Joining and leaving shared boards and collection links run here so firestore.rules no longer validates them.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { isLiveAdmin, OPERATOR_ORG_ID } from './authz';
@@ -32,25 +31,19 @@ export type ShareMembershipAction =
   | { action: 'leaveCollection'; linkId: string }
   | { action: 'shareHost'; shareId: string; boardId?: string };
 
-/** Who hosts a share, read from the host's account rather than the share doc. */
 export interface ShareHostInfo {
-  /** The host is district staff or an admin. */
   hostStaff: boolean;
-  /** The host's account name, never an email; absent when it has none. */
   hostName?: string;
-  /** The share doc was created after the caller's board (re-created at an old id); absent without a board. */
   shareNewer?: boolean;
 }
 
 export interface Caller {
   uid: string;
-  /** Rules' isDistrictStaff(), resolved once per call. */
   staff: boolean;
 }
 
 const STAFF_EMAIL = /^[^@]+@orono[.]k12[.]mn[.]us$/;
 
-/** Resolves a uid to staff status and display name from Auth and the member doc. */
 export type HostLookup = (
   uid: string
 ) => Promise<{ staff: boolean; name?: string }>;
@@ -72,7 +65,6 @@ function listMax(v: unknown, max: number): boolean {
   return Array.isArray(v) && v.length <= max;
 }
 
-/** Rules' lcShape() on the doc after the write. */
 export function lcShapeOk(d: Data): boolean {
   const removed = d.removed === undefined ? {} : mapOf(d.removed);
   const participants = mapOf(d.participants);
@@ -92,7 +84,6 @@ export function lcShapeOk(d: Data): boolean {
   );
 }
 
-/** Gates a shared_boards join (clients can't write participants); returns the participant entry to write. */
 export function planBoardJoin(
   caller: Caller,
   share: Data,
@@ -113,7 +104,6 @@ export function planBoardJoin(
   return { role, joinedAt: now, ...(displayName ? { displayName } : {}) };
 }
 
-/** Gates a linked_collections join (clients can't write participants); returns the participant entry to write. */
 export function planCollectionJoin(
   caller: Caller,
   link: Data,
@@ -197,7 +187,6 @@ export function parseShareMembershipAction(
   }
 }
 
-/** Runs one join or leave in a transaction, with the gates the rules applied. */
 export async function runShareMembershipAction(
   db: admin.firestore.Firestore,
   caller: Caller,
@@ -217,7 +206,6 @@ export async function runShareMembershipAction(
     const key = `participants.${caller.uid}`;
     switch (action.action) {
       case 'joinBoard':
-        // A share whose host is not staff never gets a live member.
         if (hostLookup && !(await hostLookup(hostUidOf(data))).staff) deny();
         tx.update(ref, {
           [key]: planBoardJoin(
@@ -236,7 +224,6 @@ export async function runShareMembershipAction(
         return { changed: true };
       case 'leaveBoard':
       case 'leaveCollection':
-        // Leaving a share you aren't in changes nothing.
         if (!(caller.uid in participantsOf(data))) return { changed: false };
         tx.update(ref, { [key]: admin.firestore.FieldValue.delete() });
         return { changed: true };
@@ -248,7 +235,6 @@ function hostUidOf(share: Data): string {
   return typeof share.originalAuthor === 'string' ? share.originalAuthor : '';
 }
 
-/** Who hosts `shareId`, and whether the share is newer than the caller's board `boardId`. */
 export async function readShareHost(
   db: admin.firestore.Firestore,
   callerUid: string,
@@ -259,7 +245,6 @@ export async function readShareHost(
   const snap = await db.doc(`shared_boards/${shareId}`).get();
   if (!snap.exists) throw new ShareMembershipError('notFound');
   const data = snap.data() as Data;
-  // Substitute shares carry Drive grant metadata and are never joined.
   if (data.intendedMode === 'substitute') deny();
   const host = await hostLookup(hostUidOf(data));
   const info: ShareHostInfo = {
@@ -274,7 +259,6 @@ export async function readShareHost(
   return { ...info, shareNewer: shareMade > boardMade };
 }
 
-/** Staff or admin, and a name that is not an email, for a host uid; unknown uids are not staff. */
 export function makeHostLookup(db: admin.firestore.Firestore): HostLookup {
   return async (uid) => {
     if (!uid) return { staff: false };
@@ -288,7 +272,6 @@ export function makeHostLookup(db: admin.firestore.Firestore): HostLookup {
       user.displayName && !user.displayName.includes('@')
         ? user.displayName.trim()
         : undefined;
-    // The host's own token would carry its custom claims, which the rules read.
     const token: Data = {
       ...(user.customClaims ?? {}),
       email,
@@ -301,7 +284,6 @@ export function makeHostLookup(db: admin.firestore.Firestore): HostLookup {
   };
 }
 
-/** Rules' isDistrictStaff(): a verified Orono address, no student claim, and a live non-student operator-org member doc. */
 async function isDistrictStaff(
   db: admin.firestore.Firestore,
   token: Data
@@ -321,7 +303,6 @@ export const shareMembershipV1 = onCall(
   async (request): Promise<{ changed: boolean } | ShareHostInfo> => {
     try {
       const action = parseShareMembershipAction(request.data);
-      // shareHost only reads, so a locked View-as tab may confirm a host.
       if (action.action === 'shareHost') {
         await assertViewAsAllowed(request, { read: true });
       } else {

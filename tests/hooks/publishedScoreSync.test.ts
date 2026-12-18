@@ -18,7 +18,6 @@ import type {
   VideoActivityQuestion,
 } from '@/types';
 
-// A tiny in-memory Firestore: docs by path, transactions run straight through.
 const store = new Map<string, object>();
 const writes: { path: string; patch: Record<string, unknown> }[] = [];
 
@@ -193,7 +192,6 @@ describe('syncPublishedQuizScores', () => {
         scorePoints: { earned: 2, possible: 2, attempt: 1 },
       })
     );
-    // q1 still 2 points, a new 3-point question the student left blank.
     const changed = await syncPublishedQuizScores({
       userId: T,
       assignmentId: A,
@@ -231,7 +229,6 @@ describe('syncPublishedQuizScores', () => {
     const saved = store.get(responsePath('s1')) as QuizResponse;
     expect(saved.score).toBe(83);
     expect(saved.scorePoints).toMatchObject({ earned: 5, possible: 6 });
-    // This level shows responses, so right/wrong rides along.
     expect(saved.answers[0].isCorrect).toBe(true);
   });
 
@@ -338,7 +335,6 @@ describe('syncPublishedQuizScores', () => {
       quizData: quiz(mc()),
     });
     expect(writes).toHaveLength(0);
-    // The same copy under today's keys does sync.
     const keyed = applyCurrentAnswerKeys(quiz(mc()), quiz(mc()), new Map());
     await syncPublishedQuizScores({
       userId: T,
@@ -423,7 +419,6 @@ describe('usePublishedScoreSync', () => {
       expect(
         (store.get(responsePath('s1')) as QuizResponse | undefined)?.score
       ).toBe(100);
-      // The listener echoes the write back; nothing more is written.
       rerender({ responses: live() });
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
@@ -466,7 +461,6 @@ describe('usePublishedScoreSync', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       writes.length = 0;
-      // A saved edit starts a reload that never finishes; the stale load must not write.
       store.set(responsePath('s1'), response({ score: 0 }));
       rerender({
         version: 2,

@@ -8,7 +8,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 export interface CommentComposerProps {
   identificationMode: ActivityWallIdentificationMode;
-  /** Known viewer label (student page); skips the name/PIN inputs. */
   participantLabel?: string;
   submissionId: string;
   parentCommentId: string | null;

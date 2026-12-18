@@ -4,11 +4,9 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 interface SettingsSectionHeaderProps {
   icon: React.ReactNode;
   title: string;
-  /** Optional scope chip (e.g. "This board" / "All boards"), already localized. */
   scopeLabel?: string;
 }
 
-// Shared Settings section header: icon tile, title and an optional scope chip.
 export const SettingsSectionHeader: React.FC<SettingsSectionHeaderProps> = ({
   icon,
   title,

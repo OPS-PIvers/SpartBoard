@@ -1,15 +1,3 @@
-/**
- * Read-only "gallery" view for an Activity Wall session's submissions.
- * Mounted at `/activity-wall/gallery/{shareId}`.
- *
- * The viewer is unauthenticated by design — we sign them in
- * anonymously via Firebase Auth so Firestore reads work, then load the
- * `shared_activity_walls/{shareId}` doc to discover which session to
- * read from plus which interactions (likes / comments / replies) the
- * teacher enabled. No submission UI is rendered; viewers see other
- * people's work only.
- */
-
 import { activityWallGalleryShareId } from '@/utils/publicPagePaths';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
@@ -95,7 +83,6 @@ const isShareDoc = (raw: unknown): raw is SharedActivityWall => {
   );
 };
 
-/** Session flags win once any of the three is set there; older shares keep their own. */
 const resolveEngagementFlags = (
   session: ActivityWallSession | null,
   share: SharedActivityWall
@@ -119,7 +106,6 @@ const resolveEngagementFlags = (
   };
 };
 
-/** Raw snapshot doc kept unnormalized so normalization can rerun once the session lands. */
 interface RawSubmissionDoc {
   id: string;
   data: Partial<ActivityWallSubmission>;
@@ -130,7 +116,6 @@ export const ActivityWallGalleryView: React.FC = () => {
     () => activityWallGalleryShareId(window.location.pathname),
     []
   );
-  // Waits for hydration, so a teacher opening the gallery keeps their own sign-in.
   const viewer = useGuestFirebaseUser('ActivityWallGallery').user;
   const [state, setState] = useState<LoadState>(
     shareId ? { kind: 'loading' } : { kind: 'not-found' }
@@ -140,10 +125,6 @@ export const ActivityWallGalleryView: React.FC = () => {
   const [session, setSession] = useState<ActivityWallSession | null>(null);
   const [driveSigninHint, setDriveSigninHint] = useState(false);
 
-  // Load the share doc once. We don't subscribe — the share toggles are
-  // effectively immutable (teachers re-share rather than edit), and
-  // every additional snapshot multiplies traffic across the gallery's
-  // viewers.
   useEffect(() => {
     if (!shareId || !viewer) return;
     let cancelled = false;
@@ -172,10 +153,6 @@ export const ActivityWallGalleryView: React.FC = () => {
       } catch (err) {
         console.error('[ActivityWallGallery] Failed to load share doc:', err);
         if (cancelled) return;
-        // A revoked/expired share (or a bad shareId) is rejected by the
-        // Firestore rules as `permission-denied`. Surface the "no longer
-        // available" copy for that case instead of the generic
-        // malformed-link message.
         setState({
           kind: isPermissionDenied(err) ? 'unavailable' : 'not-found',
         });
@@ -186,14 +163,9 @@ export const ActivityWallGalleryView: React.FC = () => {
     };
   }, [shareId, viewer]);
 
-  // Subscribe to the underlying session's submissions. Firestore rules
-  // unlock this read path because the parent session has
-  // `publiclyShared: true`.
   useEffect(() => {
     if (state.kind !== 'ready' || !viewer) return;
     const { sessionId } = state.share;
-    // Rules only expose approved posts on a published wall, so the filter is
-    // required for the query to be authorized (not just cosmetic).
     const submissionsRef = query(
       collection(db, 'activity_wall_sessions', sessionId, 'submissions'),
       where('status', '==', 'approved')
@@ -217,10 +189,6 @@ export const ActivityWallGalleryView: React.FC = () => {
     return unsubscribe;
   }, [state, viewer]);
 
-  // Subscribe to the session doc — the source of truth for layout,
-  // appearance, and showNames. Until the first snapshot arrives, callers
-  // fall back to a normalized-default session (derived at render time below)
-  // so the wall can render immediately.
   useEffect(() => {
     if (state.kind !== 'ready' || !viewer) return;
     const { sessionId } = state.share;
@@ -255,8 +223,6 @@ export const ActivityWallGalleryView: React.FC = () => {
     { likes: flags.allowLikes, comments: flags.allowComments }
   );
 
-  // Derived (not stored) so a late session snapshot re-normalizes legacy
-  // no-type photo posts instead of leaving them stuck as text.
   const visibleSubmissions = useMemo(
     () =>
       prepareSubmissions(
@@ -273,7 +239,6 @@ export const ActivityWallGalleryView: React.FC = () => {
   );
 
   const driveVisibility = session?.driveVisibility;
-  // Only an archived Drive photo failing to load implies a Drive sign-in issue.
   const handleMediaError = useCallback(
     (submission: ActivityWallSubmission) => {
       if (submission.archiveStatus !== 'archived') return;
@@ -324,8 +289,6 @@ export const ActivityWallGalleryView: React.FC = () => {
     return <PageLoader label="Loading gallery…" className="bg-slate-100" />;
   }
 
-  // Falls back to a normalized-default session until the first session
-  // snapshot arrives, so the wall renders immediately instead of blocking on it.
   const effectiveSession =
     session ?? normalizeActivityWallSession(state.share.sessionId, {});
 
@@ -372,7 +335,6 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
   driveSigninHint,
   onMediaError,
 }) => {
-  // Marks the document body chrome-free for the app shell (external DOM system).
   useEffect(() => {
     document.body.dataset.chromeFree = 'true';
     return () => {
@@ -397,11 +359,8 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
     }
   }, []);
   const showNames = session.showNames ?? false;
-  // Counts are visible to everyone; only signed-in viewers can post.
   const canWrite = !viewer.isAnonymous;
-  // A signed-in student comments under the name on their token, so the name/PIN boxes are skipped.
   const studentFirstName = useStudentTokenFirstName(viewer);
-  // Anyone else comments under their account's first name, the only name the rules accept here.
   const accountFirstName = viewer.displayName?.trim().split(' ')[0] ?? '';
   const tokenFirstName =
     studentFirstName ??
@@ -433,12 +392,6 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
   );
 
   return (
-    // Outer wrapper owns the scroll: body has `overflow: hidden` globally
-    // (index.css), so a `min-h-screen` child can't trigger document scroll.
-    // Give the outer an explicit viewport height + `overflow-y-auto`.
-    // `h-dvh` follows `h-screen` so the dynamic viewport unit wins on
-    // browsers that support it — keeps iOS Safari from clipping the
-    // bottom row under the collapsing URL bar.
     <div
       data-chrome-free="true"
       className="h-screen h-dvh overflow-y-auto bg-slate-900 flex flex-col"

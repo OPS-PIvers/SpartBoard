@@ -13,7 +13,6 @@ interface ScaleResultsProps {
   onVote: (index: number) => void;
 }
 
-/** A rating scale question on the board: one column per number, lowest to highest. */
 export const ScaleResults: React.FC<ScaleResultsProps> = ({
   options,
   hidden,

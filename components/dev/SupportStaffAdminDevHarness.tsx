@@ -1,5 +1,3 @@
-// Admin Settings > Support staff on fixture data at /support-staff-admin-dev (auth-bypass only); ?worst=1 loads a long list.
-
 import React from 'react';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { SupportStaffAdminPanel } from '@/components/admin/SupportStaff/SupportStaffAdminPanel';
@@ -100,7 +98,6 @@ primeStaffDirectory(
   STAFF.map(([name, local]) => ({ email: email(local), name }))
 );
 
-// Answers the list callable with fixture rows; everything else falls through.
 const realFetch = window.fetch.bind(window);
 window.fetch = (input, init) => {
   const url =

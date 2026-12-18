@@ -1,9 +1,7 @@
-// Word bank stimulus: one choice per line, blank lines split groups; a tap fills a typed blank.
 import { joinBlanks, splitBlanks } from './quizFibBlanks';
 
 export type WordBankColumns = 1 | 2 | 3;
 
-/** Groups of choices in the teacher's order; blank lines start a new group, repeats are dropped. */
 export function parseWordBank(text: string | undefined): string[][] {
   const seen = new Set<string>();
   const groups: string[][] = [];
@@ -27,10 +25,6 @@ export function wordBankColumns(n: unknown): WordBankColumns {
   return n === 2 || n === 3 ? n : 1;
 }
 
-/**
- * The answer after tapping `choice`: a single blank takes the choice; with
- * several, the last blank the student was in, else the first empty one, else the first.
- */
 export function fillWordBankChoice(
   value: string,
   choice: string,

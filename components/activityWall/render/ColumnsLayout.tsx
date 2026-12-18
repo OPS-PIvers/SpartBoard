@@ -9,7 +9,6 @@ import { prepareSubmissions, wallScale } from './scale';
 import type { WallRenderProps } from './types';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Columns board: one droppable column per section plus an "Unsorted" catch-all. */
 export const ColumnsLayout: React.FC<WallRenderProps> = ({
   session,
   submissions,
@@ -24,9 +23,7 @@ export const ColumnsLayout: React.FC<WallRenderProps> = ({
   const sensors = useWallSensors();
   const items = prepareSubmissions(submissions, mode);
   const sections = session.sections ?? [];
-  // Drag belongs to whoever was handed a move callback; only the read-only gallery is exempt.
   const canMove = mode !== 'gallery' && Boolean(onMove);
-  // Columns wrap into rows when the surface is narrow instead of side-scrolling.
   const columnMinWidth = mode === 'widget' ? 'min(180px, 100%)' : '220px';
 
   const columns = [...sections, { id: UNSORTED_ID, label: 'Unsorted' }].filter(

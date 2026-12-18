@@ -175,7 +175,6 @@ describe('useQuizAssignments — per-student results publishing', () => {
       true
     );
     expect(patchFor('pin-b')).toBeUndefined();
-    // Never touches the session or assignment publication flags (D3, D9).
     expect(
       batchUpdate.mock.calls.some(
         ([ref]) =>
@@ -236,7 +235,6 @@ describe('useQuizAssignments — per-student results publishing', () => {
       expiresAt: null,
     });
     expect(override).not.toHaveProperty('revealedAnswers');
-    // Score-only keeps right/wrong off the doc the student reads.
     for (const a of patch.answers as Record<string, unknown>[])
       expect(a).not.toHaveProperty('isCorrect');
   });
@@ -270,7 +268,6 @@ describe('useQuizAssignments — per-student results publishing', () => {
           expiresAt
         );
       });
-    // The student returns to the class level when the override is cleared or lapses.
     await publish(5000);
     expect(
       (patchFor('pin-a') as { answers: { isCorrect?: boolean }[] }).answers[0]
@@ -323,7 +320,6 @@ describe('useQuizAssignments — per-student results publishing', () => {
       revealedRubrics: DELETE_FIELD_SENTINEL,
       answers: [{ questionId: 'q0', answer: 'a' }],
     });
-    // Each row is re-read in its own transaction so a student's new answer isn't overwritten.
     expect(runTransaction).toHaveBeenCalledTimes(2);
   });
 

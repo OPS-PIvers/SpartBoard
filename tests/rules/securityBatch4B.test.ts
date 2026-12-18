@@ -1,6 +1,3 @@
-// Security batch 4B + AB-113: poll sessions, votes and answers need a server-written join; votes carry voter ids.
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

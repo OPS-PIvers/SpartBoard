@@ -36,8 +36,6 @@ describe('HotspotImageConfigurationPanel', () => {
       <HotspotImageConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the theme would fall back to the
-    // default 'light' instead of the saved 'dark'.
     const darkButton = screen.getByRole('button', { name: 'Dark' });
     expect(darkButton.className).toContain('bg-brand-blue-primary');
   });

@@ -32,7 +32,6 @@ export const TEACHER_INK_SIZE = 4;
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-/** Centred, fitted within 60% of the page, and cascaded down-right by its index. */
 export function defaultImagePlacement(
   image: WhiteboardStartingImage,
   index: number
@@ -53,7 +52,6 @@ export function defaultImagePlacement(
   });
 }
 
-/** Moves a rect by a delta and keeps it wholly on the page. */
 export function moveRect<T extends Rect>(rect: T, dx: number, dy: number): T {
   return {
     ...rect,
@@ -62,7 +60,6 @@ export function moveRect<T extends Rect>(rect: T, dx: number, dy: number): T {
   };
 }
 
-/** Resizes from a dragged corner with the opposite corner fixed, keeping aspect ratio and the page bounds. */
 export function resizeFromCorner<T extends Rect>(
   rect: T,
   corner: Corner,
@@ -92,7 +89,6 @@ export function resizeFromCorner<T extends Rect>(
   };
 }
 
-/** Topmost image under the point, or -1. */
 export function hitImage(images: readonly Rect[], x: number, y: number) {
   for (let i = images.length - 1; i >= 0; i--) {
     const r = images[i];
@@ -108,7 +104,6 @@ export const cornerPoint = (r: Rect, c: Corner): [number, number] => [
 
 export const CORNERS: Corner[] = ['nw', 'ne', 'sw', 'se'];
 
-/** The corner handle within `radius` of the point, if any. */
 export function hitCorner(
   rect: Rect,
   x: number,
@@ -137,7 +132,6 @@ const segmentDistance = (
   return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
 };
 
-/** True when the point is within `radius` of the stroke's line. */
 export function strokeHit(
   stroke: WhiteboardInkStroke,
   x: number,
@@ -158,12 +152,10 @@ export function strokeHit(
 export const inkPointCount = (ink: readonly WhiteboardInkStroke[]) =>
   ink.reduce((n, s) => n + s.points.length / 2, 0);
 
-/** Whether another stroke may start under the stroke and point caps. */
 export const canStartStroke = (ink: readonly WhiteboardInkStroke[]) =>
   ink.length < WHITEBOARD_INK_STROKES_MAX &&
   inkPointCount(ink) < WHITEBOARD_INK_POINTS_MAX;
 
-/** Adds a rounded, on-page point unless it is too close to the last one or the point cap is hit. */
 export function appendInkPoint(
   points: readonly number[],
   x: number,
@@ -183,7 +175,6 @@ export function appendInkPoint(
   return [...points, px, py];
 }
 
-/** A page written by the editor: `images` replaces the legacy `image`, empty lists are omitted. */
 export function withEdits(
   page: WhiteboardStartingPage,
   images: WhiteboardPlacedImage[],

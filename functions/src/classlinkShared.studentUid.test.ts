@@ -14,7 +14,6 @@ import {
 } from './studentIdentity';
 
 const SECRET = 'test-hmac-secret';
-// HMAC-SHA256('sid:SID-1', SECRET), recorded from the formula before districts existed.
 const GOLDEN_SID_1 =
   '14d3bd20231565b4111cb232c73c0d75094e3303bbae35fc3f30f2de1201f44d';
 const hmac = (input: string, secret = SECRET) =>
@@ -59,7 +58,6 @@ describe('computeStudentUid: other districts', () => {
   });
 
   it("can't be made to equal an Orono uid by an Orono sourcedId", () => {
-    // An Orono input always starts "sid:", another district's always "org:".
     const other = computeStudentUid('1001', SECRET, 'test');
     expect(other).not.toBe(computeStudentUid('test:1001', SECRET, 'orono'));
     expect(other).not.toBe(computeTestStudentUid('1001', SECRET));

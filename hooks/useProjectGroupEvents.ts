@@ -1,5 +1,3 @@
-/** D35 — a group's latest events for the board's expanded row; mount only while expanded. */
-
 import { useEffect, useState } from 'react';
 import {
   collection,

@@ -22,10 +22,8 @@ import {
 } from '@/utils/videoActivityGrading';
 import type { LiveRawScore } from '@/utils/gradebook/finalScoreOverlay';
 
-/** A vouched claim this close to the server's time stands, so an honest turn-in's commit lag never moves it. */
 export const TURN_IN_SLACK_MS = 15_000;
 
-/** The server's turn-in time when its stamp vouches for this submission, else the claim, never earlier than the stamp. */
 export function trustedTurnInMs(
   claimed: number | null | undefined,
   stamp: TurnInStamp | undefined
@@ -43,7 +41,6 @@ const NOT_SCORED: LiveRawScore = {
   submittedAt: null,
 };
 
-/** Quiz raw for D9: correctness points over the student's own denominator, as the LMS push scores it. */
 export function quizLiveRaw(
   r: QuizResponse,
   questions: QuizQuestion[],
@@ -67,7 +64,6 @@ export function quizLiveRaw(
   };
 }
 
-/** VA raw for D9: summed question points, matching `computeVideoActivityScorePct` before rounding. */
 export function videoActivityLiveRaw(
   rawResponse: VideoActivityResponse,
   questions: VideoActivityQuestion[],
@@ -100,7 +96,6 @@ export function videoActivityLiveRaw(
   return { points, max, state: 'scored', submittedAt };
 }
 
-/** GL raw for D9: correct question steps over question steps, as the Results list shows it. */
 export function guidedLearningLiveRaw(
   r: GuidedLearningResponse,
   qCorrect: number,

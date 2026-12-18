@@ -1,4 +1,3 @@
-// Cards step for a Flashcards submission assignment: all, N random, or teacher-picked.
 import React, { useMemo, useState } from 'react';
 import type { FlashcardCard } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';

@@ -1,15 +1,10 @@
-// Scoring-guide rubric rows read by AI: shared by quiz document import and Import's rubric reader.
 import { Type, type Schema } from '@google/genai';
 
 export interface AiRubricCriterion {
-  /** The row's letter as printed, e.g. "A". */
   letter: string;
   prompt: string;
-  /** The row's maximum, from the points column. */
   points: number;
-  /** "Credit received for" lines, verbatim (V3). */
   credit: string[];
-  /** "NOT ACCEPTABLE" and "NO POINTS AWARDED IF" lines, verbatim (V3). */
   notes: string[];
 }
 
@@ -39,7 +34,6 @@ export function asStringList(value: unknown): string[] {
     : [];
 }
 
-/** The model's rows as criteria; unreadable points become 0 with a warning pushed onto `warnings`. */
 export function normalizeRubricRows(
   value: unknown,
   warnings: string[]

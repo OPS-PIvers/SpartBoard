@@ -10,7 +10,6 @@ import {
   type PersonName,
 } from '@/utils/studentName';
 
-/** Classes step value; a class with no `studentsByClass` key goes to all its students. */
 export interface AssignClassesValue {
   classIds: string[];
   studentsByClass: Record<string, StudentTargetRef[]>;
@@ -24,7 +23,6 @@ export const EMPTY_ASSIGN_CLASSES_VALUE: AssignClassesValue = {
 export const studentCountLabel = (n: number): string =>
   `${n} student${n === 1 ? '' : 's'}`;
 
-/** Replaces the picked classes, dropping student picks for classes no longer picked. */
 export function withClassIds(
   value: AssignClassesValue,
   classIds: string[]
@@ -37,7 +35,6 @@ export function withClassIds(
   return { classIds, studentsByClass };
 }
 
-/** Sets one class's student picks; an empty list means all students. */
 export function withClassStudents(
   value: AssignClassesValue,
   classId: string,
@@ -55,7 +52,6 @@ type ClassLabelRoster = Pick<ClassRoster, 'id' | 'name'> &
 const sharesName = (r: ClassLabelRoster, rosters: ClassLabelRoster[]) =>
   rosters.some((o) => o.id !== r.id && o.name === r.name);
 
-/** A class's name, plus its student count when another class has the same name. */
 export function classLabel(
   r: ClassLabelRoster,
   rosters: ClassLabelRoster[]
@@ -65,7 +61,6 @@ export function classLabel(
     : r.name;
 }
 
-/** Collapsed Classes step text, e.g. "Sample 2 (3 students), Sample 3". */
 export function formatClassesValue(
   value: AssignClassesValue,
   rosters: ClassLabelRoster[]
@@ -87,7 +82,6 @@ export function formatClassesValue(
     .join(', ');
 }
 
-/** The picked students a time each can go to: only when every checked class went to picked students. "Last, First", by last name. */
 export function studentsToTime(
   value: AssignClassesValue,
   rosters: readonly ClassRoster[]

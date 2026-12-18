@@ -1,5 +1,3 @@
-// Admin Settings > Analytics > Widgets on fixtures at /widget-analytics-dev (auth-bypass builds only).
-
 import React, { useMemo } from 'react';
 import {
   WidgetsPanel,
@@ -37,7 +35,6 @@ const NAMES = [
   'yyoung',
 ];
 
-// [type, open, users, daily, dailyPrev, monthly, monthlyPrev]
 const ROWS: [string, number, number, number, number, number, number | null][] =
   [
     ['embed', 240, 36, 14, 13, 31, 27],

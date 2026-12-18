@@ -38,26 +38,20 @@ const emptyLine = (message: string) => (
   </p>
 );
 
-/** A Check assignment's student list on the Quiz monitor's roster pieces. */
 export const FlashcardCheckRoster: React.FC<{
   bucket: BucketKey;
   students: FlashcardRosterStudent[];
   session: FlashcardSession;
   nameFor: (studentUid: string) => string;
-  /** "Last, First" from the class list, for the last-name sort. */
   sortNameFor?: (studentUid: string) => string | undefined;
   prefs: MonitorRosterPrefs;
   onUpdatePrefs: (updates: Partial<MonitorRosterPrefs>) => void;
   letInFor: (studentUid: string) => FlashcardRowAction | undefined;
-  /** Pause or Resume one working student; undefined hides the button. */
   onPause?: (studentUid: string, paused: boolean) => void;
   onRemove: (studentUid: string) => void;
-  /** Unlock results for a student locked out of them; undefined hides the item. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
   unlockAttemptFor?: (studentUid: string) => FlashcardRowAction | undefined;
-  /** Lowers a raised hand; undefined hides Clear. */
   onClearHand?: (studentUid: string) => void;
-  /** Flagged answers a student has, so anchor numbering is worked out up front. */
   belowCount: (studentUid: string) => number;
   renderBelow: (studentUid: string, firstIndex: number) => React.ReactNode;
 }> = ({
@@ -123,7 +117,6 @@ export const FlashcardCheckRoster: React.FC<{
       {rows.map((s, rowIndex) => {
         const name = nameFor(s.studentUid);
         const letIn = letInFor(s.studentUid);
-        // A shut class shows Resume on the row, which lets this one student back in.
         const doorResume = !!onPause && bucket !== 'done' && !!letIn?.resumes;
         const pausedNow = isPausedAlone(session, s.studentUid) || doorResume;
         const field = `row-${rowIndex + 1}`;

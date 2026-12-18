@@ -1,5 +1,3 @@
-// Leave ("Stop syncing") writes PLC header markers only for a real participant's own headers.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -23,7 +21,6 @@ import { handleLeaveSyncedQuizGroup } from './syncedQuizGroups';
 import { handleLeaveSyncedVideoActivityGroup } from './syncedVideoActivityGroups';
 
 interface HeaderDoc {
-  /** Full path, e.g. plcs/p1/quizzes/h1. */
   path: string;
   data: Record<string, unknown>;
 }
@@ -129,22 +126,18 @@ beforeEach(() => {
         path: 'plcs/p2/assignments/a1',
         data: { sharedBy: LEAVER, syncGroupId: GROUP },
       },
-      // Not a PLC header: same collection name elsewhere.
       {
         path: 'users/u/quizzes/x',
         data: { sharedBy: LEAVER, syncGroupId: GROUP },
       },
-      // Nested path whose parent collection is also named plcs.
       {
         path: 'x/y/plcs/p9/quizzes/n1',
         data: { sharedBy: LEAVER, syncGroupId: GROUP },
       },
-      // Another member's header for the same group.
       {
         path: 'plcs/p1/quizzes/h2',
         data: { sharedBy: ATTACKER, syncGroupId: GROUP },
       },
-      // The leaver's header for another group.
       {
         path: 'plcs/p1/quizzes/h3',
         data: { sharedBy: LEAVER, syncGroupId: 'other' },

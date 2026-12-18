@@ -1,24 +1,3 @@
-/**
- * Timeline — YouTube IFrame player + custom scrubber for the Video Activity
- * editor.
- *
- * Renders the caller's toolbar (it gets the playhead for "Add at"), the
- * player, then a horizontal track underneath that shows:
- *   - Question and note markers at each timestamp
- *   - The current playhead position
- *
- * The scrubber sits in its own DOM row below the iframe — it does NOT
- * overlay the player — so YouTube's own controls remain reachable and the
- * iframe never fights us for pointer events. Clicking anywhere on the
- * track seeks the player.
- *
- * Player lifecycle is owned here. The component re-instantiates the
- * `YT.Player` whenever `videoId` changes, polls `getCurrentTime()` on a
- * 250ms interval while the player is in PLAYING state, and tears down on
- * unmount. Reuses the shared `loadYouTubeApi` singleton from utils so we
- * don't double-load the IFrame script when MusicWidget is also mounted.
- */
-
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
   useCallback,
@@ -37,53 +16,24 @@ import type { VideoActivityNote, VideoActivityQuestion } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { formatHms } from '@/utils/videoTimestamp';
 
-/** Lets the editor seek the player and read the playhead from outside the Timeline. */
 export interface TimelineHandle {
   seekTo: (seconds: number) => void;
-  /** Whole seconds at the playhead; null until the player is ready. */
   getCurrentTime: () => number | null;
 }
 
 export interface TimelineProps {
-  /** 11-character YouTube video id. Use `extractYouTubeId(url)` to derive. */
   videoId: string;
-  /** Existing questions to render as markers on the track. */
   questions: VideoActivityQuestion[];
-  /** Note stops, shown as note markers on the track. */
   notes?: VideoActivityNote[];
-  /** Called when the teacher clicks a question or note marker, with its id. */
   onSelectQuestion?: (questionId: string) => void;
-  /**
-   * Called when the teacher drags an existing question marker to a new
-   * position on the track. Receives the question id and the new timestamp
-   * in seconds (snapped to integer). The parent is responsible for
-   * persisting the change (and re-sorting if needed).
-   */
   onMarkerDrag?: (questionId: string, newSeconds: number) => void;
-  /** Optional id of a question the parent considers "active" (rendered larger). */
   activeQuestionId?: string;
-  /**
-   * Called whenever the player reports a new total duration (initial onReady
-   * and any later state transition). Lifted to the editor so the AI overlay
-   * can pass duration as a hard upper bound on Gemini-generated timestamps,
-   * which was the root cause of the 2:40 video returning 3:35 timestamps.
-   * Fires with 0 while the duration is still unknown.
-   */
   onDurationChange?: (seconds: number) => void;
   handleRef?: React.Ref<TimelineHandle>;
-  /** Questions still missing a correct answer; their markers show in amber. */
   needsAnswerIds?: ReadonlySet<string>;
-  /** The row above the player; gets the playhead in whole seconds for "Add at". */
   renderToolbar?: (playheadSeconds: number) => React.ReactNode;
 }
 
-/**
- * Maximum re-attempts for the YT player init when the placeholder div
- * hasn't yet been committed to the DOM. Each retry waits 50ms, so the
- * worst-case wall-clock cost is ~250ms — generous enough for normal
- * mount races but bounded so a permanently-missing element can't pin the
- * effect in a setTimeout/setState loop.
- */
 const MAX_PLAYER_INIT_RETRIES = 5;
 
 export const Timeline: React.FC<TimelineProps> = ({
@@ -105,22 +55,13 @@ export const Timeline: React.FC<TimelineProps> = ({
   const [duration, setDuration] = useState(0);
   const [playhead, setPlayhead] = useState(0);
   const [playerReady, setPlayerReady] = useState(false);
-  /** Per-marker drag overlay: id → seconds being previewed. Cleared on pointer-up. */
   const [markerDragSec, setMarkerDragSec] = useState<{
     id: string;
     seconds: number;
   } | null>(null);
-  // Each player instance gets a unique DOM id. React's StrictMode mounts
-  // effects twice in dev; reusing the same id collides because IFrame API
-  // takes ownership of the element by id. Lazy-initialized state (not a
-  // ref) so the id is read during render without triggering the
-  // refs-during-render lint.
   const [playerElementId] = useState(
     () => `va-timeline-player-${crypto.randomUUID().slice(0, 8)}`
   );
-  // Bumped when the player-init effect bails because the placeholder
-  // element hasn't been committed yet. Listed in the effect deps so the
-  // bump retriggers the same effect cleanly.
   const [initRetryToken, setInitRetryToken] = useState(0);
 
   const stopPolling = useCallback(() => {
@@ -169,34 +110,17 @@ export const Timeline: React.FC<TimelineProps> = ({
     []
   );
 
-  // Reset transient player state when videoId changes — done at render
-  // time via the adjust-state-while-rendering pattern to avoid the
-  // setState-in-effect anti-pattern.
   const [prevVideoId, setPrevVideoId] = useState(videoId);
   if (prevVideoId !== videoId) {
     setPrevVideoId(videoId);
     setPlayerReady(false);
     setDuration(0);
     setPlayhead(0);
-    // Reset the init-retry budget so each new video gets a fresh
-    // MAX_PLAYER_INIT_RETRIES window. Without this, a previous video
-    // that maxed out its retries would leave `initRetryToken` at the
-    // cap, and the very first attempt for the new video would bail
-    // immediately — leaving the player stuck on "Loading player…".
     setInitRetryToken(0);
   }
 
-  // (Re)create the player whenever videoId changes.
   useEffect(() => {
     if (!videoId) return;
-    // Notify the parent that the previous video's duration no longer
-    // applies. Cleared here (in an effect, post-commit) rather than from
-    // the render-time reset block above, which would call a parent setter
-    // during render — React would warn "Cannot update a component while
-    // rendering a different component." The parent's setter (passed in
-    // via `onDurationChange`) is a stable useState setter, so adding it
-    // to this effect's dep array does not cause the player to re-init on
-    // unrelated parent re-renders.
     onDurationChange?.(0);
     let cancelled = false;
 
@@ -216,24 +140,8 @@ export const Timeline: React.FC<TimelineProps> = ({
       if (cancelled || !playerContainerRef.current || !window.YT?.Player) {
         return;
       }
-      // Replace any previous instance bound to this container.
       teardown();
-      // The target div is rendered in JSX with id=playerElementId; YT.Player
-      // takes ownership of it by id and replaces it with an iframe. We don't
-      // re-create it here — leaving DOM ownership to React first, then YT —
-      // because manual createElement() can race React's reconciliation when
-      // the component re-renders.
       if (!document.getElementById(playerElementId)) {
-        // JSX hasn't flushed yet on this render. Bumping `initRetryToken`
-        // re-triggers this effect on the next tick so we get a second
-        // chance once React commits the placeholder div. Without this
-        // retry, racing the YT API against React mount could leave the
-        // user stuck on the "Loading player…" placeholder forever.
-        // Cap the retry count so a permanently-missing placeholder (DOM
-        // teardown, exotic mount conditions) can't pin us in a 50ms
-        // setTimeout / setState / re-effect storm. After the cap, give up
-        // gracefully — the placeholder div renders the "Loading player…"
-        // copy as a visible terminal state.
         if (initRetryToken >= MAX_PLAYER_INIT_RETRIES) return;
         window.setTimeout(() => {
           if (!cancelled) setInitRetryToken((n) => n + 1);
@@ -267,11 +175,9 @@ export const Timeline: React.FC<TimelineProps> = ({
               startPolling();
             } else {
               stopPolling();
-              // One last sample so the playhead reflects the pause point.
               if (playerRef.current) {
                 try {
                   setPlayhead(playerRef.current.getCurrentTime());
-                  // Duration may not be known until first play on some videos.
                   const d = playerRef.current.getDuration();
                   if (d > 0) {
                     setDuration(d);
@@ -300,7 +206,6 @@ export const Timeline: React.FC<TimelineProps> = ({
     onDurationChange,
   ]);
 
-  // Render markers and playhead.
   const safeDuration = duration > 0 ? duration : 1;
   const playheadPct = Math.max(
     0,
@@ -368,7 +273,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           onClick={handleTrackClick}
           onKeyDown={(e) => {
             if (!playerRef.current || duration <= 0) return;
-            const step = 5; // 5-second nudge per arrow press
+            const step = 5;
             const bigStep = Math.max(15, Math.floor(duration / 10));
             const seek = (next: number) => {
               const clamped = Math.max(0, Math.min(duration, next));
@@ -435,12 +340,6 @@ export const Timeline: React.FC<TimelineProps> = ({
               let lastSec = q.timestamp;
 
               const computeSec = (clientX: number) => {
-                // Read the live duration straight off the YT player — its
-                // imperative handle is already a ref (`playerRef`), so we
-                // sidestep the render-phase ref-sync dance that mirroring
-                // the React state would otherwise require. The player is
-                // the authoritative source anyway; React state was only a
-                // re-render trigger for the surrounding UI.
                 const liveDuration = playerRef.current?.getDuration() ?? 0;
                 if (!trackEl || liveDuration <= 0) return q.timestamp;
                 const rect = trackEl.getBoundingClientRect();
@@ -453,7 +352,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                 if (!dragged) {
                   const dx = ev.clientX - startX;
                   const dy = ev.clientY - startY;
-                  if (dx * dx + dy * dy < 16) return; // 4px threshold
+                  if (dx * dx + dy * dy < 16) return;
                   dragged = true;
                 }
                 if (!onMarkerDrag) return;
@@ -473,8 +372,6 @@ export const Timeline: React.FC<TimelineProps> = ({
                 if (dragged && onMarkerDrag) {
                   onMarkerDrag(q.id, lastSec);
                   setMarkerDragSec(null);
-                  // Seek the player to the new spot so the teacher sees the
-                  // video context that matches the new timestamp.
                   if (playerRef.current && duration > 0) {
                     try {
                       playerRef.current.seekTo(lastSec, true);
@@ -484,7 +381,6 @@ export const Timeline: React.FC<TimelineProps> = ({
                     }
                   }
                 } else {
-                  // Plain click — select + seek.
                   if (playerRef.current && duration > 0) {
                     try {
                       playerRef.current.seekTo(q.timestamp, true);
@@ -523,7 +419,6 @@ export const Timeline: React.FC<TimelineProps> = ({
                   type="button"
                   onPointerDown={handleMarkerPointerDown}
                   onClick={(e) => {
-                    // Enter or Space; pointer clicks are handled on pointer-up.
                     if (e.detail === 0) onSelectQuestion?.(q.id);
                   }}
                   aria-label={label}
@@ -554,7 +449,6 @@ export const Timeline: React.FC<TimelineProps> = ({
                 type="button"
                 onPointerDown={handleMarkerPointerDown}
                 onClick={(e) => {
-                  // Enter or Space; pointer clicks are handled on pointer-up.
                   if (e.detail === 0) onSelectQuestion?.(q.id);
                 }}
                 aria-label={label}

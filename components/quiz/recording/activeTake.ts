@@ -1,4 +1,3 @@
-/** The capture whose take is in progress; cutoffs commit it before their rule runs (D16). */
 export interface ActiveTake {
   commitNow: () => Promise<void>;
 }
@@ -7,7 +6,6 @@ const COMMIT_WAIT_MS = 10_000;
 
 let active: ActiveTake | null = null;
 
-/** Returns the unregister function; a stale unregister never clears a newer capture. */
 export function registerActiveTake(take: ActiveTake): () => void {
   active = take;
   return () => {
@@ -15,7 +13,6 @@ export function registerActiveTake(take: ActiveTake): () => void {
   };
 }
 
-/** Commits the running or pending take, if any; never rejects and never waits past the cap. */
 export async function commitActiveTake(
   waitMs: number = COMMIT_WAIT_MS
 ): Promise<void> {

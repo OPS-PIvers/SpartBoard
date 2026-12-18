@@ -1,4 +1,3 @@
-/** The cost prompt shown before any AI read of a document. */
 export const AI_READER_CONFIRM = {
   title: 'Convert with AI?',
   message:

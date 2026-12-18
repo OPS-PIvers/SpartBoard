@@ -11,7 +11,6 @@ import {
 } from '@/utils/studentResultsPublish';
 import type { PublishedScoreSource } from '@/hooks/quizAssignments/publishedScoreSync';
 
-/** A published Video Activity as a sync source; its patcher is null once scores are unpublished. */
 export const videoActivityPublishedSource = (
   userId: string,
   assignmentId: string,

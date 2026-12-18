@@ -11,12 +11,8 @@ interface ActionButtonProps {
   onClick: () => void;
   disabled?: boolean;
   disabledReason?: string;
-  /** Show a spinner in place of the icon while an async operation is in flight. */
   loading?: boolean;
-  /** Toggle "on" state — applies a glanceable amber treatment (e.g. for the
-   *  live-scoreboard toggle). Overrides the variant colors while active. */
   active?: boolean;
-  /** Collapse to icon-only (tooltip shows the label). */
   labelHidden?: boolean;
   anchor?: TourAnchorAttrs;
 }
@@ -28,10 +24,6 @@ const VARIANT: Record<ActionButtonProps['variant'], string> = {
   danger: 'bg-brand-red-primary hover:bg-brand-red-dark text-white',
 };
 
-/**
- * Action button matching the library header buttons. Primary/secondary mirror
- * LibraryShell; danger adds the brand-red destructive variant for End-session.
- */
 export const ActionButton: React.FC<ActionButtonProps> = ({
   variant,
   label,

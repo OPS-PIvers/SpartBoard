@@ -165,10 +165,6 @@ describe('GuidedLearningPlayer', () => {
     fireEvent.load(screen.getByAltText('Player Test'));
 
     expect(screen.getByTestId('tooltip-coords')).toHaveTextContent('30,80');
-    // The active step's hotspot pin is auto-hidden in any mode (the
-    // interaction overlay is the visual anchor instead). Validating the
-    // tooltip's transformed coordinates above is sufficient — the pin's
-    // own coordinates would just duplicate that math.
     expect(
       screen.queryByRole('button', { name: /^step 1$/i })
     ).not.toBeInTheDocument();
@@ -213,16 +209,12 @@ describe('GuidedLearningPlayer', () => {
     render(<GuidedLearningPlayer set={set} />);
     fireEvent.load(screen.getByAltText('Timer Test'));
 
-    // Start playing
     fireEvent.click(screen.getByRole('button', { name: /play/i }));
 
-    // Advance 5 seconds (50% of the 10s duration)
     act(() => {
       vi.advanceTimersByTime(5000);
     });
 
-    // The key invariant is that answering the question must NOT restart
-    // progressRef to 0. Answer the question at the 5-second mark.
     const answerQuestion = mockQuestionOnAnswer;
     if (answerQuestion === null)
       throw new Error('mockQuestionOnAnswer was not set');
@@ -230,16 +222,10 @@ describe('GuidedLearningPlayer', () => {
       answerQuestion('A', true);
     });
 
-    // After answering, the timer should NOT have restarted. We advance another
-    // 5.1 seconds — if the timer restarted we would still be at 50%; if it
-    // continued from 50% we'd pass 100% and auto-advance to step 2.
     act(() => {
       vi.advanceTimersByTime(5100);
     });
 
-    // The question-interaction mock should no longer be visible: the player
-    // must have advanced to step 2 (tooltip). If the timer restarted, it
-    // would still be at the question step.
     expect(
       screen.queryByTestId('question-interaction')
     ).not.toBeInTheDocument();
@@ -284,13 +270,11 @@ describe('GuidedLearningPlayer', () => {
     fireEvent.load(screen.getByAltText('Multiplier Test'));
     fireEvent.click(screen.getByRole('button', { name: /play/i }));
 
-    // At the un-multiplied 10s mark, a 2x student should NOT have advanced.
     act(() => {
       vi.advanceTimersByTime(10100);
     });
     expect(screen.getByTestId('tooltip-coords')).toHaveTextContent('50,50');
 
-    // Past the doubled 20s mark, they should have advanced.
     act(() => {
       vi.advanceTimersByTime(10000);
     });
@@ -436,10 +420,8 @@ describe('GuidedLearningPlayer', () => {
     expect(layer.style.transform).toContain('scale(3)');
 
     fireEvent.click(screen.getByRole('button', { name: /next step/i }));
-    // Legacy sets reset per step, but with an animated transition — never {}.
     expect(layer.style.transform).toBe('scale(1) translate(0px)');
     expect(layer.style.transition).toContain('transform');
-    // No reset-view button on legacy sets.
     expect(
       screen.queryByRole('button', { name: /reset view/i })
     ).not.toBeInTheDocument();
@@ -488,11 +470,9 @@ describe('GuidedLearningPlayer', () => {
     const layer = screen.getByTestId('gl-panzoom-layer');
     expect(layer.style.transform).toContain('scale(3)');
 
-    // Consecutive pan-zoom steps move straight to the next level.
     fireEvent.click(screen.getByRole('button', { name: /next step/i }));
     expect(layer.style.transform).toContain('scale(2)');
 
-    // A step without pan-zoom animates back to identity.
     fireEvent.click(screen.getByRole('button', { name: /next step/i }));
     expect(layer.style.transform).toBe('scale(1) translate(0px)');
     expect(layer.style.transition).toContain('transform');
@@ -500,7 +480,6 @@ describe('GuidedLearningPlayer', () => {
       screen.queryByRole('button', { name: /reset view/i })
     ).not.toBeInTheDocument();
 
-    // Stepping back to a pan-zoom step zooms in again.
     fireEvent.click(screen.getByRole('button', { name: /previous step/i }));
     expect(layer.style.transform).toContain('scale(2)');
   });
@@ -600,12 +579,10 @@ describe('GuidedLearningPlayer', () => {
     render(<GuidedLearningPlayer set={set} />);
     fireEvent.load(screen.getByAltText('V2 Spotlight Test'));
 
-    // Zoomed on its own hotspot: centered, radius scaled by the zoom.
     for (const el of screen.getAllByTestId('spotlight')) {
       expect(el).toHaveTextContent('spot-step|50,50,r50');
     }
 
-    // Reset view: overlay (label and dim) follows the identity transform back to raw coords.
     fireEvent.click(screen.getByRole('button', { name: /reset view/i }));
     for (const el of screen.getAllByTestId('spotlight')) {
       expect(el).toHaveTextContent('spot-step|30,80,r25');
@@ -651,7 +628,6 @@ describe('GuidedLearningPlayer', () => {
       screen.getByRole('button', { name: /reset view/i })
     ).toBeInTheDocument();
 
-    // Deselect via Escape: view returns to identity AND the held zoom clears.
     const container = layer.parentElement;
     if (!(container instanceof HTMLElement))
       throw new Error('Expected canvas container');
@@ -662,7 +638,6 @@ describe('GuidedLearningPlayer', () => {
       screen.queryByRole('button', { name: /reset view/i })
     ).not.toBeInTheDocument();
 
-    // Clicking a non-pan-zoom pin must not surprise-re-zoom.
     fireEvent.click(screen.getByRole('button', { name: /step 2/i }));
     expect(layer.style.transform).toBe('scale(1) translate(0px)');
     expect(screen.getByTestId('tooltip-coords')).toHaveTextContent('40,30');
@@ -758,7 +733,6 @@ describe('GuidedLearningPlayer', () => {
     fireEvent.click(prev);
     expect(screen.getByTestId('tooltip-coords')).toHaveTextContent('30,80');
 
-    // Footer dots jump directly to a step.
     fireEvent.click(screen.getByRole('button', { name: /go to step 2/i }));
     expect(screen.getByTestId('tooltip-coords')).toHaveTextContent('40,30');
   });
@@ -841,9 +815,6 @@ describe('GuidedLearningPlayer', () => {
   });
 
   it('renders video slides in a <video> element and skips them when preloading', () => {
-    // Record every Image preload by spying on the prototype src setter.
-    // Not forwarding to the real setter — jsdom would try (and fail) to
-    // fetch the URL; recording it is all the test needs.
     const imageConstructed: string[] = [];
     const srcSpy = vi
       .spyOn(HTMLImageElement.prototype, 'src', 'set')
@@ -876,13 +847,11 @@ describe('GuidedLearningPlayer', () => {
 
       const { container } = render(<GuidedLearningPlayer set={set} />);
 
-      // The current slide is a video — rendered via <video>, not <img>.
       const video = container.querySelector('video');
       expect(video).not.toBeNull();
       expect(video?.src).toContain('clip.mp4');
       expect(screen.queryByAltText('Video Slide Test')).not.toBeInTheDocument();
 
-      // Preloading warms only the image slide; the MP4 streams on demand.
       expect(imageConstructed).toContain('https://example.com/image-1.png');
       expect(imageConstructed).not.toContain('https://example.com/clip.mp4');
     } finally {
@@ -916,22 +885,17 @@ describe('GuidedLearningPlayer', () => {
     const video = container.querySelector('video');
     if (!video) throw new Error('Expected a <video> element for video slide');
 
-    // Metadata load seeks to the trim start.
     fireEvent(video, new Event('loadedmetadata'));
     expect(video.currentTime).toBe(2);
 
-    // Inside the range — playback continues untouched.
     video.currentTime = 4;
     fireEvent(video, new Event('timeupdate'));
     expect(video.currentTime).toBe(4);
 
-    // Reaching the trim end loops back to the trim start.
     video.currentTime = 5;
     fireEvent(video, new Event('timeupdate'));
     expect(video.currentTime).toBe(2);
 
-    // Far before the range (e.g. native loop restarted the file) snaps
-    // forward to the trim start.
     video.currentTime = 0;
     fireEvent(video, new Event('timeupdate'));
     expect(video.currentTime).toBe(2);
@@ -949,9 +913,7 @@ describe('GuidedLearningPlayer', () => {
           yPct: 50,
           imageIndex: 0,
           interactionType: 'tooltip',
-          // 3 words: reading time 2.5s, floored to 3s.
           text: 'Click the button',
-          // Pacing only; the Watch cursor glide has its own tests.
           cursor: { hide: true },
         },
         {
@@ -993,7 +955,6 @@ describe('GuidedLearningPlayer', () => {
       vi.useFakeTimers();
       const { unmount } = render(<GuidedLearningPlayer set={pacedSet()} />);
       fireEvent.load(screen.getByAltText('Paced'));
-      // The 400px player keeps speed in the overflow menu.
       fireEvent.click(screen.getByRole('button', { name: /more options/i }));
       const half = screen.getByRole('button', { name: /0\.5× speed/i });
       fireEvent.click(half);

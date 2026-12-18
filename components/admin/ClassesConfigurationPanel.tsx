@@ -21,7 +21,6 @@ export const ClassesConfigurationPanel: React.FC<
 > = ({ config, onChange }) => {
   const BUILDINGS = useAdminBuildings();
   const [activeTab, setActiveTab] = useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeTab);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(

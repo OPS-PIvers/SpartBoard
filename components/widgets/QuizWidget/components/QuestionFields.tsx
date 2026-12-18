@@ -1,4 +1,3 @@
-// Question fields shared by the Quiz and Video Activity editors (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 1).
 import { TextAreaField } from '@/components/common/TextField';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -71,31 +70,20 @@ interface QuestionPromptFieldProps {
   onChange: (updates: Partial<QuizQuestion>) => void;
   onBlur?: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
-  /** FIB prompts take `___` blanks; off where only one typed answer is stored. */
   allowBlanks?: boolean;
   anchor?: TourAnchorAttrs;
-  /** Accent keys teachers can open under the prompt; the default language. */
   promptAccents?: AccentSetId;
-  /** Shows the Equation link that puts drawn equations in the prompt. */
   promptMath?: boolean;
-  /** A formatted prompt box with bold, italic, underline and lists. */
   promptFormat?: boolean;
-  /** Shows the record audio mic in the prompt toolbar. */
   promptAudio?: boolean;
-  /** Stimuli and Modified toggles in the prompt box footer. */
   extras?: React.ReactNode;
-  /** Shows the Number link; adds a random number and returns its name, or null when full. */
   onAddNumber?: () => string | null;
-  /** Equation, Number, Accents and Blank as icons in the formatting toolbar, not links above it. */
   toolbarTools?: boolean;
-  /** The heading over the box; null hides it. */
   label?: string | null;
   placeholder?: string;
 }
 
-/** A labeled button at the end of the prompt formatting toolbar. */
 const PromptToolButton: React.FC<{
-  /** Omitted for one-shot inserts, which aren't toggles. */
   on?: boolean;
   onClick: () => void;
   anchor: TourAnchorAttrs;
@@ -105,7 +93,6 @@ const PromptToolButton: React.FC<{
   <button
     type="button"
     aria-pressed={on}
-    // Keep the caret where the insert lands.
     onMouseDown={(e) => e.preventDefault()}
     onClick={onClick}
     title={title}
@@ -138,7 +125,6 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
   placeholder = 'e.g. What is the capital of France?',
 }) => {
   const canRecord = promptAudio && promptFormat;
-  // Stays mounted once audio existed, so Remove never remounts the prompt box.
   const [hadAudio] = React.useState(!!q.promptAudio);
   const richRef = React.useRef<PromptRichEditorHandle>(null);
   const [stimuliSlot, setStimuliSlot] = React.useState<HTMLDivElement | null>(
@@ -222,7 +208,6 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
       el?.setSelectionRange(caret, caret);
     });
   };
-  // Equation, Number, Accents and Blank: icon buttons in the formatted box, links over a plain one.
   const promptTools = (style: 'toolbar' | 'link'): React.ReactElement[] => {
     const Btn = style === 'toolbar' ? PromptToolButton : ToolToggleLink;
     const label = (text: string) =>
@@ -406,7 +391,6 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
 const DokSelect: React.FC<{
   value: QuizQuestion['dok'];
   onChange: (dok: QuizQuestion['dok']) => void;
-  /** Light metadata style: plain value under its own DOK label. */
   field?: { id: string };
 }> = ({ value, onChange, field }) => {
   const { t } = useTranslation();
@@ -502,7 +486,6 @@ const TargetsMetaItems: React.FC<{
 interface QuestionTargetsFieldProps {
   question: Pick<QuizQuestion, 'id' | 'text' | 'targets' | 'dok'>;
   onChange: (targets: QuestionTargetTag[] | undefined) => void;
-  /** Offers the DOK level beside the targets; absent where DOK is off or unsupported. */
   onDokChange?: (dok: QuizQuestion['dok']) => void;
   promptStandards: ReturnType<typeof useStandardsFromPrompt>;
   pickerOpen: boolean;
@@ -553,7 +536,6 @@ export const QuestionTargetsField: React.FC<QuestionTargetsFieldProps> = ({
   </div>
 );
 
-/** Stimuli or Modified in the prompt box footer: icon, label and current value. */
 export const PromptFooterToggle: React.FC<{
   icon: React.ElementType;
   label: string;
@@ -595,7 +577,6 @@ export const PromptFooterToggle: React.FC<{
   </button>
 );
 
-/** The modified version's own prompt box and stimuli, each switched on separately. */
 export interface ModifiedVersionParts {
   prompt: React.ReactNode;
   stimuli: React.ReactNode;
@@ -666,18 +647,13 @@ const ModifiedPartsBody: React.FC<{ parts: ModifiedVersionParts }> = ({
   );
 };
 
-/** The question's modified version, served to students in a modification group. */
 export const QuestionModifiedField: React.FC<{
   question: Pick<QuizQuestion, 'id' | 'modifiedText'>;
   onChange: (modifiedText: string | undefined) => void;
   parts?: ModifiedVersionParts;
-  /** The Level 1 or Level 2 switch, above the parts. */
   levelSwitch?: React.ReactNode;
-  /** Which level `parts` edit, so each level starts with its own rows. */
   level?: 1 | 2;
-  /** Shown instead of the parts while Level 2 is the same as Level 1. */
   sameAsLevel1?: React.ReactNode;
-  /** Either level has a part. */
   added?: boolean;
 }> = ({
   question: q,
@@ -771,7 +747,6 @@ interface QuestionExplanationFieldProps {
   onChange: (updates: Partial<QuizQuestion>) => void;
 }
 
-/** The question's explanation; each answer option's sits on its row. */
 export const QuestionExplanationField: React.FC<
   QuestionExplanationFieldProps
 > = ({ question: q, onChange }) => {
@@ -798,11 +773,9 @@ export const QuestionExplanationField: React.FC<
 
 interface QuestionTypeSelectProps {
   question: QuizQuestion;
-  /** Types offered; MA is never listed (Multiple Choice with several correct). */
   types?: readonly QuizQuestionType[];
   onSelect: (nextType: QuizQuestionType) => void;
   anchor?: TourAnchorAttrs;
-  /** Per-type label overrides, e.g. Video Activity's "Short Answer". */
   labels?: Partial<Record<QuizQuestionType, string>>;
 }
 
@@ -844,11 +817,9 @@ interface FibAnswerFieldProps {
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
   answerAnchor?: TourAnchorAttrs;
-  /** Math and Accents switches; absent where the student keyboard isn't offered. */
   keyboard?: KeyboardSettings;
 }
 
-/** One typed answer: Correct Answer, plus Other accepted answers for FIB. */
 export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
   question: q,
   onChange,

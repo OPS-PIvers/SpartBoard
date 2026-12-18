@@ -17,7 +17,6 @@ describe('studentTourHandoff', () => {
     const student = win(win(admin));
     expect(isMyStudentTab(student, admin)).toBe(true);
     expect(isMyStudentTab(win(win(win())), admin)).toBe(false);
-    // A tab the admin opened directly is not a student tab.
     expect(isMyStudentTab(win(admin), admin)).toBe(false);
     expect(isMyStudentTab(null, admin)).toBe(false);
   });
@@ -29,7 +28,6 @@ describe('studentTourHandoff', () => {
     expect(isRecording({ frames: ['not a blob'], steps: [] })).toBe(false);
     expect(isRecording(null)).toBe(false);
     const blob = new Blob(['a']);
-    // Review reads a blur list per frame, so a missing or short one is refused.
     expect(isRecording({ frames: [blob], steps: [] })).toBe(false);
     expect(isRecording({ frames: [blob], redactions: [], steps: [] })).toBe(
       false

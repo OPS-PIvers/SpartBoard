@@ -36,21 +36,15 @@ export interface StudentLandingLayoutProps {
   tab: LandingTab;
   onTabChange: (tab: LandingTab) => void;
   gradesEnabled: boolean;
-  /** The selected class's grades, when the student gradebook is on. */
   grades?: StudentGradesState;
-  /** New marks for a gradebook with no stored copy (dev harness). */
   initialSeen?: SeenMarks;
   firstName: string | null;
   pseudonymUid: string | null;
-  /** Absent hides Sign out (staff viewing a student's page). */
   onSignOut?: () => void;
   onLockedClick: (a: AssignmentSummary) => void;
   onOpenGradeOnly: (item: DoneItem) => void;
-  /** Shown above the page content, e.g. a partial-load warning. */
   notice?: React.ReactNode;
-  /** Fill the parent box instead of the viewport (admin preview). */
   embedded?: boolean;
-  /** Shown above the selected class's tabs: its Agenda and pinned links. */
   classTop?: React.ReactNode;
   /** Where published results show outside the Completed tab; absent keeps the old page. */
   results?: boolean;
@@ -75,7 +69,6 @@ const SignOutButton: React.FC<{
   </button>
 );
 
-// D23: Chromebook width and up keeps the sidebar; narrower gets the class sheet and a bottom tab bar.
 export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
   classes,
   partition,
@@ -146,7 +139,6 @@ export const StudentLandingLayout: React.FC<StudentLandingLayoutProps> = ({
     mainRef.current?.scrollTo?.({ top: 0 });
   };
 
-  // The sheet is a modal: Escape closes it, focus moves in, and returns to the trigger.
   useEffect(() => {
     if (!sheetOpen) return;
     const trigger = sheetTriggerRef.current;

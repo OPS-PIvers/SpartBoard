@@ -133,7 +133,6 @@ describe('syncGroupFolderAdapter', () => {
       logScope: 'test',
     });
     expect([...(await adapter.loadShared(plc, false)).keys()]).toEqual(['v1']);
-    // Sync passes count a removed entry as present, so it is not shared again.
     expect([...(await adapter.loadShared(plc, true)).keys()]).toEqual([
       'v1',
       'v3',

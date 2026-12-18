@@ -38,7 +38,6 @@ type BoardWidget = Pick<WidgetData, 'id' | 'type'>;
 
 interface Boards {
   widgets: BoardWidget[];
-  /** Widget layouts when recording started and when it finished. */
   startBoard: RecordedBoardWidget[];
   endBoard?: RecordedBoardWidget[];
 }
@@ -55,13 +54,10 @@ const newId = () =>
 
 interface RecordingSessionProps {
   onEnd: () => void;
-  /** Where the recording started; a Help Center start goes back there when it ends (H13). */
   origin?: TourOrigin;
-  /** A recording made in a View as student tab; review and save start here. */
   handoff?: TourRecording;
 }
 
-/** Start, record, review, upload and open in the board editor: one real-board tour recording. */
 export const RecordingSession: React.FC<RecordingSessionProps> = ({
   onEnd,
   origin = 'widget',
@@ -84,7 +80,6 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Per-frame uploads and the last built set survive a failed attempt, so Retry redoes only what failed.
   const uploaded = useRef(new Map<Blob, UploadedFrame>());
   const built = useRef<{
     frames: Blob[];
@@ -92,15 +87,12 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
     queue: UnmappedQueueEntry[];
   } | null>(null);
   const queued = useRef(false);
-  // A student recording has no roster to blur from, so the admin confirms the names are covered once.
   const nameCheckDone = useRef(false);
-  // The Help Center item is filed once; a Retry after a later failure reuses it.
   const filed = useRef<string | null>(null);
   const [setId] = useState(newId);
 
   const rosters = useMemo(() => dashboard?.rosters ?? [], [dashboard?.rosters]);
   const unloaded = rosters.filter((r) => r.loadError).length;
-  // Names at the start plus any class loaded since (a sub opens boards mid-recording); they never leave the matcher.
   const matcher = useMemo(
     () =>
       phase.kind === 'recording'
@@ -116,13 +108,11 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
   boardRef.current = dashboard?.activeDashboard?.widgets ?? [];
   const snapshot = () => boardLayoutOf(boardRef.current);
 
-  // Ending without saving still takes a Help Center start back to Admin Settings.
   const cancel = () => {
     onEnd();
     if (origin === 'help-center') requestOpenHelpCenter();
   };
 
-  // Every recording gets its Help Center item, Hidden and Unfiled (H1); a failure keeps the saved tour.
   const fileInHelpCenter = async (set: GuidedLearningSet) => {
     if (filed.current || !user) return;
     const author: HelpAuthor = {
@@ -177,18 +167,15 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
     });
   };
 
-  // The editor opens only on a saved set; a failed save keeps the recording for Retry.
   const openAfterSave = async (
     set: GuidedLearningSet,
     queue: UnmappedQueueEntry[]
   ) => {
     setBusy(t('glRecorder.saving'));
     try {
-      // A guard keeps set.updatedAt, the revision the editor then saves against.
       await saveBuildingSet(set, { expectedUpdatedAt: undefined });
       if (!queued.current && queue.length > 0) {
         queued.current = true;
-        // The tour works without the queue, so a failure here never blocks the editor.
         await enqueueUnmappedAnchors(set.id, queue).catch((err: unknown) =>
           console.error('[TourRecorder] Queueing untagged clicks failed:', err)
         );
@@ -231,7 +218,6 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
             type: frame.type || 'image/png',
           });
           const prepared = await prepareImageForUpload(file);
-          // Recordings are district content, so they live on Storage.
           return uploadGuidedLearningImage(
             user.uid,
             prepared,
@@ -260,7 +246,6 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
         id: setId,
         title: goal || t('glRecorder.untitled'),
         frames: recordedFrames,
-        // Widgets opened mid-recording still resolve to a type.
         widgets: [...widgets, ...(dashboard?.activeDashboard?.widgets ?? [])],
         startIds: new Set(widgets.map((w) => w.id)),
         startBoard,

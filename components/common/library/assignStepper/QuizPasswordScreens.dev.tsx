@@ -1,4 +1,3 @@
-// DEV-only: the Schedule for later dialog with a password, and the student password screen, on /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React from 'react';
 import { SetStudentTimeDialog } from '@/components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog';

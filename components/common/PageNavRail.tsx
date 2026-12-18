@@ -1,4 +1,3 @@
-// The left rail of a full page (Library, Student supports, Caseload): a strip on phones, a column from md up.
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -7,11 +6,8 @@ const PhoneLayoutContext = React.createContext<PhoneLayout>('strip');
 
 interface PageNavRailProps {
   label: string;
-  /** strip: a sideways row above the page on phones. column: the whole phone screen (one pane at a time). */
   phone?: PhoneLayout;
-  /** Above the rows and outside their scroll, such as a search field. */
   header?: React.ReactNode;
-  /** Extra classes on the rail, such as hiding it on phones while a pane is open. */
   className?: string;
   navRef?: React.Ref<HTMLElement>;
   children: React.ReactNode;
@@ -51,11 +47,9 @@ export const PageNavRail: React.FC<PageNavRailProps> = ({
 
 export type PageNavStatusTone = 'alert' | 'live' | 'quiet' | 'done';
 
-/** A live status on a row, such as a student waiting for an adult. */
 export interface PageNavStatus {
   label: string;
   tone: PageNavStatusTone;
-  /** Left out for live, which shows a pulsing dot. */
   icon?: React.ComponentType<{ className?: string }>;
 }
 
@@ -97,15 +91,10 @@ interface PageNavButtonProps {
   onClick: () => void;
   anchor: TourAnchorAttrs;
   count?: number;
-  /** A dot for something new. */
   dot?: boolean;
-  /** Keeps the label on one line in a phone strip. */
   nowrapOnPhone?: boolean;
-  /** A second line under the label. */
   status?: PageNavStatus;
-  /** Shown before the label in place of the icon, such as a step number. */
   leading?: React.ReactNode;
-  /** A row that can't be opened yet, such as a locked step. */
   disabled?: boolean;
   ariaLabel?: string;
 }
@@ -124,7 +113,6 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
   disabled = false,
   ariaLabel,
 }) => {
-  // Something that needs an adult fills the row, so it can't be missed.
   const alertRow = status?.tone === 'alert';
   let tone = 'text-slate-700 hover:bg-slate-100';
   if (selected) tone = 'bg-brand-blue-primary text-white';
@@ -193,7 +181,6 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
   );
 };
 
-/** A hairline between groups of rail rows. */
 export const PageNavSeparator: React.FC = () => {
   const phone = React.useContext(PhoneLayoutContext);
   return (

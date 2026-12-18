@@ -6,7 +6,6 @@ import { logError } from '@/utils/logError';
 import { buildTourUrl, tourShortLinkCode } from './tourLinks';
 import { copyText } from '@/utils/copyText';
 
-/** Copies a web tour's `/r/tour-...` short link, or its `/tour/{setId}` address when no short link can be made. */
 export function useCopyWebTourLink(): (
   setId: string,
   title: string
@@ -26,7 +25,6 @@ export function useCopyWebTourLink(): (
           label: `Web tour: ${title}`,
         });
         if (result.ok) return buildShortUrl(result.link.code);
-        // Another admin may have claimed the code a moment ago.
         const raced = await resolveShortLink(code);
         if (raced?.destination === destination) return buildShortUrl(code);
       } catch (err) {
@@ -52,7 +50,6 @@ export function useCopyWebTourLink(): (
   );
 }
 
-/** Copies one web tour's link when mounted, then reports; lets a provider-optional screen copy without the auth hook. */
 export function CopyWebTourLinkTask({
   setId,
   title,

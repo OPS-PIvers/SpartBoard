@@ -83,15 +83,8 @@ import type { StudentPhotoNotify } from '@/components/studentPhotos/useStudentPh
 
 interface RosterEditorModalProps {
   isOpen: boolean;
-  /** Pass `null` to create a new roster. */
   roster: ClassRoster | null;
   onClose: () => void;
-  /**
-   * Single write per save (M17 A4 fix). `groups` and
-   * `defaultOverridesByStudentId` are included only when their tab was
-   * actually edited from the roster's saved value — a plain student edit must
-   * produce exactly one call, matching pre-PR behavior.
-   */
   onSave: (
     name: string,
     students: Student[],
@@ -99,36 +92,24 @@ interface RosterEditorModalProps {
     defaultOverridesByStudentId?: Record<string, StudentOverride>,
     bellPeriod?: RosterBellPeriod | null
   ) => Promise<void> | void;
-  /** Host-resolved 'quiz-read-aloud' gate, forwarded to the accommodations editor. */
   readAloudAvailable?: boolean;
-  /** Host-resolved 'speech-to-text' gate, forwarded to the accommodations editor. */
   speechToTextAvailable?: boolean;
-  /** Bell periods to tag the class with; the picker is hidden when absent. */
   bellPeriodOptions?: BuildingBellPeriodOption[];
-  /** Host-resolved 'group-reminders' gate: symbols, schedules and the group wizard. */
   groupRemindersEnabled?: boolean;
   groupReminderEmailsEnabled?: boolean;
-  /** Host-resolved per-step gates for the group editor. */
   groupSteps?: GroupEditorSteps;
-  /** The teacher's classes, to switch without closing. */
   classNav?: {
     rosters: readonly ClassRoster[];
     onSwitch: (rosterId: string) => void;
-    /** `rail` lists classes down the left; `menu` opens them from the header title. */
     style: 'rail' | 'menu';
   };
-  /** The open class's actions menu (the My Classes row menu). */
   classActions?: OverflowMenuItem[];
-  /** Shown beside Bell period, such as the class's Agenda. */
   classExtras?: React.ReactNode;
-  /** Show each student's support staff (flag support-staff, on a class that can have them). */
   supportStaffEnabled?: boolean;
-  /** Dev harness only: support staff served without the backend. */
   supportStaffFixture?: {
     staff: SupportStaffListEntry[];
     names: Record<string, string>;
   };
-  /** False skips the open animation, for a class switch or reload while the editor is already showing. */
   animateIn?: boolean;
 }
 
@@ -146,13 +127,6 @@ const rosterFingerprint = (students: Student[]): string =>
 const bellKey = (b: RosterBellPeriod | null | undefined): string =>
   b ? `${b.buildingId}|${b.periodId}` : '';
 
-/**
- * Account-level roster editor. Used by the "My Classes" sidebar page.
- *
- * Row-per-student editor: each student is a directly editable row with
- * PIN, first name, last name, and delete. Bulk entry is still fast —
- * pasting multi-line text into any first-name input auto-splits into rows.
- */
 export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   isOpen,
   roster,
@@ -198,7 +172,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     validStudents,
     duplicatePins,
   } = useRosterRowsState(roster);
-  // Rows are seeded once, so a class that opened unloaded stays unsaveable even after it loads.
   const [openedUnloaded] = useState(() => !!roster?.loadError);
   const loadFailed = !!roster?.loadError || openedUnloaded;
 
@@ -241,7 +214,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   >('students');
   const initialGroups = useMemo(() => roster?.groups ?? [], [roster]);
   const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
-  // What the groups tab last matched in the saved class; only edits since then are written.
   const savedGroupsRef = useRef(initialGroups);
   const latestGroupsRef = useRef(initialGroups);
   const initialOverrides = useMemo(
@@ -250,7 +222,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   );
   const [defaultOverrides, setDefaultOverrides] =
     useState<Record<string, StudentOverride>>(initialOverrides);
-  // A newer class or shared set replaces each student's row the draft hasn't changed.
   const [seenOverrides, setSeenOverrides] = useState(initialOverrides);
   if (seenOverrides !== initialOverrides) {
     setSeenOverrides(initialOverrides);
@@ -258,13 +229,11 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       rebaseOverrides(initialOverrides, seenOverrides, cur)
     );
   }
-  // What the overrides tab last matched in the saved class; only edits since then are written.
   const savedOverridesRef = useRef(initialOverrides);
   const latestOverridesRef = useRef(initialOverrides);
   const prevInitialOverridesRef = useRef(initialOverrides);
   useLayoutEffect(() => {
     latestOverridesRef.current = initialOverrides;
-    // Arrivals count as saved, so they are never written back as this teacher's edits.
     savedOverridesRef.current = rebaseOverrides(
       initialOverrides,
       prevInitialOverridesRef.current,
@@ -282,7 +251,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   );
   const bellChoices = useMemo(() => {
     const options = bellPeriodOptions ?? [];
-    // Keep a saved tag selectable even after its building drops out of the list.
     if (
       initialBell &&
       !options.some((o) => bellKey(o) === bellKey(initialBell))
@@ -293,22 +261,17 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // The row whose PIN is being typed keeps its saved PIN until focus leaves, so a half-typed one is never replaced.
   const pinEditingRef = useRef<string | null>(null);
   const [pinBlurs, setPinBlurs] = useState(0);
-  // Fingerprints of every roster this editor opened on or wrote, to spot a change from somewhere else.
   const [knownRosters, setKnownRosters] = useState(
     () => new Set([rosterFingerprint(roster?.students ?? [])])
   );
-  // Count of Drive shares in flight, so Save and close wait for every one of them.
   const [sharesInFlight, setSharesInFlight] = useState(0);
   const viewAs = useViewAs();
   const dialog = useContext(DialogContext);
   const auth = useContext(AuthContext);
   const authUid = auth?.user?.uid ?? null;
-  // Student photos are part of the Seating Chart preview and live in the teacher's Drive.
   const showPhotos = !!auth?.canAccessFeature?.('seating-chart-v2');
-  // Fresh on open, so edits support staff made since the board loaded show here.
   const sharedSets = useTeacherSharedAccommodations(authUid, { fresh: true });
   const sharedChangesByStudent = useMemo(() => {
     const classId = roster ? rosterSupportClassId(roster) : null;
@@ -332,10 +295,8 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             'Could not save this class. Your changes are still here — check your Google Drive connection and try again.',
         });
 
-  // One write with only the tabs that differ from the saved class.
   const writeRoster = async (rosterName: string, students: Student[]) => {
     const savedBefore = savedOverridesRef.current;
-    // Drop deleted students first, as the saved copy does, so they don't read as a change.
     const ids = new Set(students.map((st) => st.id));
     const keptGroups = groups.map((g) =>
       g.studentIds.every((id) => ids.has(id))
@@ -389,7 +350,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     } else {
       await onSave(rosterName, students);
     }
-    // S15: an attached student's settings are shared with support staff, so they save there too.
     if (overridesChanged && roster && authUid && sharedSets) {
       const { failed } = await pushTeacherEdits(
         roster,
@@ -407,14 +367,12 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     }
     if (groupsChanged) {
       savedGroupsRef.current = mergedGroups;
-      // Show what was merged in, keeping any edit made while this save ran.
       setGroups((cur) => {
         const next = mergeGroupEdits(mergedGroups, keptGroups, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
       });
     }
     if (overridesChanged) {
-      // Keep any arrival that landed during the save; add only what this save wrote.
       savedOverridesRef.current = rebaseOverrides(
         mergedOverrides,
         savedBefore,
@@ -427,7 +385,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     }
   };
 
-  // New Class only: an existing class saves on its own below.
   const handleSave = async () => {
     if (!name.trim() || saving) return;
     setSaveError(null);
@@ -435,8 +392,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     try {
       await writeRoster(name.trim(), validStudents);
     } catch (err) {
-      // Keep the modal open with the teacher's edits intact — closing here
-      // would discard them with no indication the save never landed.
       console.error('Failed to save roster:', err);
       setSaveError(saveFailedMessage());
       return;
@@ -446,7 +401,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     onClose();
   };
 
-  // Autosave for an existing class. PINs are filled in here so the rows show what was saved.
   const persist = async () => {
     const editing = pinEditingRef.current;
     const sent = editing
@@ -478,7 +432,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     sharesRef.current = sharesInFlight;
   });
 
-  // A sync or another tab rewrote the class under this draft; saving now would overwrite it.
   const changedElsewhere =
     roster !== null && !knownRosters.has(rosterFingerprint(roster.students));
 
@@ -496,20 +449,17 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   const autosave = useAutosave({
     draftToken,
     resetKey: roster?.id,
-    // A class whose file failed to load opens empty, so saving it would wipe the real one.
     enabled: roster !== null && !loadFailed && !changedElsewhere,
     delayMs: 1500,
     onSave: () => persistRef.current(),
   });
 
-  // Waits for the last autosave before leaving this class, and asks only if it failed.
   const leavingRef = useRef(false);
   const requestLeave = async (leave: () => void) => {
     if (roster === null || loadFailed) {
       leave();
       return;
     }
-    // A second Back or class click while this one waits would land on the next class.
     if (leavingRef.current) return;
     leavingRef.current = true;
     try {
@@ -519,12 +469,10 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     }
   };
   const leaveAfterSave = async (leave: () => void) => {
-    // A Drive share adds its support when it finishes, so let it land first.
     const giveUpAt = Date.now() + 60_000;
     while (sharesRef.current > 0 && Date.now() < giveUpAt) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    // Closing from inside a PIN field never blurs it, so save that PIN now.
     const editing = pinEditingRef.current;
     pinEditingRef.current = null;
     const typedPin = editing
@@ -1010,7 +958,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
               items={classActions.map((item) => ({
                 ...item,
                 anchor: undefined,
-                // Saves the open class first, as leaving it does.
                 onClick: () => void requestLeave(item.onClick),
               }))}
               ariaLabel={t('sidebar.classes.actionsMenuFor', {
@@ -1045,7 +992,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   );
 };
 
-/** The teacher's student photos and the shared photo picker, only while photos are on. */
 const RosterPhotos: React.FC<{
   enabled: boolean;
   notify: StudentPhotoNotify;
@@ -1136,9 +1082,7 @@ interface RosterRowProps {
   onDelete: () => void;
   onBulkPaste: (text: string) => void;
   onToggleRestriction: (otherId: string) => void;
-  /** Support staff on this student; shows an icon beside the name. */
   supportContacts?: SupportContact[];
-  /** Shows the student's photo button (seating chart preview). */
   showPhotos?: boolean;
 }
 
@@ -1353,9 +1297,6 @@ const RosterEmptyState: React.FC<RosterEmptyStateProps> = ({
   </div>
 );
 
-/**
- * Grid columns: [#] [Photo?] [PIN?] [First] [Last?] [Email?] [Restrictions?] [Delete]
- */
 function buildGridTemplate(
   showLastNames: boolean,
   showPins: boolean,
@@ -1369,7 +1310,6 @@ function buildGridTemplate(
   parts.push('minmax(5rem, 1fr)');
   if (showLastNames) parts.push('minmax(5rem, 1fr)');
   if (showEmails) parts.push('minmax(0, 1.4fr)');
-  // Shrinks to its icon on a phone so the name columns keep their width.
   if (showRestrictions) parts.push('minmax(3.5rem, 14rem)');
   parts.push('2rem');
   return parts.join(' ');
@@ -1378,7 +1318,6 @@ function buildGridTemplate(
 interface ClassNavProps {
   rosters: readonly ClassRoster[];
   currentId: string;
-  /** The open class's name as typed, so a rename shows at once. */
   currentName: string;
   onSwitch: (rosterId: string) => void;
 }
@@ -1401,16 +1340,13 @@ const useClassNavLabels = () => {
 const classLabel = (r: ClassRoster, props: ClassNavProps) =>
   r.id === props.currentId ? props.currentName : r.name;
 
-/** Option A: the teacher's classes down the left of the Edit Class page, styled like the team page rail. */
 const ClassRail: React.FC<ClassNavProps> = (props) => {
   const { listLabel, count } = useClassNavLabels();
   const navRef = useRef<HTMLElement>(null);
-  // The page remounts on a class switch, so bring the open class back into view in a long rail.
   useLayoutEffect(() => {
     const nav = navRef.current;
     const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!nav || !on) return;
-    // Layout offsets, not rects: the opening zoom scales rects. 24 keeps the rail's bottom padding.
     const end = on.offsetTop + on.offsetHeight + 24 - nav.clientHeight;
     if (end > nav.scrollTop) nav.scrollTop = end;
   }, [props.currentId]);
@@ -1455,7 +1391,6 @@ const ClassRail: React.FC<ClassNavProps> = (props) => {
   );
 };
 
-/** Option B (and Option A on a phone): the class name in the header opens a list of classes. */
 const ClassSwitcher: React.FC<ClassNavProps> = (props) => {
   const { listLabel, count } = useClassNavLabels();
   return (

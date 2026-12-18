@@ -13,7 +13,6 @@ export const setFeatureOverrides = async (
   ] as const);
 };
 
-// Auth bypass grants every flag; this switches off the ones a teacher does not have by default.
 export const teacherFeatureOverrides = (): Record<string, boolean> =>
   Object.fromEntries(
     Object.entries(FEATURE_DEFAULTS)
@@ -30,7 +29,6 @@ export const openBoard = async (page: Page): Promise<void> => {
   await expect(page.getByTitle('Open Menu')).toBeVisible();
 };
 
-// Toasts sit top right over the Edit Class page's Save; click each away first.
 const dismissToasts = async (page: Page): Promise<void> => {
   const toasts = page.locator('[data-toast-stack] > *');
   for (let i = await toasts.count(); i > 0; i--) {
@@ -44,7 +42,6 @@ const dismissToasts = async (page: Page): Promise<void> => {
     .catch(() => undefined);
 };
 
-// Rosters live in memory under auth bypass, so each test makes its class through My Classes.
 export const createClass = async (page: Page, name: string): Promise<void> => {
   await page.getByTitle('Open Menu').click();
   await page.getByRole('button', { name: /^My Classes/ }).click();
@@ -68,7 +65,6 @@ export const addQuizWidget = async (page: Page): Promise<Locator> => {
 
 export const createQuiz = async (page: Page, title: string): Promise<void> => {
   const editor = page.getByRole('dialog');
-  // The library can finish loading after the menu opens, which closes it; reopen until the editor is up.
   await expect(async () => {
     if (await editor.isVisible()) return;
     const item = page.getByRole('menuitem', { name: 'Create quiz' });
@@ -111,7 +107,6 @@ export const rowMenuItems = async (
   return page.getByRole('menuitem').allInnerTexts();
 };
 
-/** Opens an Assigned row's status or scores chip and lists its choices. */
 export const rowChipItems = async (
   page: Page,
   library: Locator,

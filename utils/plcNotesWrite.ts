@@ -1,4 +1,3 @@
-// Client side of plcNotesWriteV1: PLC meeting, note, recording, note-doc and comment writes run on the server.
 import {
   doc,
   getDoc,
@@ -16,9 +15,7 @@ export interface PlcNotesWrite {
   coll: PlcNotesCollection;
   id: string;
   op: 'create' | 'update';
-  /** Field values; serverTimestamp() is allowed at the top level. */
   fields: Record<string, unknown>;
-  /** Precondition: each stored field (number, or timestamp millis, null when absent) must still match. */
   expect?: Record<string, number | null>;
 }
 
@@ -36,7 +33,6 @@ const hasMethod = (v: unknown, name: string): boolean =>
   typeof v === 'object' &&
   typeof (v as Record<string, unknown>)[name] === 'function';
 
-/** A Firestore Timestamp (duck-typed, so test mocks of firebase/firestore still load). */
 const isTimestamp = (v: unknown): v is { toMillis: () => number } =>
   hasMethod(v, 'toMillis');
 
@@ -70,7 +66,6 @@ function toWire(w: PlcNotesWrite): WireWrite {
   };
 }
 
-/** An error from plcNotesWriteV1, with the Firestore-style code (`permission-denied`, `aborted`...). */
 export class PlcNotesWriteError extends Error {
   constructor(
     readonly code: string,
@@ -99,7 +94,6 @@ function normalize(err: unknown): unknown {
   );
 }
 
-/** Runs up to five writes in one server transaction, all or nothing. */
 export async function plcNotesWrite(
   plcId: string,
   writes: PlcNotesWrite[]
@@ -139,9 +133,7 @@ export const plcNotesUpdate = (
   fields: Record<string, unknown>
 ) => plcNotesWrite(plcId, [{ coll, id, op: 'update', fields }]);
 
-/** A stored field as `expect` reads it on the server. */
 export function storedMillis(value: unknown): number | null {
-  // Floored: the web SDK's toMillis keeps sub-millisecond digits the server drops.
   if (typeof value === 'number') return Math.floor(value);
   if (isTimestamp(value)) return Math.floor(value.toMillis());
   return null;
@@ -153,7 +145,6 @@ export type PlcNotesMutation = {
   fields: Record<string, unknown>;
 } | null;
 
-/** Read-modify-write that retries on fresh data when a teammate's write lands first, like a transaction. */
 export async function plcNotesMutate<T>(
   plcId: string,
   coll: 'notes',
@@ -189,7 +180,6 @@ export async function plcNotesMutate<T>(
         (err.code === 'aborted' || err.code === 'already-exists') &&
         attempt < MUTATE_ATTEMPTS - 1;
       if (!retry) throw err;
-      // Jitter so two clients retrying don't collide in lockstep.
       await new Promise((resolve) =>
         setTimeout(resolve, 60 + Math.random() * 140)
       );

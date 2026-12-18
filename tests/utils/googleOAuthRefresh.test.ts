@@ -2,23 +2,9 @@
    intentionally return Promise-shaped values without awaiting, and we use
    non-null assertions on lastCodeClientConfig once the GIS init() has
    captured it. */
-/**
- * Tests for the client-side glue that drives the server refresh-token flow.
- *
- * Critical behaviors covered:
- * - Discriminated `AuthCodeOutcome` distinguishes user-cancel from real error
- * - GIS load race waits for the script rather than failing immediately
- * - Backend `needs-consent` is read from structured `details.reason`, not a
- *   message string match
- * - `no-token-in-response` and arbitrary backend errors emit `logError`
- *   so ops sees regressions
- * - `revokeBackendRefreshToken` throws on backend failure so the sidebar
- *   can surface a truthful disconnect signal
- */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Capture logError calls for assertion.
 const loggedErrors: { scope: string; error: unknown }[] = [];
 vi.mock('@/utils/logError', () => ({
   logError: (scope: string, error: unknown) => {
@@ -26,12 +12,8 @@ vi.mock('@/utils/logError', () => ({
   },
 }));
 
-// Mock @/config/firebase. Factory body is hoisted, so any state it
-// references has to be allocated inside.
 vi.mock('@/config/firebase', () => {
   const state = { isAuthBypass: false };
-  // Expose mutation through a side-channel global so tests can flip
-  // `isAuthBypass` between cases.
   (
     globalThis as { __firebaseMockState?: { isAuthBypass: boolean } }
   ).__firebaseMockState = state;
@@ -40,8 +22,6 @@ vi.mock('@/config/firebase', () => {
     get isAuthBypass() {
       return state.isAuthBypass;
     },
-    // Path B: login/code-flow scopes are drive.file only; spreadsheets +
-    // calendar.readonly are acquired on demand via ensureGoogleScope.
     GOOGLE_OAUTH_SCOPES: ['https://www.googleapis.com/auth/drive.file'],
   };
 });
@@ -53,9 +33,6 @@ const setIsAuthBypass = (v: boolean) => {
   if (state) state.isAuthBypass = v;
 };
 
-// Mock firebase/functions. Factory is hoisted, so the callable registry
-// + FunctionsError class live inside it; tests reach them via a global
-// side-channel.
 type Callable = (data?: unknown) => Promise<{ data: unknown }>;
 
 vi.mock('firebase/functions', () => {
@@ -107,8 +84,6 @@ import {
   revokeBackendRefreshToken,
 } from '@/utils/googleOAuthRefresh';
 
-// GIS shim — install on `window.google` as the module's `ensureGis` poll
-// expects. Tests that want the "GIS never loads" path can leave it absent.
 type CodeClientCallback = (response: { code?: string; error?: string }) => void;
 type ErrorCallback = (err: unknown) => void;
 interface FakeCodeClientConfig {
@@ -145,10 +120,6 @@ function uninstallGis(): void {
   if (win) delete win.google;
 }
 
-// Install a GIS shim whose `initCodeClient` throws synchronously — covers
-// the case where older @types/google.accounts versions or a partially-
-// loaded `oauth2` namespace cause init to blow up before the callback can
-// fire.
 function installGisThatThrowsInInit(message: string): void {
   const g = globalThis as unknown as { window?: Record<string, unknown> };
   g.window = g.window ?? {};
@@ -164,8 +135,6 @@ function installGisThatThrowsInInit(message: string): void {
   };
 }
 
-// Install a GIS shim whose `requestCode()` throws synchronously — covers
-// e.g. popup-blocker policy violations that surface as a sync throw.
 function installGisThatThrowsInRequestCode(message: string): void {
   const g = globalThis as unknown as { window?: Record<string, unknown> };
   g.window = g.window ?? {};
@@ -199,7 +168,6 @@ describe('requestAndExchangeAuthCode', () => {
     setIsAuthBypass(true);
     const outcome = await requestAndExchangeAuthCode('client-id', 'a@b.c');
     expect(outcome.kind).toBe('cancelled');
-    // Callable must NOT have been invoked.
     expect(callableHandlers.size).toBe(0);
   });
 
@@ -219,7 +187,6 @@ describe('requestAndExchangeAuthCode', () => {
     });
 
     const promise = requestAndExchangeAuthCode('client-id', 'a@b.c');
-    // Drive the GIS callback.
     await new Promise((r) => setTimeout(r, 0));
     lastCodeClientConfig!.callback({ code: 'auth-code-1' });
     const outcome = await promise;
@@ -237,7 +204,6 @@ describe('requestAndExchangeAuthCode', () => {
     expect(requested).not.toContain(
       'https://www.googleapis.com/auth/spreadsheets'
     );
-    // Resolve the dangling promise so it doesn't leak across tests.
     lastCodeClientConfig!.callback({});
     await promise;
   });
@@ -248,10 +214,8 @@ describe('requestAndExchangeAuthCode', () => {
     ]);
     await new Promise((r) => setTimeout(r, 0));
     const requested = (lastCodeClientConfig!.scope ?? '').split(' ');
-    // UNION: login scope (drive.file) + on-demand scope (spreadsheets).
     expect(requested).toContain('https://www.googleapis.com/auth/drive.file');
     expect(requested).toContain('https://www.googleapis.com/auth/spreadsheets');
-    // De-duped: drive.file appears exactly once.
     expect(
       requested.filter(
         (s) => s === 'https://www.googleapis.com/auth/drive.file'
@@ -315,8 +279,6 @@ describe('requestAndExchangeAuthCode', () => {
     vi.useFakeTimers();
     try {
       const promise = requestAndExchangeAuthCode('client-id', undefined);
-      // Fast-forward past the poll deadline so the timeout fires
-      // without burning 5 seconds of real test time.
       await vi.advanceTimersByTimeAsync(6_000);
       const outcome = await promise;
       expect(outcome.kind).toBe('error');
@@ -368,8 +330,6 @@ describe('refreshAccessTokenViaBackend', () => {
 
   it('returns { status: "needs-consent" } from structured details.reason, not message-sniff', async () => {
     setCallable('refreshGoogleAccessToken', async () => {
-      // Deliberately give the message NO "needs-consent" substring — the
-      // server may rephrase messages without breaking the discriminant.
       throw new FunctionsError(
         'failed-precondition',
         'Token store unavailable, please retry.',
@@ -417,7 +377,6 @@ describe('revokeBackendRefreshToken', () => {
   it('is a no-op in auth-bypass mode', async () => {
     setIsAuthBypass(true);
     await expect(revokeBackendRefreshToken()).resolves.toBeUndefined();
-    // No callable invoked.
     expect(callableHandlers.size).toBe(0);
   });
 

@@ -7,7 +7,6 @@ import { GRADE_OPTIONS_BY_SITE, SCHOOL_SITE_OPTIONS } from './gradeOptions';
 import type { LunchCountSchoolSite } from './gradeOptions';
 import { Select } from '@/components/common/Select';
 
-// schema-gap: selectWithDependentReset — a site change also resets an invalid gradeLevel and clears cachedMenu.
 const SchoolSiteControlImpl: React.FC<CustomRenderCtx> = ({
   config,
   widget,
@@ -41,7 +40,6 @@ const SchoolSiteControlImpl: React.FC<CustomRenderCtx> = ({
         updateConfig({
           schoolSite: newSite,
           cachedMenu: null,
-          // Also clear so useNutrislice's staleness check refetches the new site today, not tomorrow.
           lastSyncDate: null,
           gradeLevel: validGrades.includes(gradeLevel) ? gradeLevel : '',
         });

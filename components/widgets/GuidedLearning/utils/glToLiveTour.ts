@@ -7,7 +7,6 @@ import { requiredSchemaVersion } from './setMigration';
 
 const STORAGE_HOST = 'firebasestorage.googleapis.com';
 
-// Drive slides need the author's sign-in, so only Storage pictures carry over.
 const storageStill = (
   set: Pick<GuidedLearningSet, 'imageUrls' | 'imageKinds'>,
   index: number
@@ -52,7 +51,6 @@ const tourStep = (
   };
 };
 
-/** A new building live tour drafted from a Guided Learning set: one step per step, each waiting for its control. */
 export function glSetToLiveTour(
   source: GuidedLearningSet,
   opts: { id: string; now: number; authorUid?: string }
@@ -63,7 +61,6 @@ export function glSetToLiveTour(
     schemaVersion: requiredSchemaVersion({ steps }),
     title: source.title,
     ...(source.description ? { description: source.description } : {}),
-    // Tour steps play on the real board, so the set keeps no slides.
     imageUrls: [],
     steps,
     mode: 'tour',

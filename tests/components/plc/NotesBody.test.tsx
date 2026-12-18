@@ -153,7 +153,6 @@ vi.mock('@/hooks/usePlcNotes', () => ({
   }),
 }));
 
-// The CRDT session is stubbed so this suite runs without Firestore.
 let crdtStatus: 'idle' | 'loading' | 'ready' | 'error' = 'ready';
 let crdtContent = { title: '', body: '', actionItems: [] as PlcActionItem[] };
 const setTitleMock = vi.fn();
@@ -233,7 +232,6 @@ describe('NotesBody collaborative editor', () => {
     });
 
     expect(setBodyMock).toHaveBeenCalledWith('Hello world');
-    // The version-preconditioned write is what produced the conflict popup.
     expect(updateNoteMock).not.toHaveBeenCalled();
   });
 
@@ -267,7 +265,6 @@ describe('NotesBody collaborative editor', () => {
     crdtStatus = 'loading';
     render(<NotesBody plc={plc} />);
 
-    // Not the empty CRDT doc — the note as Firestore already has it.
     expect(bodyText()).toBe('Hello');
     expect(bodyBox().getAttribute('contenteditable')).toBe('false');
   });

@@ -48,20 +48,14 @@ import { convertLegacyConnections } from '@/utils/legacyConnections';
 type ApplyChanges = DashboardContextValue['applyConnectionChanges'];
 
 const TICK_MS = 250;
-// Another device takes over a Run whose step has been finished this long without moving on.
 const TAKEOVER_MS = 5000;
-// A Run this page finds already finished and this old was left behind by a closed page, so it stops instead of going on.
 const STALE_RUN_MS = 10 * 60 * 1000;
-// The longest a page waits before starting a block warning, so one of several open pages starts it.
 const WARN_JITTER_MS = 1500;
-// A remote Timer start: the page carrying the Run joins at once; others wait long enough to see its write first.
 const JOIN_JITTER_MS = 1500;
 const HIDDEN_JOIN_DELAY_MS = 3000;
 const OTHER_PAGE_JOIN_DELAY_MS = 4000;
-// A legacy conversion whose write hasn't shown up on the board after this long is tried again.
 const CONVERT_RETRY_MS = 10000;
 
-// Runs move on their own, so they're left out of the comparison.
 const sameConnections = (a: WidgetConnection[], b: WidgetConnection[]) => {
   const strip = (cs: WidgetConnection[]) =>
     JSON.stringify(
@@ -70,11 +64,9 @@ const sameConnections = (a: WidgetConnection[], b: WidgetConnection[]) => {
   return strip(a) === strip(b);
 };
 
-// A step that acts on a class-roster Checklist whose class is still loading has to wait for it.
 const touches = (step: ConnectionStep | undefined, waiting: Set<string>) =>
   !!step && step.actions.some((a) => waiting.has(a.widgetId));
 
-// True when a press on this widget could run a step that waits on a loading class.
 const pressWaits = (
   seq: SequenceConnection,
   widgets: WidgetData[],
@@ -89,7 +81,6 @@ const pressWaits = (
 const hasRun = (d: Dashboard) =>
   (d.connections ?? []).some((c) => c.kind === 'sequence' && !!c.run);
 
-// Widgets a press or a Run just changed; the timer-start watcher leaves them to that handler.
 const recentlyHandled = new Map<string, number>();
 const HANDLED_MS = 1500;
 const markHandled = (ids: string[]) => {
@@ -110,7 +101,6 @@ const write = (
   apply?.(board.id, patches, connections);
 };
 
-// A Daily Schedule's block times come from its building's rotation, so that config is read here too.
 const dueWarningFor = (
   w: WidgetData,
   now: number,
@@ -133,7 +123,6 @@ const dueWarningFor = (
   );
 };
 
-// Reads the saved-groups gate only while some Connection needs it, so most boards open no extra listener.
 const RosterGroupsGateReader: React.FC<{
   onChange: (gate: { enabled: boolean; ready: boolean }) => void;
 }> = ({ onChange }) => {
@@ -159,7 +148,6 @@ const needsRosterGroups = (boards: Dashboard[]) =>
       )
   );
 
-// Carries out Sequence Runs on every board; renders nothing.
 export const ConnectionsRunner: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -197,11 +185,9 @@ export const ConnectionsRunner: React.FC = () => {
     };
   });
 
-  // Hand actions: start a Run at the matching step, or move the Run there.
   useEffect(() => {
     return onHandAction((widgetId, hand) => {
       markHandled([widgetId]);
-      // A copied board keeps its widget ids, so the board on screen wins.
       const active = latest.current.activeDashboard;
       const board = active?.widgets.some((w) => w.id === widgetId)
         ? active
@@ -251,7 +237,6 @@ export const ConnectionsRunner: React.FC = () => {
     });
   }, []);
 
-  // A Timer started from the phone remote, a routine or a linked widget joins the Run like a hand press.
   const wasRunning = useRef(new Map<string, boolean>());
   const joinWaits = useRef(new Set<number>());
   useEffect(() => {
@@ -264,7 +249,6 @@ export const ConnectionsRunner: React.FC = () => {
   useEffect(() => {
     const board = activeDashboard;
     if (!board) return;
-    // Record every Timer first, so a start seen while the watcher was idle never counts later.
     const started: string[] = [];
     const now = Date.now();
     for (const w of board.widgets) {
@@ -278,7 +262,6 @@ export const ConnectionsRunner: React.FC = () => {
     }
     if (started.length === 0 || !board.connections?.length) return;
     if (board.linkedShareRole === 'viewer' && !board.linkedShareEnded) return;
-    // Every open page sees the start, so only one should join: the Run's own page first, then whichever page is first to wait it out.
     const runDevices = board.connections.flatMap((c) =>
       c.kind === 'sequence' && c.run ? [c.run.deviceId] : []
     );
@@ -291,7 +274,6 @@ export const ConnectionsRunner: React.FC = () => {
       joinWaits.current.delete(wait);
       const current = latest.current.activeDashboard;
       if (current?.id !== board.id || !current.connections?.length) return;
-      // A Timer stopped again before the wait ended doesn't join.
       const stillRunning = started.filter((id) =>
         current.widgets.some(
           (w) =>
@@ -328,7 +310,6 @@ export const ConnectionsRunner: React.FC = () => {
     joinWaits.current.add(wait);
   }, [activeDashboard]);
 
-  // Start, Stop and Next from a step badge.
   useEffect(() => {
     let retry: number | undefined;
     const handle = (
@@ -343,7 +324,6 @@ export const ConnectionsRunner: React.FC = () => {
         (c): c is SequenceConnection =>
           c.id === connectionId && c.kind === 'sequence'
       );
-      // Save and start sends the command before the saved board reaches this copy.
       const stale =
         !!savedConnections &&
         !!board &&
@@ -356,7 +336,6 @@ export const ConnectionsRunner: React.FC = () => {
         );
         return;
       }
-      // After the retries, a step mismatch still starts the copy the board has.
       if (!board || !seq) return;
       if (command === 'stop') {
         write(
@@ -430,7 +409,6 @@ export const ConnectionsRunner: React.FC = () => {
     };
   }, []);
 
-  // Old nexus toggles become Connections, once per widget (the marker stops a repeat).
   const converting = useRef(new Map<string, number>());
   useEffect(() => {
     const now = Date.now();
@@ -441,7 +419,6 @@ export const ConnectionsRunner: React.FC = () => {
       const result = convertLegacyConnections(board);
       if (!result) continue;
       const key = `${board.id}:${Object.keys(result.markers).sort().join(',')}`;
-      // A write that never landed (refused or overwritten) leaves the board unmarked, so it is tried again later.
       const triedAt = converting.current.get(key);
       if (triedAt !== undefined && now - triedAt < CONVERT_RETRY_MS) continue;
       converting.current.set(key, now);
@@ -453,7 +430,6 @@ export const ConnectionsRunner: React.FC = () => {
   }, [dashboards, applyConnectionChanges]);
 
   const anyRun = dashboards.some(hasRun);
-  // Keyed by board too: a copied board keeps its Connection ids.
   const overdueSince = useRef(new Map<string, number>());
   const advancedAt = useRef(new Map<string, number>());
   const seenSteps = useRef(new Set<string>());
@@ -467,7 +443,6 @@ export const ConnectionsRunner: React.FC = () => {
       const now = Date.now();
       for (const board of latest.current.dashboards) {
         if (!hasRun(board)) continue;
-        // A view-only board can't save a Run's writes, so it doesn't carry one out.
         if (board.linkedShareRole === 'viewer' && !board.linkedShareEnded) {
           continue;
         }
@@ -478,7 +453,6 @@ export const ConnectionsRunner: React.FC = () => {
         for (const c of board.connections ?? []) {
           if (c.kind !== 'sequence' || !c.run) continue;
           const key = `${board.id}:${c.id}`;
-          // The last write may not have reached this board copy yet.
           if (now - (advancedAt.current.get(key) ?? 0) < TICK_MS * 2) continue;
           const seq: SequenceConnection = c;
           const run = c.run;
@@ -488,11 +462,9 @@ export const ConnectionsRunner: React.FC = () => {
             continue;
           }
           const stepKey = `${key}:${run.stepIndex}:${run.stepStartedAt}`;
-          // Counted as seen only once the step isn't held, so a held stale step is still caught later.
           const firstLook = !seenSteps.current.has(stepKey);
           const steps = liveSteps(seq, board.widgets);
           const step = steps[run.stepIndex];
-          // Wait for the class to load rather than act on an empty list; the steps around it keep going.
           const held = () => {
             if (heldToasts.current.has(stepKey)) return;
             heldToasts.current.add(stepKey);
@@ -532,7 +504,6 @@ export const ConnectionsRunner: React.FC = () => {
           }
           overdueSince.current.delete(key);
           advancedAt.current.set(key, now);
-          // Still unmoved after the grace: its page is gone, so stop rather than start the next step.
           if (staleSteps.current.has(stepKey)) {
             updated.set(c.id, { ...seq, run: null });
             continue;
@@ -556,7 +527,6 @@ export const ConnectionsRunner: React.FC = () => {
     return () => window.clearInterval(id);
   }, [anyRun]);
 
-  // A Sequence that starts with Schedule's block warning begins itself when a block is about to end.
   const watchWarnings = !!activeDashboard?.connections?.some(
     (c) =>
       c.kind === 'sequence' && !!warningScheduleOf(c, activeDashboard.widgets)
@@ -578,7 +548,6 @@ export const ConnectionsRunner: React.FC = () => {
         if (c.kind !== 'sequence' || c.run) continue;
         const schedule = warningScheduleOf(c, widgets);
         if (!schedule) continue;
-        // A Sequence whose first step needs a loading class waits for it and starts on a later check.
         if (touches(liveSteps(c, widgets)[0], waiting)) continue;
         if (!due.has(schedule.id)) {
           due.set(
@@ -593,7 +562,6 @@ export const ConnectionsRunner: React.FC = () => {
         }
         const warning = due.get(schedule.id);
         if (!warning) continue;
-        // Every open page sees a warning come due at once, so each waits a random moment and re-checks the synced board first.
         const waitKey = `${board.id}:${c.id}:${warning.key}:${new Date(now).toDateString()}`;
         const eligibleAt = warnEligibleAt.current.get(waitKey);
         if (eligibleAt === undefined) {
@@ -611,7 +579,6 @@ export const ConnectionsRunner: React.FC = () => {
           CONNECTION_DEVICE_ID,
           warning.block
         );
-        // A warning that can't start today isn't retried every moment; the day in the key lets it try again tomorrow.
         warnEligibleAt.current.set(waitKey, Infinity);
         if (!started) continue;
         updated.set(c.id, started.sequence);

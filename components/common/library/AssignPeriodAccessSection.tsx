@@ -7,9 +7,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
 
 export interface AssignPeriodAccessContext {
-  /** Every bell period in the teacher's buildings, for the inline tag prompt. */
   bellOptions: BuildingBellPeriodOption[];
-  /** The roster's bell times on `date`, from its tagged building schedule. */
   bellWindow: (roster: PeriodRoster, date: Date) => EpochWindow | null;
   onTagRoster: (
     rosterId: string,
@@ -23,7 +21,6 @@ const bellKey = (b: RosterBellPeriod): string =>
 export const TagPrompt: React.FC<{
   roster: PeriodRoster;
   context: AssignPeriodAccessContext;
-  /** Position among the untagged classes shown, for the tour anchor. */
   rowIndex: number;
 }> = ({ roster, context, rowIndex }) => {
   const { t } = useTranslation();

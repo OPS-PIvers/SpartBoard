@@ -1,4 +1,3 @@
-// Guards check-mode.mjs: a dev push skips checks only for docs-only changes or a tree PR Validation fully checked.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -53,7 +52,6 @@ describe('check-mode.mjs', () => {
       queueRuns: () => Promise.resolve([9]),
     });
     expect(await decideMode(queued)).toBe('reuse');
-    // A queue run that skipped a required check never counts.
     const partial = passedJobs.filter((job) => job.name !== 'Build');
     expect(
       await decideMode(
@@ -71,7 +69,6 @@ describe('check-mode.mjs', () => {
       await decideMode(input({ treeOf: () => Promise.resolve('other') }))
     ).toBe('full');
     expect(await decideMode(input({ mergedPrs: [] }))).toBe('full');
-    // A PR behind its base was validated on a merge ref holding other commits, not on this tree.
     expect(
       await decideMode(input({ baseIsInHead: () => Promise.resolve(false) }))
     ).toBe('full');
@@ -87,7 +84,6 @@ describe('check-mode.mjs', () => {
         : job
     );
     expect(prChecksRan(skipped)).toBe(true);
-    // A rules shard that failed or was cancelled never counts.
     expect(
       prChecksRan([
         ...skipped,
@@ -109,11 +105,9 @@ describe('check-mode.mjs', () => {
         await decideMode(input({ jobsOf: () => Promise.resolve(jobs) }))
       ).toBe('full');
     }
-    // A docs-only PR run or one that reused a dev-branch run has no check jobs at all.
     expect(prChecksRan([{ name: 'E2E Tests', conclusion: 'success' }])).toBe(
       false
     );
-    // The old combined job name never satisfies the split jobs.
     expect(
       prChecksRan(
         passedJobs
@@ -145,7 +139,6 @@ describe('check-mode.mjs', () => {
         })
       )
     ).toBe('full');
-    // No usable base (first run or a missing commit) is never docs mode.
     expect(await decideMode(input({ changedFiles: null, mergedPrs: [] }))).toBe(
       'full'
     );
@@ -202,7 +195,6 @@ describe('firebase-dev-deploy.yml check modes', () => {
       expect(guard).toBeLessThan(body.indexOf('- uses: actions/checkout@v6'));
       expect(body).toContain('actions: write');
     }
-    // It runs before checkout, so gh needs the repo named.
     expect(job('deploy')).toContain(
       'gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"'
     );

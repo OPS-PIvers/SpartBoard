@@ -1,6 +1,3 @@
-// A quiz join writes only the join keys: a read-time field like `_notChosen` or any unknown key is refused.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

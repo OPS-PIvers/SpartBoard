@@ -15,7 +15,6 @@ type HoldButtonProps = Pick<
   | 'onContextMenu'
 >;
 
-/** Tap runs onTap; holding (or right-click) runs onHold instead. Without onHold it is a plain click. */
 export function useHoldButton(
   onTap: () => void,
   onHold: (() => void) | undefined
@@ -38,7 +37,6 @@ export function useHoldButton(
   const endPress = () => {
     clearTimer();
     start.current = null;
-    // The click that follows a hold is swallowed, then the next tap counts again.
     if (held.current) setTimeout(() => (held.current = false), 0);
   };
 

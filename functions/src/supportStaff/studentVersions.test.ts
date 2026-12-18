@@ -67,7 +67,6 @@ const save = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// The stub only models the Admin SDK surface these handlers use.
 type Db = Parameters<typeof handleSaveStudentVersion>[0];
 const asDb = (s: ReturnType<typeof makeStubFirestore>) => s.db as unknown as Db;
 const on = () => Promise.resolve(true);
@@ -729,7 +728,6 @@ describe('handleStudentVersionQuestions', () => {
         },
       ],
     });
-    // Not this staff member's student: no level.
     const other = await handleStudentVersionQuestions(
       asDb(s),
       pat,

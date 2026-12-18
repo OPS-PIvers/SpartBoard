@@ -1,4 +1,3 @@
-// The run seed + import toast used to live in the settings drawer (R1 moved them to the widget body).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ProjectDefinition, WidgetData } from '@/types';
@@ -13,7 +12,6 @@ vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useProjectLibrary');
 vi.mock('@/hooks/useProjectRun');
 
-// Stands in for a library card's "Set up groups" click.
 vi.mock('@/components/widgets/Projects/components/ProjectsManager', () => ({
   ProjectsManager: ({
     onSetupGroups,
@@ -26,7 +24,6 @@ vi.mock('@/components/widgets/Projects/components/ProjectsManager', () => ({
   ),
 }));
 
-// Stands in for the board's "Manage groups" menu item.
 vi.mock('@/components/widgets/Projects/components/ProjectBoardView', () => ({
   ProjectBoardView: ({ onManageGroups }: { onManageGroups: () => void }) => (
     <button type="button" onClick={onManageGroups}>
@@ -68,7 +65,6 @@ const openSetupAndCommit = async (): Promise<void> => {
   fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 };
 
-// A Group Maker push still goes through the import dialog.
 const importPushAndCommit = async (): Promise<void> => {
   const pushed = {
     ...widget,
@@ -183,7 +179,6 @@ describe('Projects — setting up groups', () => {
     await waitFor(() => expect(addToast).toHaveBeenCalled());
     const [message, tone] = addToast.mock.calls.at(-1) as [string, string];
     expect(message).toContain('11 groups');
-    // "0 students" reads as a failed import; it is a working teacher-only tracker.
     expect(message).not.toContain('0 students');
     expect(message).toContain('you track them yourself');
     expect(tone).toBe('info');

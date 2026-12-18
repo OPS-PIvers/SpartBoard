@@ -1,5 +1,3 @@
-// Production Notes and Department Hub views on fixtures at /teams-notes-dev (auth-bypass builds only).
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

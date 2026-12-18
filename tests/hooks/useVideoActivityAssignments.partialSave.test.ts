@@ -1,5 +1,3 @@
-/** A Settings save whose batch committed but whose pointer update failed must say so. */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore';

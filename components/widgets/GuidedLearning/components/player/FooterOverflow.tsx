@@ -9,7 +9,6 @@ interface Props {
   children: React.ReactNode;
 }
 
-/** Narrow footers: speed and read-aloud behind a "More" button. */
 export const FooterOverflow: React.FC<Props> = ({ children }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -17,7 +16,6 @@ export const FooterOverflow: React.FC<Props> = ({ children }) => {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
 
-  // Outside presses close the panel.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {

@@ -11,7 +11,6 @@ import { resolveLabel } from '../resolveLabel';
 
 const TRANSPARENT = 'transparent';
 
-// Thin wrapper over the shared generic color picker; non-font colors must pass explicit `presets`.
 export const Color: React.FC<FieldProps<ColorField<string>>> = ({
   field,
   value,

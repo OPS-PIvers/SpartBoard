@@ -94,21 +94,14 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
   >(activeDashboard?.collectionId ?? null);
   const [search, setSearch] = useState('');
   const multi = useMultiSelect();
-  // Per-id busy tracking for the Duplicate buttons. Gives a synchronous
-  // rapid-click guard (the underlying ref is checked before the React
-  // state update commits) plus a snapshot that drives the spinner +
-  // disabled-state re-render on each card.
   const boardDuplicateBusy = useBusyIdSet();
   const collectionDuplicateBusy = useBusyIdSet();
   const subShares = useSubShares(canSubShare);
 
-  // Filter by search (substring on Board + Collection names)
   const searchTerm = search.trim().toLowerCase();
   const filteredCollections = searchTerm
     ? collections.filter((c) => c.name.toLowerCase().includes(searchTerm))
     : collections;
-  // The sidebar tree needs matches' ancestors too, or a non-matching parent's
-  // exclusion makes buildChildrenByParent misread the matching child as orphaned.
   const treeCollections = searchTerm
     ? filterCollectionsBySearch(collections, searchTerm)
     : collections;
@@ -134,10 +127,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     ).map((b) => b.id),
   });
 
-  // Resolve the active drag id (e.g. 'board:abc' / 'collection:xyz') into
-  // the underlying object for rendering inside <DragOverlay>. Returns null
-  // when no drag is active or the id no longer matches a live record (e.g.
-  // deleted mid-drag — rare but possible).
   const dragPreview = (() => {
     if (!activeDragId) return null;
     const { kind, id } = parseDndId(activeDragId);
@@ -187,7 +176,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(e)) return;
-      // A stacked Modal owns this Escape.
       if (getOpenModalCount() > 0) return;
       if (multi.isSelectMode) multi.clearSelection();
       else onClose();
@@ -206,9 +194,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       }
     );
     if (!name?.trim()) return;
-    // createNewDashboard already toasts on failure; the awaited promise
-    // throws on auth-required path. Wrap so an unhandled rejection doesn't
-    // surface in the browser console alongside the user-facing toast.
     try {
       await createNewDashboard(name.trim(), undefined, {
         collectionId: selectedCollectionId,
@@ -218,7 +203,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     }
   }, [showPrompt, t, createNewDashboard, selectedCollectionId]);
 
-  // New and Rename name the collection inline on its card, like a library folder.
   const [creatingCollection, setCreatingCollection] = useState(false);
   const [renamingCollectionId, setRenamingCollectionId] = useState<
     string | null
@@ -227,7 +211,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
   const handleCreateCollection = useCallback(
     async (name: string) => {
       setCreatingCollection(false);
-      // createCollection re-throws on Firestore failure without toasting.
       try {
         await createCollection(name, selectedCollectionId);
       } catch {
@@ -278,7 +261,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     []
   );
 
-  // Edit button: same menu, anchored under the button that opened it.
   const handleOpenEditMenu = useCallback(
     (
       anchor: HTMLElement,
@@ -293,22 +275,13 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     []
   );
 
-  // Tracks a single board the user invoked a context-menu action on. When set,
-  // the move picker operates on this board alone instead of the multi-select
-  // bucket — fixes the right-click "Move to…" path where the right-clicked
-  // board may not be in the selection (or selection may be empty).
   const [singleMoveTargetId, setSingleMoveTargetId] = useState<string | null>(
     null
   );
-  // Same idea but for Collection-context "Move to…" (right-click on a
-  // Collection card). Distinguished from board moves so the destination
-  // picker routes through `moveCollection` instead of `moveBoardToCollection`.
   const [singleMoveCollectionId, setSingleMoveCollectionId] = useState<
     string | null
   >(null);
 
-  // Report results of a multi-write fan-out. If some writes failed the
-  // user sees a partial-success toast instead of silent skips.
   const reportBulkResult = useCallback(
     (
       results: PromiseSettledResult<unknown>[],
@@ -340,9 +313,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     [addToast, t]
   );
 
-  // Toast when the user fires a bulk action with no eligible Boards in the
-  // selection (e.g. only Collections selected for a "pin" action) so they
-  // don't see a misleading "Pinned 0 board(s)" success.
   const toastNoBoardsInSelection = useCallback(() => {
     addToast(
       t('boardsModal.noBoardsInSelection', {
@@ -365,10 +335,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     if (!confirmed) return;
     const boardIds = ids.filter((id) => dashboards.some((d) => d.id === id));
     if (!(await confirmLinkedRemoval(boardIds, { kind: 'delete' }))) return;
-    // deleteDashboard already toasts on failure internally; we let it stay
-    // silent on success and rely on the aggregate report below. For
-    // deleteCollection (no built-in toasting yet), the aggregate is the only
-    // surface.
     const results = await Promise.allSettled(
       ids.map((id) =>
         dashboards.some((d) => d.id === id)
@@ -405,8 +371,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
       toastNoBoardsInSelection();
       return;
     }
-    // silent: true → bulk fan-out suppresses per-item action toasts so the
-    // user sees one aggregate result instead of N individual notifications.
     const results = await Promise.allSettled(
       ids.map((id) => pinBoard(id, { silent: true }))
     );
@@ -456,8 +420,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     setMoveMenuOpen(true);
   }, []);
 
-  // Right-click context-menu "Move to…" — operates on the right-clicked board
-  // regardless of whether it's part of the bulk selection.
   const handleSingleMove = useCallback((boardId: string) => {
     setSingleMoveTargetId(boardId);
     setMoveMenuOpen(true);
@@ -465,9 +427,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
 
   const handleMoveDestinationPicked = useCallback(
     async (destId: string | null) => {
-      // Single-Collection path (right-click on a Collection's "Move to…").
-      // Routed through `moveCollection`, which validates against cycles
-      // (moving a parent into one of its own descendants).
       if (singleMoveCollectionId) {
         const id = singleMoveCollectionId;
         setSingleMoveCollectionId(null);
@@ -481,10 +440,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
             'success'
           );
         } catch (err) {
-          // moveCollection throws on cycle/self-move with a descriptive
-          // message — surface it verbatim so the user knows why the move
-          // was rejected (e.g. "Cannot move a collection into one of its
-          // own subcollections").
           addToast(
             err instanceof Error
               ? err.message
@@ -497,8 +452,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
         return;
       }
 
-      // Single-board path (right-click "Move to…") takes precedence over
-      // the bulk selection — see handleSingleMove.
       if (singleMoveTargetId) {
         const id = singleMoveTargetId;
         setSingleMoveTargetId(null);
@@ -567,7 +520,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
     ]
   );
 
-  // The current location shows checked and picking it is a no-op; a collection can't move into itself or below itself.
   const movingCollection = singleMoveCollectionId
     ? collections.find((c) => c.id === singleMoveCollectionId)
     : undefined;
@@ -745,8 +697,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
                 )
               }
               onSetDefault={() => {
-                // Action toasts on failure; .catch prevents the rethrow
-                // from surfacing as an unhandled rejection in the console.
                 setDefaultDashboard(board.id).catch(() => undefined);
               }}
               onTogglePin={() => {
@@ -765,7 +715,6 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
               subShareEndsAt={subShares.endsAtFor(board.id)}
               onSaveAsTemplate={() => setSaveAsTemplateTarget(board)}
               onDelete={async () => {
-                // A board leaving a shared collection gets the remove-for-everyone confirm instead.
                 const ok =
                   countLinkedBoardRemovals([board.id], { kind: 'delete' }) > 0
                     ? await confirmLinkedRemoval([board.id], { kind: 'delete' })

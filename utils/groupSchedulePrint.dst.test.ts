@@ -59,7 +59,6 @@ const localToMs = (
   return guess - offsetAt(guess - offsetAt(guess));
 };
 
-// A Date that reads and writes wall-clock time in America/Chicago, since worker threads cannot change TZ.
 class ChicagoDate extends RealDate {
   constructor(...args: unknown[]) {
     super(

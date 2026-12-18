@@ -1,18 +1,3 @@
-/**
- * Regression test: the entire `admin.mediaReview` namespace (Org > Media
- * Review panel, `components/admin/Organization/views/MediaReviewView.tsx`)
- * was added to EN, DE, ES, and FR in the same commit (9010d4d), but the
- * DE/ES/FR copies are byte-identical to the EN strings — the feature was
- * never actually translated, just copy-pasted. Non-English admins deleting
- * student media (a destructive, confirm-by-typing-a-word flow) see raw
- * English throughout.
- *
- * Presence-only checks (`toHaveProperty`) can't catch this because every key
- * *is* present — just untranslated. So this test asserts DE/ES/FR values
- * actually differ from EN wherever a human translation is expected to
- * differ, rather than merely asserting the keys exist.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -21,7 +6,6 @@ import fr from '@/locales/fr.json';
 
 type MediaReview = typeof en.admin.mediaReview;
 
-/** Keys whose EN value is expected to differ by locale (real prose/labels, not language-neutral). */
 const TRANSLATABLE_KEYS: (keyof Omit<MediaReview, 'status'>)[] = [
   'title',
   'blurb',
@@ -66,7 +50,6 @@ const TRANSLATABLE_KEYS: (keyof Omit<MediaReview, 'status'>)[] = [
   'cancel',
 ];
 
-// Legitimate cognates: the real word in that language is spelled the same as EN.
 const SAME_AS_EN_EXCEPTIONS: Record<string, readonly string[]> = {
   de: ['colStatus'], // "Status" is the German word too
   fr: ['colQuestion', 'pageCount', 'pageCount_other'], // "Question" and "page" are the French words too

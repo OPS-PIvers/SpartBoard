@@ -6,7 +6,6 @@ type HybridModule = typeof import('./hybridEngine');
 let loaded: HybridModule | null = null;
 let loading: Promise<HybridModule | null> | null = null;
 
-/** Fetches the paid engine's code ahead of the first start; resolves null when the chunk can't load. */
 export function preloadHybridEngine(): Promise<HybridModule | null> {
   loading ??= import('./hybridEngine').then(
     (mod) => (loaded = mod),
@@ -18,7 +17,6 @@ export function preloadHybridEngine(): Promise<HybridModule | null> {
   return loading;
 }
 
-/** The paid engine with its code loaded on first use: start waits for the chunk, and stop or abort meanwhile cancel that start. */
 export function createLazyHybridEngine(
   base: SpeechEngine,
   options: HybridEngineOptions
@@ -40,7 +38,6 @@ export function createLazyHybridEngine(
       void preloadHybridEngine().then((mod) => {
         if (id !== startId) return;
         waiting = null;
-        // A chunk that fails to load leaves the free engine to carry on.
         if (mod) inner = mod.createHybridEngine(base, options);
         (inner ?? base).start(startOptions, callbacks);
       });

@@ -17,8 +17,6 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
-// The player is the teacher's own component; this suite is about which set a
-// substitute is handed and in which mode, not how a step draws.
 vi.mock('./components/GuidedLearningPlayer', () => ({
   GuidedLearningPlayer: ({
     set,
@@ -44,8 +42,6 @@ vi.mock('./components/GuidedLearningPlayer', () => ({
   ),
 }));
 
-// The panel has its own suite; here it only matters whether it is mounted,
-// and its real settings hook would reach for Firestore.
 vi.mock('@/components/subs/SubLaunchPanel', () => ({
   SubLaunchPanel: ({ kind, widgetId }: { kind: string; widgetId: string }) => (
     <div data-testid="sub-launch" data-kind={kind} data-widget={widgetId} />
@@ -102,7 +98,6 @@ describe('SubShareGuidedLearningWidget', () => {
     expect(player).toHaveTextContent('Plant cell');
   });
 
-  // The student UI, with the key behind each question's Reveal answer, and nothing recorded.
   it('plays without teacher mode, with Reveal answer, and records nothing', async () => {
     render(
       <SubShareGuidedLearningWidget
@@ -129,8 +124,6 @@ describe('SubShareGuidedLearningWidget', () => {
     expect(getDoc).not.toHaveBeenCalled();
   });
 
-  // A building set is world-readable and so was never bundled; the sub has to
-  // read it themselves, or this split would have broken what already worked.
   it('falls back to a building set the share did not bundle', async () => {
     getDoc.mockResolvedValue({
       exists: () => true,
@@ -165,9 +158,6 @@ describe('SubShareGuidedLearningWidget', () => {
     expect(await screen.findByText('Not shared with you')).toBeInTheDocument();
   });
 
-  // A building set is readable by any signed-in user, so a reader the share
-  // does not name is still entitled to it: the key refusal says nothing about
-  // a collection that never held a key.
   it('falls back to a building set even when the key read was refused', async () => {
     getDoc.mockResolvedValue({
       exists: () => true,
@@ -225,8 +215,6 @@ describe('SubShareGuidedLearningWidget launching', () => {
     expect(panel).toHaveAttribute('data-widget', 'w1');
   });
 
-  // A building set was never bundled, so there is no key for the callable to
-  // derive a run from and nothing to offer.
   it('offers nothing for a building set', async () => {
     getDoc.mockResolvedValue({
       exists: () => true,
@@ -244,7 +232,6 @@ describe('SubShareGuidedLearningWidget launching', () => {
     expect(screen.queryByTestId('sub-launch')).not.toBeInTheDocument();
   });
 
-  // A sub with no district member doc cannot read the collection, so the share carries the set.
   it('plays a bundled building set without reading the collection or offering Launch', async () => {
     render(
       <SubShareGuidedLearningWidget

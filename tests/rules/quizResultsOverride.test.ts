@@ -1,7 +1,3 @@
-// Rules tests: per-student results publication (`resultsOverride`) and the
-// per-response answer key (`revealedAnswers`) are teacher-written only.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -299,7 +295,6 @@ describe('quiz response retake — the published key stays behind (#5811)', () =
     );
   });
 
-  // AB-250 refuses this once old clients are gone; until then it lands as before.
   it('a retake that leaves the key in place is still allowed', async () => {
     await seedResponse(keyed);
     await assertSucceeds(

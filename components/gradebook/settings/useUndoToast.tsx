@@ -8,7 +8,6 @@ export interface UndoEntry {
   run: () => Promise<void>;
 }
 
-/** Autosave feedback on the app toast: one toast at a time with Undo. */
 export function useUndoToast(scope: string) {
   const { addToast } = useDashboard();
   const stack = useRef<UndoEntry[]>([]);

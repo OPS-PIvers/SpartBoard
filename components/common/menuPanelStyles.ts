@@ -1,9 +1,7 @@
-// Class strings for the open menu; MenuPanel and MenuRow draw with them.
 const PANEL_BASE = 'overflow-y-auto border border-slate-200 bg-white text-sm';
 export const MENU_PANEL_LOOKS = {
   default: `${PANEL_BASE} rounded-xl py-1 shadow-lg`,
   help: `${PANEL_BASE} rounded-2xl py-1 shadow-2xl shadow-slate-900/15`,
-  /** Rows only, for a menu inside a panel that already draws the box, such as a Popover. */
   plain: 'overflow-y-auto text-sm',
   glass:
     'overflow-y-auto rounded-2xl border border-white/20 bg-slate-900/80 py-1.5 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 duration-150',

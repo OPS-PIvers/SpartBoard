@@ -10,7 +10,6 @@ import type {
 } from './usePaperQuestionScan';
 import { Spinner } from '@/components/common/Spinner';
 
-// Kept pages are 150 dpi (about 6 px per mm); a crop never grows past about twice that.
 const MAX_PX_PER_MM = 10;
 
 const pct = (part: number, whole: number) => `${(part / whole) * 100}%`;
@@ -69,7 +68,6 @@ const WholePage: React.FC<{ page: ScanPage; url: string; alt: string }> = ({
   );
 };
 
-/** The student's scanned sheet in the grader: the question cut out when grading by question, the whole page with it outlined when grading by student. */
 export const PaperScanPanel: React.FC<{
   scan: Extract<PaperQuestionScan, { status: 'ready' }>;
   view: ScanView;

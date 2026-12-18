@@ -1,5 +1,3 @@
-// Mini App results v2 in the student runner (docs/plans/shipped/MINI_APP_RESULTS.md D2, D6, D8): v2 sessions
-// get the helper and submit through the callable; v1 and view-only sessions are untouched.
 import '@testing-library/jest-dom';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -91,7 +89,6 @@ async function mountFrame() {
   const postMessage = vi.fn();
   const frameWindow = { postMessage } as unknown as Window;
   Object.defineProperty(iframe, 'contentWindow', { value: frameWindow });
-  // Let the runner's message listener and summary check settle.
   await act(async () => {
     await new Promise((r) => setTimeout(r, 0));
   });

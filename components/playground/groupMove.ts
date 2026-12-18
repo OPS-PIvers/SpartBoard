@@ -1,8 +1,6 @@
-// Dragging several layers at once: what a press picks up and how the group leaves and joins rows.
 import type { Sketch, SketchPiece } from '@/types/sketch';
 import { reparentPiece, topmostIds, type Rect } from './sketchOps';
 
-/** The selected layer a press lands in: the hit Piece itself or the selected layer around it. */
 export function selectedAround(
   pieces: readonly SketchPiece[],
   hit: SketchPiece,
@@ -23,7 +21,6 @@ export function selectedAround(
   return null;
 }
 
-/** Lifts the group's layers that sit in a row or column out to the Frame, where they can move freely. */
 export function floatGroup(
   s: Sketch,
   ids: readonly string[],
@@ -44,7 +41,6 @@ export function floatGroup(
   return { sketch: next, floated };
 }
 
-/** Drops the group's top layers into one parent (null is the Frame), in their order, at their spots. */
 export function dropGroup(
   s: Sketch,
   roots: readonly string[],

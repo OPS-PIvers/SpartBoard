@@ -1,7 +1,3 @@
-/**
- * The browser wiring for the AI reader: the callable itself, kept out of
- * `aiReader` so the mapping can be tested without Firebase.
- */
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { AiExtractFn, AiExtractedQuiz } from './aiReader';
@@ -16,7 +12,6 @@ export const extractQuizFromDocument: AiExtractFn = async (input) => {
   return (await callable(input)).data;
 };
 
-/** Looks for versions first (QUIZ_IMPORT_VERSIONS V7); a file without them comes back as a plain quiz. */
 export const extractTestSetFromDocument = async (
   input: Parameters<AiExtractFn>[0]
 ): Promise<AiExtractedQuiz | ExtractedTestSet> => {

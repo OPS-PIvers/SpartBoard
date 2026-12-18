@@ -1,4 +1,3 @@
-// `/writing/{sessionId}`: the student's Writing assignment, read live from the session and their own response.
 import { writingSessionId } from '@/utils/publicPagePaths';
 import React, { useEffect, useMemo, useState } from 'react';
 
@@ -46,7 +45,6 @@ const goBack = () => {
   window.location.href = '/my-assignments';
 };
 
-/** The page clock, ticking each 30 s so a close or due date passing shows without a reload. */
 function useMinuteClock(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -59,11 +57,9 @@ function useMinuteClock(): number {
 const WritingPiecePage: React.FC<{
   session: WritingAssignmentSession;
   studentUid: string;
-  /** Signed in with a school account, not a PIN. */
   signedIn: boolean;
 }> = ({ session, studentUid, signedIn }) => {
   const now = useMinuteClock();
-  // Per-student accommodations live on the student's own pointer, never on the session (M17).
   const pointer = useStudentAssignmentPointer(studentUid, session.id, true, {
     sessionId: session.id,
     teacherUid: session.teacherUid,
@@ -71,7 +67,6 @@ const WritingPiecePage: React.FC<{
   });
   const override = pointer?.override;
   const { classIds: claimClassIds } = useStudentAuth();
-  // Most whole-class students have no pointer, so their class row comes from their sign-in classes.
   const classId =
     studentPeriodKeys(session, claimClassIds)[0] ?? pointer?.classId ?? null;
   const pointerFacts = {
@@ -110,12 +105,9 @@ const WritingPiecePage: React.FC<{
     void flushBeforeLeave().finally(goBack);
   };
 
-  // Focus mode: fullscreen at the lock level and print blocking; the editor owns paste (D8).
   const protections = effectivePageProtections(session, override);
   const writing = view.mode === 'writing';
-  // Time away from the tab goes into the summary (D9), once per return, past the exit log's cap too.
   const recordAway = piece.recordAway;
-  // Writing has no warnings or auto-submit: exits are only timed.
   useTabStrikePolicy({
     rules: NO_TAB_STRIKES,
     warn: false,
@@ -133,11 +125,9 @@ const WritingPiecePage: React.FC<{
     fullscreenRequired: protections.fullscreen && writing,
   });
 
-  // Speech to text: only a student whose override grants it gets Dictate.
   const canDictate = override?.speechToText === true;
   const dictateLanguage = override?.language;
   const onDictationInsert = piece.onDictationInsert;
-  // D15: the paid extras need a signed-in student; the pointer doc is keyed by the session id.
   const paidAssignmentId = pointer && signedIn ? session.id : null;
   const dictation = useMemo(
     () =>
@@ -153,7 +143,6 @@ const WritingPiecePage: React.FC<{
     [canDictate, dictateLanguage, onDictationInsert, paidAssignmentId]
   );
 
-  // Peer review: a tab for the partner I review and one for notes on my writing.
   const [peerTab, setPeerTab] = useState<WritingPeerTab>('mine');
   const peer = useWritingPeerReview({
     sessionId: session.id,
@@ -276,7 +265,6 @@ export const WritingAssignmentPage: React.FC = () => {
   const sessionId = writingSessionId(window.location.pathname);
   const [view, setView] = useState<View>({ kind: 'loading' });
 
-  // Live view's watch and its faster saves are timed on the server's clock.
   useEffect(() => {
     syncServerTime(pseudonymUid);
   }, [pseudonymUid]);

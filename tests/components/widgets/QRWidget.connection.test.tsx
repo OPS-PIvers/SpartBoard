@@ -6,7 +6,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { useAuth } from '@/context/useAuth';
 
-// Mock useDashboard
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: vi.fn(),
 }));
@@ -40,7 +39,6 @@ describe('QRWidget Link Repeater Connection', () => {
   });
 
   it('renders QR using Text Widget content when sync is enabled (no Firestore write)', () => {
-    // Setup dashboard with a Text Widget
     const textWidget: WidgetData = {
       id: 'text-1',
       type: 'text',
@@ -81,18 +79,15 @@ describe('QRWidget Link Repeater Connection', () => {
 
     render(<QRWidget widget={qrWidget} />);
 
-    // Displayed QR points at the synced text content, not the stale stored URL.
     const img = screen.getByAltText('QR Code');
     expect(img).toHaveAttribute(
       'src',
       expect.stringContaining(encodeURIComponent('https://example.com/synced'))
     );
-    // No mirroring write — derived state stays derived.
     expect(mockUpdateWidget).not.toHaveBeenCalled();
   });
 
   it('does not update if sync is disabled', () => {
-    // Setup dashboard with a Text Widget
     const textWidget: WidgetData = {
       id: 'text-1',
       type: 'text',
@@ -137,10 +132,6 @@ describe('QRWidget Link Repeater Connection', () => {
   });
 
   it('does not write to Firestore even when stored url is stale', () => {
-    // The original bug: when sync was on, every dashboard mutation re-ran an
-    // effect that wrote text-widget content back into qr config.url. This test
-    // proves the derived-url approach never writes, even when the stored value
-    // differs from the live text content.
     const textWidget: WidgetData = {
       id: 'text-1',
       type: 'text',

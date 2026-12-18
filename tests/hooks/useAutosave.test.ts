@@ -72,9 +72,6 @@ describe('useAutosave', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   });
 
-  // Regression: an editor that persists a normalized copy of its draft used to
-  // stay dirty forever. Keying on what was written, not on dirtiness, means a
-  // settled draft is written once however long the editor stays open.
   it('does not write again while the draft itself has not moved', async () => {
     const onSave = vi.fn((): Promise<void> => Promise.resolve());
     const { rerender } = setup({ onSave });
@@ -139,9 +136,6 @@ describe('useAutosave', () => {
     await waitFor(() => expect(result.current.status).toBe('saved'));
   });
 
-  // Regression: `flush` used to decide from `status`, which lags a render
-  // behind the write it just waited out, so a save that failed as the editor
-  // closed was reported as a success and the editor closed without a word.
   it('reports failure when the write it waited on failed', async () => {
     const onSave = vi.fn(
       (): Promise<void> =>
@@ -151,7 +145,6 @@ describe('useAutosave', () => {
     );
     const { result, rerender } = setup({ onSave });
     rerender({ draftToken: 'a', resetKey: 'item-1', enabled: true, onSave });
-    // Let the quiet period elapse so the write is in flight, not scheduled.
     await new Promise((r) => setTimeout(r, 70));
     expect(onSave).toHaveBeenCalledTimes(1);
 
@@ -162,10 +155,6 @@ describe('useAutosave', () => {
     expect(ok).toBe(false);
   });
 
-  // Regression: the baseline used to be the caller's `isDirty`, which compares
-  // against the content the editor opened with. Typing a change, letting it
-  // autosave, then typing it back left `isDirty` false while the database held
-  // the intermediate value — the final edit was dropped in silence.
   it('still writes a draft edited back to its original wording', async () => {
     const onSave = vi.fn((): Promise<void> => Promise.resolve());
     const { result, rerender } = setup({ draftToken: ['Draft'], onSave });
@@ -177,8 +166,6 @@ describe('useAutosave', () => {
     });
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
 
-    // Back to the wording the editor opened with. The baseline is what was
-    // written, not what was opened, so this is owed a write of its own.
     rerender({
       draftToken: ['Draft'],
       resetKey: 'item-1',
@@ -189,9 +176,6 @@ describe('useAutosave', () => {
     await waitFor(() => expect(result.current.hasUnsavedWork).toBe(false));
   });
 
-  // MiniAppEditorModal stays mounted between records, so a failed write for
-  // one app used to leave the next one reading "Couldn't save" untouched, and
-  // its close flush wrote a record nobody had edited.
   it('leaves no failure behind when pointed at a different record', async () => {
     const onSave = vi
       .fn<() => Promise<void>>()
@@ -216,8 +200,6 @@ describe('useAutosave', () => {
     expect(result.current.error).toBeNull();
     expect(result.current.hasUnsavedWork).toBe(false);
 
-    // The stale failure also drove `flush` past its fast path, writing a
-    // record the teacher never touched.
     let ok = false;
     await act(async () => {
       ok = await result.current.flush();
@@ -226,8 +208,6 @@ describe('useAutosave', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  // The other half of dropping `isDirty`: opening a record must not write it
-  // straight back out.
   it('writes nothing when pointed at a different record', async () => {
     const onSave = vi.fn((): Promise<void> => Promise.resolve());
     const { rerender } = setup({ onSave });

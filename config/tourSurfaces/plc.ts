@@ -281,7 +281,6 @@ export const SURFACES: TourSurfaceMap = {
     url: '/plc/<plcId>',
     needs: ['plc'],
   },
-  // One file holds the gear menu, members popover and What's new / My items drawer.
   'plc.teams.header-panels': {
     label: 'Team header popovers (team menu, members, drawer)',
     kind: 'menu',

@@ -1,15 +1,3 @@
-/**
- * Pilot / district-rollout request form — public route at /request.
- *
- * docs/wide-distro-plan.md Phase 2. Signed-in users submit a request doc to
- * `rollout_requests` (create-only, shape-validated in firestore.rules); the
- * `rolloutRequestEmail` Cloud Function relays it to the SpartBoard team via
- * the firestore-send-email extension.
- *
- * Visitors who can't sign in (until the OAuth consent screen goes External,
- * that's everyone outside orono.k12.mn.us) get a prominent email fallback —
- * the form is the nicety, the mailto is the guarantee.
- */
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { APP_NAME } from '@/config/constants';

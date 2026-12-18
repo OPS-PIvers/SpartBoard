@@ -1,5 +1,3 @@
-// Resolves a team's meeting-note template and builds a new meeting note from it (TEAMS_REDESIGN T12, T13, T14).
-
 import type {
   Plc,
   PlcNoteBlock,
@@ -18,7 +16,6 @@ import type {
 
 export type MeetingTemplateSource = 'team' | 'admin' | 'preset' | 'none';
 
-/** The team's own template, else the admin default for its type, else the built-in preset. */
 export function resolveMeetingNoteTemplate(
   plc: Pick<Plc, 'groupType' | 'meetingNoteTemplate'>,
   adminDefaults?: TeamTypeDefaults | null
@@ -41,7 +38,6 @@ export function resolveMeetingNoteTemplate(
     : { markdown: null, source: 'none' };
 }
 
-/** Most recent common assessment that has results, for a new Data block. */
 export function latestAssessmentWithResults(
   aggregates: readonly PlcAssessmentAggregate[],
   assessments: readonly PlcCommonAssessment[]
@@ -55,7 +51,6 @@ export interface MeetingNoteDraft {
   blocks: PlcNoteBlock[];
 }
 
-/** Body headings plus the blocks each section kind seeds. */
 export function buildMeetingNoteFromTemplate(
   template: ParsedMeetingNoteTemplate,
   ctx: { uid: string; now: number; latestAssessmentId: string | null }
@@ -101,7 +96,6 @@ const looksLikeActionItems = (heading: string): boolean => {
   return h === 'action items' || h === 'next steps';
 };
 
-/** The heading whose section lists action items, or null to list them at the end. */
 export function actionItemsSectionOf(
   sections: readonly MeetingNoteTemplateSection[],
   bodyHeadings: readonly string[]

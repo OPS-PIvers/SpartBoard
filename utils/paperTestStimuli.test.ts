@@ -58,7 +58,6 @@ describe('paperTestStimulus', () => {
         pages: { d: [pg('blob:1'), pg('blob:2')] },
       })
     ).toEqual({ kind: 'pages', pages: [pg('blob:1'), pg('blob:2')] });
-    // A PDF that would not load still points students at it.
     expect(paperTestStimulus(pdf, NO_FILES)).toEqual({
       kind: 'link',
       title: 'PDF',
@@ -175,7 +174,6 @@ describe('attachPaperTestStimuli', () => {
     expect(out.get('q1')).toEqual({
       stimuli: [{ kind: 'word-bank', groups: [['a', 'b']], columns: 1 }],
     });
-    // Lettered in the order students first meet them.
     expect(resources.map((r) => r.letter)).toEqual(['A', 'B']);
     expect(resources[0].item).toEqual({ kind: 'text', text: 'Passage' });
     expect(resources[1].item).toEqual({ kind: 'text', text: 'Long article' });
@@ -183,7 +181,6 @@ describe('attachPaperTestStimuli', () => {
       stimuli: [{ kind: 'text', text: 'Short' }],
       resources: ['A', 'B'],
     });
-    // An in-question picture stays in each question, even when shared.
     expect(out.get('q2')).toEqual({
       stimuli: [
         { kind: 'image', src: 'https://x/a.png' },

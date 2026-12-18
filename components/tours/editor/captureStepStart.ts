@@ -19,7 +19,6 @@ import { materialForOpenItem } from '@/components/tours/tourMaterialSeed';
 
 const round = (n: number) => Math.round(n * 10000) / 10000;
 
-/** The highest slot any part of the tour uses, so new widgets get fresh ones. */
 export const maxTourSlot = (
   set: GuidedLearningSet,
   slots: TourSlots
@@ -47,13 +46,10 @@ const propsOf = (w: WidgetData, viewport: { w: number; h: number }) =>
 
 export interface CapturedStart {
   start: TourStepStart;
-  /** Slot to widget id for every captured widget, so the runner can follow new ones. */
   slots: Record<number, string>;
-  /** A made-in-the-tour material the open editor needed. */
   addedMaterial?: TourMaterial;
 }
 
-/** The board as the admin sees it now, as a step's starting board. */
 export function captureStepStart(args: {
   widgets: readonly WidgetData[];
   hidden: ReadonlySet<string>;
@@ -125,7 +121,6 @@ export function captureStepStart(args: {
   };
 }
 
-/** Writes the tour's temporary places onto its own unsaved widgets, so a paused admin can drag them. */
 export function bakeTourOverrides(
   widgets: readonly WidgetData[],
   overrides: ReadonlyMap<string, TourLayoutOverride>,

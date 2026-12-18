@@ -58,11 +58,8 @@ const DOMAIN_ROLE_META = {
   student: { color: 'sky', label: 'Student' },
 } as const;
 
-// Mirrors the `domain.matches(...)` check in firestore.rules — keep in sync.
 const NORMALIZED_DOMAIN_RE = /^@[a-z0-9.-]+[.][a-z]{2,}$/;
 
-// Lowercased so it exact-matches the lowercased email/hd candidate
-// resolveOrgIdForDomain() queries against.
 const normalizeDomainInput = (raw: string): string => {
   const normalized = raw.trim().toLowerCase();
   return normalized.startsWith('@') ? normalized : `@${normalized}`;

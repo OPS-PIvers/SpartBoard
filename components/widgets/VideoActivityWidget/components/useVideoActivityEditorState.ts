@@ -14,7 +14,6 @@ import {
 } from '@/utils/ai';
 import { dedupeQuestionsById } from '@/utils/videoActivityGrading';
 
-/** Defaults to a familiar "5 MC" experience for first-time opens of the overlay. */
 const DEFAULT_AI_TYPE_COUNTS: Record<VideoQuestionGenType, number> = {
   MC: 5,
   FIB: 0,
@@ -34,12 +33,10 @@ const blankQuestion = (): VideoActivityQuestion => ({
 
 interface UseVideoActivityEditorStateProps {
   activity: VideoActivityData | null;
-  /** Opens the AI prompt as soon as this activity loads (a YouTube import, D35). */
   startWithAi?: boolean;
 }
 
 export interface VideoActivityEditorController {
-  // Form fields
   title: string;
   setTitle: (next: string) => void;
   youtubeUrl: string;
@@ -48,26 +45,21 @@ export interface VideoActivityEditorController {
   setClip: (next: VideoActivityClip | undefined) => void;
   notes: VideoActivityNote[];
   setNotes: (next: VideoActivityNote[]) => void;
-  // Questions
   questions: VideoActivityQuestion[];
   totalPoints: number;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   selectedQuestion: VideoActivityQuestion | null;
   selectedIndex: number;
-  /** The note open in the detail pane; it shares `selectedId` with questions. */
   selectedNote: VideoActivityNote | null;
-  // Timestamp inputs (raw text per question, decoupled from numeric timestamp)
   timestampInputs: Record<string, string>;
   setTimestampInput: (id: string, raw: string) => void;
-  // Per-question handlers
   updateQuestion: (id: string, updates: Partial<VideoActivityQuestion>) => void;
   updateIncorrect: (id: string, index: number, value: string) => void;
   addQuestion: () => void;
   addQuestionAtTime: (seconds: number) => void;
   deleteQuestion: (id: string) => void;
   duplicateQuestion: (id: string) => void;
-  // Per-note handlers
   addNoteAtTime: (seconds: number) => void;
   updateNote: (id: string, updates: Partial<VideoActivityNote>) => void;
   deleteNote: (id: string) => void;
@@ -76,25 +68,20 @@ export interface VideoActivityEditorController {
     targets: QuestionTargetTag[],
     mode: 'add' | 'replace'
   ) => void;
-  // AI generation
   showAiPrompt: boolean;
   setShowAiPrompt: (next: boolean) => void;
-  /** Per-type AI question budget (MC / FIB / MA). Sum drives "total to generate". */
   aiTypeCounts: Record<VideoQuestionGenType, number>;
   setAiTypeCount: (type: VideoQuestionGenType, count: number) => void;
   aiTotalCount: number;
-  /** Video duration (seconds) lifted from the YouTube player. 0 until known. */
   videoDurationSeconds: number;
   setVideoDurationSeconds: (seconds: number) => void;
   aiGenerating: boolean;
   aiError: string | null;
   runAiGenerate: () => Promise<void>;
-  // Validation / save
   error: string | null;
   setError: (e: string | null) => void;
   saving: boolean;
   setSaving: (saving: boolean) => void;
-  // Snapshot for dirty check
   originalTitle: string;
   originalYoutubeUrl: string;
   originalClip: VideoActivityClip | undefined;
@@ -102,10 +89,6 @@ export interface VideoActivityEditorController {
   originalQuestions: VideoActivityQuestion[];
 }
 
-/**
- * Sort questions by timestamp, ascending. Returns the same reference if
- * already sorted so callers can short-circuit on identity.
- */
 const sortNotes = (notes: VideoActivityNote[]): VideoActivityNote[] =>
   [...notes].sort((a, b) => a.timestamp - b.timestamp);
 
@@ -123,18 +106,10 @@ function sortByTimestamp(
   return [...questions].sort((a, b) => a.timestamp - b.timestamp);
 }
 
-/**
- * Owns all state for the Video Activity editor. Returned as a controller
- * object the modal hands to the context + detail pane components.
- *
- * Timestamp handling: questions are kept sorted by timestamp on every
- * mutation.
- */
 export function useVideoActivityEditorState({
   activity,
   startWithAi = false,
 }: UseVideoActivityEditorStateProps): VideoActivityEditorController {
-  // Dedupe by id: a Drive-sync/arrayUnion race can write a question twice (same guard as grading/session-creation).
   const originalQuestions = useMemo(
     () =>
       activity
@@ -168,7 +143,6 @@ export function useVideoActivityEditorState({
     return init;
   });
 
-  // AI generation state
   const [showAiPrompt, setShowAiPrompt] = useState(startWithAi);
   const [aiTypeCounts, setAiTypeCounts] = useState<
     Record<VideoQuestionGenType, number>
@@ -177,9 +151,6 @@ export function useVideoActivityEditorState({
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
-  // Reset draft state when the editor is pointed at a different activity. Keyed
-  // on id, not object identity: a save that came back as a fresh object would
-  // otherwise wipe keystrokes mid-edit.
   const [prevActivityId, setPrevActivityId] = useState<string | null>(
     activity?.id ?? null
   );
@@ -223,7 +194,6 @@ export function useVideoActivityEditorState({
     () => notes.find((n) => n.id === selectedId) ?? null,
     [notes, selectedId]
   );
-  // There is no question list, so one question or note is always open while any exist.
   const firstStopId = questions[0]?.id ?? notes[0]?.id;
   if (!selectedQuestion && !selectedNote && firstStopId) {
     setSelectedId(firstStopId);
@@ -334,7 +304,6 @@ export function useVideoActivityEditorState({
     questionsRef.current = questions;
   });
 
-  // The copy goes at the next free second after the original.
   const duplicateQuestion = useCallback((id: string) => {
     const source = questionsRef.current.find((q) => q.id === id);
     if (!source) return;

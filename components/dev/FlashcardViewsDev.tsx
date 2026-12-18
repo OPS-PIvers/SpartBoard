@@ -1,5 +1,3 @@
-// DEV-only: Flashcards' monitor, results, Present and student screens on sample data, for the Playground.
-
 import React, { useMemo, useState } from 'react';
 import type {
   FlashcardAssignment,
@@ -48,7 +46,6 @@ const CLASSES: Record<string, string> = {
   'pg-p3': 'Period 3 Spanish I',
 };
 
-// Roster-style names: long hyphenated surnames, a one-letter first name and non-Latin scripts.
 const NAMES: Array<[string, string, string]> = [
   ['Avery', 'Johnson', 'pg-p2'],
   ['Mateo', 'García', 'pg-p2'],
@@ -166,7 +163,6 @@ const testsFor = (results: FlashcardResultRecord[]) =>
 const classIdsOf = (results: FlashcardResultRecord[]): string[] =>
   [...new Set(results.map((r) => r.classId ?? ''))].filter(Boolean).sort();
 
-/** The teacher's assignment page as the widget opens it: Students and Results with a class picker. */
 const AssignmentPage: React.FC<{
   session: FlashcardSession;
   initial: 'monitor' | 'results';
@@ -274,7 +270,6 @@ export const FlashcardResultsScene: React.FC = () => (
   <AssignmentPage session={CHECK_SESSION} initial="results" />
 );
 
-// Marks like the tracked student page, with no Reset and nothing saved to the browser.
 class SampleStudentAdapter extends LocalFlashcardAdapter {
   override readonly canReset = false;
   protected override persist(): void {
@@ -290,7 +285,6 @@ const studentState = (s: number) => ({
   round: 3,
 });
 
-/** Present on the board: the set big on the projector. */
 export const FlashcardPresentScene: React.FC = () => {
   const [adapter] = useState(() => new MemoryFlashcardAdapter());
   return (
@@ -309,7 +303,6 @@ export const FlashcardPresentScene: React.FC = () => {
   );
 };
 
-/** A student studying the assigned set, partway through. */
 export const FlashcardStudentScene: React.FC = () => {
   const [adapter] = useState(
     () => new SampleStudentAdapter('playground.study', studentState(6))
@@ -338,7 +331,6 @@ export const FlashcardStudentScene: React.FC = () => {
 const STUDENT = 5;
 const studentLog = () => checkResults(STUDENTS)[STUDENT].answerLog ?? [];
 
-/** A student partway through the Check, with the clock running and Raise hand on. */
 export const FlashcardStudentCheckScene: React.FC = () => {
   const [adapter] = useState(
     () => new SampleStudentAdapter('playground.check')
@@ -388,7 +380,6 @@ export const FlashcardStudentCheckScene: React.FC = () => {
   );
 };
 
-/** A student's own Check results once scores are shown. */
 export const FlashcardStudentResultsScene: React.FC = () => {
   const progress = useMemo<FlashcardProgress>(() => {
     const result = checkResults(STUDENTS)[STUDENT];

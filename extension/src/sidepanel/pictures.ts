@@ -5,12 +5,10 @@ import {
 import type { Rect } from '../recorder/geometry';
 import { MAX_PICTURE_CHARS } from '@/components/tours/web/recorderProtocol';
 
-/** Pictures wider than this are scaled down before they leave the extension. */
 const MAX_WIDTH = 1600;
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 
-// The worker has no document, so a fix made from the Page bar draws on an OffscreenCanvas.
 const canvasOf = (w: number, h: number) => {
   if (typeof document === 'undefined') {
     const canvas = new OffscreenCanvas(w, h);
@@ -37,7 +35,6 @@ const toBlob = (canvas: Canvas, type: string, quality?: number) =>
         )
       );
 
-/** Cuts the screenshot down to the target and its surroundings; the full screenshot is dropped after this. */
 export async function cropScreenshot(
   screenshot: string,
   crop: Rect
@@ -72,7 +69,6 @@ export const blobToDataUrl = (blob: Blob) =>
     r.readAsDataURL(blob);
   });
 
-/** Blurs the boxes the admin drew, scales down and encodes as JPEG for sending. */
 export async function finishPicture(
   cropped: Blob,
   blur: readonly RedactRect[]

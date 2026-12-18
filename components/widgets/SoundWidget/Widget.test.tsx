@@ -4,7 +4,6 @@ import { SoundWidget } from './Widget';
 import { WidgetData, SoundConfig, Dashboard } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 
-// Mock useDashboard
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: vi.fn(),
 }));
@@ -37,15 +36,13 @@ describe('SoundWidget', () => {
     });
 
     mockGetByteFrequencyData = vi.fn((array: Uint8Array) => {
-      array.fill(0); // Default silence
+      array.fill(0);
     });
 
-    // Stable spies so tests can assert mic/context release.
     mockTrackStop = vi.fn();
     mockAudioContextClose = vi.fn().mockResolvedValue(undefined);
     mockSuspend = vi.fn().mockResolvedValue(undefined);
 
-    // Mock AudioContext
     window.AudioContext = class {
       createMediaStreamSource = vi.fn().mockReturnValue({ connect: vi.fn() });
       createAnalyser = vi.fn().mockReturnValue({
@@ -58,7 +55,6 @@ describe('SoundWidget', () => {
       resume = vi.fn().mockResolvedValue(undefined);
     } as unknown as typeof AudioContext;
 
-    // Mock getUserMedia
     mockGetUserMedia = vi.fn().mockResolvedValue({
       getTracks: () => [{ stop: mockTrackStop }],
     });
@@ -97,12 +93,10 @@ describe('SoundWidget', () => {
   it('renders thermometer view by default', async () => {
     render(<SoundWidget widget={createWidget()} />);
 
-    // Initial render should show Silence (level 0)
     expect(screen.getByText(/Silence/i)).toBeInTheDocument();
 
-    // Flush promises and timers
     await act(async () => {
-      await Promise.resolve(); // Flush microtasks
+      await Promise.resolve();
       vi.advanceTimersByTime(100);
     });
   });
@@ -119,7 +113,6 @@ describe('SoundWidget', () => {
   });
 
   it('triggers traffic light to RED when volume is high', async () => {
-    // Setup dashboard with a Traffic Light widget
     mockActiveDashboard.widgets = [
       {
         id: 'traffic-1',
@@ -128,35 +121,25 @@ describe('SoundWidget', () => {
       } as unknown as WidgetData,
     ];
 
-    // Configure Sound Widget with automation enabled
     const widget = createWidget({
       autoTrafficLight: true,
       trafficLightThreshold: 4, // Outside (Red)
     });
 
-    // Mock high volume
     mockGetByteFrequencyData.mockImplementation((array: Uint8Array) => {
-      array.fill(255); // Max volume
+      array.fill(255);
     });
 
     render(<SoundWidget widget={widget} />);
 
-    // 1. Flush microtasks (getUserMedia promise)
     await act(async () => {
       await Promise.resolve();
     });
 
-    // 2. Advance time for requestAnimationFrame to run loop and update state
-    // Note: React state updates from rAF might need act wrapping
     act(() => {
       vi.advanceTimersByTime(100);
     });
 
-    // At this point, SoundWidget state 'volume' should be 100.
-    // 'level' should be 'Outside' (Red).
-    // The useEffect watching 'level' should have fired and set the timeout (1000ms).
-
-    // 3. Advance time to trigger debounce timeout
     act(() => {
       vi.advanceTimersByTime(1000);
     });
@@ -208,7 +191,6 @@ describe('SoundWidget', () => {
       trafficLightThreshold: 4,
     });
 
-    // Mock LOW volume (Silence)
     mockGetByteFrequencyData.mockImplementation((array: Uint8Array) => {
       array.fill(0);
     });
@@ -224,14 +206,12 @@ describe('SoundWidget', () => {
       vi.advanceTimersByTime(1000);
     });
 
-    // Should switch to Green because it's below threshold
     expect(mockUpdateWidget).toHaveBeenCalledWith('traffic-1', {
       config: { active: 'green' },
     });
   });
 
   it('updates sensitivity when Expectations voice level changes and sync is enabled', async () => {
-    // 1. Setup dashboard with an Expectations widget
     mockActiveDashboard.widgets = [
       {
         id: 'expectations-1',
@@ -240,7 +220,6 @@ describe('SoundWidget', () => {
       } as unknown as WidgetData,
     ];
 
-    // 2. Configure Sound Widget with syncExpectations enabled
     const widget = createWidget({
       syncExpectations: true,
       sensitivity: 1, // Initial value
@@ -248,17 +227,14 @@ describe('SoundWidget', () => {
 
     render(<SoundWidget widget={widget} />);
 
-    // 3. Flush microtasks
     await act(async () => {
       await Promise.resolve();
     });
 
-    // 4. Verify sensitivity update (Level 1 mapping is 3.5)
     expect(mockUpdateWidget).toHaveBeenCalledWith('sound-1', {
       config: expect.objectContaining({ sensitivity: 3.5 }) as SoundConfig,
     });
 
-    // 5. Simulate voice level change to 4 (Outside)
     (useDashboard as Mock).mockReturnValue({
       updateWidget: mockUpdateWidget,
       activeDashboard: {
@@ -272,14 +248,12 @@ describe('SoundWidget', () => {
       } as Dashboard,
     });
 
-    // Re-render occurs when activeDashboard changes.
     render(<SoundWidget widget={widget} />);
 
     await act(async () => {
       await Promise.resolve();
     });
 
-    // 6. Verify sensitivity update (Level 4 mapping is 0.5)
     expect(mockUpdateWidget).toHaveBeenCalledWith('sound-1', {
       config: expect.objectContaining({ sensitivity: 0.5 }) as SoundConfig,
     });
@@ -289,27 +263,22 @@ describe('SoundWidget', () => {
     const widget = createWidget();
     const { rerender } = render(<SoundWidget widget={widget} isActive />);
 
-    // First activation acquires the mic.
     await act(async () => {
       await Promise.resolve();
       vi.advanceTimersByTime(100);
     });
 
-    // Hide the Board.
     rerender(<SoundWidget widget={widget} isActive={false} />);
 
-    // Short hide: still alive, just suspended.
     expect(mockSuspend).toHaveBeenCalled();
     expect(mockTrackStop).not.toHaveBeenCalled();
     expect(mockAudioContextClose).not.toHaveBeenCalled();
 
-    // Stay hidden past the 2-minute release threshold.
     await act(async () => {
       vi.advanceTimersByTime(2 * 60 * 1000);
       await Promise.resolve();
     });
 
-    // Mic tracks stopped and AudioContext closed.
     expect(mockTrackStop).toHaveBeenCalled();
     expect(mockAudioContextClose).toHaveBeenCalled();
   });
@@ -324,10 +293,9 @@ describe('SoundWidget', () => {
     });
     expect(mockGetUserMedia).toHaveBeenCalledTimes(1);
 
-    // Hide briefly, then re-show before the release threshold.
     rerender(<SoundWidget widget={widget} isActive={false} />);
     act(() => {
-      vi.advanceTimersByTime(60 * 1000); // 1 minute < 2 minute threshold
+      vi.advanceTimersByTime(60 * 1000);
     });
     rerender(<SoundWidget widget={widget} isActive />);
     await act(async () => {
@@ -335,7 +303,6 @@ describe('SoundWidget', () => {
       vi.advanceTimersByTime(100);
     });
 
-    // No release happened and the mic was not re-acquired.
     expect(mockTrackStop).not.toHaveBeenCalled();
     expect(mockAudioContextClose).not.toHaveBeenCalled();
     expect(mockGetUserMedia).toHaveBeenCalledTimes(1);
@@ -683,7 +650,6 @@ describe('SoundWidget', () => {
     });
 
     it('adds a point to the chosen Scoreboard team at the goal', async () => {
-      // Both Scoreboards start with the same team id; the saved one wins.
       mockActiveDashboard.widgets = [
         { id: 'sound-1', type: 'sound', config: {} } as unknown as WidgetData,
         {

@@ -1,4 +1,3 @@
-// Cloud sessions only: a local GCE metadata stand-in so Google client libraries send the proxy's placeholder token.
 import http from 'node:http';
 
 const port = Number(process.env.METADATA_SHIM_PORT ?? 8939);

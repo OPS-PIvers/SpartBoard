@@ -1,19 +1,10 @@
-/**
- * Unit coverage for the "Publish = Push" orchestrator (utils/publishGradePush).
- * firebase/firestore (session read) and firebase/functions
- * (the two grade-push callables) are mocked so we exercise the chaining,
- * gating, and partial-success reporting without a live backend.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- mock handlers return
    Promise-shaped values without awaiting, matching the async production APIs. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Functions } from 'firebase/functions';
 
-// ── firestore mock: session docs + responses keyed by ref path ──────────────
 const sessionDocs = new Map<string, Record<string, unknown> | undefined>();
-// When set, getDoc rejects — exercises the orchestrator's degrade path.
 const firestoreErrors = {
   getDoc: null as Error | null,
 };
@@ -28,7 +19,6 @@ vi.mock('firebase/firestore', () => ({
   },
 }));
 
-// ── functions mock: record callable calls, return seeded data / throw ───────
 const callableCalls: Array<{ name: string; args: unknown }> = [];
 const callableData = new Map<string, unknown>();
 const callableErrors = new Map<string, unknown>();
@@ -145,22 +135,15 @@ describe('runPublishGradePush', () => {
     const gcCalls = callableCalls.filter(
       (c) => c.name === 'pushClassroomFinalGradesForAssignment'
     );
-    // One CF invocation per linked course, each carrying its own courseId.
     expect(gcCalls).toHaveLength(2);
     expect(
       gcCalls.map((c) => (c.args as { courseId: string }).courseId)
     ).toEqual(['C1', 'C2']);
-    // 1 pushed per course → a single aggregated success toast (not one per course).
     const successes = toasts.filter((t) => t.type === 'success');
     expect(successes).toHaveLength(1);
   });
 
   it('does not double-count cross-course "skipped" in the fan-out success toast', async () => {
-    // The SAME payload is sent to every course, so each course reports students
-    // who belong to ANOTHER course as a benign "skip". With 2 students across 2
-    // courses (each course grades one, skips the other), the naive sum is
-    // skipped=2 — but both were graded, so the toast must NOT claim any were
-    // "not opened in Classroom yet".
     callableData.set('pushClassroomFinalGradesForAssignment', {
       results: [{}, {}],
       pushed: 1,
@@ -185,15 +168,11 @@ describe('runPublishGradePush', () => {
 
     const success = toasts.find((t) => t.type === 'success');
     expect(success).toBeDefined();
-    // pushed=2 (one per course), skipped collapsed to 0 → no "skipped" phrase.
     expect(success?.message).toContain('Pushed 2 grades');
     expect(success?.message).not.toMatch(/skipped/i);
   });
 
   it('reports "couldn’t reach" when one course in the fan-out is unreachable but another succeeds', async () => {
-    // The mock returns the same data for every call, so to make ONE course fail
-    // we throw for all and instead assert the unreachable-suffix path: every
-    // course is unreachable here, pushed stays 0 → generic error (not silent).
     callableErrors.set('pushClassroomFinalGradesForAssignment', {
       code: 'functions/unavailable',
     });
@@ -213,7 +192,6 @@ describe('runPublishGradePush', () => {
       classroomToken: 'tok',
     });
 
-    // Both courses were attempted; with 0 pushed it surfaces a generic error.
     expect(
       callableCalls.filter(
         (c) => c.name === 'pushClassroomFinalGradesForAssignment'
@@ -307,12 +285,6 @@ describe('runPublishGradePush', () => {
   });
 
   it('SILENTLY skips GC when there are no final-eligible attachments (student-initiated / flag off)', async () => {
-    // The caller pre-filters to partner-first + flag-on attachments, so a
-    // student-initiated attachment (or the feature flag off) arrives as an EMPTY
-    // array: the final push would 403 on a courseWork SpartBoard doesn't own, so
-    // it must NOT fire and must NOT nag — the manual draft "Push grades" button
-    // handles those. A token can still be present (minted on a hunch) and must
-    // not force a push on its own.
     await runPublishGradePush({
       ...baseOpts(),
       classroomFinalAttachments: [],
@@ -401,7 +373,6 @@ describe('runPublishGradePush', () => {
       })
     ).resolves.toBeUndefined();
 
-    // GC push still ran; Schoology was skipped (linkage unknown → treated unlinked).
     expect(
       callableCalls.some(
         (c) => c.name === 'pushClassroomFinalGradesForAssignment'

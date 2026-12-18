@@ -3,11 +3,9 @@ import type { DropMode } from './dropIndicator';
 
 interface DropInsertionBarProps {
   mode: DropMode | null;
-  /** Grid cards flow horizontally; tree rows stack vertically. */
   orientation: 'horizontal' | 'vertical';
 }
 
-/** Insertion line drawn in the gap before/after a drop target. */
 export const DropInsertionBar: React.FC<DropInsertionBarProps> = ({
   mode,
   orientation,

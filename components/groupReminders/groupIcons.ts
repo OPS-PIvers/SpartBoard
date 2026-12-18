@@ -121,7 +121,6 @@ import {
 export interface GroupIcon {
   id: string;
   Icon: LucideIcon;
-  /** Search words; the id is matched too. */
   keywords: string;
 }
 
@@ -131,7 +130,6 @@ const icon = (id: string, Icon: LucideIcon, keywords = ''): GroupIcon => ({
   keywords: `${id.replace(/-/g, ' ')} ${keywords}`,
 });
 
-/** Kid-friendly symbols for class groups, roughly by theme. */
 export const GROUP_ICONS: GroupIcon[] = [
   icon('star', Star, 'shape night sky'),
   icon('heart', Heart, 'shape love'),

@@ -1,7 +1,3 @@
-/**
- * DeepLinkShareImporter — /share/rubric/{id} deep-link import path.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor, screen, fireEvent } from '@testing-library/react';
 

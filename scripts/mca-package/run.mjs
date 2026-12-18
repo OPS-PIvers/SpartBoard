@@ -1,4 +1,3 @@
-// Admin-run: reads MDE released items and writes a package file. See scripts/mca-package/README.md.
 import {
   existsSync,
   mkdirSync,
@@ -54,7 +53,11 @@ if (opt.help || ![...STAGES, 'all'].includes(stage)) {
 
 const dataDir = resolve(
   opt.data ??
-    join(homedir(), 'spartboard-mca-data', `${opt.test}-${opt.subject}-${opt.grade}`)
+    join(
+      homedir(),
+      'spartboard-mca-data',
+      `${opt.test}-${opt.subject}-${opt.grade}`
+    )
 );
 const outDir = resolve(opt.out ?? join(dataDir, 'out'));
 const testTypeId = Number(opt.test);
@@ -110,7 +113,10 @@ function runConvert() {
   const problems = validateRun(result, set.list);
   writeJson(join(outDir, 'converted.json'), { ...result, problems, meta });
   writeJson(join(outDir, 'report.json'), { report: result.report, problems });
-  writeFileSync(join(outDir, 'report.md'), reportMarkdown(result, problems, meta));
+  writeFileSync(
+    join(outDir, 'report.md'),
+    reportMarkdown(result, problems, meta)
+  );
   const count = (s) => result.report.filter((r) => r.status === s).length;
   console.log(
     `${result.banks.length} banks; ${count('converted')} items converted, ${count('converted-check')} need a check, ${count('not-converted')} not converted`
@@ -135,7 +141,9 @@ async function runRender() {
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, bytes);
   }
-  console.log(`${pictures.size} pictures written to ${join(outDir, 'pictures')}`);
+  console.log(
+    `${pictures.size} pictures written to ${join(outDir, 'pictures')}`
+  );
 }
 
 async function runPackage() {
@@ -147,8 +155,10 @@ async function runPackage() {
   }
   const pictures = new Map();
   const dir = join(outDir, 'pictures');
-  if (!existsSync(dir)) throw new Error('Run the render stage first (no pictures folder).');
-  for (const f of readdirSync(dir)) pictures.set(`pictures/${f}`, readFileSync(join(dir, f)));
+  if (!existsSync(dir))
+    throw new Error('Run the render stage first (no pictures folder).');
+  for (const f of readdirSync(dir))
+    pictures.set(`pictures/${f}`, readFileSync(join(dir, f)));
   const bytes = await writePackage({
     banks: converted.banks,
     pictures,

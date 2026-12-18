@@ -23,7 +23,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
 const SPEEDS = [1, 2, 5, 10] as const;
-/** A pause this long gets a timeline marker and a Skip pause button. */
 const LONG_PAUSE_MS = 10_000;
 
 const formatSpan = (ms: number): string => {
@@ -61,12 +60,9 @@ const EDIT_LABEL: Record<WritingEdit['kind'], string | null> = {
   peer: 'Accepted from a partner',
 };
 
-/** A Writing record's facts-only playback (D9): no stats or signs of its own, plus marks like each turn in. */
 export interface WritingPlayerFacts {
   marks: { at: number; label: string }[];
-  /** Shown once playback reaches the end, such as where recording stopped. */
   endNote?: string;
-  /** Jumps playback to an edit; a new `n` jumps again to the same place. */
   seek?: { at: number; n: number };
 }
 
@@ -75,12 +71,10 @@ const FACT_LABEL: Record<WritingEdit['kind'], string | null> = {
   sync: 'Added without typing',
 };
 
-/** Replays one written answer edit by edit; `hidePasted` and `hideUnkeyed` follow signs an admin switched off. */
 export const WritingPlayer: React.FC<{
   log: string | ParsedWritingLog;
   hidePasted?: boolean;
   hideUnkeyed?: boolean;
-  /** Height of the replayed text box. */
   boxHeight?: string;
   facts?: WritingPlayerFacts;
 }> = ({
@@ -94,7 +88,6 @@ export const WritingPlayer: React.FC<{
     () => (typeof log === 'string' ? parseWritingLog(log) : log),
     [log]
   );
-  // Facts mode shows no stats, so it never pays for the summary.
   const showStats = !facts;
   const summary = useMemo(
     () => (showStats ? summarizeWriting(edits) : null),
@@ -104,7 +97,6 @@ export const WritingPlayer: React.FC<{
     () => writingSessions(edits, stamps),
     [edits, stamps]
   );
-  // Where a later session picks up; playback goes straight on instead of waiting out the break.
   const sessionAt = useMemo(
     () => new Map(sessions.slice(1).map((x, i) => [x.at, i + 2])),
     [sessions]
@@ -126,7 +118,6 @@ export const WritingPlayer: React.FC<{
   const atEnd = index >= edits.length;
   useEffect(() => {
     if (!playing || atEnd) return;
-    // A break of a session or longer (or one in a log from before session stamps) passes in a beat.
     const wait =
       sessionAt.has(index) || edits[index].dt >= SESSION_GAP_MS
         ? 600
@@ -154,7 +145,6 @@ export const WritingPlayer: React.FC<{
     shownKind(last.kind)
       ? last.ins.length
       : 0;
-  // Dictated text is a fact about an accommodation, so it never takes the amber of a paste.
   const dictatedNow = last?.kind === 'dictated';
   const peerNow = last?.kind === 'peer';
   const next = atEnd ? undefined : edits[index];
@@ -406,13 +396,10 @@ export const WritingPlayer: React.FC<{
 interface WritingPlaybackBadgeProps {
   signals: InputSignals | undefined;
   studentName: string;
-  /** Question ids in the quiz's own order, to number them. */
   questionOrder?: readonly string[];
-  /** Renders the badge for a count of written answers. */
   children: (count: number) => React.ReactNode;
 }
 
-/** The grader's inline playback of the answer being graded. */
 export const AnswerWritingPlayback: React.FC<{
   playback: AnswerWritingLog;
 }> = ({ playback }) => (
@@ -431,7 +418,6 @@ export const AnswerWritingPlayback: React.FC<{
   </div>
 );
 
-/** One answer in the badge list; its stats are worked out only once the list is open. */
 const PlaybackAnswerRow: React.FC<{
   answer: WrittenAnswerLog;
   label: string;
@@ -465,7 +451,6 @@ const PlaybackAnswerRow: React.FC<{
   );
 };
 
-/** A badge that lists a student's written answers and replays how each was written; nothing without the flag or a log. */
 export const WritingPlaybackBadge: React.FC<WritingPlaybackBadgeProps> = ({
   signals,
   studentName,

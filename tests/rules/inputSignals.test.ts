@@ -1,8 +1,3 @@
-// Firestore rules for the unusual-input counters (`inputSignals`) on quiz responses.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -16,7 +16,6 @@ vi.mock('firebase-functions/v2/https', () => {
   };
 });
 vi.mock('../functionsInit', () => ({}));
-// Voice readings need Cloud TTS and the model; voiceRefs.test.ts covers them.
 const voiceRead = vi.hoisted(() => ({
   fn: (): Promise<unknown> => Promise.resolve([]),
 }));
@@ -263,7 +262,6 @@ describe('computeSpeakReferences', () => {
     expect(card.status).toBe('needs-review');
     expect(card.reasons).toEqual(['untokenizable']);
     expect(card.refs.map((r) => r.dialect)).toEqual(['es-419']);
-    // Both accents were tried, so the editor won't look es-ES up again.
     expect(card.dialects).toEqual(['es-419', 'es-ES']);
   });
 

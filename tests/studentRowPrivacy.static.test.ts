@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Students can see monitors and rosters, so no student row may reveal Support staff or modifications.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 function sources(...dirs: string[]): string[] {

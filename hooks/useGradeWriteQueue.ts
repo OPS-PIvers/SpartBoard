@@ -19,7 +19,6 @@ export interface FailedGradeWrite {
 }
 
 export interface GradeWriteQueue {
-  /** Latest grade per response+target wins; an in-flight write is followed by a resend. */
   enqueue: (
     responseKey: string,
     targetKey: string,
@@ -29,7 +28,6 @@ export interface GradeWriteQueue {
   status: GradeWriteStatus;
   failed: FailedGradeWrite[];
   retryAll: () => void;
-  /** Resolves with the parked failures once nothing is in flight; pending retries are sent at once. */
   flushAll: () => Promise<FailedGradeWrite[]>;
 }
 
@@ -43,7 +41,6 @@ interface Entry {
   grade: WrittenAnswerGrade;
   attempt: number;
   inFlight: Promise<void> | null;
-  /** A newer grade arrived while a write was in flight. */
   dirty: boolean;
   retryTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -74,7 +71,6 @@ export function useGradeWriteQueue(
   const [now, setNow] = useState(0);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
-  // Retries re-enter `send` from a timer, which needs the latest closure.
   const sendRef = useRef<(entry: Entry) => Promise<void>>(() =>
     Promise.resolve()
   );
@@ -126,7 +122,6 @@ export function useGradeWriteQueue(
         .catch((error: unknown) => {
           logError('useGradeWriteQueue', error);
           if (!mounted.current) return;
-          // A newer grade supersedes the failed one; it is resent below.
           if (entry.dirty) return;
           const delay = backoffMs[entry.attempt];
           entry.attempt += 1;
@@ -205,13 +200,11 @@ export function useGradeWriteQueue(
   }, [send]);
 
   const flushAll = useCallback(async () => {
-    // Loop: a resend after an in-flight write can start a new promise.
     for (let guard = 0; guard < 10; guard++) {
       const pending: Promise<void>[] = [];
       for (const e of entries.current.values()) {
         if (e.inFlight) pending.push(e.inFlight);
         else if (e.retryTimer) {
-          // Closing cannot wait out a backoff: one more try, then it parks.
           e.attempt = backoffMs.length;
           pending.push(send(e));
         }
@@ -222,7 +215,6 @@ export function useGradeWriteQueue(
     return failedRef.current;
   }, [send, backoffMs]);
 
-  // The "Saved" tick fades on its own.
   useEffect(() => {
     if (savedAt === null) return;
     if (savedTimer.current) clearTimeout(savedTimer.current);

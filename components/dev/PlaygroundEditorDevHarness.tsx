@@ -1,4 +1,3 @@
-// The Playground editor on an in-memory Sketch at /playground-editor-dev, for screenshots.
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   PAGE_HOST,
@@ -44,7 +43,6 @@ const emptySketch = (): Sketch => ({
   instructions: [],
 });
 
-// ?components=1 starts My components with the linked sample's toolbar and first card.
 const seedComponents = (): SavedComponent[] => {
   if (new URLSearchParams(window.location.search).get('components') !== '1')
     return [];
@@ -86,7 +84,6 @@ const seed = (): Sketch => {
     pieces: [],
     instructions: [],
   };
-  // ?widget=quiz&view=results&toolbar=1 starts on one working widget Frame.
   const q = new URLSearchParams(window.location.search);
   const widget = q.get('widget');
   if (widget) {
@@ -116,7 +113,6 @@ const seed = (): Sketch => {
     { kind: 'component', component: 'Button' },
     { x: 290, y: 250 }
   ).sketch;
-  // ?demo=1 adds more Frames, like a working sketch.
   if (q.get('demo') === '1') {
     const w = addWidgetFrame(s, 'quiz');
     s = setWidgetOptions(w.sketch, w.frameId, { view: 'assigned' });
@@ -126,7 +122,6 @@ const seed = (): Sketch => {
   return s;
 };
 
-// ?editor=1: the Quiz editor's header, tabs and question tools built from shared pieces.
 const editorSeed = (start: Sketch): Sketch => {
   const r = addFrame(start, 'blank');
   let s = {
@@ -165,7 +160,6 @@ const editorSeed = (start: Sketch): Sketch => {
   return s;
 };
 
-// ?text=1: a one-line text box as Unpack leaves it, and a plain wrapping one.
 const textSeed = (start: Sketch): Sketch => {
   const r = addFrame(start, 'blank');
   let s = {
@@ -208,7 +202,6 @@ const textSeed = (start: Sketch): Sketch => {
   ).sketch;
 };
 
-// ?drag=1: the linked sample Unpacked on a roomy Frame, for group drag checks.
 const dragSeed = (start: Sketch): Sketch => {
   const s = linkedSeed(start);
   const list = s.frames[0].id;
@@ -226,7 +219,6 @@ const dragSeed = (start: Sketch): Sketch => {
   );
 };
 
-// ?links=1: a Packed list Frame whose Filter and Monitor buttons open two other Frames.
 const linkedSeed = (start: Sketch): Sketch => {
   let s = start;
   const frame = (name: string, box: [number, number, number, number]) => {
@@ -301,7 +293,6 @@ const linkedSeed = (start: Sketch): Sketch => {
     );
     const b = add(
       card,
-      // Seeded at their drawn size, so saved samples fit before the editor measures them.
       {
         kind: 'component',
         component: 'Button',
@@ -353,7 +344,6 @@ const useLocalEditor = (): SketchEditor => {
     save: 'saved',
     canUndo: state.past.length > 0,
     canRedo: false,
-    // Applied at once, like the real editor, so callers can read what fn returned.
     commit: (fn) => {
       const st = live.current;
       const next = { sketch: fn(st.sketch), past: [...st.past, st.sketch] };

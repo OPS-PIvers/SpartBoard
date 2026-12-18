@@ -6,18 +6,10 @@ import { RecordingNoticeDrawingContext } from './recordingNoticeDrawing';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/**
- * Minn. Stat. § 13.04 subd. 2 Tennessen warning, shown once per assignment
- * before any recording UI mounts and before the mic is ever probed. All four
- * required elements appear: purpose, whether the student may refuse, what
- * happens if they do, and who else receives the recording.
- */
 export const RecordingConsentNotice: React.FC<{
   onAcknowledge: () => void;
   busy?: boolean;
-  /** 'reminder' is the re-read overlay: it closes, it never re-acknowledges. */
   variant?: 'acknowledge' | 'reminder';
-  /** The live (teacher-paced) quiz shell is dark; the self-paced one is light. */
   light?: boolean;
 }> = ({
   onAcknowledge,
@@ -154,7 +146,6 @@ export const RecordingConsentNotice: React.FC<{
   );
 };
 
-/** Persistent "why we're asking" link that stays on the recorder itself. */
 export const RecordingNoticeReminder = React.forwardRef<
   HTMLButtonElement,
   { onOpen: () => void; disabled?: boolean; light?: boolean }

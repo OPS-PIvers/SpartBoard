@@ -92,7 +92,6 @@ const TryAgain: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
   );
 };
 
-/** `/tour-steps/{token}`: a public tour's Steps view for anyone, signed out, with no app providers behind it. */
 export const PublicTourPage: React.FC = () => {
   const { t } = useTranslation();
   const labels = useStepsLabels();
@@ -120,7 +119,6 @@ export const PublicTourPage: React.FC = () => {
   }, [token, attempt]);
 
   const webTour = load.kind === 'ready' && load.tour.kind === 'web';
-  // Staff whose extension can play web tours also get Start tour, which opens the staff tour page.
   const [canStart, setCanStart] = useState(false);
   useEffect(() => {
     if (!webTour) return;

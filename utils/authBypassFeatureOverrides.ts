@@ -4,8 +4,6 @@ export type FeatureOverrideMap = Partial<Record<GlobalFeature, boolean>>;
 
 const LOCAL_STORAGE_KEY = 'authBypassFeatureOverrides';
 
-// Malformed input (bad JSON, non-object, non-boolean values) yields no
-// overrides rather than throwing — this only runs in auth-bypass/test mode.
 function parseOverrideMap(raw: string | null | undefined): FeatureOverrideMap {
   if (!raw) return {};
   try {
@@ -31,8 +29,6 @@ function parseOverrideMap(raw: string | null | undefined): FeatureOverrideMap {
   }
 }
 
-// Build-time defaults from VITE_AUTH_BYPASS_FEATURE_OVERRIDES, merged under
-// the runtime localStorage overrides (localStorage wins).
 export function getBuildTimeFeatureOverrides(
   envValue: string | undefined
 ): FeatureOverrideMap {

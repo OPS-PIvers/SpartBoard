@@ -1,5 +1,3 @@
-/** Admin-curated `admin_settings/quiz_translation` for the teacher surfaces (plan §5). */
-
 import { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -13,11 +11,9 @@ import {
 
 export interface UseQuizTranslationSettings {
   settings: QuizTranslationSettings;
-  /** Curated languages the admin left enabled, in catalog order. */
   languages: typeof QUIZ_TRANSLATION_LANGUAGES;
 }
 
-/** `enabled` false keeps flagless hosts (and their tests) off the listener entirely. */
 export function useQuizTranslationSettings(
   enabled: boolean = true
 ): UseQuizTranslationSettings {
@@ -35,7 +31,6 @@ export function useQuizTranslationSettings(
             ? normalizeQuizTranslationSettings(snap.data())
             : DEFAULT_QUIZ_TRANSLATION_SETTINGS
         ),
-      // An unreadable doc must not strand the teacher with zero languages.
       () => setSettings(DEFAULT_QUIZ_TRANSLATION_SETTINGS)
     );
   }, [enabled]);

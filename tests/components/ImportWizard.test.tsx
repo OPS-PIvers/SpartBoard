@@ -98,8 +98,6 @@ function renderWizard(
 
 function makeFile(name: string, content: string, type = 'text/plain'): File {
   const file = new File([content], name, { type });
-  // jsdom's File does not implement `text()` — polyfill to the provided
-  // content so the wizard's `await file.text()` resolves deterministically.
   if (typeof file.text !== 'function') {
     Object.defineProperty(file, 'text', {
       value: () => Promise.resolve(content),
@@ -129,12 +127,10 @@ describe('ImportWizard', () => {
     const { adapter } = makeAdapter();
     renderWizard(adapter);
     expect(screen.getByText('Import Quiz')).toBeInTheDocument();
-    // Step indicator pills
     const steps = screen.getByTestId('import-wizard-steps');
     expect(steps).toHaveTextContent('Source');
     expect(steps).toHaveTextContent('Preview');
     expect(steps).toHaveTextContent('Confirm');
-    // Source-specific UI visible
     expect(screen.getByLabelText('Google Sheet URL')).toBeInTheDocument();
   });
 
@@ -159,7 +155,6 @@ describe('ImportWizard', () => {
       kind: 'sheet',
       url: 'https://docs.google.com/spreadsheets/d/abc/edit',
     });
-    // Moved to Preview step
     await waitFor(() => {
       expect(screen.getByTestId('preview')).toBeInTheDocument();
     });
@@ -174,7 +169,6 @@ describe('ImportWizard', () => {
 
     await act(async () => {
       fireEvent.change(fileInput, { target: { files: [file] } });
-      // Allow the async file.text() read + runParse promise chain to flush.
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -236,7 +230,6 @@ describe('ImportWizard', () => {
     await waitFor(() => {
       expect(screen.getByText('Bad sheet format')).toBeInTheDocument();
     });
-    // Still on Source step (no preview rendered)
     expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
   });
 
@@ -251,7 +244,6 @@ describe('ImportWizard', () => {
       defaultTitle: 'My Import',
     });
 
-    // Parse a sheet → go to Preview
     const urlField = screen.getByLabelText('Google Sheet URL');
     fireEvent.change(urlField, {
       target: { value: 'https://docs.google.com/spreadsheets/d/abc' },
@@ -264,10 +256,8 @@ describe('ImportWizard', () => {
       expect(screen.getByTestId('preview')).toBeInTheDocument();
     });
 
-    // Preview → Confirm
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    // Confirm → try to save
     const saveBtn = await screen.findByRole('button', {
       name: /save to library/i,
     });
@@ -286,11 +276,9 @@ describe('ImportWizard', () => {
     const { adapter, saveSpy } = makeAdapter();
     const { onSaved, onClose } = renderWizard(adapter);
 
-    // Parse a sheet
     fireEvent.change(screen.getByLabelText('Google Sheet URL'), {
       target: { value: 'https://docs.google.com/spreadsheets/d/abc' },
     });
-    // Click the small icon button adjacent to the URL input (the sheet submit)
     const urlField = screen.getByLabelText('Google Sheet URL');
     const submitBtn = urlField.parentElement?.querySelector('button');
     fireEvent.click(submitBtn as HTMLButtonElement);
@@ -299,14 +287,11 @@ describe('ImportWizard', () => {
       expect(screen.getByTestId('preview')).toBeInTheDocument();
     });
 
-    // Preview → Confirm
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    // Enter a title
     const titleInput = await screen.findByLabelText('Title');
     fireEvent.change(titleInput, { target: { value: 'Unit 4 Review' } });
 
-    // Save
     fireEvent.click(screen.getByRole('button', { name: /save to library/i }));
 
     await waitFor(() => {
@@ -329,7 +314,6 @@ describe('ImportWizard', () => {
       defaultTitle: 'Prefilled',
     });
 
-    // Source → Preview
     fireEvent.change(screen.getByLabelText('Google Sheet URL'), {
       target: { value: 'https://docs.google.com/spreadsheets/d/abc' },
     });
@@ -340,9 +324,7 @@ describe('ImportWizard', () => {
     await waitFor(() => {
       expect(screen.getByTestId('preview')).toBeInTheDocument();
     });
-    // Preview → Confirm
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
-    // Save
     fireEvent.click(
       await screen.findByRole('button', { name: /save to library/i })
     );
@@ -363,11 +345,9 @@ describe('ImportWizard', () => {
     const { adapter, aiGenerateSpy, parseSpy } = makeAdapter({ aiAssist });
     renderWizard(adapter);
 
-    // Open AI-assist overlay
     fireEvent.click(
       screen.getByRole('button', { name: /ai-assist import for quiz/i })
     );
-    // Prompt + generate
     const textarea = screen.getByLabelText('AI-assist prompt for Quiz');
     fireEvent.change(textarea, {
       target: { value: '5 questions on the solar system' },
@@ -380,9 +360,7 @@ describe('ImportWizard', () => {
     expect(aiGenerateSpy).toHaveBeenCalledWith({
       prompt: '5 questions on the solar system',
     });
-    // Should NOT have called parse — AI bypasses parsing
     expect(parseSpy).not.toHaveBeenCalled();
-    // Now on Preview showing generated rows
     await waitFor(() => {
       expect(screen.getByTestId('preview')).toHaveTextContent(
         'rows: ai-row-1, ai-row-2'
@@ -406,11 +384,9 @@ describe('ImportWizard', () => {
 
     fireEvent.keyDown(textarea, { key: 'Escape', code: 'Escape' });
 
-    // The overlay must close...
     expect(
       screen.queryByLabelText('AI-assist prompt for Quiz')
     ).not.toBeInTheDocument();
-    // ...but must not also bubble up and close the whole wizard.
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Google Sheet URL')).toBeInTheDocument();
   });
@@ -431,8 +407,6 @@ describe('ImportWizard', () => {
       screen.getByLabelText('AI-assist prompt for Quiz')
     ).toBeInTheDocument();
 
-    // Focus is still on the trigger button — nothing moves it into the
-    // overlay on open. Dispatch Escape at the actual focused element.
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: 'Escape',
       code: 'Escape',
@@ -490,7 +464,6 @@ describe('ImportWizard', () => {
     });
     renderWizard(adapter);
 
-    // Parse a sheet URL — suggestTitle should fire because title state is empty.
     const urlField = screen.getByLabelText('Google Sheet URL');
     fireEvent.change(urlField, {
       target: { value: 'https://docs.google.com/spreadsheets/d/abc' },
@@ -503,7 +476,6 @@ describe('ImportWizard', () => {
       expect(screen.getByTestId('preview')).toBeInTheDocument();
     });
 
-    // Advance to the Confirm step where the Title input lives.
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     const titleInput = await screen.findByLabelText('Title');
@@ -517,11 +489,8 @@ describe('ImportWizard', () => {
     const { adapter } = makeAdapter({
       suggestTitle: suggestTitleSpy,
     });
-    // defaultTitle simulates a title the user (or caller) has already supplied.
     renderWizard(adapter, { defaultTitle: 'User Typed Title' });
 
-    // First parse — adapter has a suggestion, but the input is non-empty, so
-    // the user-provided title must stand.
     const urlField = screen.getByLabelText('Google Sheet URL');
     fireEvent.change(urlField, {
       target: { value: 'https://docs.google.com/spreadsheets/d/abc' },
@@ -533,14 +502,12 @@ describe('ImportWizard', () => {
       expect(screen.getByTestId('preview')).toBeInTheDocument();
     });
 
-    // Advance to Confirm and verify the user's title is still there.
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     const titleInput = await screen.findByLabelText('Title');
     expect((titleInput as HTMLInputElement).value).toBe('User Typed Title');
   });
 
   it('does not let a stale in-flight parse from before a close/reopen clobber the freshly-reset state', async () => {
-    // Deferred promise lets the test control exactly when adapter.parse resolves.
     let resolveParse:
       ((v: { data: FakeData; warnings: string[] }) => void) | null = null;
     const parsePromise = new Promise<{ data: FakeData; warnings: string[] }>(
@@ -553,7 +520,6 @@ describe('ImportWizard', () => {
     });
     const { rerender } = renderWizard(adapter);
 
-    // Kick off a parse that will not resolve until we say so.
     const urlField = screen.getByLabelText('Google Sheet URL');
     fireEvent.change(urlField, {
       target: { value: 'https://docs.google.com/spreadsheets/d/stale' },
@@ -562,9 +528,6 @@ describe('ImportWizard', () => {
       urlField.parentElement?.querySelector('button') as HTMLButtonElement
     );
 
-    // Close the wizard, then reopen it before the stale parse resolves —
-    // ImportWizard is always mounted by its callers (isOpen only toggles the
-    // Modal's own visibility), so this component instance's state survives.
     rerender(
       <ImportWizard<FakeData>
         isOpen={false}
@@ -580,17 +543,14 @@ describe('ImportWizard', () => {
       />
     );
 
-    // Reopening should have reset to a clean Source step.
     expect(screen.getByLabelText('Google Sheet URL')).toBeInTheDocument();
 
-    // Now let the stale parse from before the close resolve.
     await act(async () => {
       resolveParse?.({ data: { rows: ['stale-row'] }, warnings: [] });
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    // The stale result must not push the freshly-reopened wizard to Preview.
     expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Google Sheet URL')).toBeInTheDocument();
   });
@@ -603,7 +563,6 @@ describe('ImportWizard', () => {
     const { adapter } = makeAdapter({ saveImpl: () => savePromise });
     const { rerender, onSaved, onClose } = renderWizard(adapter);
 
-    // Source → parse → Preview.
     const urlField = screen.getByLabelText('Google Sheet URL');
     fireEvent.change(urlField, {
       target: { value: 'https://docs.google.com/spreadsheets/d/x' },
@@ -613,15 +572,12 @@ describe('ImportWizard', () => {
     );
     await screen.findByTestId('preview');
 
-    // Preview → Confirm.
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     const titleInput = await screen.findByLabelText('Title');
     fireEvent.change(titleInput, { target: { value: 'My Quiz' } });
 
-    // Start the save — this becomes the stale operation.
     fireEvent.click(screen.getByRole('button', { name: /save to library/i }));
 
-    // Close and reopen before the save resolves.
     rerender(
       <ImportWizard<FakeData>
         isOpen={false}
@@ -639,7 +595,6 @@ describe('ImportWizard', () => {
       />
     );
 
-    // Let the stale save resolve.
     await act(async () => {
       resolveSave?.();
       await Promise.resolve();
@@ -648,7 +603,6 @@ describe('ImportWizard', () => {
 
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
-    // Freshly-reopened wizard should still be on Source.
     expect(screen.getByLabelText('Google Sheet URL')).toBeInTheDocument();
   });
 
@@ -670,8 +624,6 @@ describe('ImportWizard', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /create template/i }));
 
-    // Close the wizard, then reopen it before the stale create-template
-    // request settles — ImportWizard is always mounted; only isOpen toggles.
     rerender(
       <ImportWizard<FakeData>
         isOpen={false}
@@ -693,8 +645,6 @@ describe('ImportWizard', () => {
       await Promise.resolve();
     });
 
-    // The freshly-reopened wizard must not show an error from the cancelled
-    // pre-reopen request.
     expect(
       screen.queryByText('Template service unavailable')
     ).not.toBeInTheDocument();
@@ -745,7 +695,6 @@ describe('ImportWizard', () => {
       await Promise.resolve();
     });
 
-    // The stale blank tab must have been closed, not navigated.
     expect(mockClose).toHaveBeenCalledTimes(1);
     openSpy.mockRestore();
   });

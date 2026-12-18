@@ -1,4 +1,3 @@
-// Admin Settings > District library with folders: folder tree, folder audience, and rows filed by folder.
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
@@ -63,7 +62,6 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 
-/** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
 export type AdminPlace = string;
 
 const iconButton =
@@ -147,7 +145,6 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
   const [dragIds, setDragIds] = useState<string[] | null>(null);
   const [dropOn, setDropOn] = useState<AdminPlace | null>(null);
 
-  // Selection belongs to the open place, so a move never takes rows the admin can't see.
   const [selectionPlace, setSelectionPlace] = useState(place);
   if (selectionPlace !== place) {
     setSelectionPlace(place);

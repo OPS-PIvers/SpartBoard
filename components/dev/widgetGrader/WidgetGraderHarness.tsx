@@ -1,5 +1,3 @@
-// One real widget in DraggableWindow on fixtures at /widget-grader-dev (auth-bypass builds only), for the widget grader.
-
 import React, {
   Profiler,
   useCallback,
@@ -38,12 +36,10 @@ const ORIGIN = 120;
 const GAP = 40;
 const QUIET_MS = 250;
 const SETTLE_TIMEOUT_MS = 4000;
-// Any spinner (a lazy chunk's Suspense fallback included) delays ready; only the classic one counts as stalled.
 const STALLED_SELECTOR =
   ':is([data-draggable-window], [data-widget-portal]) .animate-spin.border-b-2.border-blue-600, [data-testid="settings-drawer-skeleton"]';
 const PENDING_SELECTOR = `${STALLED_SELECTOR}, :is([data-draggable-window], [data-widget-portal]) .animate-spin`;
 
-// A non-default global style for the V5 theming check.
 const ALT_GLOBAL_STYLE: GlobalStyle = {
   ...DEFAULT_GLOBAL_STYLE,
   fontFamily: 'mono',
@@ -57,7 +53,6 @@ const noSession = (): Promise<LiveSession> =>
   Promise.reject(new Error('Live sessions are off in the grader harness'));
 
 const status = installGraderStatus();
-// Fixtures stand in for Firestore; any listener a widget opens reads the empty local cache.
 void disableNetwork(db);
 const PARSED = parseHarnessParams(window.location.search);
 if (PARSED.ok && PARSED.params.state === 'offline') {
@@ -106,7 +101,6 @@ const buildWidgets = (params: HarnessParams): WidgetData[] => {
     z: i + 1,
     flipped: i === 0 && params.settingsOpen,
     maximized: i === 0 && params.maximized,
-    // Only the first instance gets the fixture so R5 can check the second doesn't inherit it.
     customTitle: i === 0 ? (fixture?.customTitle ?? null) : null,
     config: structuredClone({
       ...base,
@@ -123,7 +117,6 @@ const useSettledSignal = (expected: number): boolean => {
     let mutations = 0;
     const started = performance.now();
     const settled = (selector = PENDING_SELECTOR): boolean =>
-      // Maximized and spotlighted windows portal to body, so look document-wide.
       document.querySelectorAll('[data-draggable-window]').length >= expected &&
       !document.querySelector(selector);
     const finish = () => {
@@ -135,7 +128,6 @@ const useSettledSignal = (expected: number): boolean => {
     };
     const nextFrame = () =>
       new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    // Finish only after a rendered frame with no new mutations, so ResizeObserver state has landed.
     const confirm = async () => {
       const seen = mutations;
       await document.fonts.ready;
@@ -263,7 +255,6 @@ const HarnessBoard: React.FC<{ params: HarnessParams }> = ({ params }) => {
   return (
     <DashboardContext.Provider value={dashboardValue}>
       <div
-        // Same font classes DashboardView puts on the board root.
         className={`relative overflow-hidden ${BOARD_BACKGROUND} font-${globalStyle.fontFamily} font-bold`}
         style={{ width: BOARD_WIDTH, height: BOARD_HEIGHT }}
         data-grader-board=""

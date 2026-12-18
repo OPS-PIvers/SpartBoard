@@ -15,12 +15,9 @@ import {
 } from './geometry';
 
 export interface TidyResult<T extends LayoutWidget> {
-  /** The snap layout every widget now sits on; null when the board needed zones from several layouts. */
   layoutId: string | null;
   widgets: (T & PlacedRect)[];
-  /** Zone each widget landed on, by widget id; widgets left in place are absent. */
   zones: Record<string, string>;
-  /** Widgets that found no free zone and still overlap others; the teacher should remove or rearrange some. */
   unplaced: string[];
 }
 
@@ -35,7 +32,6 @@ const TIDY_LAYOUTS: readonly SnapZoneLayout[] = [
   ...SNAP_ZONE_LAYOUTS,
 ];
 
-// An empty zone costs a quarter of its share of the board, so boards fill out without forcing widgets far.
 const EMPTY_ZONE_WEIGHT = 0.25;
 const SAME_SPOT = 1e-6;
 
@@ -53,7 +49,6 @@ const moveCost = (from: Rect, to: Rect, area: Rect): number =>
     Math.abs(from.h - to.h)) /
     area.h;
 
-// Cheapest way to give every widget its own zone of one layout (exact, over zone subsets).
 const assignToLayout = (
   rects: Rect[],
   zones: Rect[],
@@ -150,7 +145,6 @@ const tidyMovable = <T extends LayoutWidget>(
     const zoneRects = free.map((zone) => zoneRect(zone, shape));
     const { move, cost, picks } = assignToLayout(rects, zoneRects, area);
     const usable = { ...layout, zones: free };
-    // A board already sitting exactly on one layout keeps it, so tidying twice changes nothing.
     if (move < SAME_SPOT) {
       best = { layout: usable, picks, cost };
       break;
@@ -170,7 +164,6 @@ const tidyMovable = <T extends LayoutWidget>(
     return { layoutId: layout.id, widgets: placed, zones, unplaced: [] };
   }
 
-  // More widgets than any layout has zones: give each the nearest free zone from any layout.
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
   for (const layout of SNAP_ZONE_LAYOUTS)
@@ -229,7 +222,6 @@ const tidyMovable = <T extends LayoutWidget>(
   };
 };
 
-/** Moves widgets onto the best-fitting snap layout, or the nearest free zones; only geometry changes. Locked, pinned, minimized and maximized widgets stay put. */
 export const tidy = <T extends LayoutWidget>(
   widgets: readonly T[],
   screen?: ScreenShape

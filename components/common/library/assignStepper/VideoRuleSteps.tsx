@@ -1,4 +1,3 @@
-// Video Activity rule step bodies: only rows the VA player honors (VA_QUIZ_ALIGNMENT V4, V5).
 import React from 'react';
 import { AttemptLimitRow } from '../AssignmentSettingsToggleGroup';
 import { BlockCopyPasteRow, FocusModeRows } from './QuizIntegrityStep';
@@ -16,11 +15,9 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 export interface VideoRuleStepProps {
   value: VideoAssignRules;
   onChange: (next: VideoAssignRules) => void;
-  /** Shows the shuffle and feedback rows; defaults to whether the player honors them. */
   answerRows?: boolean;
 }
 
-/** "Attempts and order": attempts allowed, shuffle answer options. */
 export const VideoAttemptsStep: React.FC<VideoRuleStepProps> = ({
   value,
   onChange,
@@ -53,7 +50,6 @@ export const VideoAttemptsStep: React.FC<VideoRuleStepProps> = ({
   </div>
 );
 
-/** "Video": the player rules that used to live in the widget settings drawer. */
 export const VideoPlaybackStep: React.FC<VideoRuleStepProps> = ({
   value,
   onChange,
@@ -92,7 +88,6 @@ export const VideoPlaybackStep: React.FC<VideoRuleStepProps> = ({
   );
 };
 
-/** "Integrity": focus mode with its auto-submit rows; copy, paste and print with the focus-sessions flag. */
 export const VideoIntegrityStep: React.FC<VideoRuleStepProps> = ({
   value,
   onChange,
@@ -113,7 +108,6 @@ export const VideoIntegrityStep: React.FC<VideoRuleStepProps> = ({
   );
 };
 
-/** "What students see": right and wrong after each answer, and the correct answer. */
 export const VideoFeedbackStep: React.FC<VideoRuleStepProps> = ({
   value,
   onChange,

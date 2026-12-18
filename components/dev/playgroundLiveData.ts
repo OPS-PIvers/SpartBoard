@@ -1,5 +1,3 @@
-// Sample data under a Playground working widget, so its own buttons reach every view: Monitor, Results, Grader, rubric, editor.
-
 import type React from 'react';
 import { Timestamp } from 'firebase/firestore';
 import type {
@@ -32,19 +30,12 @@ import { glLiveData } from './playgroundGlLiveData';
 type Docs = Record<string, Record<string, unknown>>;
 
 export interface LiveData {
-  /** Firestore docs by path, seeded into the page's offline cache. */
   firestoreDocs: Docs;
-  /** Drive file content by file id, served to Drive reads. */
   driveFiles: Record<string, unknown>;
-  /** Classes on the page's board, so responses show student names. */
   rosters: ClassRoster[];
-  /** Wraps the board in a provider the sample data needs. */
   Wrapper?: React.FC<{ children: React.ReactNode }>;
-  /** Preview features an admin sees that open the widget's views. */
   features?: GlobalFeature[];
-  /** Widget settings that start it where its buttons show, over the fixture's. */
   config?: Record<string, unknown>;
-  /** The auth-bypass harness's local mock Drive, which reads files from localStorage keys with this prefix. */
   bypassDrivePrefix?: string;
 }
 
@@ -54,14 +45,11 @@ const DAY = 24 * 60 * MIN;
 
 interface SampleQuiz {
   title: string;
-  /** [question, right answer, wrong answers]; no wrong answers makes it fill in the blank. */
   items: [string, string, string[]][];
   written: string;
-  /** Sample written answers, cycled through the class. */
   answers: string[];
 }
 
-// The Typical fixture's library, in its order (fixtures/assignmentLibraries.ts); the first four are assigned.
 const QUIZZES: SampleQuiz[] = [
   {
     title: 'Cell Structure Check',
@@ -275,7 +263,6 @@ const quizData = (q: SampleQuiz, i: number): QuizData => ({
 
 type Progress = 'done' | 'working' | 'hand' | 'joined';
 
-/** Who is where in each assignment: Live ones have students still working. */
 const CLASS_STATE: Record<QuizSessionStatus, Progress[]> = {
   active: [
     'done',
@@ -294,7 +281,6 @@ const CLASS_STATE: Record<QuizSessionStatus, Progress[]> = {
   waiting: [],
 };
 
-// A student who gets each question right or not, so scores spread out.
 const isRight = (student: number, question: number): boolean =>
   (student * 7 + question * 3) % 10 < 7 - (student % 3);
 
@@ -328,7 +314,6 @@ const responses = (
               'not sure'),
       answeredAt: joinedAt + (n + 1) * 2 * MIN,
     }));
-    // The first few written answers are graded; the rest wait in the grader.
     const graded = state === 'done' && s % 3 === 0;
     const response: Omit<QuizResponse, '_responseKey'> = {
       studentUid: key,
@@ -443,7 +428,6 @@ const quizLiveData = (): LiveData => {
   };
 };
 
-// The photosynthesis wall already has a public gallery link, so Share shows a live link.
 const SHARED_WALL = 'wall-1';
 const WALL_SHARE_ID = 'fx-wall-share';
 
@@ -503,6 +487,5 @@ const LIVE_DATA: Partial<Record<WidgetType, () => LiveData>> = {
   'guided-learning': glLiveData,
 };
 
-/** The sample data a widget's own buttons need, or null when the fixture alone covers it. */
 export const liveDataFor = (type: WidgetType): LiveData | null =>
   LIVE_DATA[type]?.() ?? null;

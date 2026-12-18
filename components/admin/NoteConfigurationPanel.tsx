@@ -43,7 +43,6 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -160,9 +159,6 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
             onChange={(next) => {
               const selected = next;
               handleUpdateBuilding({
-                // 'global' is the "inherit the dashboard font" sentinel —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}

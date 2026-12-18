@@ -1,4 +1,3 @@
-// DEV-only: in-memory library folders shared by the library harness pages.
 import { useState } from 'react';
 import type { LibraryFolder } from '@/types';
 import type { UseFoldersResult } from '@/hooks/useFolders';
@@ -50,7 +49,6 @@ export const FIXTURE_FOLDERS: LibraryFolder[] = [
   },
 ];
 
-/** In-memory folders so the folder view can be exercised without Firestore. */
 export const useFixtureFolders = (
   onMoveItem: (itemId: string, folderId: string | null) => void
 ): UseFoldersResult => {

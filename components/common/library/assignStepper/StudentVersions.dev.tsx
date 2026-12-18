@@ -13,7 +13,6 @@ import { StudentVersionEditor } from '../StudentVersionEditor';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';
 import { Checkbox } from '@/components/common/Checkbox';
 
-// Worst-case fixtures, built from parts so they read as data rather than copy.
 const LONG_PROMPT = Array.from(
   { length: 6 },
   () => 'Using evidence from both sources, evaluate the settlers'

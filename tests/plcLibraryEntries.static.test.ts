@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a new file opens its own listener or tombstone write on a PLC library subcollection.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX =

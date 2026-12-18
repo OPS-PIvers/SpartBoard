@@ -1,4 +1,3 @@
-// The notes row under one recording: status, Generate or Retry, Review, and the Transcript (MR-D14, MR-D16, MR-D17, MR-D19).
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,13 +18,10 @@ import { Spinner } from '@/components/common/Spinner';
 interface RecordingMeetingNotesProps {
   plcId: string;
   recording: PlcRecording;
-  /** e.g. "Recording 1", shown as the review dialog's title. */
   label: string;
   members: PlcMember[];
   canEdit: boolean;
-  /** `canAccessFeature('plc-meeting-ai-notes')`; the server re-checks. */
   aiEnabled: boolean;
-  /** Writes the draft into the note through its normal save path. */
   onApply: (
     recording: PlcRecording,
     mode: MeetingNotesApplyMode,
@@ -52,7 +48,6 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
 
   const working =
     recording.status === 'queued' || recording.status === 'transcribing';
-  // Re-evaluate a running job once a minute so a stuck one turns into Retry.
   useEffect(() => {
     if (!working) return;
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -92,7 +87,6 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
     owners: Record<string, string | null>
   ) => {
     if (!draft) return;
-    // Claim the draft first so two editors can't insert it twice; give it back if the write fails.
     await resolveDraft(recording.id, draft.generatedAt, 'inserted');
     try {
       await onApply(recording, mode, owners);

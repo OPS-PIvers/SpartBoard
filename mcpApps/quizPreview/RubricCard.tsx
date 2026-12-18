@@ -1,4 +1,3 @@
-// The rubric card Claude shows after a rubric tool: the grid plus a box to ask for changes.
 import React, { useState } from 'react';
 import { ClipboardList, ExternalLink } from 'lucide-react';
 import { MAX_ASK, criterionMessage, wholeRubricMessage } from './messages';

@@ -19,7 +19,6 @@ import {
 import { questionNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { sectionOfQuestion } from '@/utils/quizSections';
 
-/** First-launch Review settings (plan D15, D21). */
 export const DEFAULT_REVIEW_LAUNCH_SETTINGS: ReviewLaunchSettings = {
   sessionMode: 'teacher',
   sessionOptions: {
@@ -42,21 +41,15 @@ export interface PreparedReviewQuiz {
   stimuli?: QuizStimulus[];
   order?: QuizOrderEntry[];
   sections?: QuizData['sections'];
-  /** Served questions left out because they need a teacher grade (plan D19). */
   skippedCount: number;
 }
 
-/** Questions a Review game can't score; the Start dialog counts these (plan D19). */
 export function countUnscoredQuestions(
   questions: readonly Pick<QuizQuestion, 'type' | 'recording'>[]
 ): number {
   return questions.filter(questionNeedsManualGrading).length;
 }
 
-/**
- * Freeze a quiz for a teacher-paced Review: one bank draw for the whole class
- * (D17), unscorable questions dropped (D19), and every section played in full (D18).
- */
 export function prepareReviewQuiz(
   quiz: QuizData,
   banks: ReadonlyMap<string, BankContent> | null,
@@ -119,12 +112,10 @@ export function prepareReviewQuiz(
   };
 }
 
-/** Game lengths offered at launch, in minutes (plan D22). */
 export const GAME_MINUTE_CHOICES = [3, 5, 10, 15, 20] as const;
 export const DEFAULT_GAME_MINUTES = 10;
 export const MAX_GAME_MINUTES = 90;
 
-/** A game length the launch dialog accepts: whole minutes from 1 to 90. */
 export function clampGameMinutes(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value))
     return DEFAULT_GAME_MINUTES;
@@ -134,16 +125,10 @@ export function clampGameMinutes(value: number | undefined): number {
 export interface PreparedReviewGame {
   questions: QuizQuestion[];
   stimuli?: QuizStimulus[];
-  /** Per-student bank draws (D17), with unscorable pool questions removed. */
   bankSlots?: QuizSessionBankSlot[];
   skippedCount: number;
 }
 
-/**
- * Freeze a quiz for a self-paced game: banks resolve to pools each student
- * draws from (D17), choose-N sections keep their count (D18), and questions
- * that need a teacher grade are dropped (D19).
- */
 export function prepareReviewGame(
   quiz: QuizData,
   banks: ReadonlyMap<string, BankContent> | null
@@ -192,13 +177,11 @@ export function prepareReviewGame(
   };
 }
 
-/** Rows the board leaderboard shows; legacy sessions keep their top 3. */
 export function boardRankRows(limit: ReviewBoardRankLimit | undefined): number {
   if (limit === undefined) return 3;
   return limit === 'all' ? Number.POSITIVE_INFINITY : limit;
 }
 
-/** English ordinal for a rank: 1st, 2nd, 3rd, 11th, 22nd. */
 export function rankOrdinal(rank: number): string {
   const mod100 = rank % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${rank}th`;
@@ -214,7 +197,6 @@ export function rankOrdinal(rank: number): string {
   }
 }
 
-/** The section a paced question opens, so the board can show its divider (D18). */
 export function sectionStartingAt(
   session: Pick<QuizSession, 'sections'>,
   questionId: string | undefined

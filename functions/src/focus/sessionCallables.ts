@@ -1,4 +1,3 @@
-// onCall wrappers and the scheduled ender for teacher focus sessions; the logic is in sessions.ts.
 import {
   HttpsError,
   onCall,
@@ -63,7 +62,6 @@ function callerOf(request: CallableRequest): FocusCaller | null {
 
 const OPTIONS = {
   memory: '256MiB' as const,
-  // A co-teacher's first action runs the ClassLink check, which can take several sequential requests.
   timeoutSeconds: 120,
   secrets: [
     CLASSLINK_CLIENT_ID,
@@ -75,7 +73,6 @@ const OPTIONS = {
   invoker: 'public' as const,
 };
 
-// Every action reaches students' devices, so a View as session needs it unlocked (outward).
 export const focusStartV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return handleFocusStart(
@@ -116,7 +113,6 @@ export const focusAddSiteV1 = onCall(OPTIONS, async (request) => {
   );
 });
 
-// Read-only for the session's content; it only adds the caller as a reader.
 export const focusOpenV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { read: true });
   return handleFocusOpen(
@@ -137,7 +133,6 @@ export const focusEndV1 = onCall(OPTIONS, async (request) => {
   );
 });
 
-// The side panel's Focus tab (F12): the teacher's Chrome Google token, never Firebase auth, so no View as.
 export const focusPanelV1 = onRequest(
   {
     memory: OPTIONS.memory,
@@ -168,7 +163,6 @@ export const focusPanelV1 = onRequest(
   }
 );
 
-/** F6: ends sessions whose time ran out or whose window closed; status checks already treat a passed `endsAt` as over. */
 export const focusSweepSessions = onSchedule(
   { schedule: 'every 1 minutes', memory: '256MiB', timeoutSeconds: 120 },
   async () => {

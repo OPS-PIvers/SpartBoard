@@ -33,9 +33,7 @@ import type { LibraryMenuAction } from '@/components/common/library';
 export interface FlashcardAssignmentRowHandlers {
   onMonitor: (assignment: FlashcardAssignment) => void;
   onResults: (assignment: FlashcardAssignment) => void;
-  /** Absent until the assign modal can edit an assignment. */
   onSettings?: (assignment: FlashcardAssignment) => void;
-  /** Absent when the set behind the assignment is gone. */
   onShare?: (assignment: FlashcardAssignment) => void;
   onPublishScores: (assignment: FlashcardAssignment) => void;
   onUnpublishScores: (assignment: FlashcardAssignment) => void;
@@ -51,7 +49,6 @@ interface FlashcardAssignmentRowProps extends FlashcardAssignmentRowHandlers {
   tourIndex: number;
 }
 
-/** In Progress / Completed row laid out and ordered like QuizManager's. */
 export const FlashcardAssignmentRow: React.FC<FlashcardAssignmentRowProps> = ({
   assignment: a,
   mode,

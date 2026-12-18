@@ -8,13 +8,10 @@ import {
 
 interface StudentScreenShellProps {
   children: React.ReactNode;
-  /** A welcome card is wider than the plain join, locked and end cards. */
   wide?: boolean;
-  /** Full-width bar above the card, such as the teacher preview banner. */
   banner?: React.ReactNode;
 }
 
-/** Every student app's full-page join, locked and end card, in the sign-in page's style. */
 export const StudentScreenShell: React.FC<StudentScreenShellProps> = ({
   children,
   wide = false,
@@ -41,7 +38,6 @@ export const StudentScreenLogo: React.FC = () => (
   />
 );
 
-/** The round icon mark above a card's title. */
 export const StudentScreenMark: React.FC<{ icon: LucideIcon }> = ({
   icon: Icon,
 }) => (
@@ -50,7 +46,6 @@ export const StudentScreenMark: React.FC<{ icon: LucideIcon }> = ({
   </div>
 );
 
-/** The activity's name, small, above the card title. */
 export const StudentScreenEyebrow: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (

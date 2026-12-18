@@ -3,19 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
 
-/**
- * Pins the view-only filter behavior in `useStudentAssignments`. View-only
- * sessions are shared links, not assignments — they must never appear on a
- * student's `/my-assignments` page. The filter checks BOTH the `mode` field
- * (Quiz, Video Activity, Mini App) and `assignmentMode` (Guided Learning),
- * because GL's session doc already has `mode` for play-mode and uses
- * `assignmentMode` for the assignment-mode value (documented in `types.ts`).
- *
- * The asymmetry is the regression-prone part: a refactor that consolidates
- * to a single field name will silently break GL filtering unless this test
- * catches it.
- */
-
 vi.mock('firebase/firestore', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/firestore')>(
@@ -51,16 +38,6 @@ interface FakeSnapshot {
 }
 type SnapshotCallback = (snap: FakeSnapshot) => void;
 
-/**
- * Configure the `onSnapshot` mock so each subscribed collection delivers a
- * specific list of docs synchronously on first call. Other collections (the
- * 5 session kinds × 2 channels × 2 shapes that the hook subscribes to)
- * deliver an empty list so the loadState progresses to 'ready'.
- *
- * The cast on `mockImplementation` works around `onSnapshot`'s heavily
- * overloaded signature (the real type accepts up to 5 args across its
- * overloads); the mock only needs the (ref, onNext) shape the hook uses.
- */
 function deliverDocsByCollection(
   byCollection: Record<string, FakeDoc[]>
 ): void {
@@ -109,8 +86,6 @@ describe('useStudentAssignments — view-only filter', () => {
         {
           id: 'quiz-legacy',
           data: {
-            // No `mode` field — pre-feature session. Must pass through
-            // unchanged so the existing My Assignments behavior holds.
             quizTitle: 'Legacy Quiz',
             classIds: ['c1'],
             status: 'active',
@@ -142,8 +117,6 @@ describe('useStudentAssignments — view-only filter', () => {
           data: {
             title: 'Submissions GL',
             classIds: ['c1'],
-            // GL's session `mode` field is play-mode (structured / guided /
-            // explore) — completely orthogonal to the assignment mode.
             mode: 'guided',
             assignmentMode: 'submissions',
             createdAt: 100,
@@ -162,10 +135,6 @@ describe('useStudentAssignments — view-only filter', () => {
         {
           id: 'gl-leak-test',
           data: {
-            // The trap: this doc has play-mode 'view-only' (which is NOT a
-            // real GuidedLearningMode value, but a refactor that
-            // accidentally collapses the two fields would mishandle this).
-            // The filter must check `assignmentMode`, not `mode`, for GL.
             title: 'Leak Test GL',
             classIds: ['c1'],
             mode: 'view-only', // <-- play-mode field, must not gate
@@ -186,8 +155,6 @@ describe('useStudentAssignments — view-only filter', () => {
 
     const ids = result.current.assignments.map((a) => a.sessionId);
     expect(ids).toContain('gl-submissions');
-    // gl-leak-test has play-mode 'view-only' but assignmentMode 'submissions'
-    // — must surface (the filter incorrectly checking `mode` would drop it).
     expect(ids).toContain('gl-leak-test');
     expect(ids).not.toContain('gl-view-only');
   });

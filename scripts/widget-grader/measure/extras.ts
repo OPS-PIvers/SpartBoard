@@ -1,5 +1,3 @@
-// Drives the harness for the S7 criteria (I3, I4, I5, V2, V5, C4, C6, R1, R2, R3, R5) on one widget.
-
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
@@ -51,7 +49,6 @@ const MAX_TABS = 60;
 const FAST_INTERVAL_MS = 1000;
 const STEP_TIMEOUT_MS = 5000;
 
-// axe-core ships with jest-axe, so the measurer needs no new dependency.
 const axeSource = (): string | null => {
   try {
     const fromJestAxe = createRequire(
@@ -158,7 +155,6 @@ async function keyboard(page: Page, widgetId: string) {
           type: 'tag',
           values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
         },
-        // S5 grades contrast against the board background.
         rules: { 'color-contrast': { enabled: false } },
         resultTypes: ['violations'],
       });
@@ -180,7 +176,6 @@ async function settingsChanges(
   try {
     await openHarness(page, { ...base, settingsOpen: true });
   } catch (err) {
-    // A settings face that never settles is measured as having no panel.
     if (!(err instanceof Error) || err.name !== 'TimeoutError') throw err;
     return { hasPanel: false, panelOverlap: 0, tried: [] };
   }
@@ -244,7 +239,6 @@ async function settingsChanges(
       continue;
     }
     await page.waitForTimeout(SETTLE_MS);
-    // Some controls open dialogs; close them so the next control is reachable.
     if (
       (await page.locator('[role="dialog"], [role="alertdialog"]').count()) > 0
     )
@@ -360,7 +354,6 @@ async function perfAndMulti(
     }
   }
 
-  // R5: acting on the first instance must not change the second.
   let secondChanged: boolean | null = null;
   if (rendered) {
     const before = await faceText(page, type, 2);
@@ -401,7 +394,6 @@ export async function measureExtras(
   opts: ExtrasOptions
 ): Promise<Measurement[]> {
   const errors = new ErrorLog(page);
-  // Controls can vanish as settings change; no single step may stall the widget's run.
   page.setDefaultTimeout(STEP_TIMEOUT_MS);
   page.setDefaultNavigationTimeout(30_000);
   const widgetId = windowId(type);
@@ -461,7 +453,6 @@ export async function measureExtras(
       controlSelector: CONTROL_SELECTOR,
     });
   }
-  // Forced states may log on purpose; they are not G3 runs.
   await errors.drain(page);
   trace('states');
 

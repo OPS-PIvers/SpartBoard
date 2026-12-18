@@ -6,7 +6,6 @@ import { WidgetData, FeaturePermission } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { AuthContextType } from '@/context/AuthContextValue';
 
-// Mock useAuth
 vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(),
 }));
@@ -156,12 +155,10 @@ describe('TalkingToolWidget', () => {
 
     render(<TalkingToolWidget widget={mockWidget} />);
 
-    // Check if the title "Listen Closely" is visible in the main content
     expect(
       screen.getByText('Listen Closely', { selector: 'h3' })
     ).toBeInTheDocument();
 
-    // Check if a specific stem from "Listen Closely" is visible
     expect(screen.getByText(/What do you mean by/)).toBeInTheDocument();
   });
 
@@ -182,16 +179,13 @@ describe('TalkingToolWidget', () => {
 
     render(<TalkingToolWidget widget={mockWidget} />);
 
-    // Find and click the "Share What You Think" button in the sidebar
     const shareButton = screen.getByText('Share What You Think');
     fireEvent.click(shareButton);
 
-    // Check if the title "Share What You Think" is now visible in the main content
     expect(
       screen.getByText('Share What You Think', { selector: 'h3' })
     ).toBeInTheDocument();
 
-    // Check if a specific stem from "Share What You Think" is visible
     expect(
       screen.getByText(/I think ________ because ________./)
     ).toBeInTheDocument();
@@ -202,13 +196,11 @@ describe('TalkingToolWidget', () => {
 
     const { rerender } = render(<TalkingToolWidget widget={mockWidget} />);
 
-    // Select the "Share What You Think" tab
     fireEvent.click(screen.getByText('Share What You Think'));
     expect(
       screen.getByText('Share What You Think', { selector: 'h3' })
     ).toBeInTheDocument();
 
-    // Admin live-updates feature permissions, dropping the "share" category
     vi.mocked(useAuth).mockReturnValue(
       mockAuthContext({
         featurePermissions: [
@@ -241,12 +233,10 @@ describe('TalkingToolWidget', () => {
     );
     rerender(<TalkingToolWidget widget={mockWidget} />);
 
-    // Content falls back to the first remaining category
     expect(
       screen.getByText('Listen Closely', { selector: 'h3' })
     ).toBeInTheDocument();
 
-    // The sidebar button for that same category must be the one highlighted as active
     const listenButton = screen
       .getByText('Listen Closely', {
         selector: 'span',

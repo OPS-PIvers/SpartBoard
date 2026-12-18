@@ -31,7 +31,6 @@ export const harnessUrl = (q: HarnessQuery): string => {
   return `/widget-grader-dev?${params.toString()}`;
 };
 
-/** The six plan sizes (R11 test matrix) for one widget. */
 export const renderSizes = (type: string): MeasurementSize[] => {
   const e = envelopeSizes(type as WidgetType);
   return [

@@ -27,9 +27,7 @@ import {
 import { useMarkupHistory, type MarkupHistory } from './useMarkupHistory';
 import type { DrawTool, MarkupTool, PaperMarkupBinding } from './types';
 
-/** Screen pixels a press may wander and still count as a click. */
 export const CLICK_SLOP_PX = 4;
-/** Arrow-key nudge, and with Shift. */
 export const NUDGE_MM = 0.5;
 export const NUDGE_FAR_MM = 5;
 
@@ -76,25 +74,19 @@ type Drag =
       preview: PaperMarkupItem;
     };
 
-/** The comment popover: an item's comment, or a pin not yet placed. */
 export type CommentEdit =
   | { target: 'item'; id: string; text: string }
   | { target: 'pending-pin'; at: PaperPointMm; text: string };
 
 export interface PaperMarkupEditor {
   viewport: PaperRectMm;
-  /** Items as drawn right now, with any drag applied. */
   shown: readonly PaperMarkupItem[];
-  /** The shape being drawn, before it becomes an item. */
   draft: PaperMarkupItem | null;
   numbers: ReadonlyMap<string, number>;
   tool: MarkupTool;
   setTool: (tool: MarkupTool) => void;
-  /** A saved comment the pin tool drops on the next click, or null. */
   armedComment: string | null;
-  /** Arms the pin tool with a saved comment; the next click drops a pin that carries it. */
   armComment: (text: string) => void;
-  /** Removes every mark in one step, so undo brings them back. */
   clearAll: () => void;
   stamp: PaperMarkupStamp;
   setStamp: (stamp: PaperMarkupStamp) => void;
@@ -116,12 +108,9 @@ export interface PaperMarkupEditor {
   drag: (pointerId: number, mm: PaperPointMm, client: PaperPointMm) => void;
   release: (pointerId: number, mm: PaperPointMm, client: PaperPointMm) => void;
   cancelDrag: () => boolean;
-  /** Drops a stamp or opens a pin at the middle of the crop, for keyboard users. */
   placeAtCentre: () => boolean;
   nudge: (dx: number, dy: number) => boolean;
-  /** Grows or shrinks the selected box from its bottom-right corner; false for pins and stamps. */
   resizeSelected: (dw: number, dh: number) => boolean;
-  /** Escape: the in-progress shape, then the selection, then the tool. */
   escape: () => boolean;
 }
 
@@ -138,7 +127,6 @@ const withColor = <T extends PaperMarkupItem>(
   return next;
 };
 
-// The corner follows the pointer's travel, so grabbing a handle never makes the shape jump.
 const resizeBy = (
   d: Extract<Drag, { kind: 'resize' }>,
   mm: PaperPointMm,
@@ -166,7 +154,6 @@ const withComment = (item: PaperMarkupItem, text: string): PaperMarkupItem => {
 const cleanComment = (text: string) =>
   text.trim().slice(0, PAPER_MARKUP_MAX_COMMENT_CHARS);
 
-/** All editor state for one answer; the caller keys it per response and question. */
 export function usePaperMarkupEditor(
   binding: PaperMarkupBinding | undefined,
   boxMm: PaperRectMm | null
@@ -192,7 +179,6 @@ export function usePaperMarkupEditor(
   const atCap = items.length >= PAPER_MARKUP_MAX_ITEMS;
   const tool: MarkupTool = atCap ? 'select' : toolPick;
   const armedComment = tool === 'pin' ? armedPick : null;
-  // An undo can remove the selected item out from under the selection.
   const selected = items.find((i) => i.id === selectedPick) ?? null;
   const selectedId = selected?.id ?? null;
 
@@ -340,7 +326,6 @@ export function usePaperMarkupEditor(
 
   const press = useCallback(
     (p: MarkupPress): boolean => {
-      // A press outside an open comment keeps what was typed, like Save.
       if (comment) {
         saveComment();
         return false;

@@ -9,7 +9,6 @@ import { DashboardContextValue } from '@/context/DashboardContextValue';
 import { WidgetData, ChecklistConfig } from '@/types';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 
-// Mock dependencies
 vi.mock('@/context/useDashboard');
 vi.mock('lucide-react', () => ({
   CheckSquare: () => <div data-testid="check-square" />,
@@ -29,9 +28,6 @@ vi.mock('lucide-react', () => ({
   Pencil: () => <div data-testid="pencil" />,
   Link2: () => <div data-testid="link-2" />,
 }));
-// Class groups default OFF here, so these suites keep asserting the
-// pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
-// Flip `gate.enabled` inside a test to exercise the feature.
 const gate = vi.hoisted(() => ({ enabled: false }));
 vi.mock('@/hooks/useRosterGroupsGate', () => ({
   useRosterGroupsGate: () => gate.enabled,
@@ -285,7 +281,6 @@ describe('ChecklistWidget', () => {
 
     expect(screen.getByText('Task 1')).toBeInTheDocument();
     expect(screen.getByText('Task 2')).toBeInTheDocument();
-    // One checked, one unchecked
     expect(screen.getByTestId('circle')).toBeInTheDocument();
     expect(screen.getByTestId('check-circle-2')).toBeInTheDocument();
   });
@@ -580,14 +575,6 @@ describe('ChecklistSettings Nexus Connection', () => {
   });
 });
 
-/**
- * Pool filter (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D22).
- *
- * Checklist has no class chip, so the pool is chosen in the settings drawer —
- * but the behaviour that matters is the same as every other pooled widget:
- * the gate has to hold, and a group deleted out from under the widget must
- * fall back to the whole class rather than emptying it.
- */
 describe('ChecklistWidget — class group pool', () => {
   const rosterContext: Partial<DashboardContextValue> = {
     ...defaultContext,

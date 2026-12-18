@@ -6,12 +6,10 @@ import { learningItemUrl } from '@/config/professionalLearning';
 import { copyText } from '@/utils/copyText';
 import { logError } from '@/utils/logError';
 
-/** Copies a link that opens one published module or path for any staff member (after sign-in). */
 export const CopyLinkButton: React.FC<{
   kind: 'module' | 'path';
   id: string;
   title: string;
-  /** An error line for the page, or null to clear it. */
   onMessage: (message: string | null) => void;
 }> = ({ kind, id, title, onMessage }) => {
   const [copied, setCopied] = useState(false);

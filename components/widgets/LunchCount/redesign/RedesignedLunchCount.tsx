@@ -29,7 +29,6 @@ import { MiddleHighLunchCount } from '../MiddleHighLunchCount';
 
 const PAD = 'clamp(6px, 2.4cqmin, 20px)';
 
-// Paul's layout: three zones across the top, the Unassigned tray below; useBoardFit keeps every chip on screen.
 export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {

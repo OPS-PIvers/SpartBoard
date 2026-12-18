@@ -8,6 +8,5 @@ const subscribeWide = (cb: () => void) => {
 };
 const getWide = () => window.matchMedia(WIDE_QUERY).matches;
 
-/** D3: mouse, trackpad and keyboard only. */
 export const useComputerScreen = () =>
   useSyncExternalStore(subscribeWide, getWide, () => true);

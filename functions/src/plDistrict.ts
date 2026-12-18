@@ -1,4 +1,3 @@
-// Professional Learning district report (docs/plans/PROFESSIONAL_LEARNING.md L17, L28, L36): one school year's hours and required-training completion, as counts; a building admin sees their buildings' required training.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -38,7 +37,6 @@ import {
 
 type Db = admin.firestore.Firestore;
 
-/** A building admin's buildings, every stored form of each id, or null for anyone else (L17). */
 export async function buildingAdminScope(
   db: Db,
   email: string
@@ -58,7 +56,6 @@ export async function buildingAdminScope(
   return ids.length ? new Set(ids.flatMap(buildingIdVariants)) : null;
 }
 
-/** How many current staff still need each mandatory topic, from the private licensure profiles (L19); counts only. */
 export async function licensureTopicCounts(
   db: Db,
   staff: ReadonlySet<string>
@@ -98,7 +95,6 @@ export async function licensureTopicCounts(
   return topicCounts({ profiles, records, staff, minGroup: MIN_RESPONSES });
 }
 
-/** The district report for one school year, or a building admin's part of it. */
 export async function buildDistrictReport(
   db: Db,
   schoolYear: number,
@@ -148,7 +144,6 @@ export async function buildDistrictReport(
     const data = snap.data();
     if (!data) return [];
     const title: unknown = data.title;
-    // A completion past a repeat's reopen date no longer counts (L14).
     const repeats = (byItem.get(snap.id) ?? []).flatMap((a) =>
       a.repeat ? [a.repeat] : []
     );
@@ -200,7 +195,6 @@ export async function buildDistrictReport(
 export const plDistrictReportV1 = onCall(
   { memory: '1GiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
-    // A view-as tab never counts as a Manager, as in the rules' plSees.
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }

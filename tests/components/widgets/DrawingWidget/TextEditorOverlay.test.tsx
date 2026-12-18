@@ -66,7 +66,6 @@ describe('TextEditorOverlay', () => {
       />
     );
     const editor = container.querySelector('[role="textbox"]') as HTMLElement;
-    // Simulate typing — bypass IME by directly setting innerText.
     act(() => {
       editor.innerText = 'hello world';
     });
@@ -156,9 +155,6 @@ describe('TextEditorOverlay', () => {
       editor.innerText = '   ';
     });
     fireEvent.keyDown(editor, { key: 'Enter', metaKey: true });
-    // The editor itself no longer makes the empty-removes-object decision —
-    // that's the caller's job. The committed content is the whitespace-only
-    // string (caller will see content.trim() === '' and act accordingly).
     expect(onCommit).toHaveBeenCalledTimes(1);
     const committed = onCommit.mock.calls[0][0] as TextObject;
     expect(committed.content.trim()).toBe('');
@@ -166,11 +162,6 @@ describe('TextEditorOverlay', () => {
   });
 
   it('stops React-synthetic keydown propagation (Backspace/Arrow keys do not bubble to canvas-level handlers)', () => {
-    // The wrapper this overlay mounts inside (Widget / AnnotationOverlay)
-    // attaches its own onKeyDown for selection/undo. We assert the editor's
-    // handler invokes `stopPropagation` on its synthetic event so those
-    // wrappers never see Backspace/Arrow keys while editing. We probe this
-    // via an ancestor React handler — synthetic propagation is gated.
     const ancestorHandler = vi.fn();
     const { container } = render(
       <div onKeyDown={ancestorHandler}>
@@ -186,7 +177,6 @@ describe('TextEditorOverlay', () => {
     const editor = container.querySelector('[role="textbox"]') as HTMLElement;
     fireEvent.keyDown(editor, { key: 'Backspace' });
     expect(ancestorHandler).not.toHaveBeenCalled();
-    // Arrow keys also stay local to the editor.
     fireEvent.keyDown(editor, { key: 'ArrowLeft' });
     expect(ancestorHandler).not.toHaveBeenCalled();
   });
@@ -214,9 +204,6 @@ describe('TextEditorOverlay', () => {
 
 describe('TextEditorOverlay — unsaved-content guards', () => {
   it('REGRESSION: swapping to a new object while unfinalized commits the previous text first', () => {
-    // Clicking the canvas with the text tool spawns a fresh object BEFORE
-    // blur fires. Reseeding the editor used to wipe the old text so the
-    // late blur committed an empty string and the note vanished.
     const onCommit = vi.fn();
     const { container, rerender } = render(
       <TextEditorOverlay
@@ -244,9 +231,7 @@ describe('TextEditorOverlay — unsaved-content guards', () => {
     const committed = onCommit.mock.calls[0][0] as TextObject;
     expect(committed.id).toBe('first');
     expect(committed.content).toBe('keep me');
-    // The editor now holds the new (empty) object.
     expect(editor.innerText).toBe('');
-    // A later blur commits the second object, not the first again.
     fireEvent.blur(editor);
     expect(onCommit).toHaveBeenCalledTimes(2);
     expect((onCommit.mock.calls[1][0] as TextObject).id).toBe('second');
@@ -276,7 +261,6 @@ describe('TextEditorOverlay — unsaved-content guards', () => {
     expect((onCommit.mock.calls[0][0] as TextObject).content).toBe(
       'via handle'
     );
-    // The blur that follows unmount/refocus must not double-commit.
     fireEvent.blur(editor);
     expect(onCommit).toHaveBeenCalledTimes(1);
   });

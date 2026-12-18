@@ -1,4 +1,3 @@
-// Teachers add or remove only themselves on a preview's Beta list, and only where an admin allowed opt-in.
 import './functionsInit';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -8,7 +7,6 @@ import { isAiTeacherCaller } from './aiCallerGate';
 import { isExcludedFrom } from './permissionExclusion';
 import { permissionAudienceAllows } from './featureGrant';
 
-/** Most people one opt-in Beta list may hold, so a doc can't grow without bound. */
 export const MAX_OPT_IN_BETA_USERS = 3000;
 
 const FEATURE_ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -18,7 +16,6 @@ export interface OptInRequest {
   optIn: boolean;
 }
 
-/** The request body, or throws invalid-argument. */
 export function parseOptInRequest(data: unknown): OptInRequest {
   const d = (data && typeof data === 'object' ? data : {}) as Record<
     string,
@@ -31,7 +28,6 @@ export function parseOptInRequest(data: unknown): OptInRequest {
   return { featureId: d.featureId, optIn: d.optIn };
 }
 
-/** True when this saved permission lets teachers join or leave its Beta list. */
 export function optInOpen(perm: Record<string, unknown> | undefined): boolean {
   return (
     !!perm &&
@@ -51,7 +47,6 @@ export type OptInPlan =
       message: string;
     };
 
-/** The Beta list after this caller joins or leaves it; touches only the caller's own email. */
 export function planOptIn(
   perm: Record<string, unknown> | undefined,
   emailLower: string,
@@ -102,7 +97,6 @@ export const setPreviewOptInV1 = onCall(
     const emailLower = (token.email ?? '').trim().toLowerCase();
     const ref = db.collection('global_permissions').doc(featureId);
     if (optIn) {
-      // Buildings and tier can't change inside the transaction, so check them once up front.
       const snap = await ref.get();
       const perm = snap.data();
       if (

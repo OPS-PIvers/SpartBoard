@@ -1,4 +1,3 @@
-/** Hourly retry for project uploads the onCreate trigger left at `firebase`, `failed` or a stale `syncing`. */
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
 import {
@@ -27,24 +26,16 @@ import './functionsInit';
 
 type Firestore = admin.firestore.Firestore;
 
-/** First retry waits this long after the last touch; each attempt doubles it. */
 export const PROJECT_RETRY_BASE_MS = 10 * 60 * 1000;
 export const PROJECT_RETRY_MAX_BACKOFF_MS = 6 * 60 * 60 * 1000;
-/** A teacher who has not connected Drive is retried at most daily. */
 export const PROJECT_CONSENT_BACKOFF_MS = 24 * 60 * 60 * 1000;
-/** Retries per run; only docs actually retried count, so backed-off docs never starve newer ones. */
 export const MAX_UPLOADS_PER_RUN = 500;
-/** Runaway guard on docs read, not an expected volume. */
 export const MAX_SCANNED_PER_RUN = 5000;
-/** Wall-clock budget for the retry phase so the later phases still run inside the 540 s timeout. */
 export const PROJECT_RETRY_BUDGET_MS = 240 * 1000;
 export const UPLOAD_PAGE_SIZE = 100;
 const MAX_BACKFILL_PAGES = 5;
-/** Wall-clock budget for the backfill so the orphan phase still runs inside the timeout. */
 export const PROJECT_BACKFILL_BUDGET_MS = 120 * 1000;
-/** Queue doc holding the backfill position; it has no attemptedAt, so the wall sweep's retry query skips it. */
 export const PROJECT_BACKFILL_CURSOR_DOC = '_backfill_cursor_project';
-/** Failed sweeps that never reached the claim before the upload is given up as lost. */
 export const MAX_PRE_CLAIM_SWEEPS = 8;
 
 export interface ProjectSweepDeps {
@@ -67,7 +58,6 @@ export interface ProjectSweepSummary {
   phaseErrors: string[];
 }
 
-/** Exponential backoff on the doc's own attempt count, capped. */
 export function projectRetryDelayMs(attemptCount: number): number {
   const attempts = Math.max(0, Math.floor(attemptCount));
   return Math.min(
@@ -76,7 +66,6 @@ export function projectRetryDelayMs(attemptCount: number): number {
   );
 }
 
-/** A retryable upload untouched for longer than its backoff window. */
 export function isStuckProjectUpload(
   data: Record<string, unknown> | undefined,
   now: number
@@ -101,18 +90,15 @@ export function isStuckProjectUpload(
     typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;
   let delay: number;
   if (attempts >= MAX_ARCHIVE_ATTEMPTS) {
-    // A capped doc only needs the claim to settle it 'lost', so it waits no longer.
     delay = PROJECT_RETRY_BASE_MS;
   } else if (data.archiveErrorReason === 'needs-consent') {
     delay = PROJECT_CONSENT_BACKOFF_MS;
   } else {
-    // Sweep stamps also count, so a doc that throws before the claim still backs off.
     delay = projectRetryDelayMs(Math.max(attempts, sweeps));
   }
   return now - lastTouched >= delay;
 }
 
-/** `project_uploads/{runId}/{groupId}/{uploadId}/{file}`, nothing deeper or shallower. */
 export function parseProjectObjectName(
   name: string
 ): ArchiveProjectUploadRequest | null {
@@ -123,7 +109,6 @@ export function parseProjectObjectName(
   return { runId, groupId, uploadId };
 }
 
-/** The ids of an `uploads` doc under `project_runs/{run}/groups/{group}`, or null for an unrelated subtree. */
 function projectUploadIds(
   ref: admin.firestore.DocumentReference
 ): ArchiveProjectUploadRequest | null {
@@ -142,7 +127,6 @@ function errorCode(err: unknown): string {
   return typeof code === 'string' ? code : '';
 }
 
-/** Settles 'lost' when the run, group or file is gone, or the retry keeps failing before the claim. */
 export async function settleIfUnrecoverable(
   db: Firestore,
   ref: admin.firestore.DocumentReference,
@@ -168,7 +152,6 @@ export async function settleIfUnrecoverable(
           typeof data.attemptCount === 'number' ? data.attemptCount : 0;
         const sweeps =
           typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;
-        // A consent failure keeps attemptCount at 0 by design, so it never counts here.
         if (attempts > 0 || data.archiveErrorReason === 'needs-consent') {
           return false;
         }
@@ -228,7 +211,6 @@ async function retryStuckUploads(
       const sweeps =
         typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;
       try {
-        // Stamped first so a retry that throws or times out still backs off; update() never recreates a deleted doc.
         await docSnap.ref.update({
           sweepAttemptedAt: now,
           sweepAttempts: sweeps + 1,
@@ -238,7 +220,6 @@ async function retryStuckUploads(
       }
       summary.retried++;
       try {
-        // The core's transactional claim makes this safe against a live trigger or a second sweep.
         await deps.archiveOne(ids);
         summary.recovered++;
       } catch (err) {
@@ -253,7 +234,6 @@ async function retryStuckUploads(
   }
 }
 
-/** Queues uploads flagged before the cleanup queue existed; the wall sweep drains the queue. */
 async function backfillCleanupFlags(
   db: Firestore,
   deps: ProjectSweepDeps,
@@ -308,7 +288,6 @@ async function sweepOrphanedObjects(
   const objects = await deps.listObjects(`${PROJECT_UPLOADS_ROOT}/`);
   for (const object of objects) {
     summary.objectsScanned++;
-    // Age first, so young objects cost no Firestore read.
     if (
       object.createdAt === 0 ||
       now - object.createdAt < ORPHAN_OBJECT_AGE_MS
@@ -335,7 +314,6 @@ async function sweepOrphanedObjects(
     } catch {
       continue;
     }
-    // Only a 'lost' upload can still point here; drop the dead path and keep its real error.
     if (data && data.storagePath === object.name) {
       await ref
         .update({ storagePath: admin.firestore.FieldValue.delete() })

@@ -9,11 +9,9 @@ interface AddSpotProps {
   onAddAt: (placement: WallPlacement) => void;
   className?: string;
   style?: React.CSSProperties;
-  /** Skip the hover gating so the spot is always visible (fixed-corner spots). */
   alwaysVisible?: boolean;
 }
 
-/** A plus button that pre-fills the composer with a placement; hidden until its host is hovered or focused. */
 export const AddSpot: React.FC<AddSpotProps> = ({
   mode,
   placement,

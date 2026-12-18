@@ -1,7 +1,6 @@
 import type { QuizPublicQuestion } from '@/types';
 import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
 
-// Pipe-encoded Matching, Ordering and choose-all answers as readable text; branches on type since Ordering items can hold colons.
 export function formatAnswerForDisplay(
   raw: string,
   type: QuizPublicQuestion['type']

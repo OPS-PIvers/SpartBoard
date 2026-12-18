@@ -1,6 +1,3 @@
-// Rules for PLC norming copies (member read, no client writes) and the private flag pointer (owner read only).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

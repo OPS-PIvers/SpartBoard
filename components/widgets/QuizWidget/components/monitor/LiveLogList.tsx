@@ -16,7 +16,6 @@ const describe = (entry: QuizLiveLogEntry): string => {
   return entry.noteId ? `Nudge: ${NUDGE_NOTE_TEXT[entry.noteId]}` : 'Nudge';
 };
 
-/** What the teacher did in Live view for one student. Teacher-only; students never see it. */
 export const LiveLogList: React.FC<{ entries: QuizLiveLogEntry[] }> = ({
   entries,
 }) => (

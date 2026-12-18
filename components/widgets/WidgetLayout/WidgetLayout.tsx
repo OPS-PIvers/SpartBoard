@@ -1,10 +1,6 @@
 import React from 'react';
 import { WidgetLayout as WidgetLayoutProps } from '@/types';
 
-/**
- * Standardized layout component for all widgets.
- * Implements the flexbox structure defined in the implementation plan.
- */
 export const WidgetLayout: React.FC<WidgetLayoutProps> = ({
   header,
   content,

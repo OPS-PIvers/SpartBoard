@@ -173,7 +173,6 @@ async function run() {
     return;
   }
 
-  // Each doc writes only if nobody saved it since it was read; a skipped doc converts on the next run.
   const done = { sets: 0, snapshots: 0 };
   const skipped = [];
   const write = async (ref, update, lastUpdateTime, label, id) => {
@@ -209,7 +208,6 @@ async function run() {
   }
 }
 
-// Guard direct execution so the helpers can be imported and unit-tested.
 const isMain =
   process.argv[1] && resolve(process.argv[1]) === resolve(__filename);
 if (isMain) {

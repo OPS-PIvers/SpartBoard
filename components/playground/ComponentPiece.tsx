@@ -1,5 +1,3 @@
-// A Sketch's component Piece drawn as the real shared component, and its props inspector (UI_PLAYGROUND.md D17).
-
 import React, { useId } from 'react';
 import { icons } from 'lucide-react';
 import {
@@ -126,7 +124,6 @@ const BUTTON_VARIANT_OPTIONS: readonly ButtonVariant[] = BUTTON_VARIANTS;
 const ICON_BUTTON_VARIANT_OPTIONS: readonly IconButtonVariant[] =
   ICON_BUTTON_VARIANTS;
 
-// "Paris: 14 *" is a row of 14 marked correct.
 const parseBarRows = (v: PiecePropValue | undefined) =>
   lines(v).map((line, i) => {
     const correct = line.endsWith('*');
@@ -137,7 +134,6 @@ const parseBarRows = (v: PiecePropValue | undefined) =>
     return { key: `${i}`, label, count, isCorrect: correct };
   });
 
-// "Pencil: Edit >" is a row with an icon and a side menu; " *" checks it and " !" makes it red.
 const parseMenuRows = (v: PiecePropValue | undefined): OverflowMenuPanelRow[] =>
   lines(v).map((line) => {
     let label = line;
@@ -162,10 +158,8 @@ const parseMenuRows = (v: PiecePropValue | undefined): OverflowMenuPanelRow[] =>
 const noop = (): void => undefined;
 const num = (v: PiecePropValue | undefined, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback;
-// A Piece's live controls carry no tour anchor; the real screens do.
 const NO_ANCHOR = {};
 
-// "Heading: Section" is a row with an icon; " !" disables it.
 const parseSplitRows = (v: PiecePropValue | undefined): SplitButtonItem[] =>
   lines(v).map((line, i) => {
     const disabled = line.endsWith(' !');
@@ -183,7 +177,6 @@ const parseSplitRows = (v: PiecePropValue | undefined): SplitButtonItem[] =>
     };
   });
 
-// Repeated labels keep the first, so every tab has its own key.
 const tabList = (v: PiecePropValue | undefined) =>
   [...new Set(lines(v))].map((label) => ({ key: label, label }));
 
@@ -205,7 +198,6 @@ const MetaSelectPiece: React.FC<{ p: Props; set: SetProp }> = ({ p, set }) => {
   );
 };
 
-/** One renderer per manifest entry; the type keeps the two in step. */
 const RENDERERS: Record<
   PieceName,
   (props: Props, set: SetProp) => React.ReactNode
@@ -621,7 +613,6 @@ const RENDERERS: Record<
   ),
   SplitButton: (p) => (
     <SplitButton
-      // Remounts when Menu open changes, so the canvas shows the picked state.
       key={bool(p.open) ? 'open' : 'closed'}
       label={str(p.label)}
       icon={lucideIconByName(p.icon) ?? icons.Plus}
@@ -696,7 +687,6 @@ const RENDERERS: Record<
   CollapsibleSection: (p) => (
     <div className="w-full self-start">
       <CollapsibleSection
-        // Remounts when Open changes, since the section keeps its own state.
         key={bool(p.defaultOpen) ? 'open' : 'closed'}
         label={str(p.label)}
         icon={lucideIconByName(p.icon) ?? undefined}
@@ -814,11 +804,9 @@ export interface ComponentPieceProps {
   piece: Pick<ComponentPieceData, 'component' | 'props'> & {
     style?: PieceStyle;
   };
-  /** Interacting with a live control (a Toggle, a segment) writes its new props here. */
   onPropsChange?: (props: Record<string, PiecePropValue>) => void;
 }
 
-/** Draws a component Piece as the real component, filling the box the canvas gives it. */
 export const ComponentPiece: React.FC<ComponentPieceProps> = ({
   piece,
   onPropsChange,
@@ -841,7 +829,6 @@ export const ComponentPiece: React.FC<ComponentPieceProps> = ({
     onPropsChange?.({ ...piece.props, [name]: value });
   const hug = pieceHugs(piece.component);
   const recolor = recolorProps(piece.component, piece.style);
-  // A zoomed component draws smaller or bigger; one that fills its box still fills it.
   const zoom = pieceZoom(piece.style);
   const zoomStyle: React.CSSProperties =
     zoom === 1
@@ -873,7 +860,6 @@ const SIZE_WORDS: Record<string, string> = {
   '3xl': '3X large',
 };
 
-// "ghost-danger" reads "Ghost danger"; size codes read as words.
 const choiceLabel = (opt: string): string => {
   if (opt === '') return 'Default';
   if (SIZE_WORDS[opt]) return SIZE_WORDS[opt];
@@ -996,7 +982,6 @@ const PropControl: React.FC<{
 
 const GALLERY_COMPONENTS = new Set<PieceName>(['Button', 'IconButton']);
 
-/** Each variant drawn as the real component, so the look is picked by sight. */
 const VariantGallery: React.FC<{
   component: PieceName;
   spec: Extract<PiecePropSpec, { kind: 'choice' }>;
@@ -1063,7 +1048,6 @@ export interface ComponentPieceInspectorProps {
   onChange: (props: Record<string, PiecePropValue>) => void;
 }
 
-/** Edits a component Piece's props from its manifest entry. */
 export const ComponentPieceInspector: React.FC<
   ComponentPieceInspectorProps
 > = ({ piece, onChange }) => {

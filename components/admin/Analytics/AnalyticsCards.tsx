@@ -1,4 +1,3 @@
-// Cards shared by every Analytics tab.
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -8,7 +7,6 @@ import {
   type AnalyticsDayRange,
 } from './analyticsTheme';
 
-/** The dark chart tooltip every Analytics chart uses. */
 export const CustomTooltip = ({
   active,
   label,
@@ -84,7 +82,6 @@ export const PanelCard: React.FC<
   </div>
 );
 
-/** The 7d / 30d / 90d buttons; pass a tour anchor when a tour should reach them. */
 export const DayRangeToggle: React.FC<{
   value: AnalyticsDayRange;
   onChange: (days: AnalyticsDayRange) => void;

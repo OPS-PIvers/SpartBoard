@@ -18,7 +18,6 @@ interface DieFaceProps {
   pipColor: string;
 }
 
-/** Flat die: pips for a six-sided die, a numeral for every other kind. */
 export const DieFace: React.FC<DieFaceProps> = ({
   value,
   sides,

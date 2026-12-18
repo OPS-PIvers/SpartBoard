@@ -50,7 +50,6 @@ const ops = {
   increment: (n: number) => ({ increment: n }),
 };
 
-/** Applies a pacing patch the way Firestore would, so the stored result can be derived again. */
 function applyPatch(
   session: SessionFields,
   patch: Record<string, unknown>
@@ -582,7 +581,6 @@ describe('teacher and student disagreements (audit A2 section 3)', () => {
       livePacingPatch({ type: 'resume', playheadSeconds: 7 }, 1, ops) ?? {}
     );
     expect(liveStudentScreen(resumed, questions, []).kind).toBe('watch');
-    // The server refused a check that raced the resume: the card shows closed.
     expect(liveStudentScreen(STORED.question, questions, [], 'q1').kind).toBe(
       'closed'
     );
@@ -622,7 +620,6 @@ describe('teacher and student disagreements (audit A2 section 3)', () => {
     expect(deriveVaSessionState({ status: 'ended' }, 'paused')?.mode).toBe(
       'self-paced'
     );
-    // Answers are not a state change, so the response stays in progress until the student finishes.
     const inProgress: VaResponseState = { kind: 'in-progress', resumed: false };
     expect(
       responseTransition(inProgress, { type: 'answer' }, { completedAt: null })

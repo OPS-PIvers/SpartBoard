@@ -1,19 +1,3 @@
-/**
- * Tests for the per-widget surgical merge logic in DashboardContext.
- *
- * When the desktop has unsaved local changes and a Firestore snapshot arrives,
- * the onSnapshot handler performs a per-widget merge:
- *   - Widgets whose config/layout changed locally keep their local values.
- *   - Widgets untouched locally accept the incoming server values.
- *
- * These tests document the merge outcomes for three scenarios called out by
- * code review:
- *   1. Local config change on one widget + remote config change on another.
- *   2. Remote deletion of a previously-synced widget while local edits exist.
- *   3. Local changes to non-config, non-layout widget fields (customTitle,
- *      isPinned, annotation, transparency).
- */
-
 import React, { useEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -22,17 +6,8 @@ import { useDashboard } from '@/context/useDashboard';
 import { Dashboard, WidgetData, DEFAULT_GLOBAL_STYLE } from '@/types';
 import { updateDoc } from 'firebase/firestore';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
-// Mutable so a test can flip the phone-remote toggle off.
 const authState = { remoteControlEnabled: true };
 
-// Stable singleton — a fresh object per render would churn the `user`
-// dependency on the dashboards-subscription effect and reset `loading` to
-// true on every commit, trapping any effect gated on `!loading` (e.g. the
-// autosave effect), even between renders that changed nothing relevant.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -60,9 +35,6 @@ let capturedSnapshotCb: SnapshotCb | null = null;
 
 const mockSaveDashboard = vi.fn().mockResolvedValue(Date.now());
 
-// Stable singleton objects — a fresh object (or fresh vi.fn() inside one) per
-// render churns the mount effect's `subscribeToDashboards`/`saveDashboard`
-// deps, re-triggering `setLoading(true)` on every commit (see authMock above).
 const firestoreMock = {
   saveDashboard: mockSaveDashboard,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -134,12 +106,6 @@ vi.mock('@/hooks/useSharedCollection', () => ({
 }));
 
 vi.mock('firebase/firestore', async (importOriginal) => {
-  // Real module reference so any unmocked Firestore function (e.g. helpers
-  // imported transitively by deeper modules) still resolves to its real
-  // implementation. We override only the functions DashboardContext calls
-  // directly outside the useFirestore abstraction — primarily the
-  // dock-hydration path that reads userProfile via doc()/getDoc() and
-  // persists via setDoc().
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
     ...actual,
@@ -163,10 +129,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer — exposes context values outside React tree
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -178,15 +140,10 @@ interface ContextSnapshot {
   updateDashboard: ReturnType<typeof useDashboard>['updateDashboard'];
 }
 
-/**
- * Renders inside DashboardProvider and writes the latest context values into
- * a plain-object ref after each commit (via useEffect), which tests can read.
- */
 const TestConsumer: React.FC<{
   stateRef: { current: ContextSnapshot | null };
 }> = ({ stateRef }) => {
   const ctx = useDashboard();
-  // Write to the ref AFTER render (in an effect) to satisfy react-hooks/refs.
   useEffect(() => {
     stateRef.current = {
       dashboards: ctx.dashboards,
@@ -212,11 +169,6 @@ function setup() {
   return stateRef;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** A minimal WidgetData stub. */
 function makeWidget(id: string, configValue: unknown): WidgetData {
   return {
     id,
@@ -231,7 +183,6 @@ function makeWidget(id: string, configValue: unknown): WidgetData {
   };
 }
 
-/** Build a minimal dashboard with the given widgets. */
 function makeDashboard(widgets: WidgetData[]): Dashboard {
   return {
     id: 'dash-1',
@@ -243,9 +194,6 @@ function makeDashboard(widgets: WidgetData[]): Dashboard {
   };
 }
 
-/**
- * Simulate a Firestore snapshot arriving and wait for the React tree to settle.
- */
 async function pushSnapshot(
   dashboards: Dashboard[],
   hasPendingWrites = false
@@ -264,10 +212,6 @@ async function pushSnapshot(
     await Promise.resolve();
   });
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('DashboardContext per-widget merge', () => {
   beforeEach(() => {
@@ -290,7 +234,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Local drift on widget A (e.g. a running timer) forces the merge path.
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         config: { text: 'local-A' },
@@ -298,7 +241,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // Another device with the full board open edits widget B.
     await pushSnapshot([
       {
         ...makeDashboard([
@@ -325,16 +267,13 @@ describe('DashboardContext per-widget merge', () => {
     const widgetB = makeWidget('wB', 'original-B');
     const initialDashboard = makeDashboard([widgetA, widgetB]);
 
-    // --- Step 1: establish the active dashboard ---
     await pushSnapshot([initialDashboard]);
     await waitFor(() =>
       expect(stateRef.current?.activeDashboard?.id).toBe('dash-1')
     );
 
-    // --- Step 2: second snapshot initialises lastSaved refs ---
     await pushSnapshot([initialDashboard]);
 
-    // --- Step 3: local edit on widget A ---
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         config: { text: 'local-A' },
@@ -342,7 +281,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // Confirm local state reflects the edit
     await waitFor(() => {
       const wA = stateRef.current?.activeDashboard?.widgets.find(
         (w) => w.id === 'wA'
@@ -350,22 +288,18 @@ describe('DashboardContext per-widget merge', () => {
       expect(wA?.config).toMatchObject({ text: 'local-A' });
     });
 
-    // --- Step 4: server snapshot arrives with a different change on widget B ---
     const serverDashboard = makeDashboard([
       makeWidget('wA', 'original-A'), // server doesn't know about local-A yet
       makeWidget('wB', 'server-B'), // server changed widget B
     ]);
     await pushSnapshot([{ ...serverDashboard, updatedAt: 2000 }]);
 
-    // --- Assert: both local and remote changes are preserved ---
     await waitFor(() => {
       const widgets = stateRef.current?.activeDashboard?.widgets;
       expect(widgets).toBeDefined();
       const wA = widgets?.find((w) => w.id === 'wA');
       const wB = widgets?.find((w) => w.id === 'wB');
-      // Local edit wins for widget A
       expect(wA?.config).toMatchObject({ text: 'local-A' });
-      // Server value wins for widget B (untouched locally)
       expect(wB?.config).toMatchObject({ text: 'server-B' });
     });
   });
@@ -383,7 +317,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Local edit on widget A bumps its local configVersion.
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         config: { text: 'local-A' },
@@ -399,7 +332,6 @@ describe('DashboardContext per-widget merge', () => {
       expect(wA?.config).toMatchObject({ text: 'local-A' });
     });
 
-    // Server snapshot: widget A unchanged (stale), widget B changed with a new configVersion.
     const serverDashboard = makeDashboard([
       { ...makeWidget('wA', 'original-A'), configVersion: 1 },
       { ...makeWidget('wB', 'server-B'), configVersion: 5 },
@@ -410,10 +342,8 @@ describe('DashboardContext per-widget merge', () => {
       const widgets = stateRef.current?.activeDashboard?.widgets;
       const wA = widgets?.find((w) => w.id === 'wA');
       const wB = widgets?.find((w) => w.id === 'wB');
-      // Local-wins branch: configVersion travels with the kept local config.
       expect(wA?.config).toMatchObject({ text: 'local-A' });
       expect(wA?.configVersion).toBe(2);
-      // Server-wins branch: configVersion travels with the accepted server config.
       expect(wB?.config).toMatchObject({ text: 'server-B' });
       expect(wB?.configVersion).toBe(5);
     });
@@ -432,7 +362,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Local edit on widget A so the merge path is taken
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         config: { text: 'local-A' },
@@ -440,13 +369,9 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // Server snapshot: widget C has been deleted, widget A is unchanged
     const serverWithoutC = makeDashboard([makeWidget('wA', 'original-A')]);
     await pushSnapshot([{ ...serverWithoutC, updatedAt: 2000 }]);
 
-    // Widget C was previously synced from the server (not locally-added), so
-    // when the server deletes it, the merge correctly removes it — only widgets
-    // explicitly tracked as locally-added are preserved across server deletions.
     await waitFor(() => {
       const widgets = stateRef.current?.activeDashboard?.widgets;
       expect(widgets?.some((w) => w.id === 'wC')).toBe(false);
@@ -466,7 +391,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Local changes to instance, style, and annotation fields on widget A
     const testAnnotation = {
       mode: 'window' as const,
       paths: [{ points: [{ x: 0, y: 0 }], color: '#000', width: 2 }],
@@ -489,30 +413,20 @@ describe('DashboardContext per-widget merge', () => {
       expect(wA?.isPinned).toBe(true);
     });
 
-    // Server snapshot: widget B config changed; widget A unchanged on server
     const serverDashboard = makeDashboard([
       makeWidget('wA', 'original-A'), // server unaware of local instance / style changes
       makeWidget('wB', 'server-B'),
     ]);
     await pushSnapshot([{ ...serverDashboard, updatedAt: 2000 }]);
 
-    // All locally-changed fields are preserved during merge:
-    // customTitle and isPinned via INSTANCE_FIELDS, annotation via
-    // dedicated annotation tracking, transparency via STYLE_FIELDS.
-    // Server config changes on other widgets are still accepted.
     await waitFor(() => {
       const wA = stateRef.current?.activeDashboard?.widgets.find(
         (w) => w.id === 'wA'
       );
-      // customTitle is preserved since it is in INSTANCE_FIELDS
       expect(wA?.customTitle).toBe('My Custom Title');
-      // isPinned is preserved since it is in INSTANCE_FIELDS
       expect(wA?.isPinned).toBe(true);
-      // annotation is preserved via dedicated annotation tracking
       expect(wA?.annotation).toEqual(testAnnotation);
-      // transparency is preserved since it is in STYLE_FIELDS
       expect(wA?.transparency).toBe(0.5);
-      // But widget B's server config is still accepted
       const wB = stateRef.current?.activeDashboard?.widgets.find(
         (w) => w.id === 'wB'
       );
@@ -530,7 +444,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Resize on this device (drag-end commit writes pixels; proportions follow).
     await act(async () => {
       stateRef.current?.updateWidget('wA', { w: 400, h: 200 });
       await Promise.resolve();
@@ -541,8 +454,6 @@ describe('DashboardContext per-widget merge', () => {
     expect(resized?.w).toBe(400);
     expect(resized?.h).toBe(200);
 
-    // Another device's write lands before this device's save: the server copy
-    // still carries the old size.
     await pushSnapshot([{ ...initialDashboard, updatedAt: 2000 }]);
 
     await waitFor(() => {
@@ -564,7 +475,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Teacher picks a new global font from the style settings; not saved yet.
     await act(async () => {
       stateRef.current?.setGlobalStyle({ fontFamily: 'serif' });
       await Promise.resolve();
@@ -573,9 +483,6 @@ describe('DashboardContext per-widget merge', () => {
       'serif'
     );
 
-    // A snapshot lands (e.g. this device's own unrelated widget-resize echo)
-    // before the debounced autosave has flushed the style change to Firestore,
-    // so the server copy still carries no globalStyle at all.
     await pushSnapshot([{ ...initialDashboard, updatedAt: 2000 }]);
 
     await waitFor(() => {
@@ -596,8 +503,6 @@ describe('DashboardContext per-widget merge', () => {
     await pushSnapshot([initialDashboard]);
     mockSaveDashboard.mockClear();
 
-    // Teacher picks a new global font from the style settings and touches
-    // nothing else — no widget, background, name, settings, or ink edit.
     await act(async () => {
       stateRef.current?.setGlobalStyle({ fontFamily: 'serif' });
       await Promise.resolve();
@@ -624,18 +529,11 @@ describe('DashboardContext per-widget merge', () => {
     await pushSnapshot([initialDashboard]);
     mockSaveDashboard.mockClear();
 
-    // Teacher picks a new global font; not saved yet.
     await act(async () => {
       stateRef.current?.setGlobalStyle({ fontFamily: 'serif' });
       await Promise.resolve();
     });
 
-    // A snapshot lands showing globalStyle already committed with the SAME
-    // value from a different device/tab (a coincidental match — plausible
-    // for any low-cardinality field, e.g. isPinned) before the debounced
-    // autosave flushes. The onSnapshot merge correctly keeps the local
-    // value either way; the bug was in what it recorded as the new
-    // "last synced" baseline for the field.
     await pushSnapshot([
       {
         ...initialDashboard,
@@ -649,11 +547,6 @@ describe('DashboardContext per-widget merge', () => {
     });
     const baseline = mockSaveDashboard.mock.calls[0][1] as
       { dashboardFields?: Record<string, string> } | undefined;
-    // The true prior baseline is "no globalStyle was ever synced from this
-    // device" (serializes to the string "null"). If the incoming snapshot's
-    // matching value had advanced it instead, a later save racing a
-    // genuinely different concurrent edit would treat this still-unsaved
-    // edit as unchanged and silently adopt the other edit instead.
     expect(baseline?.dashboardFields?.globalStyle).toBe('null');
   });
 
@@ -669,10 +562,6 @@ describe('DashboardContext per-widget merge', () => {
     mockSaveDashboard.mockClear();
     vi.mocked(updateDoc).mockClear();
 
-    // pinBoard does its own optimistic setDashboards + a direct, immediate
-    // updateDoc — isPinned has a dedicated write path and must never also
-    // flow through the debounced whole-document autosave, which would
-    // silently double-write the board on every pin/unpin.
     await act(async () => {
       await stateRef.current?.pinBoard('dash-1');
     });
@@ -680,7 +569,6 @@ describe('DashboardContext per-widget merge', () => {
     expect(updateDoc).toHaveBeenCalledTimes(1);
     expect(stateRef.current?.activeDashboard?.isPinned).toBe(true);
 
-    // Give the debounced autosave timer (if wrongly scheduled) time to fire.
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(mockSaveDashboard).not.toHaveBeenCalled();
   });
@@ -726,8 +614,6 @@ describe('DashboardContext per-widget merge', () => {
     await pushSnapshot([initialDashboard]);
     mockSaveDashboard.mockClear();
 
-    // Teacher links a Randomizer group to a Scoreboard widget and touches
-    // nothing else — no widget, background, name, settings, or style edit.
     await act(async () => {
       stateRef.current?.updateDashboard({
         sharedGroups: [{ id: 'group-1', name: 'Group 1' }],
@@ -762,9 +648,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // A snapshot lands (e.g. this device's own unrelated widget-resize echo)
-    // before the debounced autosave has flushed the sharedGroups change to
-    // Firestore, so the server copy still carries no sharedGroups at all.
     await pushSnapshot([{ ...initialDashboard, updatedAt: 2000 }]);
 
     await waitFor(() => {
@@ -777,7 +660,6 @@ describe('DashboardContext per-widget merge', () => {
   it('REGRESSION: a key-reordered (not actually edited) local config does not discard a genuine remote config edit', async () => {
     const stateRef = setup();
 
-    // No `version` field, so the merge falls back to the JSON.stringify(config) path.
     const widgetA: WidgetData = {
       ...makeWidget('wA', 'unused'),
       config: { text: 'a', color: 'red' },
@@ -790,10 +672,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // A bulk update (e.g. "copy settings to selection") wholesale-replaces
-    // config instead of merging, so it can genuinely change key order without
-    // changing any value — this must still read as "unchanged" against the
-    // baseline, the same way a Firestore-echoed reorder must.
     await act(async () => {
       stateRef.current?.updateWidgets([
         { id: 'wA', changes: { config: { color: 'red', text: 'a' } } },
@@ -801,7 +679,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // Another device makes a real, concurrent edit to the same widget's config.
     await pushSnapshot([
       {
         ...makeDashboard([
@@ -841,8 +718,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // `annotation` is wholesale-replaced (not merged) by updateWidget, so this
-    // is a same-content, different-key-order rewrite — not a real edit.
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         annotation: {
@@ -853,7 +728,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // Another device draws a genuinely new stroke on the same widget.
     const remoteAnnotation = {
       mode: 'window' as const,
       paths: [{ points: [{ x: 5, y: 5 }], color: 'blue', width: 4 }],
@@ -876,7 +750,6 @@ describe('DashboardContext per-widget merge', () => {
   it('REGRESSION: an unsaved config edit made via updateWidgets survives a stale snapshot echo', async () => {
     const stateRef = setup();
 
-    // Versioned widget, matching a real board that has already synced once.
     const widgetA: WidgetData = {
       ...makeWidget('wA', 'original'),
       version: 1,
@@ -889,7 +762,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // A real, unsaved content edit via the bulk updater.
     await act(async () => {
       stateRef.current?.updateWidgets([
         { id: 'wA', changes: { config: { text: 'edited-locally' } } },
@@ -897,7 +769,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // A snapshot echoes back the pre-edit, still-version-1 state.
     await pushSnapshot([{ ...makeDashboard([widgetA]), updatedAt: 2000 }]);
 
     await waitFor(() => {
@@ -911,7 +782,6 @@ describe('DashboardContext per-widget merge', () => {
   it('REGRESSION: a same-content, reordered-nested-key config resubmit via updateWidget must not spuriously bump version and drop a later real remote edit', async () => {
     const stateRef = setup();
 
-    // Nested `style` key order mimics a Firestore round-trip (alphabetized).
     const widgetA: WidgetData = {
       ...makeWidget('wA', 'original'),
       config: {
@@ -928,8 +798,6 @@ describe('DashboardContext per-widget merge', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // A settings panel resubmits the SAME style values, rebuilt in natural
-    // (non-alphabetized) key order — not a real content change.
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         config: {
@@ -939,7 +807,6 @@ describe('DashboardContext per-widget merge', () => {
       await Promise.resolve();
     });
 
-    // Another device makes a genuine, real content edit.
     await pushSnapshot([
       {
         ...makeDashboard([

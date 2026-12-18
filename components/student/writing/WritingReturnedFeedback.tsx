@@ -1,4 +1,3 @@
-// What a student sees once the teacher returns their writing (D12-D14): the score, the comment and the highlights.
 import React, { useMemo, useState } from 'react';
 import type {
   WritingGrade,
@@ -116,7 +115,6 @@ export const WritingReturnedFeedbackView: React.FC<{
   );
 };
 
-/** A student shown their score alone, before or apart from Return. */
 export const WritingScoreOnlyView: React.FC<{
   grade: WritingGrade | undefined;
   grading: WritingGrading;
@@ -136,7 +134,6 @@ export const WritingScoreOnlyView: React.FC<{
   );
 };
 
-/** Live readable copies for the signed-in student; the teacher's per-student setting wins over Return. */
 export const WritingReturnedFeedback: React.FC<{
   sessionId: string;
   studentUid: string | null;
@@ -151,7 +148,6 @@ export const WritingReturnedFeedback: React.FC<{
   let scope: WritingDraftScope = returnedAt ? 'returned' : null;
   if (override) scope = override.mode === 'shown' && !scoreOnly ? 'all' : null;
   const drafts = useWritingReturnedDrafts(sessionId, studentUid, scope);
-  // Shown early, a copy with nothing from the teacher yet has nothing to show.
   const marked = useMemo(
     () =>
       scope === 'all'

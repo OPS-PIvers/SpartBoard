@@ -1,4 +1,3 @@
-// The signed-in teacher's shared accommodation sets (support staff, S14/S15), loaded once and shared by every roster hook.
 import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { isAuthBypass } from '@/config/firebase';
@@ -28,11 +27,9 @@ const subscribe = (l: () => void) => {
 };
 const getSnapshot = () => snapshot;
 
-/** A tab that comes back after this long reloads, so edits made elsewhere show up. */
 export const SHARED_SETS_STALE_MS = 30_000;
 const SAVE_SETTLE_MS = 300;
 
-/** Reloads the sets; every caller shares one load, and a call during a load runs one more after it. */
 export function refreshTeacherSharedSets(uid: string): Promise<void> {
   if (loadedFor !== uid) {
     snapshot = null;
@@ -65,7 +62,6 @@ export function refreshTeacherSharedSets(uid: string): Promise<void> {
   return run;
 }
 
-// Any save, from any screen, reloads the signed-in teacher's sets once the saves settle.
 onSharedAccommodationsSaved(() => {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -74,7 +70,6 @@ onSharedAccommodationsSaved(() => {
   }, SAVE_SETTLE_MS);
 });
 
-/** Test hook: forget everything loaded. */
 export function resetTeacherSharedSetsForTest(): void {
   snapshot = null;
   loadedFor = null;
@@ -87,7 +82,6 @@ export function resetTeacherSharedSetsForTest(): void {
   listeners.clear();
 }
 
-/** Null until loaded, flag off, or no support staff students; `fresh` reloads on mount for screens that must show the latest edits. */
 export function useTeacherSharedAccommodations(
   uid: string | null,
   { fresh = false }: { fresh?: boolean } = {}
@@ -105,7 +99,6 @@ export function useTeacherSharedAccommodations(
     if (!enabled || !uid) return;
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      // One load for every screen using the hook, not one each.
       if (loadedFor === uid && inFlight) return;
       if (loadedFor === uid && Date.now() - loadedAt < SHARED_SETS_STALE_MS)
         return;
@@ -120,7 +113,6 @@ export function useTeacherSharedAccommodations(
 
 let carrying: Promise<void> | null = null;
 
-/** S15: once the sets are loaded, the teacher's roster defaults for attached students carry in as Class adjustments. */
 export function useCarryInRosterDefaults(
   uid: string | null,
   sets: TeacherSharedSets | null,

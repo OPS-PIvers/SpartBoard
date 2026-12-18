@@ -39,12 +39,10 @@ interface WidgetPermissionCardBodyProps {
   savePermission: () => void;
   onEditConfig: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
-  /** Switches this widget owns (global features), shown when expanded. */
   subFeatures?: React.ReactNode;
   subFeatureCount?: number;
 }
 
-/** One collapsed line per Dock item; expands for grades, tier, testers and owned switches (plan D8). */
 export const WidgetPermissionCardBody: React.FC<
   WidgetPermissionCardBodyProps
 > = ({
@@ -67,7 +65,6 @@ export const WidgetPermissionCardBody: React.FC<
   const [expanded, setExpanded] = useState(false);
   const { buildings, isLoading } = useAdminBuildingsState();
   const restrictedTo = canonicalizeBuildingIds(permission.buildings ?? []);
-  // Deleted buildings still hide the widget, so the chip names them like the picker does.
   const orphans = isLoading
     ? []
     : restrictedTo.filter(

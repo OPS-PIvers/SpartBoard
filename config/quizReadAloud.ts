@@ -1,11 +1,9 @@
-// Quiz read-aloud (Cloud Text-to-Speech) constants shared by the editor, admin card and PR2 functions.
 import type { QuizReadAloudAdminSettings } from '@/types';
 
 export const QUIZ_READ_ALOUD_FEATURE = 'quiz-read-aloud' as const;
 export const QUIZ_READ_ALOUD_SETTINGS_DOC = 'quiz_read_aloud';
 export const DEFAULT_QUIZ_LANGUAGE = 'en-US';
 
-/** The app's four UI locales plus voiced translation languages; other BCP-47 tags are typed in by hand. */
 export const QUIZ_READ_ALOUD_LANGUAGES: readonly {
   tag: string;
   label: string;
@@ -17,7 +15,6 @@ export const QUIZ_READ_ALOUD_LANGUAGES: readonly {
   { tag: 'ru-RU', label: 'Russian' },
 ];
 
-/** Cloud TTS voice names per language, premium first and Standard second; ru-RU has WaveNet, not Neural2. */
 export const QUIZ_READ_ALOUD_VOICES: Record<
   string,
   { neural2: string[]; standard: string[] }
@@ -85,7 +82,6 @@ const stringMap = (raw: unknown): Record<string, string> => {
   return out;
 };
 
-/** Fills a partial or malformed `admin_settings/quiz_read_aloud` doc with the defaults. */
 export function normalizeQuizReadAloudSettings(
   raw: unknown
 ): QuizReadAloudAdminSettings {
@@ -119,13 +115,11 @@ export function normalizeQuizReadAloudSettings(
   };
 }
 
-/** Translation locale (D19 codes) → TTS language tag; codes absent here have no Google voice. */
 export const QUIZ_TRANSLATION_TTS_LANGUAGE: Readonly<Record<string, string>> = {
   es: 'es-US',
   ru: 'ru-RU',
 };
 
-/** The TTS language tag for a translated view, or null when that locale has no voice (so/hmn). */
 export function ttsLanguageForTranslationLocale(
   locale: string | undefined | null
 ): string | null {
@@ -135,7 +129,6 @@ export function ttsLanguageForTranslationLocale(
     : null;
 }
 
-/** Voiced locales held by students flagged for read-aloud; the prepare scope. */
 export function readAloudTranslationLocales(
   overrides:
     | Record<
@@ -155,7 +148,6 @@ export function readAloudTranslationLocales(
   return [...out];
 }
 
-/** `ai_usage/global_tts_{YYYY-MM}` doc id for the month containing `date`. */
 export function monthlyTtsUsageDocId(date: Date = new Date()): string {
   const y = date.getUTCFullYear();
   const m = String(date.getUTCMonth() + 1).padStart(2, '0');

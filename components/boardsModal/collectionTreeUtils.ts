@@ -1,7 +1,6 @@
 import type { Collection } from '@/types';
 import { flattenTree } from '@/utils/folderTree';
 
-// Groups collections by the parent they show under, from the shared flatten (orphans and cycle members at root).
 export const buildChildrenByParent = (
   collections: Collection[]
 ): Map<string | null, Collection[]> => {
@@ -20,7 +19,6 @@ export const buildChildrenByParent = (
   return m;
 };
 
-// Search-narrows to matches plus their ancestors, so a matched descendant's real (non-matching) parent chain stays present and isn't misread as an orphan by buildChildrenByParent.
 export const filterCollectionsBySearch = (
   collections: Collection[],
   searchTerm: string

@@ -1,9 +1,3 @@
-/**
- * Open/close window classification (M17 spec §3a-C). Assignments without a
- * window (`openAt`/`closeAt` both absent — every pre-existing assignment)
- * always classify as 'open': `openAt ?? -Infinity`, `closeAt ?? Infinity`.
- */
-
 import { studentCloseAt } from './studentWindow';
 
 export type AssignmentWindowState = 'open' | 'upcoming' | 'closed';
@@ -13,7 +7,6 @@ export interface WindowFields {
   closeAt?: number;
 }
 
-/** Session/pointer docs store an explicitly-cleared window field as `null`. */
 export interface NullableWindowFields {
   openAt?: number | null;
   closeAt?: number | null;
@@ -30,12 +23,6 @@ export function getWindowState(
   return 'open';
 }
 
-/**
- * The student's effective window (M17 F2). `setAssignmentTargetsV1` writes the
- * per-student shift onto the pointer doc's TOP-LEVEL `openAt`/`closeAt`, so a
- * present pointer value already IS the effective one. Without one, the close is
- * the class's, not the session bound the server widened for another student.
- */
 export function resolveEffectiveWindow(
   session:
     (NullableWindowFields & { studentWindows?: unknown }) | null | undefined,
@@ -55,7 +42,6 @@ export function resolveEffectiveWindow(
   return { openAt, closeAt: closeAt ?? undefined };
 }
 
-/** "Opens {day time}" label for an upcoming-window card. */
 export function formatOpensLabel(openAtMs: number): string {
   const d = new Date(openAtMs);
   const day = d.toLocaleDateString(undefined, {
@@ -70,7 +56,6 @@ export function formatOpensLabel(openAtMs: number): string {
   return `Opens ${day} ${time}`;
 }
 
-/** STUDENT_LANDING_V2 D10: a Resource reads "Available until {day time}" or "No end date". */
 export function formatAvailableUntilLabel(
   closeAtMs: number | undefined
 ): string {
@@ -88,7 +73,6 @@ export function formatAvailableUntilLabel(
   return `Available until ${day} ${time}`;
 }
 
-/** D10: a Resource leaves the student view once its window closes or the session ends; reopening brings it back. */
 export function isResourceAvailable(
   a: WindowFields & { endedAt?: number },
   nowMs: number
@@ -96,7 +80,6 @@ export function isResourceAvailable(
   return a.endedAt === undefined && getWindowState(a, nowMs) !== 'closed';
 }
 
-/** The later of a class's next open and the student's own, either of which may be missing. */
 export function laterOpen(
   classOpensAt: number | null | undefined,
   ownOpensAt: number | null | undefined

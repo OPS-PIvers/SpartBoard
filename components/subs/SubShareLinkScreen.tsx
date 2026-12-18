@@ -1,12 +1,3 @@
-/**
- * SubShareLinkScreen — what a `/subs/s/{shareId}[/{boardId}]` link opens.
- *
- * Reads the share to learn its building and which board to land on, then
- * renders the same board screens the directory does. It keeps that resolved
- * target itself rather than handing it up to `SubsApp`, so there is no effect
- * chaining one piece of state onto another.
- */
-
 import React from 'react';
 
 import { useSubShareTarget } from './useSubShareTarget';
@@ -17,7 +8,6 @@ import { PageLoader } from '@/components/common/PageLoader';
 interface SubShareLinkScreenProps {
   shareId: string;
   boardId?: string;
-  /** Leaving the board goes to the share's own building, not the last-picked one. */
   onExitToDirectory: (buildingId: string) => void;
   onChangeBuilding: () => void;
 }

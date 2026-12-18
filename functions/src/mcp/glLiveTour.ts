@@ -1,4 +1,3 @@
-// Admin-only live tour tools: create, get and update a live tour, and list Help Center categories (CLAUDE_CONNECTOR.md CC-D19).
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -92,7 +91,6 @@ async function loadCategories(ctx: ToolContext) {
   return parseCategories(snap.data());
 }
 
-/** The Help Center scope an item gets, matching the Admin Settings > Help Center manager: global for super admins, else the admin's org. */
 export async function helpCenterScope(
   ctx: ToolContext
 ): Promise<{ orgId: string | null; label: string }> {
@@ -113,7 +111,6 @@ export async function helpCenterScope(
   );
 }
 
-/** The orgId a Help Center item goes to: the caller's own scope, or the passed one for a super admin. */
 export async function resolveHelpScope(
   ctx: ToolContext,
   scope: string | undefined
@@ -137,7 +134,6 @@ export async function resolveHelpScope(
   return { orgId: wanted, label: wanted };
 }
 
-/** The help_resources doc for a new tour, hidden until an admin publishes it; fields match the rules' allowlist. */
 export function buildHelpItem(
   placement: HelpCenterPlacement & { category_id: string },
   set: { id: string; title: string; description?: unknown },
@@ -186,10 +182,8 @@ async function nextOrder(
   }, 0);
 }
 
-// Tour steps point at live controls: a binding plus words, no slides, overlays, questions or media.
 export const tourStep = liveTourStep;
 
-// Slide placement a tour step no longer edits; kept from the stored step until the conversion script drops it.
 const SLIDE_FIELDS = [
   'xPct',
   'yPct',
@@ -233,7 +227,6 @@ type EditStep = z.infer<typeof editStep>;
 const WIDGET_TYPES = new Set(WIDGET_TYPE_LIST);
 const KNOWN_ANCHORS = new Set(TOUR_ANCHOR_LIST.map((a) => a.id));
 
-/** Step id → the anchor its recorded control was tagged with since, from the anchor queue. */
 async function readyAnchors(
   ctx: ToolContext,
   steps: readonly Step[]
@@ -258,7 +251,6 @@ async function readyAnchors(
   return ready;
 }
 
-/** update_live_tour's step_text: new label or text on stored steps, everything else untouched. */
 export function applyStepText(
   steps: readonly Step[],
   edits: readonly { id: string; label?: string; text?: string }[]
@@ -296,10 +288,8 @@ const thumbnailOf = (step: Step): TourThumbnail | undefined => {
   return thumb && typeof thumb === 'object' ? thumb : undefined;
 };
 
-/** A tour step as Claude sees it: no slide placement, the thumbnail as a flag. */
 export function publicTourStep(step: Step): Record<string, unknown> {
   const out = publicStep(step);
-  // Only what update_live_tour takes back, so a step can be returned unchanged.
   for (const key of Object.keys(out))
     if (!(key in editStep.shape)) delete out[key];
   const tour = step.tour as Record<string, unknown> | undefined;
@@ -307,7 +297,6 @@ export function publicTourStep(step: Step): Record<string, unknown> {
   if (tour) {
     const binding = { ...tour };
     delete binding.thumbnail;
-    // A step's saved starting board is edited on the board, never here.
     delete binding.start;
     out.tour = binding;
   }
@@ -317,7 +306,6 @@ export function publicTourStep(step: Step): Record<string, unknown> {
   return out;
 }
 
-/** An admin's note for Claude as the connector returns it, or null when there is none (C10). */
 export function publicNote(raw: unknown) {
   if (!raw || typeof raw !== 'object') return null;
   const n = raw as { text?: unknown; by?: unknown; at?: unknown };
@@ -329,7 +317,6 @@ export function publicNote(raw: unknown) {
   };
 }
 
-/** A tour's admin-only review doc: notes for Claude and the last editor playtest (C9, C10). */
 export interface TourReviewDoc {
   tourNote?: unknown;
   stepNotes?: Record<string, unknown>;
@@ -346,7 +333,6 @@ async function loadReview(
   return snap.exists ? (snap.data() as TourReviewDoc) : {};
 }
 
-/** The last editor playtest, stale once the steps changed after it (C9). */
 export function publicPlaytest(raw: unknown, steps: GlSet['steps']) {
   const p = raw as
     | { at?: unknown; by?: unknown; fingerprint?: unknown; steps?: unknown }
@@ -373,7 +359,6 @@ export interface TourRunLike {
   misses?: unknown;
 }
 
-/** Counts from teachers' runs of the published version only; no teacher is named (C11). */
 export function tourHealth(
   runs: readonly TourRunLike[],
   publishedSteps: readonly { id: string }[],
@@ -405,7 +390,6 @@ export function tourHealth(
   };
 }
 
-/** The notes a save clears: resolved_notes, plus those of every step it removes; refuses an id the tour never had. */
 export function notesToClear(
   stored: GlSet['steps'],
   next: GlSet['steps'],
@@ -422,7 +406,6 @@ export function notesToClear(
   return [...new Set([...resolved, ...removed])];
 }
 
-/** The review doc update that clears the named notes. */
 export function clearedNotes(resolved: readonly string[]) {
   const del = admin.firestore.FieldValue.delete();
   const out: Record<string, unknown> = {};
@@ -434,7 +417,6 @@ export function clearedNotes(resolved: readonly string[]) {
 
 export type TourPublishState = 'draft' | 'published' | 'changed';
 
-/** Draft = never published; changed = the set differs from the snapshot teachers run (same fingerprint as the editor). */
 export function tourPublishState(
   set: GlSet,
   publishedAt: number | null,
@@ -448,12 +430,10 @@ export function tourPublishState(
       ? 'published'
       : 'changed';
   } catch {
-    // Malformed stored data must not fail get_live_tour.
     return 'changed';
   }
 }
 
-/** Steps that work from their English fallback only, until a developer tags the control (D9). */
 export function needsAnchors(steps: GlSet['steps']) {
   const ids = steps.flatMap((s) =>
     (s.tour as { anchor?: unknown } | undefined)?.anchor === '' ? [s.id] : []
@@ -526,7 +506,6 @@ export function liveTourView(
   };
 }
 
-/** Validates the full step list like create_live_tour, keeping each stored step's thumbnail, starting board and slide placement. */
 export function mergeTourSteps(
   existing: readonly Step[],
   input: readonly EditStep[]
@@ -577,7 +556,6 @@ export async function loadTour(ctx: ToolContext, setId: string) {
   return loaded;
 }
 
-/** The published version's runs, as Health counts them. */
 export async function healthOf(ctx: ToolContext, setId: string) {
   const tour = await ctx.db.doc(`${GL_TOURS}/${setId}`).get();
   if (!tour.exists || isWebTourSnapshot(tour.data())) return undefined;
@@ -734,7 +712,6 @@ const dryRunSteps = (steps: readonly Step[]): DryRunStep[] =>
     ...(s.web !== undefined ? { web: s.web } : {}),
   }));
 
-/** Runs the playback check on stored steps. */
 export function checkTour(
   steps: readonly Step[],
   setup: StoredTourSetup,
@@ -752,11 +729,9 @@ export function checkTour(
   );
 }
 
-/** Bookends refuse an update only when the stored tour already had them, so recorded drafts stay editable (C8). */
 export const updateBookends = (stored: readonly Step[]): 'error' | 'warn' =>
   meetsBookends(dryRunSteps(stored)) ? 'error' : 'warn';
 
-// The Dock starts collapsed, so a tour into it first teaches Open Tools (LIVE_TOUR_CONSISTENT_START.md C6).
 export const OPEN_TOOLS_LABEL = 'Open Tools';
 const DOCK_EXPANDED = new Set(
   TOUR_ANCHOR_LIST.filter((a) => a.requires === 'dock-expanded').map(
@@ -771,7 +746,6 @@ export interface InsertedStep {
   before: string;
 }
 
-/** Adds the standard Open Tools step before the first Dock step when no earlier step clicks it. */
 export function insertOpenDockStep<
   S extends { id: string; tour?: { anchor: string; action: string } },
 >(steps: readonly S[]): { steps: S[]; inserted: InsertedStep[] } {
@@ -815,7 +789,6 @@ const dryRunResult = (
   ...insertedNote(inserted),
 });
 
-/** Refuses a save that would break playback, listing every problem at once. */
 export function assertPlays(report: DryRunReport): void {
   if (report.errors.length === 0) return;
   throw new ToolError(
@@ -833,7 +806,6 @@ async function assertCategory(ctx: ToolContext, categoryId: string) {
     );
 }
 
-/** Checks the category and works out who a new Help Center item is shown to and where it goes. */
 async function helpPlacement(
   ctx: ToolContext,
   placement: HelpCenterPlacement & { category_id: string }
@@ -849,7 +821,6 @@ async function helpPlacement(
 const crossesStudents = (from: unknown, to: string) =>
   from !== to && (from === 'students' || to === 'students');
 
-/** The changes to an existing item, applying the manager's rules: a moved item goes last, a published one leaving or joining students is hidden. */
 export function helpItemUpdate(
   item: Record<string, unknown>,
   change: {
@@ -885,7 +856,6 @@ export function helpItemUpdate(
   return out;
 }
 
-/** The tour's Help Center items this caller may change: all of them for a super admin, else their own org's. */
 async function writableHelpItems(ctx: ToolContext, setId: string) {
   let scope: { orgId: string | null };
   try {
@@ -902,7 +872,6 @@ const AUDIENCE_FLAGS: Record<string, string> = {
   students: 'student-live-tours',
 };
 
-/** Refuses an audience whose flag this admin doesn't have, as the manager only offers granted ones. */
 async function assertAudienceAllowed(ctx: ToolContext, audience?: string) {
   const flag = audience ? AUDIENCE_FLAGS[audience] : undefined;
   if (!flag) return;
@@ -913,7 +882,6 @@ async function assertAudienceAllowed(ctx: ToolContext, audience?: string) {
     );
 }
 
-/** Updates the tour's Help Center item (title and description follow the tour), or adds a hidden one when a category is given. */
 async function helpItemWrite(
   ctx: ToolContext,
   set: GlSet,
@@ -924,7 +892,6 @@ async function helpItemWrite(
 > {
   const docs = await writableHelpItems(ctx, set.id);
   const now = Date.now();
-  // A text-only edit just keeps any item the caller can change in step; it never refuses the save.
   if (!placement)
     return docs.length
       ? (batch) => {
@@ -959,7 +926,6 @@ async function helpItemWrite(
       (item.audience ?? 'teachers') === 'students' &&
       update.audience !== 'students';
     const snapshot = ctx.db.doc(`${GL_TOURS}/${set.id}`);
-    // Mirrors clearStudentTourMarker: only a published snapshot marked for students changes.
     const clearMarker =
       leavesStudents && (await snapshot.get()).get('audience') === 'students';
     return (batch) => {
@@ -994,7 +960,6 @@ async function helpItemWrite(
     );
 }
 
-/** The tour's Help Center item as Claude sees it, or null when it has none this caller can change. */
 async function helpItemView(ctx: ToolContext, setId: string) {
   const docs = await writableHelpItems(ctx, setId);
   if (docs.length === 0) return null;
@@ -1022,7 +987,6 @@ const narrationNote = (failed: readonly string[]) =>
       }
     : {};
 
-/** Generated narration for each step whose words changed; never fails the save. */
 async function narrate(ctx: ToolContext, steps: GlSet['steps']) {
   try {
     return await narrateTourSteps(steps, await narrationDeps(ctx));
@@ -1166,7 +1130,6 @@ export function registerLiveTourTools(
         const voiced = await narrate(ctx, saved.set.steps);
         const changed = voiced.steps.filter((s, i) => s !== saved.set.steps[i]);
         if (changed.length) {
-          // The tour is already saved, so a failed audio write is reported, not thrown.
           await ctx.db
             .doc(`${BUILDING}/${saved.set.id}`)
             .update({ steps: voiced.steps })
@@ -1219,7 +1182,6 @@ export function registerLiveTourTools(
           publishedOf(ctx, set_id),
           loadReview(ctx, set_id),
           healthOf(ctx, set_id).catch((err: unknown) => {
-            // Health is extra; a failed read leaves it out rather than failing the tour.
             console.warn('[live tour] health read failed', safeErr(err));
             return undefined;
           }),
@@ -1378,7 +1340,6 @@ export function registerLiveTourTools(
           requests,
           stageHelp
         );
-        // Notes clear only once the edit that deals with them is saved.
         if (clearing.length)
           await ctx.db
             .doc(reviewPath(set_id))

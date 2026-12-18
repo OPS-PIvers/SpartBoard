@@ -3,7 +3,6 @@ import {
   PL_FRAME_READY_MESSAGE,
 } from '@/config/professionalLearning';
 
-// The module page keeps one loader over its activity frame until every loader inside has been gone this long.
 const SETTLE_MS = 300;
 
 let shown = 0;
@@ -33,7 +32,6 @@ const watch = () => {
   else window.addEventListener('load', settle, { once: true });
 };
 
-/** Counts a loading screen shown inside the module frame; returns its release. */
 export const trackFrameLoader = (): (() => void) => {
   if (!inLearningFrame()) return noop;
   watch();
@@ -45,7 +43,6 @@ export const trackFrameLoader = (): (() => void) => {
   };
 };
 
-/** Starts watching for the frame's first paint without a loader. */
 export const watchFrameReady = (): void => {
   if (inLearningFrame()) watch();
 };

@@ -79,7 +79,6 @@ describe('findDuplicateResponseIds', () => {
   });
 
   it('ignores the generic "Student" fallback (unresolved SSO joiners)', () => {
-    // Two SSO docs with no pseudonym match → both resolve to "Student".
     const dup = findDuplicateResponseIds(
       [sso('uidA'), sso('uidB')],
       {},
@@ -89,8 +88,6 @@ describe('findDuplicateResponseIds', () => {
   });
 
   it('ignores the "PIN <n>" fallback (no roster name)', () => {
-    // Two distinct PIN docs with no roster entry → "PIN 5" / "PIN 6", and even
-    // two with the same unresolved PIN must not be treated as a real name.
     const dup = findDuplicateResponseIds(
       [pinResp('5', 'Hour 1'), pinResp('5', 'Hour 3')],
       {},

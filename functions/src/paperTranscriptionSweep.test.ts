@@ -45,7 +45,6 @@ import {
   type ListedCrop,
 } from './paperTranscriptionSweep';
 
-/** A Storage-like lister: name order, 1000 a page, honoring startOffset. */
 function pagedLister(objects: ListedCrop[]): CropSweepDeps['listCrops'] {
   const sorted = [...objects].sort((a, b) => (a.path < b.path ? -1 : 1));
   return (pageToken, startOffset) => {
@@ -783,7 +782,6 @@ describe('runPaperCropSweep, kept pages', () => {
       pagesWarned: 1,
       mailQueued: 1,
     });
-    // A teacher without Drive costs one archive attempt per run, not one per object.
     expect(s.archive).toHaveBeenCalledTimes(1);
     const mails = [...s.store.keys()].filter((k) => k.startsWith('mail/'));
     expect(mails).toEqual(['mail/paper-crops-expiring-t1-2026-09-25']);

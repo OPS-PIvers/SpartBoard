@@ -11,10 +11,6 @@ import {
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import type { QuizData, ResultsProtection } from '@/types';
 
-// `deleteField()` returns a Firestore sentinel; the production code stores
-// the sentinel in the patch object and Firestore SDK interprets it on the
-// wire. For tests we use a unique branded marker so assertions can verify
-// the sentinel landed in the right field without depending on the real SDK.
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
@@ -77,8 +73,6 @@ const mockGetDocs = getDocs as Mock;
 const TEACHER_UID = 'teacher-1';
 const ASSIGNMENT_ID = 'assignment-1';
 
-// Minimal canonical quiz fixture — one MC question is enough; the
-// protection plumbing doesn't depend on quiz content.
 const quizData = {
   id: 'quiz-1',
   title: 'Test Quiz',
@@ -116,10 +110,7 @@ describe('useQuizAssignments — publishAssignmentScores protection mirroring', 
       update: batchUpdate,
       commit: batchCommit,
     });
-    // Assignment doc read by publishAssignmentScores for `overridesByStudentUid`.
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
-    // No responses — keep these tests focused on the assignment + session
-    // doc writes, where the protection field is mirrored.
     mockGetDocs.mockResolvedValue({ docs: [] });
   });
 
@@ -158,20 +149,11 @@ describe('useQuizAssignments — publishAssignmentScores protection mirroring', 
       );
     });
 
-    // The student app only reads the session doc, so the protection settings
-    // MUST mirror onto the session — otherwise watermark + tab-warning
-    // configuration is invisible to students. The teacher's archive view
-    // reads the assignment doc, so it lives there too.
     expect(findAssignmentPatch()).toMatchObject({ protection });
     expect(findSessionPatch()).toMatchObject({ protection });
   });
 
   it('writes deleteField() for protection on both docs when caller omits it (back-compat + stale-settings clearing)', async () => {
-    // Older publish callers won't supply protection. Re-publishing without
-    // protection must wipe any prior protection settings rather than
-    // silently leaving the stale values in place. `deleteField()` is the
-    // Firestore sentinel that removes a field; we test for the test-only
-    // marker the firebase/firestore mock returns.
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
       await result.current.publishAssignmentScores(
@@ -190,8 +172,6 @@ describe('useQuizAssignments — publishAssignmentScores protection mirroring', 
   });
 
   it('unpublishAssignmentScores clears protection on both docs', async () => {
-    // Unpublish is the "wipe everything related to publication" exit;
-    // protection settings are part of that surface and must go with it.
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
       await result.current.unpublishAssignmentScores(ASSIGNMENT_ID);

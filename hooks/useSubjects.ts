@@ -11,15 +11,12 @@ import {
 import { logError } from '@/utils/logError';
 
 interface UseSubjectsResult {
-  /** Every subject, archived included (admin editing). */
   subjects: Subject[];
-  /** Subjects teachers can pick. */
   active: Subject[];
   byId: Map<string, Subject>;
   loading: boolean;
 }
 
-/** Live view of `admin_settings/subjects`; the defaults stand in until the doc exists. */
 export function useSubjects(): UseSubjectsResult {
   const [subjects, setSubjects] = useState<Subject[]>(DEFAULT_SUBJECTS);
   const [loading, setLoading] = useState(!isAuthBypass);

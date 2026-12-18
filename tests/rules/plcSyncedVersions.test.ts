@@ -1,18 +1,3 @@
-// Firestore security-rules regression for the bounded version-history
-// subcollections introduced in PLC Wave 4 (PRD §5.1 / §3.10, Decision 5.1):
-//   /synced_quizzes/{groupId}/versions/{versionId}
-//   /synced_video_activities/{groupId}/versions/{versionId}
-//
-// Invariants pinned:
-//   - A PARTICIPANT of the parent group can READ + CREATE a version doc.
-//   - Creates are schema-locked (`keys().hasOnly([...])`) and self-attributed
-//     (`savedBy == request.auth.uid`).
-//   - A NON-PARTICIPANT cannot read or create.
-//   - update + delete are denied for EVERYONE (history is server-only GC).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -102,10 +87,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await testEnv?.cleanup();
 });
-
-// ---------------------------------------------------------------------------
-// Shared suite generator — the two collections have identical version rules.
-// ---------------------------------------------------------------------------
 
 function describeVersionsCollection(
   label: string,

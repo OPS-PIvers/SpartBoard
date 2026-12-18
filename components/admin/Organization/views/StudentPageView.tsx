@@ -6,20 +6,17 @@ import { useGlobalPermissionsEditor } from '@/components/admin/access/useGlobalP
 import { StudentLandingSample } from '@/components/student/landing/StudentLandingSample';
 import { useAuth } from '@/context/useAuth';
 
-// The access flags that change the student page; each row is the same control as on Access > Previews.
 const STUDENT_PAGE_FEATURES: GlobalFeature[] = [
   'student-gradebook',
   'student-results-overview',
 ];
 
-// Rows in the sample are links to fixture sessions; keep the admin on this page.
 const blockLinks = (e: React.MouseEvent) => {
   if ((e.target as HTMLElement).closest('a')) e.preventDefault();
 };
 
 export const StudentPageView: React.FC = () => {
   const editor = useGlobalPermissionsEditor();
-  // Only /admins can write global_permissions; hide controls rules would deny.
   const { isAdmin } = useAuth();
   const gradesEnabled = editor.getPermission('student-gradebook').enabled;
   const resultsEnabled = editor.getPermission(

@@ -3,15 +3,11 @@ import { nextUpQueueReducer, type NextUpQueueAction } from './nextUpQueueUtils';
 
 type WriteQueue = (queue: NextUpQueueItem[]) => Promise<void>;
 
-/** One widget's queue: changes apply to the latest queue, Drive writes run in order. */
 export interface NextUpQueueStore {
   getQueue: () => NextUpQueueItem[];
   subscribe: (listener: () => void) => () => void;
-  /** Applies the change now; resolves once Drive holds it (rejects if that write fails). */
   dispatch: (action: NextUpQueueAction, write: WriteQueue) => Promise<void>;
-  /** Shows a downloaded queue unless a local change happened while it loaded. */
   load: (download: () => Promise<NextUpQueueItem[]>) => Promise<void>;
-  /** Drops the queue without writing, when the session ends. */
   clear: () => void;
 }
 
@@ -22,9 +18,7 @@ export function createNextUpQueueStore(): NextUpQueueStore {
   let chain: Promise<void> = Promise.resolve();
   let lastWrite: Promise<void> = Promise.resolve();
   let lastWriteFailed = false;
-  // Joins this tab took in that Drive doesn't hold yet; a download must not drop them.
   let unsavedJoins = false;
-  // A join already taken in stays out after a Reset, even if its entry doc is still being deleted.
   const joinedIds = new Set<string>();
   const listeners = new Set<() => void>();
 
@@ -48,7 +42,6 @@ export function createNextUpQueueStore(): NextUpQueueStore {
         action = { type: 'joined', entries };
       }
       const next = nextUpQueueReducer(queue, action);
-      // Nothing changed: wait for the write already queued, unless it failed and Drive is behind.
       if (next === queue && !lastWriteFailed) return lastWrite;
       if (next !== queue) {
         version++;
@@ -65,7 +58,6 @@ export function createNextUpQueueStore(): NextUpQueueStore {
           unsavedJoins = false;
         },
         () => {
-          // Every write saves the whole queue, so any later success clears this.
           if (isJoin) unsavedJoins = true;
           if (lastWrite === done) lastWriteFailed = true;
         }
@@ -81,7 +73,6 @@ export function createNextUpQueueStore(): NextUpQueueStore {
       const startVersion = version;
       const startedIdle = pendingWrites === 0;
       const loaded = await download();
-      // Drive wins over a failed Next or Reset, as before, but not over joins only this tab holds.
       if (
         startedIdle &&
         pendingWrites === 0 &&
@@ -105,7 +96,6 @@ export function createNextUpQueueStore(): NextUpQueueStore {
 
 const stores = new Map<string, NextUpQueueStore>();
 
-/** The board widget and its settings share one store per widget id. */
 export function getNextUpQueueStore(widgetId: string): NextUpQueueStore {
   let store = stores.get(widgetId);
   if (!store) {

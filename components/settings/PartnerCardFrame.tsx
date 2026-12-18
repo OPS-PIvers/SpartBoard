@@ -6,19 +6,16 @@ import type { WidgetType } from '@/types';
 
 export type PartnerCardFrameProps = {
   partner: WidgetType;
-  /** Dock-facing partner name; titles the card and names the group. */
   name: string;
   present: boolean;
   addLabel: string;
   onAdd: () => void;
   id?: string;
   labelId?: string;
-  /** Set when the caller does not render its own title row (legacy panels). */
   showTitle?: boolean;
   children: React.ReactNode;
 };
 
-// Shared card body for a setting that only acts through a sibling widget; the schema field and legacy panels both render it.
 export const PartnerCardFrame: React.FC<PartnerCardFrameProps> = ({
   partner,
   name,

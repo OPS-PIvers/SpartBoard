@@ -5,12 +5,6 @@ import { ScheduleConfigurationPanel } from './ScheduleConfigurationPanel';
 import { ScheduleGlobalConfig } from '@/types';
 import type { Building } from '@/config/buildings';
 
-// The panel reads its building list from `useAdminBuildings()`, which returns
-// `[]` for a no-org/provider-less render. An admin always has an org in real
-// usage, so mock the hook to supply the building list the panel renders.
-// It can also return a legacy long-form building doc id (e.g.
-// `orono-high-school`) when an org's building record predates the short-id
-// migration — see config/buildings.ts's BUILDING_ID_ALIASES.
 const mockUseAdminBuildings = vi.fn<() => Building[]>(() => [
   { id: 'b1', name: 'Building 1', gradeLevels: [], gradeLabel: '' },
   { id: 'b2', name: 'Building 2', gradeLevels: [], gradeLabel: '' },
@@ -88,11 +82,9 @@ describe('ScheduleConfigurationPanel', () => {
       <ScheduleConfigurationPanel config={mockConfig} onChange={mockOnChange} />
     );
 
-    // Click Edit Items (Pencil icon inside button with title "Edit items")
     const editButton = screen.getByTitle('Edit items');
     fireEvent.click(editButton);
 
-    // Now we should be in the items view
     expect(screen.getByDisplayValue('Test Schedule')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Task 1')).toBeInTheDocument();
 
@@ -103,7 +95,6 @@ describe('ScheduleConfigurationPanel', () => {
     const lastCall = mockOnChange.mock.calls[0][0] as ScheduleGlobalConfig;
     const testSchedule = lastCall.buildingDefaults.b1.schedules?.[0];
     expect(testSchedule?.items).toHaveLength(2);
-    // items are now appended to the end to respect manual ordering
     expect(testSchedule?.items[1].task).toBe('New Task');
   });
 
@@ -186,21 +177,15 @@ describe('ScheduleConfigurationPanel', () => {
 
     render(<StatefulWrapper />);
 
-    // Enter edit view
     fireEvent.click(screen.getByTitle('Edit items'));
 
-    // Add a new event (default 08:00)
     fireEvent.click(screen.getByText('Add Event'));
 
-    // Current order should have Task 1 (09:00) first, then New Task (08:00)
-    // because we removed auto-sort on add
     expect(screen.getAllByDisplayValue(/Task/)[0]).toHaveValue('Task 1');
     expect(screen.getAllByDisplayValue(/Task/)[1]).toHaveValue('New Task');
 
-    // Click Sort
     fireEvent.click(screen.getByText('Sort'));
 
-    // After sort: New Task (08:00) should be first
     const inputs = screen.getAllByDisplayValue(/Task/);
     expect(inputs[0]).toHaveValue('New Task');
     expect(inputs[1]).toHaveValue('Task 1');
@@ -230,8 +215,6 @@ describe('ScheduleConfigurationPanel', () => {
   });
 
   it('finds buildingDefaults saved under the canonical id when the org building record resolves to a legacy raw id', () => {
-    // Saved config is canonically keyed ('high'), but this org's building
-    // doc still resolves to the legacy long-form id.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'orono-high-school',
@@ -257,7 +240,6 @@ describe('ScheduleConfigurationPanel', () => {
       <ScheduleConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the saved schedule would be invisible.
     expect(
       screen.getByDisplayValue('Legacy-Keyed Schedule')
     ).toBeInTheDocument();

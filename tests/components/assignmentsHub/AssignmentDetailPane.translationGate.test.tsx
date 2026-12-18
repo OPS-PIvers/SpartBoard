@@ -1,6 +1,3 @@
-// The §10 post-publish language advisory belongs to the quiz-translation flag:
-// a read-aloud-only teacher must never see a nag they cannot act on.
-
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AssignmentDetailPane } from '@/components/assignmentsHub/AssignmentDetailPane';
@@ -36,7 +33,6 @@ vi.mock('@/hooks/useAssignmentDetailActions', async () => {
 vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({
   doc: () => ({}),
-  // The live session serves no localized strings, so 'so' is newly requested.
   onSnapshot: (
     _ref: unknown,
     next: (snap: { data: () => unknown }) => void

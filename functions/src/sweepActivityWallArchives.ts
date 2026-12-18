@@ -1,13 +1,3 @@
-/**
- * Hourly straggler sweep for Activity Wall media archival.
- *
- * The Firestore triggers in `activityWallArchive.ts` run on the critical path,
- * but a transient Drive failure, a cold instance, or a teacher who had not yet
- * connected Drive leaves a submission parked at `firebase`/`failed`. Storage is
- * only a transit buffer, so this retries anything older than
- * `STUCK_SUBMISSION_AGE_MS` and then deletes transit objects nothing owns any
- * more. Modeled on `sweepStuckQuizArchives.ts`.
- */
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
 import {
@@ -32,23 +22,15 @@ import './functionsInit';
 
 type Firestore = admin.firestore.Firestore;
 
-/** Retry window: a submission untouched for this long is a straggler. */
 export const STUCK_SUBMISSION_AGE_MS = 10 * 60 * 1000;
-/** Runaway guard, not an expected volume. */
 export const MAX_SUBMISSIONS_PER_RUN = 500;
 export const SUBMISSION_PAGE_SIZE = 100;
-/** Storage-cleanup retries per run; each lists Storage twice, so keep the run inside its timeout. */
 export const MAX_CLEANUP_RETRIES_PER_RUN = 200;
-/** Wall-clock budget for the cleanup phase so the orphan sweep still runs inside the 540 s timeout. */
 export const CLEANUP_BUDGET_MS = 180 * 1000;
-/** Runaway guard on cleanup query pages. */
 const MAX_CLEANUP_PAGES = 20;
 const MAX_BACKFILL_PAGES = 5;
-/** Queue doc holding the legacy-flag backfill position; it has no attemptedAt, so the retry query skips it. */
 export const BACKFILL_CURSOR_DOC = '_backfill_cursor';
-/** Bucket listing page size; pages are followed until the prefix is exhausted. */
 export const STORAGE_PAGE_SIZE = 500;
-/** Runaway guard on the listing loop, not an expected volume. */
 export const MAX_STORAGE_PAGES = 40;
 
 export interface StuckSubmission {
@@ -58,7 +40,6 @@ export interface StuckSubmission {
 
 export interface StorageObject {
   name: string;
-  /** Milliseconds since epoch; 0 when Storage reported no timestamp. */
   createdAt: number;
 }
 
@@ -82,7 +63,6 @@ export interface WallSweepSummary {
   phaseErrors: string[];
 }
 
-/** Untouched for longer than the retry window, measured from the last attempt. */
 export function isStuckSubmission(
   data: Record<string, unknown> | undefined,
   now: number
@@ -98,7 +78,6 @@ export function isStuckSubmission(
   return now - lastTouched >= STUCK_SUBMISSION_AGE_MS;
 }
 
-/** `{root}/{sessionId}/{submissionId}/{file}`, or the legacy two-segment form. */
 export function parseMediaObjectName(
   name: string
 ): { sessionId: string; submissionId: string } | null {
@@ -117,11 +96,6 @@ export function parseMediaObjectName(
   return null;
 }
 
-/**
- * Only bytes nothing owns any more are released: the submission is gone, gave
- * up at the terminal 'lost', or no longer points at this object because the
- * archive already succeeded and the transit delete leaked.
- */
 export function isOrphanedObject(
   submission: Record<string, unknown> | null,
   objectName: string,
@@ -142,11 +116,6 @@ async function retryStragglers(
 ): Promise<void> {
   let cursor: admin.firestore.QueryDocumentSnapshot | null = null;
   while (summary.scanned < MAX_SUBMISSIONS_PER_RUN) {
-    // Only these two literal values are queried: the new client always
-    // writes `archiveStatus` explicitly (unlike a legacy submission, which
-    // can imply 'firebase' from `storagePath` alone via
-    // `effectiveArchiveStatus` without the field being set), so a Firestore
-    // equality filter on the field catches every straggler this sweep owns.
     let query = db
       .collectionGroup(SUBMISSIONS_COLLECTION)
       .where('archiveStatus', 'in', ['firebase', 'failed', 'syncing'])
@@ -159,12 +128,10 @@ async function retryStragglers(
 
     for (const docSnap of page.docs) {
       const sessionRef = docSnap.ref.parent.parent;
-      // The collection group also matches unrelated `submissions` subtrees.
       if (!sessionRef || sessionRef.parent.id !== SESSIONS_COLLECTION) continue;
       summary.scanned++;
       const data = (docSnap.data() ?? {}) as Record<string, unknown>;
       if (typeof data.storagePath !== 'string' || !data.storagePath) continue;
-      // New-client submissions only (see shouldArchiveSubmission in activityWallArchive.ts).
       if (!data.storagePath.startsWith(`${ACTIVITY_WALL_MEDIA_ROOT}/`)) {
         continue;
       }
@@ -185,7 +152,6 @@ async function retryStragglers(
   }
 }
 
-/** Enqueues flags that predate the queue; a saved cursor (a queue doc with no attemptedAt) pages onward and wraps at the end. */
 async function enqueueLegacyCleanupFlags(
   db: Firestore,
   deps: WallSweepDeps,
@@ -229,7 +195,6 @@ async function enqueueLegacyCleanupFlags(
   if (cursor) await cursorRef.set({ after: cursor.ref.path }, { merge: true });
 }
 
-/** Retries pending transit deletes oldest-attempt first from the cleanup queue. */
 async function retryStorageCleanup(
   db: Firestore,
   deps: WallSweepDeps,
@@ -243,7 +208,6 @@ async function retryStorageCleanup(
     summary.cleanupRetried < MAX_CLEANUP_RETRIES_PER_RUN;
     pages++
   ) {
-    // A doc handled this run is deleted or stamped >= runStart, so it leaves the window.
     const page = await db
       .collection(CLEANUP_QUEUE_COLLECTION)
       .orderBy('attemptedAt')
@@ -270,7 +234,6 @@ async function retryStorageCleanup(
       }
       summary.cleanupRetried++;
       try {
-        // Legacy prefix is flat per session, so filter to this submission.
         const modernObjects = await deps.listObjects(
           `${ACTIVITY_WALL_MEDIA_ROOT}/${sessionId}/${submissionId}/`
         );
@@ -284,7 +247,6 @@ async function retryStorageCleanup(
         for (const object of [...modernObjects, ...legacyObjects]) {
           await deps.deleteObject(object.name);
         }
-        // update() so a deleted submission is not recreated as a stub.
         await db
           .collection(SESSIONS_COLLECTION)
           .doc(sessionId)
@@ -310,7 +272,6 @@ async function retryStorageCleanup(
 const isIdSegment = (v: unknown): v is string =>
   typeof v === 'string' && v.length > 0 && !v.includes('/');
 
-/** One queued project upload transit delete; same retry bookkeeping as a wall entry. */
 async function retryProjectCleanup(
   db: Firestore,
   deps: WallSweepDeps,
@@ -329,7 +290,6 @@ async function retryProjectCleanup(
       `${PROJECT_UPLOADS_ROOT}/${runId}/${groupId}/${uploadId}/`
     );
     for (const object of objects) await deps.deleteObject(object.name);
-    // update() so a deleted upload is not recreated as a stub.
     await db
       .collection(RUNS_COLLECTION)
       .doc(runId)
@@ -379,7 +339,6 @@ async function sweepOrphanedObjects(
       } catch {
         continue;
       }
-      // A submission still claiming this path has nothing left to archive.
       if (data && data.storagePath === object.name) {
         await ref
           .set(
@@ -412,7 +371,6 @@ export interface ListableBucket {
   >;
 }
 
-/** Follows page tokens until the prefix is exhausted or the guard trips. */
 export async function listBucketObjects(
   bucket: ListableBucket,
   prefix: string

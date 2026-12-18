@@ -16,14 +16,12 @@ export type DraftFields = Pick<
   | 'spotlightRadiiV2'
 >;
 
-/** Stage-only view of the draft, as the player would receive it. */
 export function draftSetForStage(
   state: DraftFields,
   setId: string
 ): GuidedLearningSet {
   return {
     id: setId,
-    // Legacy radii stay legacy on the canvas until the load-time conversion runs.
     schemaVersion: state.spotlightRadiiV2 ? GL_SET_SCHEMA_VERSION : 1,
     title: state.title,
     imageUrls: state.imageUrls,

@@ -1,4 +1,3 @@
-// Hero renderers this slice owns (T5, T6, T19, T21): assessment, target, goal, and the latestAssessment default.
 
 import React, { useState } from 'react';
 import type { Plc, PlcGoal } from '@/types';
@@ -25,7 +24,6 @@ import {
 } from './useDataOverview';
 import type { DataOverviewInput } from './dataOverviewModel';
 
-/** Assessment hero from an already-built model (the page shares its own). */
 export const AssessmentHeroFromModel: React.FC<{
   plc: Plc;
   model: DataOverviewModel;
@@ -35,7 +33,6 @@ export const AssessmentHeroFromModel: React.FC<{
   const { openLayoutEditor } = useTeamShellActions();
   const nav = usePlcNavigation(plc.id);
   const followLatest = useFollowLatest(plc);
-  // No scored assessment yet: draw nothing rather than an unlabelled empty row.
   if (!model.featured) return null;
   const featured = model.featured;
   return (
@@ -72,7 +69,6 @@ export const AssessmentHero: React.FC<TeamHeroProps> = ({
   );
 };
 
-/** Target hero from shared selector input. */
 export const TargetHeroFromInput: React.FC<{
   input: DataOverviewInput;
   model: DataOverviewModel;
@@ -109,7 +105,6 @@ export const TargetHero: React.FC<TeamHeroProps> = ({
   isLead,
 }) => {
   const { input, model } = useDataOverviewModel(plc, null);
-  // No ref: the lowestTarget rule picks the weakest target.
   const targetId =
     heroRef?.kind === 'target' ? heroRef.targetId : lowestTargetId(input);
   if (heroRef && heroRef.kind !== 'target') return null;
@@ -131,7 +126,6 @@ export const TargetHero: React.FC<TeamHeroProps> = ({
   );
 };
 
-/** Goal card body or hero, with the goal editor for leads. */
 export const GoalSection: React.FC<{
   plc: Plc;
   isLead: boolean;

@@ -4,11 +4,9 @@ import {
   type CollisionDetection,
 } from '@dnd-kit/core';
 
-/** Folder-grouping hit test first, else closestCenter for reordering. */
 export const createDockCollisionDetection =
   (folderIds: ReadonlySet<string>): CollisionDetection =>
   (args) => {
-    // Folders never group into folders, so a dragged folder only reorders.
     if (folderIds.has(String(args.active.id))) return closestCenter(args);
     const folderCollisions = rectIntersection(args).filter((collision) =>
       folderIds.has(String(collision.id))

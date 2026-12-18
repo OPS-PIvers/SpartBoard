@@ -59,18 +59,13 @@ import { Select } from '@/components/common/Select';
 interface LibraryStudentViewProps {
   quiz: QuizData;
   behavior: QuizBehaviorSettings;
-  /** Teacher has the quiz time limit, so a quiz-wide limit runs as Assign stamps it. */
   timeLimitOn?: boolean;
-  /** Teacher has read aloud, so "Read aloud for entire class" plays as Assign stamps it. */
   readAloudOn?: boolean;
-  /** Teacher has passage quotes, so they run as Assign stamps them. */
   stimulusQuotesOn?: boolean;
-  /** Teacher has passage highlights and guide bar, so they run as Assign stamps them. */
   passageToolsOn?: boolean;
   assigned?: undefined;
 }
 
-/** A running assignment: the frozen copy students have, with its own settings. */
 interface AssignedStudentViewProps {
   assigned: AssignedStudentView;
   quiz?: undefined;
@@ -84,17 +79,13 @@ interface AssignedStudentViewProps {
 type QuizStudentViewProps = (
   LibraryStudentViewProps | AssignedStudentViewProps
 ) & {
-  /** Mirrors Assign: the away limit exists only with the tab-away-timer flag. */
   tabAwayTimerOn: boolean;
-  /** Standard plus each modified version; the toolbar switches between them. */
   versions?: StudentViewVersion[];
   initialVersionId?: string;
-  /** The modification-levels flag: the toolbar switches between the original and each level. */
   levelsOn?: boolean;
   onExit: () => void;
 };
 
-/** A version's override served at another Modified version level. */
 const atLevel = (
   override: StudentOverride | undefined,
   level: ServedModificationLevel
@@ -124,7 +115,6 @@ const sameFocus = (a: StudentViewFocusSettings, b: StudentViewFocusSettings) =>
       )) &&
   (a.blockCopyPaste ?? false) === (b.blockCopyPaste ?? false);
 
-/** Teacher-only full-screen run of the real student player; nothing is written anywhere. */
 export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   quiz,
   behavior,
@@ -143,7 +133,6 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     initialVersionId ?? STANDARD_VERSION_ID
   );
   const version = versions?.find((v) => v.id === versionId);
-  // A level picked for one version; choosing another version starts from its own level.
   const [levelPick, setLevelPick] = useState<{
     versionId: string;
     level: ServedModificationLevel;
@@ -152,7 +141,6 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     levelPick?.versionId === versionId
       ? levelPick.level
       : modificationLevelOf(version?.override);
-  // An assignment carries the away limit only when it was stamped with the flag.
   const tabAwayTimerOn = assigned
     ? assigned.session.tabAwayLimitSeconds !== undefined
     : teacherAwayTimerOn;
@@ -303,7 +291,6 @@ const StudentViewAttempt: React.FC<{
     setResponse((r) => ({ ...r, attemptStartedAt: Timestamp.now() }));
     return Promise.resolve();
   }, []);
-  // A take is kept in memory as uploaded, so the recorder and submit gate behave as for a student.
   const appendTake = useCallback(
     (
       questionId: string,
@@ -455,7 +442,6 @@ const StudentViewToolbar: React.FC<{
   versions?: StudentViewVersion[];
   versionId: string;
   onVersionChange: (id: string) => void;
-  /** Absent hides the level switch. */
   level?: ServedModificationLevel;
   onLevelChange: (level: ServedModificationLevel) => void;
 }> = ({

@@ -11,8 +11,6 @@ import {
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
 
-// Capture-phase + stopImmediatePropagation to pre-empt AdminSettings' bubble-phase document listener; mirrors captureEscape in components/common/Modal.tsx.
-// Constraint: first-mounted wins, so nesting two of these would dismiss the outer one — no call site does today.
 function useCaptureEscape(active: boolean, onEscape: () => void): void {
   const onEscapeRef = useRef(onEscape);
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync to avoid stale-closure without re-subscribing the effect (CLAUDE.md pattern)
@@ -31,7 +29,6 @@ function useCaptureEscape(active: boolean, onEscape: () => void): void {
   }, [active]);
 }
 
-// Color palette for badges and role accents.
 export type AccentColor =
   | 'emerald'
   | 'amber'
@@ -73,8 +70,6 @@ const ACCENT_DOT: Record<AccentColor, string> = {
   slate: 'bg-slate-400',
 };
 
-// Badge -------------------------------------------------------------
-
 interface BadgeProps {
   color?: AccentColor;
   dot?: boolean;
@@ -101,8 +96,6 @@ export const Badge: React.FC<BadgeProps> = ({
   </span>
 );
 
-// StatusPill --------------------------------------------------------
-
 export const StatusPill: React.FC<{
   status: 'active' | 'invited' | 'inactive' | 'verified' | 'pending' | 'trial';
 }> = ({ status }) => {
@@ -121,8 +114,6 @@ export const StatusPill: React.FC<{
     </Badge>
   );
 };
-
-// ViewHeader --------------------------------------------------------
 
 export const ViewHeader: React.FC<{
   title: string;
@@ -146,11 +137,8 @@ export const ViewHeader: React.FC<{
   </div>
 );
 
-// Button ------------------------------------------------------------
-
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost';
 
-// Admin names for the shared Button looks.
 const BTN_VARIANT: Record<BtnVariant, ButtonVariant> = {
   primary: 'primary',
   secondary: 'outline',
@@ -188,8 +176,6 @@ export const Btn: React.FC<
   />
 );
 
-// Card --------------------------------------------------------------
-
 export const Card: React.FC<{
   children: React.ReactNode;
   className?: string;
@@ -217,8 +203,6 @@ export const Card: React.FC<{
   </div>
 );
 
-// Field / Input -----------------------------------------------------
-
 export const Field = FieldShell;
 
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
@@ -239,13 +223,6 @@ export const Textarea: React.FC<
     {...rest}
   />
 );
-
-// Toggle: use the shared `@/components/common/Toggle` directly at call sites.
-// The previous local re-implementation was removed to converge on the shared
-// component (avoids silent drift as the common Toggle gains aria/dark-mode/
-// motion-reduce improvements).
-
-// Avatar ------------------------------------------------------------
 
 const AVATAR_COLORS = [
   'bg-rose-500',
@@ -288,13 +265,7 @@ export const Avatar: React.FC<{
   );
 };
 
-// Segmented ---------------------------------------------------------
-
-// Promoted to the shared component library. Re-exported here as `Segmented`
-// so existing Organization view consumers keep their import path.
 export { SegmentedControl as Segmented } from '@/components/common/SegmentedControl';
-
-// RowMenu -----------------------------------------------------------
 
 interface MenuItem {
   label: string;
@@ -352,7 +323,6 @@ export const RowMenu: React.FC<{ items: MenuItem[]; label?: string }> = ({
     measure();
     const raf = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
-    // Capture scroll from any ancestor (tables, modals, etc.)
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(raf);
@@ -443,8 +413,6 @@ export const RowMenu: React.FC<{ items: MenuItem[]; label?: string }> = ({
   );
 };
 
-// EmptyState --------------------------------------------------------
-
 export const EmptyState: React.FC<{
   icon: React.ReactNode;
   title: string;
@@ -462,8 +430,6 @@ export const EmptyState: React.FC<{
     {cta && <div className="mt-4">{cta}</div>}
   </div>
 );
-
-// OrgLogoTile -------------------------------------------------------
 
 export const OrgLogoTile: React.FC<{
   shortCode: string;
@@ -486,12 +452,6 @@ export const OrgLogoTile: React.FC<{
   );
 };
 
-// Cell Popover ------------------------------------------------------
-
-// Rendered via a portal so it escapes any `overflow: hidden` ancestor (eg.
-// scrollable tables, rounded cards). Positioning is computed from the
-// anchor element's bounding rect. Callers pass `anchorRef` pointing at the
-// trigger element (usually the button that toggles `open`).
 export const CellPopover: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -508,16 +468,12 @@ export const CellPopover: React.FC<{
       const el = anchorRef.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      // Clamp within the viewport so triggers near the right/bottom edge don't
-      // render the popover off-screen. Measure the popover's own rendered size
-      // once it's mounted; fall back to the min-width (260) on the first pass.
       const margin = 8;
       const panelW = ref.current?.offsetWidth ?? 260;
       const panelH = ref.current?.offsetHeight ?? 0;
       const maxLeft = Math.max(margin, window.innerWidth - panelW - margin);
       const maxTop = Math.max(margin, window.innerHeight - panelH - margin);
       const left = Math.min(Math.max(margin, r.left), maxLeft);
-      // If the panel would spill below the viewport, flip above the anchor.
       const wantTop = r.bottom + 4;
       const top =
         panelH > 0 && wantTop + panelH + margin > window.innerHeight
@@ -526,11 +482,8 @@ export const CellPopover: React.FC<{
       setPos({ top, left });
     };
     measure();
-    // Re-measure once the panel has actually rendered and we know its size.
     const raf = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
-    // Capture scrolls from any ancestor (tables, dialogs, etc.) by listening
-    // in the capture phase.
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(raf);
@@ -575,12 +528,6 @@ export const PopoverOption: React.FC<{
   icon?: React.ReactNode;
   label: string;
   description?: string;
-  /**
-   * Opt-in single-select semantics for screen readers. Set this when the
-   * option lives inside a `role="group"` single-select list (e.g. the bulk
-   * "Change role" picker) so AT announces the selected state. Left undefined
-   * for menu-context usages, which keep plain button semantics.
-   */
   ariaPressed?: boolean;
   anchor?: TourAnchorAttrs;
 }> = ({ onClick, selected, icon, label, description, ariaPressed, anchor }) => (
@@ -612,8 +559,6 @@ export const PopoverOption: React.FC<{
   </button>
 );
 
-// Confirm Modal -----------------------------------------------------
-
 interface ConfirmProps {
   isOpen: boolean;
   title: string;
@@ -623,9 +568,7 @@ interface ConfirmProps {
   onCancel: () => void;
   destructive?: boolean;
   requireTyping?: string;
-  /** In-flight: both buttons lock so the action can't be double-sent or dismissed. */
   busy?: boolean;
-  /** Blocks confirm alone — e.g. until a preflight the dialog is reporting resolves. */
   confirmDisabled?: boolean;
 }
 
@@ -696,8 +639,6 @@ const ConfirmInner: React.FC<ConfirmProps> = ({
     </Modal>
   );
 };
-
-// LocalModal (scoped within the Admin Settings panel, brand-blue scrim) --
 
 export const LocalModal: React.FC<{
   isOpen: boolean;

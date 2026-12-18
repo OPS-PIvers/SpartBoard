@@ -3,10 +3,8 @@ import { isImeComposing } from '@/utils/imeComposing';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface FolderNameInputProps {
-  /** Current name when renaming; empty for a new folder. */
   initial: string;
   placeholder?: string;
-  /** Called with the trimmed name when it is non-empty and changed. */
   onCommit: (name: string) => void;
   onCancel: () => void;
   anchor?: TourAnchorAttrs;
@@ -16,7 +14,6 @@ interface FolderNameInputProps {
 const DEFAULT_CLASS =
   'flex-1 min-w-0 bg-white border border-brand-blue-primary/40 rounded-sm px-1.5 py-0.5 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
-/** The one inline name field for creating or renaming a folder or collection: Enter or blur saves, Escape cancels. */
 export const FolderNameInput: React.FC<FolderNameInputProps> = ({
   initial,
   placeholder,
@@ -26,7 +23,6 @@ export const FolderNameInput: React.FC<FolderNameInputProps> = ({
   className = DEFAULT_CLASS,
 }) => {
   const ref = useRef<HTMLInputElement>(null);
-  // Set before onCancel so the blur fired by unmounting doesn't commit the cancelled text (Bug #1965).
   const isCancellingRef = useRef(false);
 
   useEffect(() => {
@@ -48,7 +44,6 @@ export const FolderNameInput: React.FC<FolderNameInputProps> = ({
       defaultValue={initial}
       placeholder={placeholder}
       onBlur={(e) => {
-        // Enter already settled and unmounted this input; skip the blur that removal fires.
         if (!e.currentTarget?.isConnected) return;
         if (isCancellingRef.current) {
           isCancellingRef.current = false;

@@ -1,4 +1,3 @@
-// Per-user, per-library "last folder" preference (docs/plans/shipped/LIBRARY_FOLDERS.md D2).
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -8,7 +7,6 @@ const FIELD = 'lastLocationByLibrary';
 const prefRef = (uid: string) =>
   doc(db, 'users', uid, 'userProfile', 'libraryFolders');
 
-// One read per teacher per page load; writes update the cache so remounts reopen the same place.
 const cache = new Map<string, Promise<Record<string, string>>>();
 
 function readAll(uid: string): Promise<Record<string, string>> {
@@ -60,7 +58,6 @@ export function saveLastLibraryLocation(
   ).catch((err: unknown) => logError('lastLibraryLocation.write', err));
 }
 
-/** Test hook: forget cached reads between cases. */
 export function resetLastLibraryLocationCache(): void {
   cache.clear();
 }

@@ -1,9 +1,3 @@
-// Firestore security-rules tests for Delete attempt: only deleteQuizAttemptV1 removes an attempt.
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-//
-// Contract: no client deletes an attempt copy or score entry, or lowers a response's attempt count.
-// The session teacher and admins still read the copies the callable leaves; students never do.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

@@ -1,5 +1,3 @@
-// Mentoring hero (T6, T34): the next required task and its due date.
-
 import React from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -22,7 +20,6 @@ import { tourAttr } from '@/config/tourAnchors';
 export interface NextTaskHeroViewProps {
   task: MentoringTask | null;
   isLead: boolean;
-  /** The viewer's pair status and partner, for mentors and mentees. */
   pair?: { status: MentoringPairStatus; partnerName: string } | null;
   onEditLayout?: () => void;
   onOpenTracker?: () => void;

@@ -1,4 +1,3 @@
-// Rubric tools (plan: "Tools", PR 3). Mirrors useRubrics.saveRubric and RubricBuilderPanel validation.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -61,7 +60,6 @@ export interface CriterionInput {
 const optionalText = (value: string | undefined): string | undefined =>
   value?.trim() ? value.trim() : undefined;
 
-/** Tool input → stored criteria, reusing ids the teacher's grades point at. */
 export function buildCriteria(
   inputs: CriterionInput[],
   previous: RubricCriterion[],
@@ -177,7 +175,6 @@ async function saveRubricEdit(
   };
 }
 
-/** restore_revision for rubrics; called from tools.ts. */
 export async function restoreRubricRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -213,7 +210,6 @@ const scaleSchema = z
     'One percent for each possible rubric score, from 0 up to the criteria total, never going down: a 6-point rubric takes 7 numbers, such as [60, 75, 80, 85, 90, 95, 100]. The score is that percent of total_points.'
   );
 
-/** Mirrors withFittedScale in utils/rubricPoints.ts: saved rows kept, new totals at plain percent. */
 export function fitScale(
   scale: number[] | undefined,
   criteria: RubricCriterion[]
@@ -229,7 +225,6 @@ export function fitScale(
   );
 }
 
-/** A Scale must fit the rubric: one row per possible Rubric score, never decreasing. */
 function checkScale(scale: number[], criteria: RubricCriterion[]): void {
   const max = rubricMaxPoints(criteria);
   if (scale.length !== max + 1)
@@ -242,7 +237,6 @@ function checkScale(scale: number[], criteria: RubricCriterion[]): void {
     );
 }
 
-/** Total points is a preview feature; a teacher without it gets a plain refusal. */
 async function assertTotalPointsAllowed(ctx: ToolContext): Promise<void> {
   if (
     !(await isGlobalFeatureGranted(
@@ -449,7 +443,6 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
               : (input.total_points ?? undefined),
           scale: fitScale(scale, criteria),
         };
-        // One timestamp, so the card's updated_at equals the saved updatedAt.
         const now = Date.now();
         return {
           result: await saveRubricEdit(ctx, existing, next, 'update', now),

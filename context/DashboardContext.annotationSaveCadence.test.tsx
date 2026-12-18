@@ -5,12 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, DrawableObject, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.saveStarvation.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — fresh objects per render churn identity-sensitive deps
-// and pin `loading` true, which would trap the auto-save effect.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -144,8 +138,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-
 interface Snap {
   loading: boolean;
   activeDashboard: Dashboard | null;
@@ -180,8 +172,6 @@ const widget = (id: string): WidgetData => ({
   config: { text: 'hello' },
 });
 
-// `driveFileId` is preset so the save path's own first-export branch stays
-// out of the way — this file is about the background Drive sync effect.
 const board = (): Dashboard => ({
   id: 'dash-1',
   name: 'Board',
@@ -221,9 +211,6 @@ async function setup(seed: Dashboard = board()): Promise<{
   });
   if (!stateRef.current?.activeDashboard)
     throw new Error('active dashboard not loaded');
-  // Let the load-time migration/hydration churn settle: its auto-save and its
-  // Drive export both fire and the dedupe refs catch up, so each test starts
-  // from a board that is fully in sync.
   await advance(12000);
   saveDashboardMock.mockClear();
   exportDashboardMock.mockClear();
@@ -254,9 +241,6 @@ describe('DashboardContext annotation save cadence', () => {
     vi.useRealTimers();
   });
 
-  // Every stroke rewrites the whole board document. At the 800ms widget
-  // debounce a teacher inking a diagram produced a full-board write per
-  // stroke pause; ink-only edits now coalesce over a longer idle window.
   it('ink-only edits wait longer than the widget debounce', async () => {
     const stateRef = await setup();
 
@@ -284,8 +268,6 @@ describe('DashboardContext annotation save cadence', () => {
     expect(saveDashboardMock).toHaveBeenCalledTimes(1);
   });
 
-  // Regression: the Drive sync effect deduped on a serialization that now
-  // includes ink, so every annotation session re-exported the whole board.
   it('REGRESSION: an ink-only edit does not re-export the board to Drive', async () => {
     const stateRef = await setup();
 
@@ -295,7 +277,6 @@ describe('DashboardContext annotation save cadence', () => {
     await advance(6000);
     expect(exportDashboardMock).not.toHaveBeenCalled();
 
-    // A real board edit still exports, carrying whatever ink is current.
     act(() => {
       stateRef.current?.updateWidget('w1', { z: 5 });
     });
@@ -303,16 +284,9 @@ describe('DashboardContext annotation save cadence', () => {
     expect(exportDashboardMock).toHaveBeenCalledTimes(1);
   });
 
-  // The 3s unsaved-edit ceiling clamped the 2.5s ink debounce, so sustained
-  // drawing forced a whole-document transactional write roughly every 3s.
-  // Ink-only edits get an 8s ceiling instead — long enough to coalesce a
-  // drawing burst, short enough to bound the loss window on a tablet where
-  // the teardown flush may never run.
   it('REGRESSION: sustained inking does not force a full write every 3 seconds', async () => {
     const stateRef = await setup();
 
-    // Seven seconds of steady inking, one stroke per second — every stroke
-    // lands inside the 2.5s debounce window, so nothing should be written.
     for (let i = 0; i < 7; i++) {
       act(() => {
         stateRef.current?.addAnnotationObject(stroke(`s${i}`));
@@ -321,7 +295,6 @@ describe('DashboardContext annotation save cadence', () => {
     }
     expect(saveDashboardMock).not.toHaveBeenCalled();
 
-    // Past the 8s ink ceiling the write is forced even with strokes arriving.
     for (let i = 7; i < 10; i++) {
       act(() => {
         stateRef.current?.addAnnotationObject(stroke(`s${i}`));
@@ -331,7 +304,6 @@ describe('DashboardContext annotation save cadence', () => {
     expect(saveDashboardMock).toHaveBeenCalledTimes(1);
   });
 
-  // The longer ceiling is ink-only: a widget edit keeps the 3s bound.
   it('a widget edit still hits the 3s unsaved-edit ceiling', async () => {
     const stateRef = await setup();
 
@@ -344,8 +316,6 @@ describe('DashboardContext annotation save cadence', () => {
     expect(saveDashboardMock).toHaveBeenCalled();
   });
 
-  // iPadOS Safari never fires beforeunload, so a teacher who closes the tab or
-  // switches apps mid-stroke lost everything since the last write.
   it.each(['pagehide', 'beforeunload'])(
     'REGRESSION: %s flushes unsaved ink',
     async (eventName) => {
@@ -364,18 +334,13 @@ describe('DashboardContext annotation save cadence', () => {
       expect(saveDashboardMock).toHaveBeenCalledTimes(1);
       const saved = saveDashboardMock.mock.calls[0][0] as Dashboard;
       expect(saved.annotationOverlay?.objects.map((o) => o.id)).toEqual(['s1']);
-      // Real teardown writes blind: the merge transaction's server read would
-      // never come back before the tab is frozen.
       expect(saveDashboardMock.mock.calls[0][1]).toBeUndefined();
 
-      // The flush consumed the pending edit — no second copy of the same doc.
       await advance(10000);
       expect(saveDashboardMock).toHaveBeenCalledTimes(1);
     }
   );
 
-  // Backgrounding a tab on iPadOS produces neither beforeunload nor a
-  // reliable pagehide, but it always produces a hidden visibilitychange.
   it('REGRESSION: hiding the tab flushes unsaved ink', async () => {
     const stateRef = await setup();
 
@@ -392,9 +357,6 @@ describe('DashboardContext annotation save cadence', () => {
       });
       await advance(0);
       expect(saveDashboardMock).toHaveBeenCalledTimes(1);
-      // Hiding is routine (app switch, iPad lock), so it takes the normal
-      // baselined merge rather than a blind whole-doc overwrite that would
-      // clobber a co-teacher's unreceived edits.
       expect(saveDashboardMock.mock.calls[0][1]).toBeDefined();
       await advance(10000);
       expect(saveDashboardMock).toHaveBeenCalledTimes(1);
@@ -417,10 +379,6 @@ describe('DashboardContext annotation save cadence', () => {
     expect(saveDashboardMock).not.toHaveBeenCalled();
   });
 
-  // The flush races the page teardown, so it writes Firestore directly rather
-  // than awaiting two Drive round-trips first. The PII backup still fires,
-  // unawaited — skipping it would scrub the roster into Firestore while the
-  // Drive copy stayed stale, and the next load would restore the old names.
   it('REGRESSION: the teardown flush skips the Drive awaits but still backs up PII', async () => {
     const piiBoard: Dashboard = {
       ...board(),
@@ -445,19 +403,14 @@ describe('DashboardContext annotation save cadence', () => {
 
     expect(saveDashboardMock).toHaveBeenCalledTimes(1);
     expect(exportDashboardMock).not.toHaveBeenCalled();
-    // Fired, but not awaited ahead of the Firestore write.
     expect(driveServiceMock.uploadFile).toHaveBeenCalled();
 
-    // The roster never reaches the Firestore payload.
     const saved = saveDashboardMock.mock.calls[0][0] as Dashboard;
     expect(
       (saved.widgets[0].config as Record<string, unknown>).firstNames
     ).toBeUndefined();
   });
 
-  // Strokes no longer reschedule the export, so cancelling on every effect
-  // re-run would let a long annotation session postpone a queued widget edit
-  // out of Drive forever. The queued export survives the whole session.
   it('a long annotation session does not postpone a queued Drive export', async () => {
     const stateRef = await setup();
 
@@ -465,7 +418,6 @@ describe('DashboardContext annotation save cadence', () => {
       stateRef.current?.updateWidget('w1', { z: 5 });
     });
 
-    // Ten seconds of steady inking, one stroke per second.
     for (let i = 0; i < 10; i++) {
       await advance(1000);
       act(() => {

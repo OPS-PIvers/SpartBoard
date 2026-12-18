@@ -5,7 +5,6 @@ export interface NameParts {
   last: string;
 }
 
-/** One student's name in the teacher's chosen Display name format. */
 export const formatStudentName = (
   { first, last }: NameParts,
   format: RandomNameFormat
@@ -27,7 +26,6 @@ export const formatStudentName = (
   }
 };
 
-/** Maps each "First Last" result name to its display form; unknown names pass through. */
 export const buildNameFormatter = (
   people: readonly NameParts[],
   format: RandomNameFormat

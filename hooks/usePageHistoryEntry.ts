@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-/** History state of an item open as a page (Library page); shared with useLibraryPageItem. */
 export const isPageItemEntry = (state: unknown): boolean =>
   typeof state === 'object' &&
   state !== null &&
@@ -11,10 +10,6 @@ export const pushPageItemEntry = (): void => {
   window.history.pushState({ ...base, libraryItem: true }, '');
 };
 
-/**
- * While `active`, gives the open page its own history entry so browser back calls `onBrowserBack`.
- * `onBrowserBack` resolves false when the page stays open (e.g. Keep editing), which re-adds the entry.
- */
 export function usePageHistoryEntry(
   active: boolean,
   onBrowserBack: () => Promise<boolean> | boolean
@@ -27,7 +22,6 @@ export function usePageHistoryEntry(
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!active) return;
-    // StrictMode remounts at once: keep the entry the first mount added.
     if (leaveTimer.current) {
       clearTimeout(leaveTimer.current);
       leaveTimer.current = null;

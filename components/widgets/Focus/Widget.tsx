@@ -36,7 +36,6 @@ import { FocusPastDetail, FocusPastList } from './FocusPast';
 import { FocusButton } from './ui';
 import { FocusFixtureNamesContext } from './fixtureNames';
 
-/** Re-renders every `ms` so running times and minutes left stay current. */
 function useNow(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -46,7 +45,6 @@ function useNow(ms: number): number {
   return now;
 }
 
-/** How long Start stays disabled after the server accepts it, while the session reaches the listener. */
 const START_SETTLE_MS = 8000;
 
 const EMPTY_TONE = {
@@ -57,7 +55,6 @@ const EMPTY_TONE = {
   subtitleSize: 'min(15px, 5cqmin)',
 };
 
-/** Below this the roster and setup can't fit, so the face shows time left and End only. */
 const isCompact = (w: WidgetData) => !w.maximized && (w.w < 200 || w.h < 260);
 
 type View =
@@ -72,7 +69,6 @@ export const FocusWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   );
 };
 
-/** Names for the class's pseudonym uids; the lookup is per class, so every session of a class shares it. */
 function useFocusNames(classId: string | null, orgId: string | null) {
   const fixtureNames = useContext(FocusFixtureNamesContext);
   const { byStudentUid } = useAssignmentPseudonymsMulti(
@@ -102,7 +98,6 @@ const FocusTeacherView: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const now = useNow(1000);
   const live = liveFocusSession(sessions.rows, now);
   const past = pastFocusSessions(sessions.rows, now);
-  // A co-teacher's session shows up in the listener once the server adds them as a reader.
   const opener = useFocusOpen(classId, null, !sessions.loading && !live);
   const [view, setView] = useState<View>({ kind: 'main' });
   const pastSession =
@@ -113,7 +108,6 @@ const FocusTeacherView: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     live?.orgId ?? pastSession?.orgId ?? orgId
   );
   const [busy, setBusy] = useState<string | null>(null);
-  // Start stays disabled after the call returns until the session shows up in the listener.
   const [startHeld, setStartHeld] = useState(false);
   if (startHeld && live) setStartHeld(false);
   useEffect(() => {
@@ -152,7 +146,6 @@ const FocusTeacherView: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         {...EMPTY_TONE}
         icon={Crosshair}
         title="No ClassLink classes"
-        // A small window drops the sentence so the title and button stay readable.
         subtitle={
           compact
             ? undefined
@@ -307,7 +300,6 @@ const FocusTeacherView: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   );
 };
 
-/** F8: a substitute with the teacher's shared board sees the class's running session and can release or end it. */
 const FocusSubView: React.FC<{ widget: WidgetData; shareId: string }> = ({
   widget,
   shareId,

@@ -1,20 +1,3 @@
-// Firestore security-rules tests for the M17 `servedQuestionIds` snapshot
-// on quiz response docs.
-//
-// Contract under test:
-//   - CREATE: a join payload cannot carry `servedQuestionIds` — the field
-//     is stamped on UPDATE only, where it is validated.
-//   - UPDATE: a student may write `servedQuestionIds` only when it exactly
-//     equals `override.questionIds` on their own pointer doc at
-//     /student_assignments/{uid}/items/{assignmentId}, and only when that
-//     pointer's teacherUid/sessionId match this session. Anything else would
-//     let a hostile client shrink the publish-time scoring denominator.
-//   - UPDATE: clearing the field (mid-attempt override removal) and writes
-//     that don't touch it are always allowed.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

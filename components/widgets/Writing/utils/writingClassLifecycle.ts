@@ -16,7 +16,6 @@ import {
   syncPointerWindows,
 } from '@/utils/pointerWindowSync';
 
-/** No client writes a Writing session or its record, so every class action goes through `updateWritingSessionV1`. */
 export const WRITING_CLASS_WRITER: AssignmentWriter = {
   commit: async (sessionId, patch) => {
     await updateWritingSession({ sessionId, ...patch });
@@ -71,7 +70,6 @@ export const WRITING_CLASS_COLLECTIONS = {
   writer: WRITING_CLASS_WRITER,
 } as const satisfies AssignmentClassCollections;
 
-/** Writing's whole-run writes: no run-wide pause, and drafts don't turn in on Close. */
 export function writingLifecycle(
   uid: string,
   actions: Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
@@ -80,7 +78,6 @@ export function writingLifecycle(
     end: async (id) => {
       await updateWritingSession({ sessionId: id, end: true });
     },
-    // The server's reopen clears the record's closedAt and doneAt marks.
     reopen: async (id) => {
       await updateWritingSession({ sessionId: id, reopen: true });
     },

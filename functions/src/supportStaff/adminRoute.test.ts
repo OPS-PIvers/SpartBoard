@@ -95,7 +95,6 @@ const rosters = {
   [`support_staff_caseload/${CASELOAD}`]: { ...entry },
   'users/tMath/rosters/r1': { classlinkClassId: 'math-7' },
   'users/tSci/rosters/r2': { classlinkClassId: 'sci-7' },
-  // A teacher who copied someone else's class id: ClassLink doesn't confirm them.
   'users/tFake/rosters/r3': { classlinkClassId: 'math-7' },
 };
 
@@ -589,7 +588,6 @@ describe('runCaseloadSync at scale', () => {
         { ...entry, studentSourcedId: `stu-${id}` },
       ])
     );
-  // Each expansion takes four minutes, so a run finishes two entries before the budget ends.
   const slowRun = (
     stub: ReturnType<typeof makeStubFirestore>,
     start: number
@@ -810,7 +808,6 @@ describe('readCaseloadPage', () => {
   });
 
   it("keeps a building admin to their grades and pages past a scan's end", async () => {
-    // Only every tenth student is in grades 6-8.
     const { data, d } = many(1200, (i) => (i % 10 === 0 ? '07' : '10'));
     const { db } = makeStubFirestore(data);
     const scope = {

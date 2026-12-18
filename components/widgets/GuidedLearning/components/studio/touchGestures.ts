@@ -7,7 +7,6 @@ export interface Tap {
 export const DOUBLE_TAP_MS = 350;
 export const DOUBLE_TAP_PX = 24;
 
-/** Two taps close together in time and place. */
 export const isDoubleTap = (prev: Tap | null, next: Tap): boolean =>
   !!prev &&
   next.at - prev.at >= 0 &&

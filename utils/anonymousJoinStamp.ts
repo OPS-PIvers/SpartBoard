@@ -13,7 +13,6 @@ interface JoinStampAuth {
 
 const LOAD_WAIT_MS = 5000;
 
-/** Each roster's bell-period building from the teacher's roster docs; an unreadable roster counts as none. */
 export async function loadClassBuildings(
   uid: string,
   rosterIds: readonly string[]
@@ -36,7 +35,6 @@ export async function loadClassBuildings(
   );
 }
 
-/** The `allowAnonymousJoin` stamp for a new session: the join-code rule, decided by each targeted class's building. */
 export async function resolveAllowAnonymousJoin(
   readAuth: () => JoinStampAuth | null | undefined,
   uid: string,
@@ -53,7 +51,6 @@ export async function resolveAllowAnonymousJoin(
   const restricted = auth?.globalPermissions?.some(
     (p) => p.featureId === 'anonymous-join' && (p.buildings?.length ?? 0) > 0
   );
-  // Only a building-limited permission needs the classes' buildings.
   const classBuildings = restricted
     ? await loadClassBuildings(uid, rosterIds)
     : [];

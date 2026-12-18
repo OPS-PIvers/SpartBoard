@@ -16,7 +16,6 @@ export const SPEAK_ATTEMPTS_MIN = 1;
 export const SPEAK_ATTEMPTS_MAX = 10;
 export const DEFAULT_SPEAK_ATTEMPTS = 3;
 export const DEFAULT_SPEAK_PRESET: SpeakPresetId = 'beginner';
-// Placeholder until S11 calibrates it as the 2nd percentile of native clips.
 export const DEFAULT_UNCLEAR_CONFIDENCE = 0.4;
 
 const GROUP_SETTINGS: readonly SpeakGroupSetting[] = [
@@ -37,7 +36,6 @@ const perLanguage = (
   return out;
 };
 
-/** A fresh copy each call, so a caller can't change the defaults for everyone. */
 export const defaultFlashcardsSpeakAdminConfig =
   (): FlashcardsSpeakAdminConfig => ({
     languages: perLanguage(() => ({
@@ -61,7 +59,6 @@ const isGroupSetting = (value: unknown): value is SpeakGroupSetting =>
   typeof value === 'string' &&
   (GROUP_SETTINGS as readonly string[]).includes(value);
 
-/** Clamps a tries-per-card count to 1-10, or returns `fallback` when it isn't a number. */
 export function clampSpeakAttempts(
   raw: unknown,
   fallback = DEFAULT_SPEAK_ATTEMPTS
@@ -89,7 +86,6 @@ function normalizeLanguage(
   };
 }
 
-/** Fills a partial or malformed `admin_settings/flashcardsSpeak` doc with the defaults. */
 export function normalizeFlashcardsSpeakAdminConfig(
   raw: unknown
 ): FlashcardsSpeakAdminConfig {

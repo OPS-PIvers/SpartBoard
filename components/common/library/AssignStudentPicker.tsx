@@ -1,22 +1,3 @@
-/**
- * AssignStudentPicker — two-panel student picker for M17 individual
- * targeting (spec §5 B1, Decision 15).
- *
- * Left panel: rosters with saved group chips. Right panel: a searchable
- * student checklist for the active roster, with per-roster select-all.
- * A removable-chip strip summarizes the full cross-roster selection; the
- * footer shows the selected count. Reads students via `useRosters` (Drive)
- * — this component takes the already-loaded `rosters` array and never
- * writes PII to Firestore itself.
- *
- * Manually-created students (`classLinkSourcedId` undefined, and not a
- * test-class roster member) render disabled with an inline explanation —
- * they are never selectable-then-silently-dropped (spec §2a).
- *
- * Reference cloned: `components/common/library/AssignModal.tsx` (light-
- * surface modal chrome) and `PeriodSelector.tsx` (checkbox-list pattern).
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
@@ -52,31 +33,22 @@ export interface AssignStudentPickerProps {
   isOpen: boolean;
   onClose: () => void;
   rosters: ClassRoster[];
-  /** Currently-selected targets (controlled — e.g. re-opening on an existing assignment). */
   selected: StudentTargetRef[];
-  /** Per-student overrides, keyed by `studentTargetRefKey`. Merged with roster defaults on selection. */
   overridesByKey: Record<string, StudentOverride>;
-  /** Group ids previously picked via a group chip (provenance only, spec §2a `targetGroupIds`). */
   selectedGroupIds?: string[];
   onConfirm: (
     selected: StudentTargetRef[],
     overridesByKey: Record<string, StudentOverride>,
     groupIds: string[]
   ) => void;
-  /** Quiz only. Drives the §10 coverage advisory; absent = no advisory. */
   translation?: AssignTranslationContext;
 }
 
 export interface AssignTranslationContext extends TranslationCoverageContext {
-  /** `QuizMetadata.language` — answers D17 without a Drive call. */
   sourceLanguage?: string;
-  /** Generates the named locales; absent hides the action. */
   onGenerate?: (locales: string[]) => void;
-  /** True while a generation is in flight. */
   generating?: boolean;
-  /** Monthly translation budget; Generate is refused once it is used up. */
   cap?: { remaining: number; total: number } | null;
-  /** Last generation/load failure, shown inline beside the advisory. */
   error?: string | null;
 }
 
@@ -102,9 +74,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
   const [draftGroupIds, setDraftGroupIds] =
     useState<string[]>(selectedGroupIds);
 
-  // Reset the draft to the caller's controlled values whenever the modal
-  // (re)opens, rather than on every prop change — this is the
-  // "adjusting state while rendering" pattern (CLAUDE.md), keyed on isOpen.
   const [syncedForOpen, setSyncedForOpen] = useState(isOpen);
   if (isOpen !== syncedForOpen) {
     setSyncedForOpen(isOpen);
@@ -117,12 +86,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
     }
   }
 
-  // Rosters can populate asynchronously after the modal is already open
-  // (rosters=[] at open time), and the active roster can also disappear out
-  // from under an already-open picker (e.g. a roster listener update drops
-  // it). Adjust-state-during-render (CLAUDE.md) rather than an effect: seed
-  // or re-seed the first available roster whenever the current id doesn't
-  // resolve to one, instead of only handling the initial `null` case.
   if (rosters.length > 0 && !rosters.some((r) => r.id === activeRosterId)) {
     setActiveRosterId(rosters[0].id);
     setSearch('');
@@ -150,8 +113,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
     if (!defaultOverride) return;
     const draft = draftOverrides[key];
     if (draft) {
-      // D33: a customized student still picks up a standing `language`, and
-      // only that — every other field stays as the teacher set it.
       if (draft.language || !defaultOverride.language) return;
       setDraftOverrides((prev) => ({
         ...prev,
@@ -175,10 +136,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
     }
   };
 
-  // Next roster besides the active one, for the load-error / empty-roster
-  // empty-state actions (spec §4 Design Contract: every empty state needs
-  // an action). Falls back to closing the modal when there's nowhere else
-  // to go.
   const anotherRosterId = activeRoster
     ? (rosters.find((r) => r.id !== activeRoster.id)?.id ?? null)
     : null;
@@ -234,7 +191,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
     return map;
   }, [rosters]);
 
-  // §10: cross-reference targeted languages against the in-memory index — zero reads.
   const nonEnglishSource = isNonEnglishQuizSource(translation?.sourceLanguage);
   const capReached = !!translation?.cap && translation.cap.remaining <= 0;
   const translationGenerateDisabled =
@@ -261,7 +217,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
   }, [draftSelected, draftOverrides, nameByKey, translation, t]);
 
   const handleConfirm = () => {
-    // Prune overrides for students no longer selected.
     const selectedSet = new Set(draftSelected.map(studentTargetRefKey));
     const prunedOverrides: Record<string, StudentOverride> = {};
     for (const [key, override] of Object.entries(draftOverrides)) {
@@ -477,8 +432,6 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
                             toAdd.forEach((r) =>
                               applyDefaultOverride(r.ref, roster, r.studentId)
                             );
-                            // Provenance only (spec §2a) — recorded once, never
-                            // retroactively edited by later individual removals.
                             setDraftGroupIds((prev) =>
                               prev.includes(group.id)
                                 ? prev

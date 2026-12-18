@@ -13,8 +13,7 @@ const FILE = resolve(process.cwd(), 'functions/src/mcp/sketchChanges.gen.ts');
 const generated = () => {
   const text = readFileSync(resolve(process.cwd(), SOURCE), 'utf8');
   const from = "} from '@/types/sketch';";
-  // The only import is the Sketch types, which the connector mirrors in sketchTypes.ts.
-  if (text.split('\nimport ').length !== 2 || !text.includes(from))
+  if (('\n' + text).split('\nimport ').length !== 2 || !text.includes(from))
     throw new Error(`${SOURCE} may only import types from @/types/sketch`);
   return [
     `// Generated from ${SOURCE} by tests/mcpSketchChangesCopy.test.ts; rerun it with UPDATE_SKETCH_CHANGES_COPY=1.`,

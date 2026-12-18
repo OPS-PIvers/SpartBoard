@@ -1,5 +1,3 @@
-// Layout editor data: pinnable items from the team's assessments, targets, goals, notes and docs.
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getPlcGroupType, type Plc, type PlcTeamLayout } from '@/types';
@@ -29,7 +27,6 @@ export const TeamLayoutEditor: React.FC<{
   plc: Plc;
   layout: ResolvedTeamLayout;
   adminDefaults: TeamTypeDefaults | null;
-  /** The admin defaults read failed, so there is no district default to reset to. */
   defaultsFailed?: boolean;
   isLead: boolean;
   onClose: () => void;

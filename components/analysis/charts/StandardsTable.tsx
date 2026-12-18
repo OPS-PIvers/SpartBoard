@@ -24,7 +24,6 @@ interface StandardsTableProps {
   empty?: string;
 }
 
-/** Students by standard as a hairline table; scores below the top level stand out in bold. */
 export const StandardsTable: React.FC<StandardsTableProps> = ({
   scale,
   targets,

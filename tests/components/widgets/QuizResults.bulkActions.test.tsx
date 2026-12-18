@@ -20,7 +20,6 @@ vi.mock('@/context/useDashboard', () => ({
   }),
 }));
 const features = vi.hoisted(() => new Set<string>());
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -120,7 +119,6 @@ const response = (pin: string, q1: string): QuizResponse =>
     ],
   }) as unknown as QuizResponse;
 
-// PIN 2222 answers correctly, so it sorts first on the Students screen.
 const responses = [response('1111', 'Rome'), response('2222', 'Paris')];
 
 const session = {

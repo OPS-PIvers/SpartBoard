@@ -1,19 +1,3 @@
-/**
- * Contract tests for the PLC data-layer (Decision 1.4):
- *   - context/PlcContext.tsx (PlcProvider — single-listener-per-subcollection)
- *   - context/usePlcContext.ts (selector hooks with Object.is bailout)
- *
- * Pins the three guarantees this task ships:
- *   1. Listener dedup — N consumers of the SAME subcollection produce exactly
- *      ONE onSnapshot subscription under one provider.
- *   2. Selector bailout — a consumer re-renders only when ITS selected slice
- *      changes; an unrelated subcollection update leaves it untouched.
- *   3. Standalone hooks keep an `Error | null` error contract.
- *
- * Firestore is mocked: onSnapshot captures one callback per collection PATH so
- * a test can drive snapshots + count subscriptions per subcollection.
- */
-
 import React, { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
@@ -35,10 +19,6 @@ import { usePlcDocs } from '@/hooks/usePlcDocs';
 import { usePlcMeetings } from '@/hooks/usePlcMeetings';
 import type { Plc } from '@/types';
 import type { PlcSectionId } from '@/components/plc/sections';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
@@ -72,8 +52,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-// usePlcs is mounted by the provider only for its membership mutators. Mock it
-// to no-op resolvers — none of these tests exercise membership writes.
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({
     setMemberRole: vi.fn().mockResolvedValue(undefined),
@@ -96,10 +74,6 @@ vi.mock('@/utils/plcContentWrites', () => ({
 const mockCollection = collection as Mock;
 const mockOnSnapshot = onSnapshot as Mock;
 
-// ---------------------------------------------------------------------------
-// Firestore listener registry — one captured callback per collection path
-// ---------------------------------------------------------------------------
-
 interface CapturedListener {
   path: string;
   onNext: (snap: unknown) => void;
@@ -108,11 +82,6 @@ interface CapturedListener {
 
 let listeners: CapturedListener[] = [];
 
-/**
- * Per-probe render counter. A module-level Map (method calls, not outer-var
- * reassignment) so incrementing it in a probe's render body doesn't trip
- * `react-hooks/immutability` — mirrors `dashboardCanvasStore.test.tsx`.
- */
 const renderCounts = new Map<string, number>();
 function bumpRender(id: string): void {
   renderCounts.set(id, (renderCounts.get(id) ?? 0) + 1);
@@ -121,7 +90,6 @@ function renderCount(id: string): number {
   return renderCounts.get(id) ?? 0;
 }
 
-/** Count of active onSnapshot subscriptions whose path ends with `subcol`. */
 function subscriptionCount(subcol: string): number {
   return listeners.filter((l) => l.path.endsWith(`/${subcol}`)).length;
 }
@@ -155,13 +123,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   listeners = [];
   renderCounts.clear();
-  // collection(db, ...segments) → a path-bearing ref so onSnapshot can record
-  // which subcollection each subscription targets.
   mockCollection.mockImplementation((_db: unknown, ...segs: string[]) => ({
     __path: segs.join('/'),
   }));
-  // query(ref, ...) in the mock wraps the ref under `__query`; resolve back to
-  // the path so onSnapshot sees it regardless of ordering constraints.
   mockOnSnapshot.mockImplementation(
     (
       refOrQuery: { __path?: string; __query?: { __path?: string } },
@@ -176,10 +140,6 @@ beforeEach(() => {
     }
   );
 });
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const PLC_ID = 'plc-1';
 
@@ -233,10 +193,6 @@ function wrapper(
   return Wrapper;
 }
 
-// ---------------------------------------------------------------------------
-// 1. Listener dedup
-// ---------------------------------------------------------------------------
-
 describe('PlcProvider — listener dedup', () => {
   it('opens exactly ONE assessments listener for many consumers under one provider', () => {
     const Consumer: React.FC = () => {
@@ -259,7 +215,6 @@ describe('PlcProvider — listener dedup', () => {
         <div />
       </PlcProvider>
     );
-    // Members section needs no heavy listener — root+members ride the prop.
     expect(subscriptionCount('assessments')).toBe(0);
     expect(subscriptionCount('quizzes')).toBe(0);
     expect(subscriptionCount('video_activities')).toBe(0);
@@ -290,10 +245,6 @@ describe('PlcProvider — team page slice gating', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 2. Selector bailout
-// ---------------------------------------------------------------------------
-
 describe('usePlc* selectors — Object.is bailout', () => {
   it('re-renders a docs consumer on a docs update but NOT an assessments consumer', () => {
     const AssessmentsProbe: React.FC = function AssessmentsProbe() {
@@ -314,8 +265,6 @@ describe('usePlc* selectors — Object.is bailout', () => {
       </PlcProvider>
     );
 
-    // 'docs' section gates docs (+ notes) ON, assessments OFF. Both probes have
-    // rendered at least once; record the baseline then push a DOCS snapshot.
     const assessmentsBaseline = renderCount('assessments');
     const docsBaseline = renderCount('docs');
 
@@ -333,9 +282,6 @@ describe('usePlc* selectors — Object.is bailout', () => {
       },
     ]);
 
-    // Docs probe re-rendered (its slice changed); assessments probe did not
-    // (its slice — a settled empty slice — kept reference identity, Object.is
-    // bail).
     expect(renderCount('docs')).toBeGreaterThan(docsBaseline);
     expect(renderCount('assessments')).toBe(assessmentsBaseline);
   });
@@ -388,14 +334,7 @@ describe('usePlc* selectors — Object.is bailout', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 3. Stub selectors
-// ---------------------------------------------------------------------------
-
 describe('presence/activity selectors', () => {
-  // Presence + activity are live always-on listeners (T2/T3), but this test
-  // never emits a snapshot for either, so both selectors report their stable
-  // empty initial reference — the "no data yet" state.
   it('return empty arrays before any snapshot', () => {
     const cap: { presence?: unknown[]; activity?: unknown[] } = {};
     const Probe: React.FC = () => {
@@ -416,10 +355,6 @@ describe('presence/activity selectors', () => {
     expect(cap.activity).toEqual([]);
   });
 });
-
-// ---------------------------------------------------------------------------
-// 4. Actions surface identity
-// ---------------------------------------------------------------------------
 
 describe('usePlcActions — mount-stable identity', () => {
   it('returns the same actions object across re-renders', () => {
@@ -473,7 +408,6 @@ describe('usePlcActions — mount-stable identity', () => {
       usePlcActions();
       return null;
     };
-    // Silence the expected error boundary console output.
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<Probe />)).toThrow(/PlcProvider/);
     spy.mockRestore();
@@ -572,12 +506,7 @@ describe('usePlcActions — mount-stable identity', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// 5b. Gated-off slices fall through to the standalone listener
-// ---------------------------------------------------------------------------
-
 describe('standalone hooks read through their own listener on gated-off sections', () => {
-  // On Home `meetings` is gated OFF (SLICE_SECTIONS), so the bridge hands the hook `null`.
   it('usePlcMeetings opens its own meetings listener and emits real data when meetings are gated off', () => {
     const Wrapper = wrapper(makePlc(), 'home');
     const captured: ReturnType<typeof usePlcMeetings>[] = [];
@@ -617,10 +546,6 @@ describe('standalone hooks read through their own listener on gated-off sections
   });
 });
 
-// ---------------------------------------------------------------------------
-// 6. Docs error contract — Error | null (standalone, no provider)
-// ---------------------------------------------------------------------------
-
 describe('usePlcDocs — error contract is Error | null', () => {
   it('surfaces the snapshot error as an Error instance (not a string)', () => {
     const captured: ReturnType<typeof usePlcDocs>[] = [];
@@ -628,7 +553,6 @@ describe('usePlcDocs — error contract is Error | null', () => {
       captured.push(usePlcDocs(PLC_ID));
       return null;
     };
-    // No provider mounted → standalone subscription.
     render(<Probe />);
     const listener = listeners.find((l) => l.path.endsWith('/docs'));
     expect(listener).toBeDefined();

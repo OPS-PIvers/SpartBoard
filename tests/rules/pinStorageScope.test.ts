@@ -1,9 +1,3 @@
-// Storage mirror of the PIN scope in firestore.rules: a pinLoginV1 token reads its
-// own Activity Wall media only in its own session, and never without a session.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

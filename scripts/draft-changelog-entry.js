@@ -73,9 +73,6 @@ for (const line of lines) {
 }
 
 if (skipped.length > 0) {
-  // Surface skipped commits on stderr so devs can spot commits that didn't
-  // match a conventional prefix (e.g. capitalized subjects, plain merges).
-  // Keeps stdout pure JSON so it can be piped/redirected cleanly.
   console.warn(
     `\nSkipped ${skipped.length} commit(s) with no recognized prefix:`
   );
@@ -91,12 +88,8 @@ const drafted =
     ? highlights
     : [{ type: 'improvement', text: 'TODO: describe what changed for users.' }];
 
-// Mirrors GROUP_ORDER in WhatsNewModal so a draft spanning several commit types
-// gets one overview section per type rather than filing them all under the first.
 const OVERVIEW_TYPE_ORDER = ['feature', 'improvement', 'fix'];
 
-// Matches the shape WhatsNewModal renders: `overview` is the summary every user
-// sees, `details` is the "Read full update" disclosure. Both are user-facing.
 const draftEntry = {
   version: versionGuess,
   date: today,
@@ -123,7 +116,6 @@ process.stdout.write(
     '\n'
 );
 
-// One placeholder note per widget whose files changed since the last release.
 let widgetTypes = [];
 try {
   const changed = execSync('git diff --name-only origin/main...HEAD', {

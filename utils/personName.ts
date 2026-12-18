@@ -1,12 +1,9 @@
-// Readable member names: an email-style handle like "paul.ivers" shows as "Paul Ivers".
-
 const titleCaseHandle = (handle: string): string =>
   handle
     .replace(/[._-]+/g, ' ')
     .trim()
     .replace(/(?<![\p{L}\p{M}\p{N}])\p{L}/gu, (c) => c.toUpperCase());
 
-/** First Last for a member whose saved name is empty or just their email handle. */
 export function personName(p: {
   displayName?: string;
   email?: string;

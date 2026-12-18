@@ -1,15 +1,3 @@
-/**
- * Focused regression tests for GuidedLearningEditorModal's dirty-state and
- * save-payload computation. As of the double-commit-per-keystroke perf fix,
- * the modal reads the editor controller's fields directly (the hook lives
- * inside the modal) instead of mirroring them via an onStateChange echo, so
- * these tests pin the behavior that must not drift:
- *   - isDirty is equality-based (reverting an edit makes the modal clean
- *     again), which drives the unsaved-changes guard on close
- *   - the saved set is built field-for-field from the live draft, with
- *     default-valued optional fields omitted from the payload
- */
-
 import React from 'react';
 import {
   cleanup,
@@ -21,8 +9,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuidedLearningSet } from '@/types';
 import { GuidedLearningEditorModal } from './GuidedLearningEditorModal';
-
-// ─── Mocks ───────────────────────────────────────────────────────────────────
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -44,10 +30,6 @@ vi.mock('@/hooks/useStorage', () => ({
   }),
 }));
 
-// Pane stand-ins: the context pane optionally simulates a canvas measurement
-// (driving the load-time legacy radius conversion) and exposes the
-// spotlightRadiiV2 flag the real preview gates on; the detail pane exposes a
-// radius-edit button. The real panes are exercised elsewhere.
 const paneConfig = vi.hoisted(() => ({
   measure: null as {
     containerWidth: number;
@@ -88,8 +70,6 @@ vi.mock('./GuidedLearningEditor', () => ({
   ),
 }));
 
-// Override the global useDialog mock with a controllable showConfirm so the
-// unsaved-changes guard is observable (default global mock auto-confirms).
 const { showConfirmMock } = vi.hoisted(() => ({
   showConfirmMock: vi.fn(),
 }));
@@ -100,8 +80,6 @@ vi.mock('@/context/useDialog', () => ({
     showPrompt: vi.fn().mockResolvedValue(null),
   }),
 }));
-
-// ─── Fixtures ────────────────────────────────────────────────────────────────
 
 function buildSet(): GuidedLearningSet {
   return {
@@ -140,17 +118,11 @@ function renderModal(set: GuidedLearningSet) {
   return { onClose, onSave };
 }
 
-/** The footer's Close; the header X carries the same accessible name. */
 const closeEditor = () =>
   fireEvent.click(
     screen.getAllByRole('button', { name: 'Close' }).slice(-1)[0]
   );
 
-/**
- * The editor autosaves, so there is no Save button: an edit is written after a
- * quiet period, and closing flushes whatever that period has not reached yet.
- * Tests that want a write therefore make an edit and close.
- */
 const editTitleAndClose = (title = 'Edited Title') => {
   fireEvent.change(screen.getByLabelText('Title'), {
     target: { value: title },
@@ -162,8 +134,6 @@ beforeEach(() => {
   showConfirmMock.mockReset().mockResolvedValue(false);
   paneConfig.measure = null;
 });
-
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('GuidedLearningEditorModal dirty state', () => {
   it('closes without writing when nothing was edited', async () => {
@@ -191,7 +161,6 @@ describe('GuidedLearningEditorModal dirty state', () => {
     const titleInput = screen.getByLabelText('Title');
 
     fireEvent.change(titleInput, { target: { value: 'Original Title!' } });
-    // Equality-based isDirty: back to the original value is clean again.
     fireEvent.change(titleInput, { target: { value: 'Original Title' } });
     closeEditor();
 
@@ -200,8 +169,6 @@ describe('GuidedLearningEditorModal dirty state', () => {
   });
 });
 
-// Autosave writes a blank-titled set regardless, so the footer notice is the
-// only thing left telling the teacher it is not ready to hand out.
 describe('GuidedLearningEditorModal incomplete notice', () => {
   it('names the missing title while still autosaving', async () => {
     const { onSave } = renderModal({ ...buildSet(), title: '' });
@@ -241,8 +208,6 @@ describe('GuidedLearningEditorModal save payload', () => {
       string | undefined,
     ];
     expect(driveFileId).toBeUndefined();
-    // Optional fields at their defaults (imageKinds, videoTrims,
-    // hotspotPulse, imageTransition, welcome*) must NOT appear at all.
     expect(Object.keys(saved).sort()).toEqual(
       [
         'createdAt',
@@ -271,7 +236,6 @@ describe('GuidedLearningEditorModal save payload', () => {
   });
 
   it('converts legacy spotlight radii once at load and saves them without re-converting', async () => {
-    // 200x100 image in a 500x500 canvas → footprint 500x250 → factor 2.
     paneConfig.measure = {
       containerWidth: 500,
       containerHeight: 500,
@@ -293,7 +257,6 @@ describe('GuidedLearningEditorModal save payload', () => {
     ];
     const { onSave } = renderModal(set);
 
-    // Conversion happens at load (flag flips), not at save.
     await waitFor(() =>
       expect(screen.getByTestId('radii-v2')).toHaveTextContent('true')
     );
@@ -303,8 +266,6 @@ describe('GuidedLearningEditorModal save payload', () => {
     expect(saved.schemaVersion).toBe(3);
     expect(saved.steps[0].spotlightRadius).toBe(50);
 
-    // Double-save idempotency: re-opening the converted set and saving again
-    // must not convert a second time.
     cleanup();
     const { onSave: onSaveAgain } = renderModal(saved);
     await waitFor(() =>
@@ -342,7 +303,6 @@ describe('GuidedLearningEditorModal save payload', () => {
     await waitFor(() =>
       expect(screen.getByTestId('radii-v2')).toHaveTextContent('true')
     );
-    // Post-conversion edit is already image-relative; save must keep it as-is.
     fireEvent.click(screen.getByRole('button', { name: 'Set Radius 40' }));
     closeEditor();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
@@ -366,14 +326,11 @@ describe('GuidedLearningEditorModal save payload', () => {
     ];
     const { onSave } = renderModal(set);
 
-    // Panes are mocked out, so the canvas never measures — the one-time
-    // radius conversion is impossible and v2 must NOT be stamped.
     editTitleAndClose();
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     const [saved] = onSave.mock.calls[0] as [GuidedLearningSet];
     expect('schemaVersion' in saved).toBe(false);
     expect(saved.steps[0].spotlightRadius).toBe(30);
-    // The preview gate stays legacy for the whole session.
     expect(screen.getByTestId('radii-v2')).toHaveTextContent('false');
   });
 

@@ -1,5 +1,3 @@
-// shared_mini_apps: staff (member doc) read by id, author-stamped create with a key allowlist, no list.
-// Requires the Firestore emulator: pnpm run test:rules
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

@@ -1,5 +1,3 @@
-// Guards affected-functions.mjs and function-targets.mjs: a dev deploy may skip a
-// function only when none of its code changed, and must never name a non-function.
 import { describe, it, expect } from 'vitest';
 import {
   mkdirSync,
@@ -71,7 +69,6 @@ function affected(
   return out === '' ? [] : out.split(',');
 }
 
-// A throwaway repo with functions/src laid out as `files` describes.
 function withFixture(
   files: Record<string, string>,
   run: (root: string) => void
@@ -107,7 +104,6 @@ describe('affected-functions.mjs on the real functions codebase', () => {
     const missing: string[] = [];
     for (const file of files) {
       const abs = join(repoRoot, file);
-      // Compiled output, so type-only imports tsc erases are the only edges allowed to be skipped.
       const js = ts.transpileModule(readFileSync(abs, 'utf-8'), {
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,
@@ -349,7 +345,6 @@ describe('affected-functions.mjs dependency changes', () => {
       devDependencies: { typescript: '~6.0.0' },
       ...extra,
     });
-  // A pnpm v9 lockfile: axios and ajv share follow-redirects; sdk peers on zod.
   const lock = (v: {
     axios?: string;
     ajv?: string;
@@ -737,7 +732,6 @@ describe('function-targets.mjs', () => {
         );
         expect(targets('functions,storage', lib)).toBe('functions,storage');
         expect(targets('', lib)).toBe('');
-        // No named target surviving means the marker moved, so deploy them all rather than none.
         expect(targets('functions:__helper,storage', lib)).toBe(
           'functions,storage'
         );
@@ -792,7 +786,6 @@ describe('function-targets.mjs', () => {
       },
       (root) => {
         const lib = join(root, 'lib/index.js');
-        // A bare name or a stale codebase is rewritten to the manifest's codebase.
         expect(
           targets(
             'functions:orgAdminV1,functions:default:fetchLinkPreview,storage',
@@ -805,7 +798,6 @@ describe('function-targets.mjs', () => {
         expect(targets('functions:default:orgAdminV1', lib, root)).toBe(
           'functions:admin:orgAdminV1'
         );
-        // A whole codebase passes through, and a codebase firebase.json lacks deploys everything.
         expect(targets('functions:admin,storage', lib, root)).toBe(
           'functions:admin,storage'
         );

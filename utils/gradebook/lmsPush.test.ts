@@ -130,7 +130,6 @@ describe('readLmsLink', () => {
     ).toEqual({ lms: 'schoology', mode: 'tool-column', columnExists: true });
     expect(readLmsLink({ rosterIds: ['r2'] }, targets)).toBeNull();
     expect(readLmsLink({ rosterIds: ['r1'] }, null)).toBeNull();
-    // A Schoology launch and a Classroom attachment both win over a tool column.
     expect(
       readLmsLink({ rosterIds: ['r1'], ltiAttachment: { x: 1 } }, targets)
     ).toEqual({ lms: 'schoology', mode: 'launch' });

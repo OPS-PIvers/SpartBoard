@@ -1,4 +1,3 @@
-// The Steps view on seeded tours with drawn pictures, for screenshots. Dev builds only; reads nothing from any backend.
 import React, { useEffect, useMemo, useState } from 'react';
 import { StepsView, type StepsMode } from '@/components/tours/steps/StepsView';
 import { StepsWalkthrough } from '@/components/tours/steps/StepsWalkthrough';

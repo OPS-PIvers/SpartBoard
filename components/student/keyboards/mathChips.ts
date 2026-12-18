@@ -1,19 +1,15 @@
-// Draws the equations in a written answer; the saved text of each stays its plain math.
 import DOMPurify from 'dompurify';
 import { MATH_ATTR } from '@/utils/mathAnswer';
 import { loadMathLive } from './loadMathLive';
 
-/** Holds a chip's plain math while its visible contents are the drawn equation. */
 export const MATH_PLAIN_ATTR = 'data-math-plain';
 
 const chipsIn = (root: ParentNode): HTMLElement[] =>
   Array.from(root.querySelectorAll<HTMLElement>(`span[${MATH_ATTR}]`));
 
-/** Longest math source drawn as an equation; longer text shows as typed. */
 export const MAX_DRAWN_MATH_LENGTH = 1000;
 const MAX_MARKUP_LENGTH = 200_000;
 
-// Class names MathLive itself emits; anything else (e.g. app utility classes from \class) is dropped.
 const MATHLIVE_CLASS =
   /^(ML__[\w-]+|col-align-[clmr]|delim-size\d|[lu]cGreek|(over|under)line(-line)?|slice-\d-of-\d|style-wrap)$/;
 const NUM = String.raw`-?(\d+\.?\d*|\.\d+)`;
@@ -26,7 +22,6 @@ const BORDER_STYLE = /^(solid|dashed|dotted|double|none)$/;
 
 const isLength = (v: string, emLimit = 40): boolean =>
   LENGTH.test(v) && withinBounds(v, emLimit);
-// Bounded sizes keep an equation from stretching far past its own row.
 function withinBounds(v: string, emLimit: number): boolean {
   for (const m of v.matchAll(/(-?\d*\.?\d+)(em|ex|px|%)?/g)) {
     const n = Math.abs(Number(m[1]));
@@ -69,7 +64,6 @@ const STYLE_RULES: Record<string, (v: string) => boolean> = {
       .every((t) => isLength(t) || BORDER_STYLE.test(t) || COLOR.test(t)),
 };
 
-/** Keeps only the layout declarations MathLive generates, with bounded sizes and no URLs. */
 export function safeMathStyle(style: string): string {
   const kept: string[] = [];
   for (const decl of style.split(';')) {
@@ -82,7 +76,6 @@ export function safeMathStyle(style: string): string {
   return kept.join(';');
 }
 
-/** MathLive's static markup with its drawing tags kept and every class and style limited to MathLive's own; '' when too large. */
 export function sanitizeMathMarkup(markup: string): string {
   if (markup.length > MAX_MARKUP_LENGTH) return '';
   const fragment = DOMPurify.sanitize(markup, {
@@ -118,7 +111,6 @@ export function sanitizeMathMarkup(markup: string): string {
       if (kept) el.setAttribute('style', kept);
       else el.removeAttribute('style');
     }
-    // Stretchy SVGs are drawn 400em wide and sliced by their own box.
     for (const attr of ['width', 'height']) {
       const v = el.getAttribute(attr);
       if (v !== null && !isLength(v, 400)) el.removeAttribute(attr);
@@ -129,7 +121,6 @@ export function sanitizeMathMarkup(markup: string): string {
   return holder.innerHTML;
 }
 
-/** Replaces each chip's text with the drawn equation; a no-op when there are none. */
 export async function drawMathChips(root: HTMLElement): Promise<void> {
   const chips = chipsIn(root).filter((c) => !c.hasAttribute(MATH_PLAIN_ATTR));
   if (chips.length === 0) return;
@@ -146,7 +137,6 @@ export async function drawMathChips(root: HTMLElement): Promise<void> {
   }
 }
 
-/** HTML for saving: each drawn chip goes back to its plain math text. */
 export function plainMathHtml(root: HTMLElement): string {
   const drawn = chipsIn(root).filter((c) => c.hasAttribute(MATH_PLAIN_ATTR));
   if (drawn.length === 0) return root.innerHTML;

@@ -1,5 +1,3 @@
-// Video Activity views for the Playground on one full sample class: monitor, Present, results, Create, Settings, shared copy.
-
 import React, { useState } from 'react';
 import type {
   ClassRoster,
@@ -97,7 +95,6 @@ const RIGHT: Answers = {
   wq5: 'Oceans',
 };
 
-// One answer set per student, in class order; fewer answers means still working.
 const PERIOD_1_ANSWERS: Answers[] = [
   RIGHT,
   { ...RIGHT, wq2: 'evaporation', wq3: 'Rain|Snow' },
@@ -128,7 +125,6 @@ const PERIOD_3_ANSWERS: Answers[] = [
   { ...RIGHT, wq2: 'condensation' },
 ];
 
-// Written answers differ by student, as a class's really do.
 const WRITTEN = [
   'The sun heats the water and it evaporates into the air as water vapor.',
   'The heat turns it into vapor and it goes up into the sky.',
@@ -253,7 +249,6 @@ export const VaMonitorScene: React.FC<{ classes?: boolean }> = ({
   );
 };
 
-// The class watches together; the teacher has stopped on question 1 with the answers showing.
 const PRESENT_SESSION = session({
   sessionMode: 'teacher',
   live: {

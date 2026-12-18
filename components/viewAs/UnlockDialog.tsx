@@ -1,4 +1,3 @@
-// View as unlock: audited reason and recent-activity warning (docs/plans/shipped/ADMIN_VIEW_AS.md D10, D11).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';

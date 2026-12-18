@@ -1,4 +1,3 @@
-// Turns in timed quiz attempts whose time limit has run out, so the limit holds even when the student's page doesn't.
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -15,12 +14,9 @@ import {
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
 
-/** The shortest limit is a minute, so younger clocks can't have run out. */
 const MIN_LIMIT_MS = 60_000;
 const MAX_READ_PER_RUN = 5000;
-/** Other kinds' responses share the group, so they get their own scan ceiling and can't use up the quiz budget. */
 const MAX_SCAN_PER_RUN = 10_000;
-/** Longest limit (240 min x 2) plus a day of pauses; older open attempts are left to the idle sweep so skips can't fill the read window. */
 const LOOKBACK_MS = 2 * 240 * 60_000 + 24 * 60 * 60_000;
 const MAX_FINALIZE_PER_RUN = 400;
 const PAGE = 500;
@@ -31,7 +27,6 @@ export interface FinalizeExpiredResult {
   failed: number;
 }
 
-/** A pause the teacher hasn't resumed yet stops the clock. */
 function openPause(session: Doc): boolean {
   const spans = Array.isArray(session.pauseSpans) ? session.pauseSpans : [];
   const lastTo = spans.length
@@ -40,7 +35,6 @@ function openPause(session: Doc): boolean {
   return typeof session.pausedAt === 'number' && session.pausedAt > lastTo;
 }
 
-/** Only an attempt the teacher handed back waits: partHeld is student-writable, so it cannot exempt an expired attempt. */
 function waitsForStudent(session: Doc, r: Doc, now: number): boolean {
   const uid = typeof r.studentUid === 'string' ? r.studentUid : null;
   const closeAt = toMillis(session.closeAt);
@@ -52,7 +46,6 @@ const STATE_DOC = 'finalizeExpiredQuizAttempts';
 
 interface ScanResult {
   docs: admin.firestore.QueryDocumentSnapshot[];
-  /** Where the scan stopped short of the end, or null once it reached it. */
   next: ScanCursor | null;
   hadCursor: boolean;
 }
@@ -72,7 +65,6 @@ async function readCursor(
     const d = snap.exists ? snap.data() : undefined;
     if (!d || typeof d.atMs !== 'number' || typeof d.path !== 'string')
       return null;
-    // A cursor outside the scan window has wrapped, so the scan starts over.
     return d.atMs > floorMs && d.atMs < cutoffMs
       ? { atMs: d.atMs, path: d.path }
       : null;
@@ -101,7 +93,6 @@ async function writeCursor(
   }
 }
 
-/** One page of the scan; the documentId order is what lets a cursor carry a doc. */
 export function scanQuery(
   db: Firestore,
   floorMs: number,
@@ -140,7 +131,6 @@ async function candidates(db: Firestore, now: number): Promise<ScanResult> {
   const hadCursor = cursor !== null;
   let last: admin.firestore.QueryDocumentSnapshot | undefined;
   let reachedEnd = false;
-  // The quiz budget counts quiz docs only; the scan ceiling bounds everything read.
   for (
     let scanned = 0;
     out.length < MAX_READ_PER_RUN && scanned < MAX_SCAN_PER_RUN;
@@ -156,7 +146,6 @@ async function candidates(db: Firestore, now: number): Promise<ScanResult> {
       page = await (last ? q.startAfter(last) : q).get();
     } catch (err) {
       if (!cursor || last) throw err;
-      // A bad cursor must not stop the function: scan fresh and drop it.
       logger.warn('[finalizeExpiredQuizAttempts] cursor unusable', {
         error: err instanceof Error ? err.message : String(err),
       });
@@ -198,7 +187,6 @@ export async function runFinalizeExpiredQuizAttempts(
   let failed = 0;
   for (const [i, snap] of docs.entries()) {
     if (finalized + failed >= MAX_FINALIZE_PER_RUN) {
-      // Stopped early: resume after the last doc handled, not past unprocessed ones.
       next = i > 0 ? cursorOf(docs[i - 1]) : null;
       break;
     }
@@ -228,7 +216,6 @@ export async function runFinalizeExpiredQuizAttempts(
       const done = await db.runTransaction(async (tx) => {
         const fresh = (await tx.get(snap.ref)).data();
         if (!fresh || waitsForStudent(session, fresh, now)) return false;
-        // A retake or reopen since the query restarted the clock.
         const startedAt = (
           fresh.attemptStartedAt as admin.firestore.Timestamp | undefined
         )?.toMillis?.();
@@ -248,7 +235,6 @@ export async function runFinalizeExpiredQuizAttempts(
           now
         );
         if (!update) return false;
-        // Turned in when the time ran out (or at the last write before it), so an attempt that expired before the due isn't Late.
         const lastWriteMs = toMillis(fresh.lastWriteAt);
         const submittedAt = Math.min(deadline, lastWriteMs ?? deadline, now);
         tx.update(snap.ref, {

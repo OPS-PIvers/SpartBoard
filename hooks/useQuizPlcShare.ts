@@ -49,12 +49,10 @@ interface UseQuizPlcShareArgs {
   shareAssignmentWithPlc: UseQuizAssignmentsResult['shareAssignmentWithPlc'];
   stopSharingAssignmentWithPlc: UseQuizAssignmentsResult['stopSharingAssignmentWithPlc'];
   setSharePlcResultsTarget: (target: QuizAssignment | null) => void;
-  /** With the bank loader, gives whole folders a copy link (Copy folder link). */
   shareQuiz?: UseQuizResult['shareQuiz'];
   loadBankContentsForQuiz?: UseBankSourcesResult['loadBankContentsForQuiz'];
 }
 
-// The two handle* callbacks keep their useCallback deps; the rest are fresh each render, as the inline props were.
 export const useQuizPlcShare = ({
   user,
   plcs,
@@ -74,37 +72,13 @@ export const useQuizPlcShare = ({
   shareQuiz,
   loadBankContentsForQuiz,
 }: UseQuizPlcShareArgs) => {
-  // "Share with PLC" targets — when non-empty, the PlcShareTargetModal is
-  // open for these quizzes (one entry for the kebab action, many for bulk).
   const [shareWithPlcTargets, setShareWithPlcTargets] = useState<
     QuizMetadata[]
   >([]);
-  // Banks picked alongside quizzes in the library's bulk Share with PLC.
   const [shareWithPlcBankTargets, setShareWithPlcBankTargets] = useState<
     QuestionBankMetadata[]
   >([]);
 
-  /**
-   * Phase 2 — share an existing personal quiz with a chosen PLC.
-   *
-   * Order of operations:
-   *   1. Load the quiz content from Drive (needed to seed the canonical
-   *      synced group on first share).
-   *   2. If the quiz isn't yet part of a synced group, mint a fresh group
-   *      with `plcId` set, then attach the linkage to the local
-   *      `quiz_metadata` so subsequent edits publish (LWW) for every
-   *      member who imports. If `attachSyncLinkage` fails, leave the
-   *      freshly-minted group via `callLeaveSyncedQuizGroup` so we don't
-   *      leave a phantom participant entry — the empty group itself
-   *      stays (synced_quizzes rules intentionally don't delete empty
-   *      groups; future paste of the same id should still resolve).
-   *   3. Write the `plcs/{plcId}/quizzes/{plcQuizId}` header. Doc id is a
-   *      fresh uuid so the same quiz can be shared with multiple PLCs
-   *      without doc-id collisions.
-   *
-   * If step 3 fails after step 2 minted a group, `rollbackMintedSyncGroup`
-   * unlinks the quiz and leaves the group, so a retry starts clean.
-   */
   const handleShareWithPlc = useCallback(
     async (
       quizMeta: QuizMetadata,
@@ -116,10 +90,8 @@ export const useQuizPlcShare = ({
       if (!plc) {
         throw new Error('That PLC is no longer available.');
       }
-      // A tour's sandbox shares nothing.
       if (isSandboxed(quizMeta.id)) return;
       let data = await loadQuizData(quizMeta.driveFileId);
-      // Decision 24: every bank slot must draw from a bank shared with this PLC.
       if (quizHasBankSlots(data)) {
         const check = reconcileBankSlotsForPlcShare(
           data,
@@ -151,8 +123,6 @@ export const useQuizPlcShare = ({
           ...syncedQuizContentFields(data),
           plcId,
           behavior: quizMeta.behavior,
-          // Peers cannot read the owner's drive.file sidecars, so seed the
-          // group doc with them at share time (plan §11 PR5).
           ...syncedTranslationsInput(
             await loadSyncedTranslations(quizMeta, {
               title: data.title,
@@ -168,9 +138,6 @@ export const useQuizPlcShare = ({
             lastSyncedVersion: 1,
           });
         } catch (linkageErr) {
-          // Best-effort: drop our self-participant entry on the
-          // freshly-minted group so we don't leave a phantom participant
-          // pointing at a sync group the local library never knew about.
           try {
             await callLeaveSyncedQuizGroup(syncGroupId);
           } catch (leaveErr) {
@@ -187,7 +154,6 @@ export const useQuizPlcShare = ({
       const ownerEmailLower =
         getPlcMemberEmail(plc, user.uid) ??
         (user.email ? user.email.toLowerCase() : '');
-      // Run-settings ride along so a teammate's pickup starts from the same config.
       const { sessionMode, sessionOptions, attemptLimit } =
         getQuizBehavior(quizMeta);
       try {
@@ -230,7 +196,6 @@ export const useQuizPlcShare = ({
     ]
   );
 
-  // D12: clear the PLC results link on an assignment (confirm first).
   const handleStopSharingPlc = useCallback(
     async (a: QuizAssignment): Promise<void> => {
       const plcName = a.plc?.name ?? 'your PLC';
@@ -290,12 +255,9 @@ export const useQuizPlcShare = ({
 
   const onConfirmShareWithPlc = async (plcId: string) => {
     const plcName = plcs.find((p) => p.id === plcId)?.name ?? 'your PLC';
-    // Sequential so a mid-list failure reports exactly what landed.
     const failedTitles: string[] = [];
-    // Banks go first so a picked quiz drawing from a picked bank can share.
     const sharedBanks = new Map<string, QuestionBankMetadata>();
     for (const bank of shareWithPlcBankTargets) {
-      // Already on this team: a second share would list it twice.
       if (bank.sync?.plcIds.includes(plcId)) continue;
       try {
         sharedBanks.set(bank.id, await shareBankWithPlc(bank, plcId));
@@ -357,7 +319,6 @@ export const useQuizPlcShare = ({
     setSharePlcResultsTarget(null);
   };
 
-  // The team picker's subtitle; null keeps the picker closed.
   const shareTargetCount =
     shareWithPlcTargets.length + shareWithPlcBankTargets.length;
   const shareWithPlcTitle =
@@ -368,7 +329,6 @@ export const useQuizPlcShare = ({
           'Untitled'
         : `${shareTargetCount} ${shareTargetNoun(shareWithPlcTargets.length, shareWithPlcBankTargets.length)}`;
 
-  // Whole-folder Share with PLC reuses the per-item quiz and bank paths.
   const folderPlcShare = useMemo(
     () =>
       user
@@ -405,7 +365,6 @@ export const useQuizPlcShare = ({
   };
 };
 
-/** "quizzes", "question banks" or "items" for a bulk PLC share of these counts. */
 export const shareTargetNoun = (
   quizCount: number,
   bankCount: number

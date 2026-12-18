@@ -1,12 +1,5 @@
-/**
- * Underlines and highlighter fills in a PDF. A teacher marks the answer on a
- * key with either as often as with bold, and neither is in the text layer:
- * both are shapes drawn under the words.
- */
-
 import type { PdfOperatorListLike } from './pdfPictures';
 
-/** The `OPS` codes this module reads; pass pdf.js's own `OPS` object. */
 export interface PdfMarkOps {
   save: number;
   restore: number;
@@ -21,7 +14,6 @@ export interface PdfMarkOps {
   eoFillStroke?: number;
 }
 
-/** A box in PDF points, y running up the page. */
 export interface MarkRect {
   x0: number;
   y0: number;
@@ -34,7 +26,6 @@ export interface TextMarks {
   highlights: MarkRect[];
 }
 
-/** What marking needs of a text fragment. */
 export interface MarkableItem {
   str: string;
   transform: number[];
@@ -45,17 +36,12 @@ export interface MarkableItem {
 type Matrix = [number, number, number, number, number, number];
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
-/** An underline is thinner than this, in points. */
 const MAX_UNDERLINE_THICKNESS = 1.5;
 const MIN_UNDERLINE_LENGTH = 4;
-/** A highlight is about as tall as a line of text. */
 const MIN_HIGHLIGHT_HEIGHT = 6;
 const MAX_HIGHLIGHT_HEIGHT = 40;
-/** A rule across this share of the page divides sections; it underlines nothing. */
 const DIVIDER_SHARE = 0.6;
-/** An underline sits this close under its text; a fraction's bar sits lower. */
 const UNDERLINE_DROP = 0.22;
-/** How much of a fragment a mark must run under or behind. */
 const COVERAGE = 0.5;
 
 function multiply(m: Matrix, n: readonly number[]): Matrix {
@@ -74,7 +60,6 @@ const isMatrix = (value: unknown): value is number[] =>
   value.length >= 6 &&
   value.slice(0, 6).every((n) => typeof n === 'number' && Number.isFinite(n));
 
-/** A fill colour as 0–255 channels, from `#rrggbb` or three numbers. */
 function channels(args: readonly unknown[]): number[] | null {
   const [first] = args;
   if (typeof first === 'string') {
@@ -87,7 +72,6 @@ function channels(args: readonly unknown[]): number[] | null {
   return rgb.length === 3 ? rgb : null;
 }
 
-/** A highlighter's colour: bright and tinted, so not white paper, black ink or grey shading. */
 function isHighlighter(rgb: readonly number[] | null): boolean {
   if (!rgb) return false;
   const max = Math.max(...rgb);
@@ -98,7 +82,6 @@ function isHighlighter(rgb: readonly number[] | null): boolean {
 const isWhite = (rgb: readonly number[] | null): boolean =>
   rgb !== null && Math.min(...rgb) >= 235;
 
-/** Every thin horizontal rule and highlighter-coloured box drawn on the page. */
 export function textMarks(
   list: PdfOperatorListLike,
   ops: PdfMarkOps
@@ -173,7 +156,6 @@ export function textMarks(
   return marks;
 }
 
-/** Is this fragment underlined or highlighted? `pageWidth` rules out a divider drawn across the page. */
 export function isDrawnMarked(
   item: MarkableItem,
   marks: TextMarks,

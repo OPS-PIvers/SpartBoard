@@ -15,9 +15,6 @@ const baseStep: GuidedLearningPublicStep = {
   text: 'Click the **menu** button.',
 };
 
-// jsdom reports 0 for offsetWidth/Height, so the component falls back to its
-// size estimates: width min(340, 50% of container), height max(76, 16%).
-// Without a target the keep-out is the 32px pin footprint.
 const card = () => screen.getByTestId('gl-tooltip-card');
 
 describe('TooltipInteraction', () => {

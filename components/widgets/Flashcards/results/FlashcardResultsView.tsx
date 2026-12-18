@@ -52,18 +52,12 @@ import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 interface FlashcardResultsViewProps {
   assignment: FlashcardAssignment;
   onBack: () => void;
-  /** Refresh the PLC-shared summary while open. */
   syncPlcShare?: boolean;
-  /** Ends the assignment for every class (Close all). */
   onEnd?: () => Promise<void>;
-  /** Student list switches, sort and filter, kept in widget config like Quiz's. */
   monitorPrefs?: MonitorRosterPrefs;
   onUpdateMonitorPrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
-  /** Results opens a Check's Results screen; Monitor opens the live monitor. */
   screen?: 'monitor' | 'results';
-  /** Opens the assignment's Settings dialog from the monitor. */
   onEditSettings?: () => void;
-  /** ADR 0018: switches a Check between Students and Results on one page. */
   onScreen?: (screen: 'monitor' | 'results') => void;
 }
 
@@ -97,12 +91,10 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     assignment,
     session,
     results,
-    // A session linked to the PLC is pooled on the server instead.
     syncPlcShare && !loading && !error && !session?.plcId
   );
   const [classFilter, setClassFilter] = useState<string | null>(null);
   const now = useMinuteClock();
-  // Per-period sessions get one chip per period, Start/Pause all and Let in now.
   const perPeriod =
     !!session && hasPeriodAccess(session) && session.status !== 'ended';
   const periodActions = usePeriodAccess(
@@ -116,8 +108,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   );
   const runPeriod = usePeriodRunner('FlashcardResultsView.periodAccess');
   const periodNow = useServerNow(perPeriod ? 30_000 : null);
-  // Only students with progress are listed, so one who never got in can't be let in from here.
-  // One row action (flag student-let-in): Reopen past a close, Let in now otherwise; Unlock after a focus lockout, Unsubmit otherwise.
   const rowActionOn = canAccessFeature('student-let-in');
   const handlePause = useStudentPause({
     sessionCollection: 'flashcard_sessions',
@@ -171,7 +161,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     orgId
   );
 
-  // FlashcardProgress.classId is a raw class id, so labels come from rosters.
   const classLabels = useMemo(() => {
     const labels: Record<string, string> = {};
     for (const roster of rosters) {
@@ -190,7 +179,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     );
   }, [classLabels, results]);
 
-  // A class that left the list (ended period strip, last student reset) falls back to All classes.
   const activeFilter =
     classFilter &&
     (presentClassIds.includes(classFilter) ||
@@ -203,7 +191,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   );
 
   const nameFor = useMemo(() => {
-    // Staff-audience progress names its own staff member.
     const staffNames = new Map<string, string>();
     for (const result of results) {
       const label = staffResultsLabel(result);
@@ -237,7 +224,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     return map;
   }, [visibleResults]);
 
-  // Quiz's Remove student: confirmed in the menu, so no dialog and no success toast.
   const handleRemove = async (studentUid: string): Promise<void> => {
     try {
       await resetStudent(studentUid);
@@ -247,7 +233,6 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     }
   };
 
-  // Quiz's Unlock attempt: the student picks up with their saved answers.
   const handleUnlockAttempt = async (
     studentUid: string,
     action?: 'unlock' | 'unsubmit'
@@ -321,13 +306,11 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     }
   };
 
-  // F10: the Speaking view needs the flag and a Speak stamp on this assignment.
   const speakLanguage =
     session?.speak && canAccessFeature('flashcards-speak')
       ? speakLanguageOf(session.termLanguage)
       : null;
 
-  // Quiz's per-student Show / Hide / Follow class, on each student's own progress doc.
   const studentResultsActions = useMemo<StudentResultsActions>(
     () => ({
       publish: async (keys, visibility, expiresAt, protection) => {
@@ -366,14 +349,12 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         />
       </div>
     );
-  // Only a Check has a Results screen, so Practice keeps the monitor alone.
   const pageViews = (current: AssignmentPageView) =>
     onScreen && session?.kind === 'check' ? (
       <AssignmentPageViews
         view={current}
         onView={(next) => {
           if (next === current) return;
-          // A class picked on one side may not exist on the other.
           setClassFilter(null);
           onScreen(next === 'students' ? 'monitor' : 'results');
         }}

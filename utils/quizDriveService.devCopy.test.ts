@@ -1,5 +1,3 @@
-// On dev, saving a quiz whose Drive file belongs to the live site writes a dev copy instead of failing.
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QuizDriveService } from './quizDriveService';
 import { DevProdDriveWriteError } from './devDriveWriteGuard';

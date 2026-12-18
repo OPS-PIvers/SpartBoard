@@ -1,22 +1,18 @@
 import type { WidgetData } from '@/types';
 
-// How long after a save settles its widget ids still count as this tab's own writes.
 export const RECENTLY_SAVED_WIDGET_TTL_MS = 30_000;
 
 interface Entry {
   inFlight: number;
   until: number;
-  // A snapshot holding the id arrived after its last save settled.
   echoed: boolean;
 }
 
-// Widget ids each board save sent, so a snapshot can tell this tab's delete from another device's add.
 export class RecentlySavedWidgetIds {
   private readonly boards = new Map<string, Map<string, Entry>>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  // Marks the ids as being saved; call the returned function once the save settles.
   begin(boardId: string, widgetIds: readonly string[]): () => void {
     const board = this.boards.get(boardId) ?? new Map<string, Entry>();
     this.boards.set(boardId, board);
@@ -49,7 +45,6 @@ export class RecentlySavedWidgetIds {
     return false;
   }
 
-  // Forgets echoed ids the snapshot dropped while this tab still had them, since that removal came from elsewhere.
   forgetRemovedElsewhere(
     boardId: string,
     server: readonly WidgetData[],
@@ -63,7 +58,6 @@ export class RecentlySavedWidgetIds {
       if (entry && entry.inFlight === 0) entry.echoed = true;
     }
     for (const lw of local) {
-      // Before the server echoes a save, an older snapshot can still lack the id.
       if (!serverIds.has(lw.id) && board.get(lw.id)?.echoed)
         board.delete(lw.id);
     }
@@ -74,7 +68,6 @@ export class RecentlySavedWidgetIds {
   }
 }
 
-// Server widgets this tab saved and has since deleted, added to `saved` so the merge reads them as local deletes.
 export function withRecentlyDeletedWidgets(
   saved: readonly WidgetData[],
   server: readonly WidgetData[],

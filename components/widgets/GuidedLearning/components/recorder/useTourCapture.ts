@@ -23,24 +23,17 @@ import type { RecordedBoardWidget } from './recordedLayouts';
 export interface RecordedStep extends RecordedPlacement {
   id: string;
   tour: GuidedLearningTourBinding;
-  /** Index into the recording's frames. */
   frameIndex: number;
   untagged: boolean;
   suggestedId?: string;
-  /** The board widget the click landed in, from its `data-tour-widget` ancestor. */
   widgetId?: string;
-  /** Widget layouts at the moment of the click. */
   board?: RecordedBoardWidget[];
-  /** Redacted structure of an untagged click, for the unmapped-anchor queue. */
   context?: UnmappedAnchorContext;
 }
 
 export interface TourRecording {
-  /** Already redacted. */
   frames: Blob[];
-  /** The automatic blur boxes baked into each frame, for review. */
   redactions: RedactRect[][];
-  /** Unblurred frames, kept in memory only so review can edit the blur; never uploaded. */
   raw?: Blob[];
   steps: RecordedStep[];
 }
@@ -64,7 +57,6 @@ export type CaptureStatus = 'idle' | 'starting' | 'recording' | 'paused';
 export type CaptureError =
   'unsupported' | 'not-chrome' | 'cancelled' | 'not-this-tab';
 
-/** `preferCurrentTab` and tab-only capture are Chromium features. */
 export const isChromium = (): boolean => {
   if (typeof navigator === 'undefined') return false;
   const brands = (
@@ -76,7 +68,6 @@ export const isChromium = (): boolean => {
   return /Chrome\//.test(navigator.userAgent);
 };
 
-// Chromium-only options; the pointer is left out of frames because the animated cursor replaces it.
 const CAPTURE_OPTIONS = {
   video: { cursor: 'never' },
   audio: false,
@@ -87,10 +78,8 @@ const CAPTURE_OPTIONS = {
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-/** Longest wait for the shared tab to deliver a frame painted after the pill hid. */
 export const FRESH_FRAME_TIMEOUT_MS = 300;
 
-// The capture stream trails the page, so the video's current frame can still show the pill.
 const freshFrame = (video: HTMLVideoElement, since: number) =>
   new Promise<void>((resolve) => {
     if (typeof video.requestVideoFrameCallback !== 'function') {
@@ -99,7 +88,6 @@ const freshFrame = (video: HTMLVideoElement, since: number) =>
     }
     const timer = setTimeout(resolve, FRESH_FRAME_TIMEOUT_MS);
     let seen = 0;
-    // Without a capture time, the second new frame is the first sure to post-date the hide.
     const check: VideoFrameRequestCallback = (_now, meta) => {
       seen++;
       if (
@@ -112,27 +100,22 @@ const freshFrame = (video: HTMLVideoElement, since: number) =>
     video.requestVideoFrameCallback(check);
   });
 
-// Controls that open a menu, popover or panel.
 const OPENER =
   '[aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded], [aria-controls]';
 
-/** The menu or panel opener a click landed on, if any. */
 export const panelOpenerOf = (target: Element): HTMLElement | null =>
   target.closest('[data-tour-ignore]')
     ? null
     : target.closest<HTMLElement>(OPENER);
 
-/** The widget instance an element belongs to, including portalled settings panels. */
 export const widgetIdOf = (el: Element): string | undefined =>
   el.closest('[data-tour-widget]')?.getAttribute('data-tour-widget') ??
   undefined;
 
-/** Like `resolveRecordedAnchor`, but an untagged opener inside a tagged container binds to the opener itself. */
 export function resolveCaptureTarget(target: Element): RecordedAnchor | null {
   const resolved = resolveRecordedAnchor(target);
   const opener = panelOpenerOf(target);
   if (!resolved || !opener || resolved.untagged) return resolved;
-  // A tagged opener, or a tagged part of one, already names the step.
   if (opener.contains(resolved.element)) return resolved;
   const role = roleOf(opener);
   const name = accessibleName(opener);
@@ -153,10 +136,8 @@ const isOn = (el: Element): boolean =>
     ? el.checked
     : el.getAttribute('aria-checked') === 'true';
 
-/** The on/off control a click lands on, through its label, with the state the click leaves it in. */
 export function toggleOf(
   target: Element,
-  /** A keyboard click: a native checkbox has already flipped by then. */
   afterDefault = false
 ): { element: Element; value: boolean } | null {
   if (target.closest('[data-tour-ignore]')) return null;
@@ -181,10 +162,8 @@ const TEXT_INPUT_TYPES = new Set([
   'number',
 ]);
 
-/** Longest typed value a step keeps. */
 export const MAX_TYPED_CHARS = 500;
 
-/** A text field whose typing becomes a `type` step; never a password. */
 export const typedFieldOf = (
   el: EventTarget | null
 ): HTMLInputElement | HTMLTextAreaElement | null => {
@@ -195,7 +174,6 @@ export const typedFieldOf = (
     : null;
 };
 
-/** What a recorded value may keep: nothing from a `data-pii` control or a roster name. */
 export const recordableValue = (
   el: Element,
   value: string,
@@ -208,7 +186,6 @@ export const recordableValue = (
     ? ''
     : value.slice(0, MAX_TYPED_CHARS);
 
-/** The value a custom listbox option stands for. */
 export const optionValueOf = (option: Element): string =>
   option.getAttribute('data-value') ??
   option.getAttribute('value') ??
@@ -220,17 +197,12 @@ const newId = () =>
     : `rec-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 interface Options {
-  /** The recorder's own UI, hidden while a frame is grabbed. */
   chromeRef: React.RefObject<HTMLElement | null>;
-  /** Roster names to blur in every frame. */
   matcher: NameMatcher | null;
-  /** Called each time a captured step lands, with the count and the hook's own finish. */
   onStep?: (count: number, finish: () => Promise<TourRecording>) => void;
-  /** Reads the board's widget layouts when a click is captured. */
   snapshot?: () => RecordedBoardWidget[];
 }
 
-/** Records a click-through of this tab: a frame and a tour-bound step per click. */
 export function useTourCapture({
   chromeRef,
   matcher,
@@ -245,7 +217,6 @@ export function useTourCapture({
   const recording = useRef<TourRecording>(emptyRecording());
   const hovered = useRef<Element | null>(null);
   const hiddenCount = useRef(0);
-  // Captures finish out of order; they are appended in click order.
   const seq = useRef({ gen: 0, next: 0, flushed: 0 });
   const done = useRef(new Map<number, Captured | null>());
   const inflight = useRef(new Set<Promise<void>>());
@@ -336,7 +307,6 @@ export function useTourCapture({
     if (rec.steps.length > before) onStep?.(rec.steps.length, finish);
   };
 
-  /** Grabs a frame with the recorder hidden, blurs names and `data-pii` into it, and builds a step bound to `target`. */
   const grab = async (
     target: Element,
     action: GuidedLearningTourBinding['action'],
@@ -347,7 +317,6 @@ export function useTourCapture({
     if (!video || !resolved) return null;
     const fallback = scrubFallback(resolved.fallback, matcher);
     const suggestedId = fallback ? resolved.suggestedId : undefined;
-    // Read before the app reacts to the click and the element changes.
     const context = resolved.untagged
       ? captureUnmappedContext(resolved.element, {
           matcher,
@@ -356,10 +325,8 @@ export function useTourCapture({
         })
       : undefined;
     const rect = resolved.element.getBoundingClientRect();
-    // Before the app reacts, so a click that moves or opens a widget is seen after it.
     const board = snapshot?.();
     const viewport = { w: window.innerWidth, h: window.innerHeight };
-    // Before and after the app reacts to the click, so a name that moves is covered in both places.
     const rects = collectRedactionRects(document.body, matcher, viewport);
     let raw: Blob | null;
     hideChrome();
@@ -417,7 +384,6 @@ export function useTourCapture({
     void job.finally(() => inflight.current.delete(job));
   };
 
-  // The field being typed into; its step lands when focus leaves it, Enter is pressed or another click starts.
   const typing = useRef<{
     field: HTMLInputElement | HTMLTextAreaElement;
     changed: boolean;
@@ -439,14 +405,12 @@ export function useTourCapture({
     return result;
   };
 
-  // A label click forwards a detail-0 click to its checkbox; only keyboard clicks have no pointerdown before them.
   const lastPointerDown = useRef(-Infinity);
   const onPointerDown = useEffectEvent((e: PointerEvent) => {
     if (e.button !== 0 || !(e.target instanceof Element)) return;
     lastPointerDown.current = performance.now();
     const target = e.target;
     if (typing.current?.field !== typedFieldOf(target)) commitTyping();
-    // Text fields and native selects record what is typed or chosen, not the click into them.
     if (typedFieldOf(target) || target.closest('select')) return;
     const toggle = toggleOf(target);
     if (toggle) {
@@ -465,7 +429,6 @@ export function useTourCapture({
     }
     capture(target, 'click');
   });
-  // Keyboard-opened menus never see a pointerdown, but the opener is still its own step.
   const onClick = useEffectEvent((e: MouseEvent) => {
     if (e.detail !== 0 || !(e.target instanceof Element)) return;
     const fromPointer = performance.now() - lastPointerDown.current < 1000;
@@ -509,7 +472,6 @@ export function useTourCapture({
   const onFocusOut = useEffectEvent((e: FocusEvent) => {
     if (typing.current && e.target === typing.current.field) commitTyping();
   });
-  // The pill is skipped, so pressing Mark step marks what was hovered before it.
   const onPointerMove = useEffectEvent((e: PointerEvent) => {
     if (e.target instanceof Element && !e.target.closest('[data-tour-ignore]'))
       hovered.current = e.target;
@@ -520,7 +482,6 @@ export function useTourCapture({
     capture(hovered.current, 'observe');
   };
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
-    // Before the app handles Enter, which often clears the field.
     if (
       e.key === 'Enter' &&
       e.target instanceof HTMLInputElement &&
@@ -535,7 +496,6 @@ export function useTourCapture({
     markStep();
   });
 
-  // Capture phase, so the frame and bounds are taken before the app reacts to the click.
   useEffect(() => {
     if (status !== 'recording') return;
     const down = (e: PointerEvent) => onPointerDown(e);
@@ -566,7 +526,6 @@ export function useTourCapture({
     };
   }, [status]);
 
-  // Stop sharing if the recorder unmounts mid-recording.
   useEffect(() => {
     const stream = streamRef;
     return () => stream.current?.getTracks().forEach((t) => t.stop());

@@ -1,8 +1,3 @@
-/**
- * Languages tab (plan §8): pick a target language, generate, review question by
- * question, mark reviewed. Only reviewed + hash-fresh questions ever publish.
- */
-
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { imageOnlyPictures } from '@/utils/quizAnswerImages';
@@ -37,7 +32,6 @@ export interface QuizLanguagesPaneProps {
   onSelectQuestion: (questionId: string) => void;
 }
 
-/** Empty-state card shared by both no-language and nothing-reviewed states. */
 const EmptyState: React.FC<{ title: string; body?: string }> = ({
   title,
   body,
@@ -60,7 +54,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
 }) => {
   const { t } = useTranslation();
   const { languages: enabledLanguages } = useQuizTranslationSettings();
-  // A locale the admin later disabled stays reviewable while a sidecar for it exists.
   const languages = useMemo(() => {
     const codes = new Set(enabledLanguages.map((l) => l.code));
     for (const code of Object.keys(metadata?.translations ?? {}))
@@ -72,10 +65,8 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
     () => new Set(api.translatableIds),
     [api.translatableIds]
   );
-  // Only translatable rows are reviewable; FIB joined them in PR4.
   const rows = quiz.questions.filter((q) => translatableSet.has(q.id));
   const requested = useRef<Set<string>>(new Set());
-  // Rehydrate a saved sidecar from Drive the first time its chip is selected.
   useEffect(() => {
     if (!selectedLocale) return;
     if (!metadata?.translations?.[selectedLocale]?.driveFileId) return;
@@ -84,7 +75,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
     requested.current.add(selectedLocale);
     void api.load(selectedLocale);
   }, [api, metadata, selectedLocale]);
-  // A failed load must not latch: re-selecting the chip retries it.
   const selectLocale = (code: string) => {
     onSelectLocale(code);
     if (api.loadFailed[code]) {
@@ -96,7 +86,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
   const staleSet = new Set(stale);
   const busy = selectedLocale ? api.loading[selectedLocale] === true : false;
 
-  // Exactly one disabled reason, in precedence order (§8 copy table).
   const disabledReason = quiz.bankSlots?.length
     ? t('quizTranslation.editor.disabled.bankSlots')
     : isNonEnglishSource(quiz)
@@ -110,7 +99,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
   const servedCount = (locale: string): number => {
     const entry = api.byLocale[locale];
     if (!entry) {
-      // Unloaded sidecar: the index row is the only truth we have.
       const indexed = metadata?.translations?.[locale];
       if (!indexed) return 0;
       return Math.max(0, indexed.reviewedCount - indexed.staleCount);
@@ -234,8 +222,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                 question.id
               );
               const isStale = staleSet.has(question.id);
-              // A FIB with no translated answer key (or the wrong number of
-              // blanks) would publish a stem students can't be graded against.
               const blocker = fibTranslationIssue(
                 question,
                 payload.questions[question.id]
@@ -316,7 +302,6 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   selectedQuestionId,
 }) => {
   const { t } = useTranslation();
-  // Detail pane labels a locale the teacher already picked, so the catalog (not the enabled subset) is the source.
   const language = QUIZ_TRANSLATION_LANGUAGES.find(
     (l) => l.code === selectedLocale
   );
@@ -372,7 +357,6 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
     translated: string,
     onChange: (value: string) => void
   ) => {
-    // A picture-only answer has nothing to translate; both sides show the picture.
     const picture = pictures.get(english.trim());
     if (picture) {
       const cell = (

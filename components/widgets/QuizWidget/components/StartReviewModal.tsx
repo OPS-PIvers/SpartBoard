@@ -36,9 +36,7 @@ export interface StartReviewModalProps {
   rosters: ClassRoster[];
   initialRosterIds: string[];
   initialSettings: ReviewLaunchSettings;
-  /** Questions that need a teacher grade and are left out of the game. */
   skippedCount: number;
-  /** Every question needs a teacher grade, so there is nothing to play. */
   nothingToPlay: boolean;
   handRaiseMode: QuizHandRaiseMode;
   readAloudAvailable: boolean;
@@ -273,7 +271,6 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
             options={opts}
             onOptionsChange={(next) => setOpts(next)}
             afterTabWarningsSlot={
-              // A game has no submit, so tab exits are only reported.
               !isGame &&
               (opts.tabWarningsEnabled ?? true) && (
                 <div {...tourAttr('review-start.tab-warning')}>

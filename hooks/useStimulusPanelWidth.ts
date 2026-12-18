@@ -5,7 +5,6 @@ import {
   writePanelPct,
 } from '@/utils/quizStimulusPanel';
 
-/** Sources panel width for this tab; survives question changes and a reload. */
 export function useStimulusPanelWidth(): [number, (pct: number) => void] {
   const [pct, setPct] = useState(readPanelPct);
   const set = useCallback((next: number) => {

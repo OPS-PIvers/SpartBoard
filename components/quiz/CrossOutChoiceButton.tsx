@@ -1,11 +1,9 @@
-// Icon-only 44×44 toggle beside a choice row; matches ReadAloudButton's footprint.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Undo2, X } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 
 export const CrossOutChoiceButton: React.FC<{
-  /** 1-based position of the choice as shown. */
   n: number;
   crossedOut: boolean;
   onToggle: () => void;

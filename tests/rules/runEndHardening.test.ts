@@ -1,7 +1,3 @@
-// Student response writes stop when a Quiz or Video Activity run ends, status only moves forward
-// (or back through a retake under the cap or a teacher unlock), and turned-in Guided Learning work stays put.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -93,8 +89,6 @@ beforeEach(async () => {
     seedDistrictStaff(ctx.firestore(), [`${TEACHER_UID}@example.org`])
   );
 });
-
-// ─── Quiz ─────────────────────────────────────────────────────────────────────
 
 const QUIZ = 'quiz_sessions/run-end-quiz';
 const quizResponse = (db: Db) => doc(db, `${QUIZ}/responses/${PIN_KEY}`);
@@ -336,8 +330,6 @@ describe('quiz session status stays teacher-only', () => {
   });
 });
 
-// ─── Video Activity ───────────────────────────────────────────────────────────
-
 const VA = 'video_activity_sessions/run-end-va';
 const vaResponse = (db: Db) => doc(db, `${VA}/responses/${PIN_KEY}`);
 
@@ -524,8 +516,6 @@ describe('video activity session status stays teacher-only', () => {
     }
   });
 });
-
-// ─── Guided Learning ──────────────────────────────────────────────────────────
 
 const GL = 'guided_learning_sessions/run-end-gl';
 const glResponse = (db: Db, uid = ANON_UID) =>

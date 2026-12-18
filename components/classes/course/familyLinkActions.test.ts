@@ -27,7 +27,6 @@ const course = (over: Partial<Course> = {}): Course => ({
 
 type LinkTarget = { type: 'domain'; domain: string } | { type: 'anyone' };
 
-/** A fake Drive holding one deck's permissions. */
 function fakeDrive(
   start: DrivePermission[],
   opts: { refuseAnyone?: boolean; ignoreDeletes?: boolean } = {}

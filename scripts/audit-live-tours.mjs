@@ -173,7 +173,6 @@ async function run() {
   console.log(`Converted ${updates.length} sets.`);
 }
 
-// Guard direct execution so the pure helpers can be imported and unit-tested.
 const isMain =
   process.argv[1] && resolve(process.argv[1]) === resolve(__filename);
 if (isMain) {

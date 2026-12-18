@@ -2,7 +2,6 @@ import { TOOLS } from '@/config/tools';
 
 const TOOL_LABEL = new Map<string, string>(TOOLS.map((t) => [t.type, t.label]));
 
-// Where in the app an anchor lives, from its id prefix; widget prefixes use the widget's name.
 const AREA_BY_PREFIX: Record<string, string> = {
   dock: 'Dock',
   library: 'Widget library',
@@ -48,7 +47,6 @@ const AREA_BY_PREFIX: Record<string, string> = {
   'admin-plc': 'Admin settings',
 };
 
-/** The area heading an anchor id sorts under in the list. */
 export function anchorArea(id: string): string {
   const [prefix, rest = ''] = id.split('.');
   if (prefix === 'widget-settings') {
@@ -60,11 +58,9 @@ export function anchorArea(id: string): string {
   return AREA_BY_PREFIX[prefix] ?? TOOL_LABEL.get(prefix) ?? humanize(prefix);
 }
 
-/** A widget type's display name, for on-screen rows inside a widget. */
 export const toolName = (type: string): string =>
   TOOL_LABEL.get(type) ?? humanize(type);
 
-/** A registry label without its "in the ..." location, which the area heading already says. */
 export function anchorName(label: string): string {
   const head = label
     .replace(/^(A|An|The) /, '')

@@ -1,9 +1,3 @@
-/**
- * BehaviorSection — account-wide behavior toggles (close-warning, alignment
- * guides, spell check, remote control, Sparty). These write via updateAccountPreferences and apply to every board,
- * hence the "All boards" scope chip.
- */
-
 import React from 'react';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { useTranslation } from 'react-i18next';

@@ -1,4 +1,3 @@
-// The teacher's Courses (docs/plans/COURSE_AND_AGENDA.md §4.1): a live listener plus the saveCourseV1 call, the only writer.
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -19,16 +18,13 @@ export interface UseCoursesResult {
   saveCourse: (request: SaveCourseRequest) => Promise<SaveCourseReply>;
 }
 
-// Built on first save, so importing this hook doesn't touch Functions.
 const callSaveCourse = (request: SaveCourseRequest) =>
   httpsCallable<SaveCourseRequest, SaveCourseReply>(
     functions,
     'saveCourseV1'
   )(request);
 
-/** Listens only while `enabled` (the `course-agenda` flag), so teachers without it open no listener. */
 export function useCourses(enabled = true): UseCoursesResult {
-  // Optional so shared pickers can mount outside AuthProvider (tests, harness pages).
   const uid = useContext(AuthContext)?.user?.uid ?? null;
   const live = enabled && !!uid && !isAuthBypass;
   const [state, setState] = useState<{

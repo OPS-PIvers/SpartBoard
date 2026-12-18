@@ -2,7 +2,6 @@ export type CommitType = 'feature' | 'fix' | 'improvement';
 
 const unquote = (subject: string) => subject.replace(/^['"]|['"]$/g, '').trim();
 
-// `!` after the type/scope marks a breaking change in conventional commits.
 export const classifyCommit = (subject: string): CommitType | null => {
   const s = unquote(subject);
   if (/^feat(\([^)]*\))?!?:/i.test(s)) return 'feature';

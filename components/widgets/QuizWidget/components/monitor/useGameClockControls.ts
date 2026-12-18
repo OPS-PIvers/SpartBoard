@@ -12,7 +12,6 @@ import {
   startGamePatch,
 } from '@/utils/quizGame';
 
-/** Start, Pause/Resume and +1 min for a self-paced Review game (plan D22). */
 export function useGameClockControls(
   session: QuizSession,
   enabled: boolean,

@@ -1,4 +1,3 @@
-// Copies of config/pronunciationVoices.ts and config/pronunciationModel.ts; tests/pronunciation/lookupParity.test.ts keeps them equal.
 import type { SpeakDialect, SpeakLanguage } from './types';
 
 export const PRONUNCIATION_VOICES: Record<SpeakLanguage, readonly string[]> = {
@@ -44,7 +43,6 @@ const VOICE_DIALECT: Record<string, SpeakDialect> = {
   'en-US': 'en-US',
 };
 
-/** The Speak dialect a voice's references belong to, or null for an unmapped locale. */
 export const voiceDialect = (voice: string): SpeakDialect | null =>
   VOICE_DIALECT[voiceLanguageCode(voice)] ?? null;
 

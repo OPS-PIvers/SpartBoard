@@ -1,25 +1,8 @@
-/**
- * Regression tests for ltiExchange — specifically the lti_grade_links write path.
- *
- * Regression (#1903-follow-up): ltiExchange wrote `contextId: launch.contextId`
- * unconditionally into `lti_grade_links/{uid}/resources/{rlId}`. When a
- * privacy-configured Schoology deployment relaunches without a context claim
- * (contextId: null), the `{ merge: true }` set explicitly overwrote the
- * previously-stored valid contextId with null — the same class of bug fixed
- * for contextTitle in nrpsStore.ts. The fix reads the existing doc and uses
- * `launch.contextId ?? storedDoc.contextId ?? null`.
- *
- * Only the lti_grade_links write path is exercised here; the full exchange flow
- * (JWT validation, custom-token mint, persistLtiLaunchContext) is mocked away.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- mock async handlers mirror
    the async Admin-SDK surface without awaiting anything. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ── Lightweight Firestore mock ──────────────────────────────────────────────
-// Tracks the last write to lti_grade_links docs so we can assert preservation.
 interface GradeLinkDoc {
   sub?: string;
   contextId?: string | null;
@@ -28,7 +11,6 @@ interface GradeLinkDoc {
   updatedAt?: number;
 }
 const gradeLinkStore = new Map<string, GradeLinkDoc>();
-// Response doc paths that exist, e.g. 'quiz_sessions/sess-1/responses/uid-student'.
 const existingResponses = new Set<string>();
 let responseLookupFails = false;
 const mintedTokens: { uid: string; claims: Record<string, unknown> }[] = [];
@@ -49,7 +31,6 @@ vi.mock('../firebaseAdmin', () => ({
         return { exists: !!data, data: () => data };
       },
       set: async (data: GradeLinkDoc) => {
-        // Emulate Firestore merge: merge stored doc with incoming fields.
         const existing = gradeLinkStore.get(path) ?? {};
         gradeLinkStore.set(path, { ...existing, ...data });
       },
@@ -101,8 +82,6 @@ vi.mock('firebase-functions/params', () => ({
   defineSecret: () => ({ value: () => 'test-secret' }),
 }));
 
-// Provide a real-enough launch code store: consumeLaunchCode returns the
-// launch we pre-seed via `nextLaunch`. The real stores.ts isn't needed here.
 let nextLaunch:
   (ReturnType<typeof makeLaunch> & { bindingHash?: string }) | null = null;
 vi.mock('./stores', () => ({
@@ -123,7 +102,6 @@ vi.mock('./stores', () => ({
   newOpaqueId: vi.fn(() => 'opaque-id'),
 }));
 
-// Stub persistLtiLaunchContext so we only test the grade-link write path.
 vi.mock('./nrpsStore', () => ({
   persistLtiLaunchContext: vi.fn(async () => 'sess-1'),
   ltiQuizOwner: vi.fn(async () => null),
@@ -141,8 +119,6 @@ vi.mock('./nrpsStore', () => ({
 
 vi.mock('./identity', () => ({ ltiStudentUid: () => 'uid-student' }));
 
-// The ClassLink bridge has its own unit suite (classlinkBridge.test.ts); here we
-// only drive its two outcomes to assert what the exchange does with each.
 vi.mock('./classlinkBridge', () => ({
   resolveClasslinkIdentity: vi.fn(async () => nextBridged),
 }));
@@ -169,7 +145,6 @@ vi.mock('./config', async (orig) => ({
 const addVerifiedLmsClasses = vi.fn<(...args: unknown[]) => Promise<void>>(
   async () => {}
 );
-// Staff member docs, keyed by address; the real teacherAuth still applies the district-domain check.
 const districtStaff = new Set<string>();
 vi.mock('../districtStaff', () => ({
   isDistrictStaffToken: async (
@@ -305,19 +280,15 @@ describe('ltiExchange — teacher section on the verified class list', () => {
 
 describe('ltiExchange — lti_grade_links null-clobber regression', () => {
   it('REGRESSION: does not overwrite a stored contextId with null on privacy-stripped relaunch', async () => {
-    // First launch: student arrives with a full context (contextId = 'ctx-original').
     nextLaunch = makeLaunch({ contextId: 'ctx-original' });
     await callExchange({ data: { code: 'code-1' } });
 
     const path = 'lti_grade_links/uid-student/resources/rl-1';
     expect(gradeLinkStore.get(path)?.contextId).toBe('ctx-original');
 
-    // Second launch: same student, same assignment, but the platform omits the
-    // context claim (privacy-configured relaunch → contextId: null).
     nextLaunch = makeLaunch({ contextId: null });
     await callExchange({ data: { code: 'code-2' } });
 
-    // The stored contextId MUST be preserved — null must not clobber the valid value.
     expect(gradeLinkStore.get(path)?.contextId).toBe('ctx-original');
   });
 
@@ -334,7 +305,6 @@ describe('ltiExchange — lti_grade_links null-clobber regression', () => {
     await callExchange({ data: { code: 'code-1' } });
 
     const path = 'lti_grade_links/uid-student/resources/rl-1';
-    // No stored value → null is the legitimate initial value.
     expect(gradeLinkStore.get(path)?.contextId).toBeNull();
   });
 });
@@ -357,8 +327,6 @@ describe('ltiExchange — ClassLink identity bridge', () => {
     await callExchange({ data: { code: 'code-1' } });
 
     expect(mintedTokens[0].uid).toBe('sid-uid');
-    // The ClassLink id is what M17 pointer docs key on; the schoology id keeps
-    // section-targeted sessions overlapping. Losing either would narrow access.
     expect(mintedTokens[0].claims.classIds).toEqual([
       'class-7',
       'schoology:ctx-original',
@@ -397,12 +365,10 @@ describe('ltiExchange — section linked after the student already launched', ()
     await callExchange({ data: { code: 'code-1' } });
 
     expect(mintedTokens[0].uid).toBe('uid-student');
-    // Still a roster member of the linked class: the bridge must never narrow access.
     expect(mintedTokens[0].claims.classIds).toEqual([
       'class-7',
       'schoology:ctx-original',
     ]);
-    // Grade passback stays keyed on the uid that owns the response.
     expect(
       gradeLinkStore.get('lti_grade_links/uid-student/resources/rl-1')?.sub
     ).toBe('sub-1');

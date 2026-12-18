@@ -1,6 +1,5 @@
 import { runLineCountGuard } from './helpers/lineCountGuard';
 
-// Fails on a new full-window spinner; use PageLoader (whole window) or PageSkeleton (content under a header) from components/common.
 const FULL_WINDOW = /\b(h-screen|min-h-screen|h-dvh)\b/;
 const SPIN = /<Spinner\b|<Loader2\b|\banimate-spin\b/;
 

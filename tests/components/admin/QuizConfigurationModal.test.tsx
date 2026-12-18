@@ -22,8 +22,6 @@ vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockBuildings,
 }));
 
-// Stateful stub: proves the panel stays mounted (its draft survives tab switches)
-// and lets a test drive the unsaved-draft callback.
 vi.mock('@/components/admin/QuizReadAloudConfigurationPanel', () => ({
   QuizReadAloudConfigurationPanel: ({
     onDirtyChange,

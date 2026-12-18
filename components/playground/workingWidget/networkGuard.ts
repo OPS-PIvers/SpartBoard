@@ -1,16 +1,12 @@
-// Blocks every request that could save from a Playground working widget (UI_PLAYGROUND.md D25, D26).
 import { guardWorkerScope, workerBootstrap } from './workerGuard';
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** Thrown (or reported) for a blocked request, so callers see an ordinary failed save. */
 export const BLOCKED_MESSAGE = 'Saving is off in the Playground.';
 
-/** True when the request could change something: any method but a read, or a beacon. */
 export const isBlockedRequest = (method: string | undefined): boolean =>
   !READ_METHODS.has((method ?? 'GET').toUpperCase());
 
-// Firebase Auth refreshes the shared session's token on its own; blocked quietly, since no widget asked to save.
 const QUIET_HOSTS = [
   'securetoken.googleapis.com',
   'identitytoolkit.googleapis.com',
@@ -23,7 +19,6 @@ const isQuiet = (url: string): boolean => {
   }
 };
 
-// Google Drive and Docs APIs: the page runs on a placeholder Drive token, so their reads fail quietly instead of going out.
 const DRIVE_HOSTS = [
   'www.googleapis.com',
   'content.googleapis.com',
@@ -38,15 +33,12 @@ const hostOf = (url: string): string => {
     return '';
   }
 };
-/** True for a request to a Drive or Docs API, which the page never sends. */
 export const isDriveRequest = (url: string): boolean =>
   DRIVE_HOSTS.includes(hostOf(url));
 
-/** Answers a read-only callable from a scene's sample data; undefined leaves it blocked. */
 export type CallableAnswer = (name: string, data: unknown) => unknown;
 let callableAnswer: CallableAnswer | null = null;
 
-/** Lets a Playground scene answer lookups, such as student names, that are POSTs but change nothing. */
 export const answerCallables = (answer: CallableAnswer | null): void => {
   callableAnswer = answer;
 };
@@ -89,10 +81,8 @@ const answered = (url: string, body: unknown): Response | null => {
   });
 };
 
-/** Sample Drive files by id, served to Drive reads so a widget opens its sample items. */
 const driveFiles = new Map<string, unknown>();
 
-/** Lets the page's sample data answer Drive file reads; null clears them. */
 export const serveDriveFiles = (
   files: Record<string, unknown> | null
 ): void => {
@@ -103,7 +93,6 @@ export const serveDriveFiles = (
 
 const DRIVE_FILE = /^\/(?:upload\/)?drive\/v3\/files\/([^/]+)$/;
 
-/** A sample file's content or metadata for a Drive read, else null. */
 export const driveAnswer = (url: string): Response | null => {
   let u: URL;
   try {
@@ -131,8 +120,6 @@ const urlOf = (input: RequestInfo | URL): string =>
 const methodOf = (input: RequestInfo | URL, init?: RequestInit): string =>
   init?.method ?? (input instanceof Request ? input.method : 'GET');
 
-// Sockets and event streams can carry writes; the page's own origin (dev hot reload) stays open.
-/** The resolved address when it is on the page's own origin, else null. */
 const ownSocketHref = (win: Window, url: string | URL): string | null => {
   try {
     const u = new URL(String(url), win.location.href);
@@ -155,7 +142,6 @@ const FRAME_TYPES = [
   'HTMLObjectElement',
 ] as const;
 
-/** A same-origin window this page can patch, else null (cross-origin children never see our credentials). */
 const sameOriginWindow = (child: Window | null | undefined): Guarded | null => {
   try {
     const w = child as Guarded | null | undefined;
@@ -165,12 +151,10 @@ const sameOriginWindow = (child: Window | null | undefined): Guarded | null => {
   }
 };
 
-/** Guards every same-origin child frame and popup of win as it appears; returns the undo. */
 const guardChildWindows = (
   win: Guarded,
   onBlocked: () => void
 ): (() => void) => {
-  // A frame keeps its window object across pages but gets a new realm, so realms are tracked by their own XMLHttpRequest.
   const seen = new WeakSet<object>();
   const undos: { w: Guarded; realm: object; undo: () => void }[] = [];
   const guard = (child: Window | null | undefined) => {
@@ -224,7 +208,6 @@ const guardChildWindows = (
     node.querySelectorAll('iframe, frame, object').forEach(guardFrame);
   };
 
-  // Guards a new frame's first window; a frame that later moves to another page is guarded again at load.
   const doc = win.document;
   guardTree(doc.documentElement);
   if (typeof win.MutationObserver === 'function') {
@@ -234,7 +217,6 @@ const guardChildWindows = (
     observer.observe(doc, { childList: true, subtree: true });
     restores.push(() => observer.disconnect());
   }
-  // A frame that later moves to another page gets a new realm.
   const onLoad = (e: Event) => {
     if (e.target instanceof win.Element) guardFrame(e.target);
   };
@@ -244,7 +226,6 @@ const guardChildWindows = (
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const originalOpen = win.open;
   if (typeof originalOpen === 'function') {
-    // A popup's listeners die with its page, so the opener re-checks its realm until it closes.
     const timers = new Set<number>();
     win.open = (...args: Parameters<Window['open']>) => {
       const popup = originalOpen.apply(win, args);
@@ -269,7 +250,6 @@ const guardChildWindows = (
     restores.forEach((restore) => restore());
     for (const { w, realm, undo } of undos) {
       try {
-        // A frame that moved on has a new realm; the old one's undo would write stale functions onto it.
         if (sameOriginWindow(w)?.XMLHttpRequest === realm) undo();
       } catch {
         // A closed frame has nothing left to restore.
@@ -278,10 +258,6 @@ const guardChildWindows = (
   };
 };
 
-/**
- * Patches fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon and workers in this window and its same-origin child frames so a write fails like a network error.
- * Reads still go through: chunks, fonts and pictures load as usual. Returns the undo.
- */
 export const installNetworkGuard = (
   win: Window & typeof globalThis,
   onBlocked: () => void
@@ -294,7 +270,6 @@ export const installNetworkGuard = (
   const originalOpen = proto.open;
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const originalSend = proto.send;
-  // jsdom has no sendBeacon.
   const hasBeacon = typeof win.navigator.sendBeacon === 'function';
   const originalBeacon = hasBeacon
     ? win.navigator.sendBeacon.bind(win.navigator)
@@ -312,7 +287,6 @@ export const installNetworkGuard = (
     win.navigator as unknown as { serviceWorker?: ServiceWorkers }
   ).serviceWorker;
   const originalRegister = serviceWorkers?.register;
-  // Workers report their blocked writes back over this channel.
   const channelName = `playground-network-guard-${(channels += 1)}-${Math.random().toString(36).slice(2)}`;
   const channel =
     typeof BroadcastChannel === 'function'
@@ -361,7 +335,6 @@ export const installNetworkGuard = (
       return;
     }
     if (write && (!request || !isQuiet(request.url))) onBlocked();
-    // Same shape as a dropped connection: status 0, then error and loadend.
     queueMicrotask(() => {
       this.dispatchEvent(new ProgressEvent('error'));
       this.dispatchEvent(new ProgressEvent('loadend'));
@@ -401,7 +374,6 @@ export const installNetworkGuard = (
     };
   }
 
-  // Each dedicated worker starts from a blob that guards its own scope first.
   if (typeof OriginalWorker === 'function') {
     scope.Worker = new Proxy(
       OriginalWorker as new (...a: unknown[]) => object,
@@ -433,7 +405,6 @@ export const installNetworkGuard = (
       }
     );
   }
-  // Shared and service workers outlive this page, so the Playground never starts one.
   if (typeof OriginalSharedWorker === 'function') {
     scope.SharedWorker = new Proxy(
       OriginalSharedWorker as new (...a: unknown[]) => object,

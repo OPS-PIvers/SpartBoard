@@ -57,8 +57,6 @@ describe('DriveOfflineGrantCard', () => {
     expect(screen.queryByText('Stay connected to Drive')).toBeNull();
   });
 
-  // Both banners are fixed to the same corner, and offlineGrantMissing survives
-  // a later disconnect — so without this guard they stack on top of each other.
   it('stays hidden while Drive is disconnected', () => {
     authValue.googleAccessToken = null;
     render(<DriveOfflineGrantCard />);
@@ -77,8 +75,6 @@ describe('DriveOfflineGrantCard', () => {
     expect(captureOfflineGrant).toHaveBeenCalledTimes(1);
   });
 
-  // A declined consent must NOT look like success — the teacher would believe
-  // they were covered while still having no refresh token.
   it('keeps the card up when capture fails', async () => {
     captureOfflineGrant.mockResolvedValue(false);
     render(<DriveOfflineGrantCard />);

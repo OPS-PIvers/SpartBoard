@@ -1,4 +1,3 @@
-// Keeps scanned paper answers, stored as choice text, matching a teacher's pure rewords.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -13,7 +12,6 @@ const MAX_QUESTIONS = 500;
 const MAX_CHOICES = 8;
 const MAX_ID_LENGTH = 128;
 const MAX_CHOICE_LENGTH = 5000;
-// Ids that are safe as one segment of a dotted update path.
 const SAFE_FIELD_ID = /^[A-Za-z0-9_-]+$/;
 
 export interface PaperRewordCaller {
@@ -36,18 +34,14 @@ export interface PaperRewordResult {
   answersUpdated: number;
   responsesUpdated: number;
   batchesUpdated: number;
-  /** Responses left as they were because they could not be processed. */
   responsesSkipped?: number;
-  /** Questions whose new wording looked like a reorder, so their scanned answers were left alone. */
   questionsSkipped?: string[];
 }
 
 interface Slots {
   from: string[];
   to: string[];
-  /** The wording differs from the batch's record. */
   changed: boolean;
-  /** Letter stubs keep their record so printing and scans follow the quiz. */
   stub: boolean;
 }
 
@@ -64,7 +58,6 @@ const grams = (s: string) => {
   return new Set([...chars, ...chars.slice(1).map((c, i) => chars[i] + c)]);
 };
 
-/** Dice similarity of two normalized texts over their characters and character pairs, 0..1. */
 function similarity(a: string, b: string): number {
   const x = grams(a);
   const y = grams(b);
@@ -73,7 +66,6 @@ function similarity(a: string, b: string): number {
   return x.size + y.size === 0 ? 0 : (2 * shared) / (x.size + y.size);
 }
 
-/** Bare letters, in any order: a paper stub's choices carry no wording. */
 const isLetterStub = (order: readonly string[]) =>
   order.length > 0 &&
   order
@@ -81,15 +73,11 @@ const isLetterStub = (order: readonly string[]) =>
     .sort()
     .join('') === 'ABCDEFGH'.slice(0, order.length);
 
-/** A changed choice moved when another changed slot's old text beats its own by this much, or when two changed choices each lean to the other's. */
 const MOVE_MARGIN = 0.25;
 
-/** One-character or short-number texts have too few character pairs to compare. */
 const tiny = (...texts: string[]) =>
   texts.every((t) => Array.from(t).length <= 1 || /^\d{1,2}$/.test(t));
 
-// Mirrors isRewordOnly in utils/paperImportPlan.ts, plus blank and duplicate guards.
-/** True when every choice kept its letter: unchanged, or reworded without looking like another changed choice's old text (a letter stub has no wording to compare). */
 export function isRewordOnly(
   recorded: readonly string[],
   current: readonly string[],
@@ -106,7 +94,6 @@ export function isRewordOnly(
     return false;
   }
   if (changed.length < 2 || stub) return true;
-  // How much closer a changed choice sits to slot j's old text than to its own.
   const pull = (i: number, j: number) =>
     similarity(now[i], was[j]) - similarity(now[i], was[i]);
   return changed.every((i) =>
@@ -160,7 +147,6 @@ export function parsePaperRewordInput(raw: unknown): PaperRewordInput {
   return { quizId, questions };
 }
 
-/** The questions on this batch that kept every choice at its letter. */
 function slotsFor(
   choiceOrder: Record<string, string[]> | undefined,
   questions: readonly PaperRewordQuestion[],
@@ -170,7 +156,6 @@ function slotsFor(
   for (const { questionId, choices } of questions) {
     const recorded = choiceOrder?.[questionId];
     if (!Array.isArray(recorded) || !SAFE_FIELD_ID.test(questionId)) continue;
-    // A stub printed bubble letters, and the real question may have fewer choices.
     const stub = isLetterStub(recorded);
     const from =
       stub && choices.length < recorded.length
@@ -198,7 +183,6 @@ function rewrite(
 ): { answers: AnswerEntry[]; changes: Array<Record<string, string>> } {
   const changes: Array<Record<string, string>> = [];
   const next = answers.map((entry) => {
-    // Students can write any shape here; leave what is not an entry alone.
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       return entry;
     }
@@ -212,7 +196,6 @@ function rewrite(
     const given = norm(entry.answer);
     let at = plan.from.findIndex((text) => norm(text) === given);
     if (at < 0 && plan.to.some((text) => norm(text) === given)) return entry;
-    // Only wording no list knows comes from a stopped run; a teacher's correction never does.
     const slot = entry.paperSlot;
     if (
       at < 0 &&
@@ -280,7 +263,6 @@ export async function handlePaperRewordSync(
   };
   if (skipped.size > 0) result.questionsSkipped = [...skipped];
   if (plans.size === 0) return result;
-  // A batch with a skipped response keeps its record so the next save retries it.
   const retryBatches = new Set<string>();
 
   for (const assignment of assignmentSnaps.docs) {
@@ -304,7 +286,6 @@ export async function handlePaperRewordSync(
           );
           if (changes.length === 0) return 0;
           tx.update(response.ref, { answers });
-          // Old values, so a change can be undone.
           tx.set(response.ref.collection('paper_reword_log').doc(String(now)), {
             at: now,
             changes,
@@ -312,7 +293,6 @@ export async function handlePaperRewordSync(
           return changes.length;
         });
       } catch (err) {
-        // One bad response must not block the rest of the quiz.
         logger.warn('paperRewordSync skipped a response', {
           responseId: response.id,
           error: err instanceof Error ? err.message : String(err),
@@ -328,7 +308,6 @@ export async function handlePaperRewordSync(
     }
   }
 
-  // Last, so a run that stops early is finished by the next save.
   for (const batch of batchSnaps.docs) {
     const slots = plans.get(batch.id);
     if (!slots || retryBatches.has(batch.id)) continue;

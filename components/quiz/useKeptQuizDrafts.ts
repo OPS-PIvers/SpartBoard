@@ -35,7 +35,6 @@ const savedOf =
   (answers: QuizResponse['answers'] | undefined) => (qid: string) =>
     answers?.find((a) => a.questionId === qid);
 
-/** The student's kept unsaved answers for this screen, read once when it mounts (null key: Live view, View as, previews). */
 export function useKeptQuizDrafts(
   watching: boolean,
   sessionId: string,
@@ -57,7 +56,6 @@ export function useKeptQuizDrafts(
       : null
   );
   const [restored] = useState<Record<string, QuizDraft>>(() => {
-    // A student reaching the quiz screen drops what another student left here.
     if (draftKey !== null) dropOtherStudentsQuizDrafts(auth.currentUser);
     return restoreQuizDrafts(draftKey, savedOf(response?.answers));
   });
@@ -73,7 +71,6 @@ export function useKeptQuizDrafts(
   return { draftKey, restored, editedAtRef, initialAnswers };
 }
 
-/** Keeps every edited answer until the server confirms it, so a pause, closed class or reload can't drop it. */
 export function useKeepQuizDrafts(
   draftKey: string | null,
   answers: Record<string, string>,
@@ -85,7 +82,6 @@ export function useKeepQuizDrafts(
   }, [draftKey, answers, editedAtRef, saved]);
 }
 
-/** Restored answers on other questions save once when the screen comes back, under the same gates as autosave. */
 export function useResendKeptDrafts(args: {
   restored: Record<string, QuizDraft>;
   currentQid: string | undefined;

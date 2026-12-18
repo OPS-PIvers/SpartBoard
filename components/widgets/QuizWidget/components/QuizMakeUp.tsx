@@ -12,19 +12,13 @@ export interface QuizMakeUpProps {
   classLabel: string;
   rosters: ClassRoster[];
   step?: string;
-  /** B3: the class already closed, so only students are scheduled and the run's hold is recorded. */
   scheduleOnly?: boolean;
-  /** Runs once the passes are written; may return how to put things back on cancel. */
   afterSchedule?: () => Promise<(() => Promise<void>) | void>;
-  /** Replaces the straight-away close when nobody is left to schedule. */
   onNobody?: () => void;
-  /** Closes the class; runs after any passes are written. */
   close: () => Promise<void>;
-  /** The flow ended: closed, or cancelled with the class left open. */
   onDone: (closed: boolean) => void;
 }
 
-/** The shared make-up step for a Quiz. */
 export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
   assignment: a,
   classKey,
@@ -39,7 +33,6 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
 }) => {
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const rosterId = a.periodAccess?.[classKey]?.rosterId ?? classKey;
-  // A quiz-wide close that has passed would keep scheduled students out.
   const beforeSchedule = useCallback(async () => {
     await liftExpiredQuizClose(a.teacherUid, a.id, setAssignmentTargets);
   }, [a.teacherUid, a.id, setAssignmentTargets]);

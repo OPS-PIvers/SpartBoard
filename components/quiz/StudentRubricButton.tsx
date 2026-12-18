@@ -1,4 +1,3 @@
-// Opens the full rubric, with the student's own levels highlighted, from released results.
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table2 } from 'lucide-react';
@@ -15,7 +14,6 @@ const RubricTableModal = lazy(() =>
   )
 );
 
-/** The rubric with any published scoring-guide examples put back on their rows. */
 const withPublishedExamples = (
   rubric: Rubric,
   examples: Record<string, string[]> | undefined

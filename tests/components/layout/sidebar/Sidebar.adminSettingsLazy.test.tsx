@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { Sidebar } from '@/components/layout/sidebar/Sidebar';
 import type { Dashboard } from '@/types';
 
-// Counts AdminSettings module evaluations — 0 before render proves it's lazy, not static.
 const adminSettingsEval = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock('@/components/admin/AdminSettings', () => {
@@ -101,7 +100,6 @@ vi.mock('@/hooks/useAppVersion', () => ({
 
 describe('Sidebar admin settings code-splitting', () => {
   it('does not evaluate the AdminSettings module until an admin opens the panel', async () => {
-    // Regression guard: AdminSettings used to be statically imported, shipping ~1.2MB to every teacher.
     expect(adminSettingsEval.count).toBe(0);
 
     render(<Sidebar />);

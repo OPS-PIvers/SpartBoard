@@ -39,7 +39,6 @@ const ActionsWriter: React.FC<{ widget: WidgetData }> = ({ widget: w }) => {
 };
 
 describe('LocalWidgetConfigScope', () => {
-  // Activity Wall writes through the actions context; the Library page Monitor spun forever when that escaped the scope.
   it('keeps actions-context writes in local config', () => {
     const realUpdate = vi.fn();
     const dashboard = {

@@ -1,4 +1,3 @@
-// Builds both listings (D5) into dist/<listing>/, each a loadable unpacked extension; --zip also packs them.
 import {
   copyFileSync,
   mkdirSync,
@@ -21,7 +20,6 @@ import { remToPx } from './remToPx.ts';
 const extDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const repoRoot = path.dirname(extDir);
 
-/** Each entry is one self-contained file: the service worker as an ES module, content scripts as IIFEs. */
 const ENTRIES: { entry: string; fileName: string; format: 'es' | 'iife' }[] = [
   {
     entry: 'src/serviceWorker.ts',
@@ -57,7 +55,6 @@ const ENTRIES: { entry: string; fileName: string; format: 'es' | 'iife' }[] = [
   { entry: 'src/send/contentScript.ts', fileName: 'send.js', format: 'iife' },
 ];
 
-// `--bench` builds the dev listing with perf marks on, plus the clue capturer the harness injects.
 const BENCH_ENTRY: (typeof ENTRIES)[number] = {
   entry: 'src/benchCapture.ts',
   fileName: 'bench-capture.js',
@@ -85,12 +82,7 @@ const configFor = (
   },
   css: {
     postcss: {
-      plugins: [
-        // The config comes from each stylesheet's @config (scripts/tailwind.overlay.config.ts).
-        tailwindcss({ base: repoRoot }),
-        propertyDefaults(),
-        remToPx(),
-      ],
+      plugins: [tailwindcss({ base: repoRoot }), propertyDefaults(), remToPx()],
     },
   },
   build: {
@@ -154,7 +146,6 @@ async function buildListing(listing: ListingId, zip: boolean, bench = false) {
       'dist',
       `spartboard-extension-${listing}-${base.version}.zip`
     );
-    // JSZip rather than the `zip` CLI, which Windows lacks; entry names use forward slashes.
     const archive = new JSZip();
     for (const file of readdirSync(outDir, {
       recursive: true,

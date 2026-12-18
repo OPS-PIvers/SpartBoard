@@ -55,7 +55,6 @@ export interface GradebookAdminActions {
   deleteDistrictConfig: (id: string) => Promise<void>;
 }
 
-/** Admin Settings > Gradebook: D17 district scale, D18 period sets, D16 district configurations. */
 export function useGradebookAdmin(): GradebookAdminData &
   GradebookAdminActions {
   const { orgId, user } = useAuth();

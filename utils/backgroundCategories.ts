@@ -1,12 +1,3 @@
-/**
- * Background category utilities.
- *
- * Categories are resolved in priority order:
- *  1. Admin-set `category` field from Firestore (explicit override)
- *  2. Keyword match against the background label (auto-detection)
- *  3. "General" fallback
- */
-
 export const BACKGROUND_CATEGORY_ORDER = [
   'Classroom',
   'Landmarks',
@@ -19,11 +10,9 @@ export const BACKGROUND_CATEGORY_ORDER = [
 
 export type BackgroundCategory = (typeof BACKGROUND_CATEGORY_ORDER)[number];
 
-/** Returns the category for a background, using admin override when present. */
 export function resolveCategory(label: string, adminCategory?: string): string {
   if (adminCategory?.trim()) {
     const trimmed = adminCategory.trim();
-    // Normalise to canonical casing if it matches a known category
     const match = BACKGROUND_CATEGORY_ORDER.find(
       (c) => c.toLowerCase() === trimmed.toLowerCase()
     );

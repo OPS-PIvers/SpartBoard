@@ -70,7 +70,6 @@ interface ProjectBoardViewProps {
 
 const NO_GROUPS: BoardGroup[] = [];
 
-/** The projected tracker (D31–D37): always a grid, one row per group, one column per step. */
 export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   widget,
   projectId,
@@ -86,8 +85,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     useDashboard();
   const { user } = useAuth();
   const shared = useSubShareProject(projectId);
-  // On a Synced or View-Only board the project may be another member's; their
-  // client keeps a copy of the tracker under the share.
   const boardItem = useSharedBoardItem<SharedBoardProjectPayload>(
     'project',
     config.projectOwnerUid,
@@ -95,8 +92,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   );
   const onBoard = boardItem.status === 'foreign';
   const readOnly = shared.active || onBoard;
-  // A substitute can read neither the project nor its run, so in a share the
-  // bundled copy stands in and no listener is opened against either.
   const live = useProjectRun(
     user?.uid,
     readOnly ? undefined : projectId,
@@ -139,13 +134,11 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     : boardItem.status === 'pending' || (!onBoard && live.loading);
   const liveRunId = readOnly ? null : (live.run?.id ?? null);
 
-  // A set, not a scalar: two cells can be in flight at once and each owns its key.
   const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(
     () => new Set<string>()
   );
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [viewGroupId, setViewGroupId] = useState<string | null>(null);
-  // Missing is judged against the open time; a due date passing mid-lesson shows on the next open.
   const [openedAt] = useState(() => Date.now());
   const reopenGroup = async (groupId: string) => {
     if (!liveRunId) return;
@@ -155,7 +148,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
       addToast('That group could not be reopened.', 'error');
     }
   };
-  // A substitute can pick a class but must not write the teacher's board.
   const [localClassId, setLocalClassId] = useState<string | null>(null);
   const reviewButtonRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -168,7 +160,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     () => boardClassOptions(classIds, run?.classNames, rosters),
     [classIds, rosters, run?.classNames]
   );
-  // S13: a board with no class of its own starts on the board's class.
   const defaultClassId = boardDefaultClassId(
     rosters,
     activeDashboard?.defaultRosterId
@@ -183,7 +174,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     return () => clearRunClassIds(widget.id);
   }, [widget.id, classIds]);
   const selectedRoster = rosterForClass(rosters, selectedClassId);
-  // Skipped when no roster is loaded (a sub share): no roster, nothing to judge.
   const noSignIn =
     !readOnly &&
     !!selectedRoster &&
@@ -209,7 +199,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
       : undefined;
 
   const cardStyle = { backgroundColor: hexToRgba(cardColor, cardOpacity) };
-  // Sticky cells sit over scrolled content, so they need a near-opaque fill.
   const stickyStyle = {
     backgroundColor: hexToRgba(cardColor, Math.max(cardOpacity, 0.94)),
   };
@@ -375,7 +364,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
           className="w-full h-full border-separate"
           style={{
             borderSpacing: 0,
-            // Scroll only when cells would fall below a tappable minimum.
             minWidth: collapsed
               ? '220px'
               : `calc(96px + ${steps.length} * 20px)`,

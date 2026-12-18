@@ -1,13 +1,9 @@
 import React, { useRef, useCallback, useEffect } from 'react';
 
-/** Distance in px the pointer can move before cancelling the long press. */
 const MOVE_THRESHOLD = 15;
-/** How long the pointer must be held before firing. */
 const HOLD_DELAY_MS = 600;
-/** How long after release a stray click from the held press is still swallowed. */
 const RELEASE_GRACE_MS = 500;
 
-// After a long press fires, swallow the release's click and compat mousedown so it can't also tap or start a drag.
 function swallowReleaseOfHeldPress(): void {
   let graceTimer: ReturnType<typeof setTimeout> | null = null;
   const stop = (e: Event) => {
@@ -36,21 +32,11 @@ function swallowReleaseOfHeldPress(): void {
 }
 
 interface UseLongPressOptions {
-  /** Skip long-press detection entirely (e.g. during edit/drag mode). */
   disabled?: boolean;
-  /**
-   * Extra handler to invoke at the start of the press (e.g. dnd-kit listener passthrough).
-   * Accepts a generic Function to match dnd-kit's SyntheticListenerMap type.
-   */
   // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
   onPointerDown?: ((e: React.PointerEvent) => void) | Function;
 }
 
-/**
- * Returns pointer-event handlers that detect a long press while cancelling
- * if the pointer moves beyond a threshold.  Attach `onPointerUp` to both
- * `onPointerUp` and `onPointerLeave` on the target element.
- */
 export function useLongPress(
   onLongPress: () => void,
   options?: UseLongPressOptions
@@ -94,7 +80,6 @@ export function useLongPress(
     [clear]
   );
 
-  // Unmount mid-press must cancel the pending timer — no pointerup/cancel will ever arrive.
   useEffect(() => clear, [clear]);
 
   return {

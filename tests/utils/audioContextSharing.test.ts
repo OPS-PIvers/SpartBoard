@@ -4,7 +4,6 @@ import { getAudioCtx as getStarterPackAudioCtx } from '@/components/widgets/Star
 import { getAudioCtx as getRandomAudioCtx } from '@/components/widgets/random/audioUtils';
 import { getDiceAudioCtx } from '@/components/widgets/DiceWidget/utils/audio';
 
-// Regression guard: each widget audio module used to build its own AudioContext instead of sharing one.
 describe('widget audio context sharing', () => {
   beforeEach(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access

@@ -6,7 +6,6 @@ interface RulerToolProps {
   pixelsPerInch?: number;
   metric?: boolean;
   rotation?: number;
-  // False lets a sticker ruler run past the window at full length, as before.
   contain?: boolean;
 }
 
@@ -237,7 +236,6 @@ export const MetricRuler: React.FC<{ pixelsPerInch?: number }> = ({
 const RULER_PX = 56;
 const RULER_GAP_PX = 8;
 
-// Caps the scroller width so the rotated ruler's bounding box stays inside the widget.
 const rotatedMaxWidth = (rotation: number, heightPx: number): string => {
   const rad = (rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rad));

@@ -47,7 +47,6 @@ describe('FirstRunSetup', () => {
     };
     expect(written.setupCompleted).toBe(true);
     expect(written.dockInitialized).toBe(true);
-    // A widget this teacher can't use is left out, as the wizard does.
     expect(written.dockItems.map((i) => i.toolType)).not.toContain('weather');
     expect(written.dockItems.map((i) => i.toolType)).toContain('clock');
   });

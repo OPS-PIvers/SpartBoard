@@ -27,7 +27,6 @@ const isModuleSpecifier = (node: ts.Node): boolean => {
   );
 };
 
-/** Every string and template chunk in the file, excluding module specifiers and JSX text. */
 export const stringLiterals = (sf: ts.SourceFile): string[] => {
   const out: string[] = [];
   walk(sf, (n) => {
@@ -51,7 +50,6 @@ export interface ImportRecord {
   dynamic: boolean;
 }
 
-/** Static imports, re-exports and string-literal dynamic imports. */
 export const importRecords = (sf: ts.SourceFile): ImportRecord[] => {
   const out: ImportRecord[] = [];
   walk(sf, (n) => {

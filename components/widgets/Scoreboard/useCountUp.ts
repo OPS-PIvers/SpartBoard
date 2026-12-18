@@ -10,7 +10,6 @@ const prefersReducedMotion = () => {
   return !!reducedMotionQuery?.matches;
 };
 
-/** Counts the shown number toward `value` over a short ease-out; instant with reduced motion. */
 export const useCountUp = (value: number): number => {
   const animate = !prefersReducedMotion();
   const [display, setDisplay] = useState(value);

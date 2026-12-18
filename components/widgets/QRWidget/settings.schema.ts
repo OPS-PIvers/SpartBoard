@@ -15,7 +15,6 @@ export default defineSettings<QRConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: boardAwareDerivedValue
         {
           key: 'url',
           type: 'custom',
@@ -27,7 +26,6 @@ export default defineSettings<QRConfig>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: boardAwareWidgetSync
         {
           key: 'syncWithTextWidget',
           type: 'custom',

@@ -5,7 +5,6 @@ import {
   type GradebookKind,
 } from '@/utils/gradebook/gradebookCore';
 
-/** Whole days past the due time, 0 when on time or inside the cushion. */
 export function daysLate(submittedAt: number, dueAt: number): number {
   if (submittedAt <= dueAt + ON_TIME_CUSHION_MS) return 0;
   return Math.ceil((submittedAt - dueAt) / 86_400_000);
@@ -22,7 +21,6 @@ export const KIND_LABELS: Record<GradebookKind, string> = {
   writing: 'Writing',
 };
 
-// Flag colors are Tailwind hue names; full class strings keep them in the build.
 const FLAG_SWATCH: Record<string, { solid: string; ring: string }> = {
   rose: {
     solid: 'bg-rose-600 text-white',
@@ -95,7 +93,6 @@ function flagNames(v: unknown, defs: GradebookFlagDef[]): string {
   return ids.map((id) => defs.find((d) => d.id === id)?.name ?? id).join(', ');
 }
 
-/** One history line in plain words: what changed, before and after. */
 export function describeHistory(
   e: GradebookHistoryEntry,
   defs: GradebookFlagDef[]

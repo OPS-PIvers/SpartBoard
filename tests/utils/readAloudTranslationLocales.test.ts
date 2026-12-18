@@ -1,4 +1,3 @@
-/** Prepare scope: only locales a read-aloud student actually holds are synthesized. */
 import { describe, it, expect } from 'vitest';
 import { readAloudTranslationLocales } from '@/config/quizReadAloud';
 

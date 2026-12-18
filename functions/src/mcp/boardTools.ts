@@ -1,4 +1,3 @@
-// Connector board tools: list_boards, get_board, get_board_guide, create_board, edit_board, tidy_board (AI_BOARDS D1, D2, D6, D8, D11, D20).
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   ROOM_LAYOUT_KEY,
@@ -97,7 +96,6 @@ const BOARD_LIST_FIELDS = [
   'linkedShareRole',
 ] as const;
 
-/** The teacher's own boards, or ones shared into their list where they are not the owner. */
 const shareRole = (data: Record<string, unknown>): string | null => {
   if (!str(data.linkedShareId)) return null;
   const role = str(data.linkedShareRole);
@@ -142,7 +140,6 @@ const CHAINING = [
   'Lesson slides: an Embed widget with the Google Slides link (an edit link works), with a Text widget for key points beside it.',
 ];
 
-/** Field labels from the widget's settings panel, keyed by config name. */
 function settingsLabels(type: string): { setting: string; label: string }[] {
   const seen = new Set<string>();
   const out: { setting: string; label: string }[] = [];
@@ -174,7 +171,6 @@ function collectRefs(value: unknown, into: Set<string>): void {
 
 const MAX_SETTING_NAMES = 25;
 
-/** Settings Claude may set: student and class state is left out (D18). */
 function settingProps(type: string): Record<string, unknown> {
   const props = partialWidgetSchema(type)?.properties;
   if (typeof props !== 'object' || props === null) return {};
@@ -193,7 +189,6 @@ function settingNames(type: string): string[] {
   );
 }
 
-/** The settings schema for one widget, with only the definitions it uses. */
 function settingsSchema(type: string): Record<string, unknown> | null {
   const full = partialWidgetSchema(type);
   if (!full) return null;
@@ -407,7 +402,6 @@ function pictureOf(
   };
 }
 
-/** Each board's wireframe first, then the text result (D6). */
 function withImages(result: CallToolResult, pngs: Buffer[]): CallToolResult {
   if (result.isError || pngs.length === 0) return result;
   return {
@@ -422,7 +416,6 @@ function withImages(result: CallToolResult, pngs: Buffer[]): CallToolResult {
   };
 }
 
-/** The edit_board and restore result: what changed, the new board and how to undo it. */
 export function editResultOf(edit: EditResult, shape: BoardScreen): Picture {
   const { png, rooms, result } = pictureOf(edit.board, shape);
   const inUse = inUseNote(edit.before);
@@ -465,7 +458,6 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     },
     ({ search, collection_id, cursor }) =>
       run('list_boards', ctx, async () => {
-        // Newest changed plus newest created, so boards saved before updatedAt existed still list.
         const newest = (field: string) =>
           db
             .collection(boardsPath(uid))

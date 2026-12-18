@@ -1,4 +1,3 @@
-/** ExamView's own .tst file, built byte for byte in the layout real files use. */
 import { describe, it, expect } from 'vitest';
 import { deflateSync, inflateSync } from 'node:zlib';
 import {
@@ -50,7 +49,6 @@ class Bytes {
   }
 }
 
-/** A 2×1 24-bit bitmap in ExamView's wrapper: size, 1, himetric width and height. */
 function picture(): Uint8Array {
   const dib = new Bytes()
     .u32(40)
@@ -78,7 +76,6 @@ interface Question {
   pictures?: number;
 }
 
-/** Choice cells in ExamView's two-column order: a, c, (row end), b, d. */
 const choices = (a: string, b: string, c: string, d: string): string =>
   `${CHOICES}a.${CELL}${a}${CELL}c.${CELL}${c}${CELL}${CELL}b.${CELL}${b}${CELL}d.${CELL}${d}${CELL}${CELL}`;
 
@@ -86,7 +83,6 @@ function tstFile(questions: Question[]): Uint8Array {
   const out = new Bytes().utf16('Unit 1 Test');
   out.zeros(2048 - out.length);
   questions.forEach((q, i) => {
-    // The type block sits 508 bytes before the header; its FFFFFFFF is at -508.
     out
       .u32(100 + i)
       .u32(0)

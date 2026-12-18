@@ -76,7 +76,6 @@ import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-// Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
   'text',
   'embed',
@@ -171,7 +170,6 @@ function buildDefaultForm(): AnnouncementFormData {
   };
 }
 
-// Inline config editors for common widget types
 const QRConfigEditor: React.FC<{
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
@@ -407,7 +405,6 @@ const LIVE_STATUS_STYLES: Record<
   },
 };
 
-// Live status badge — derived from isActive plus the optional schedule window
 function StatusBadge({ status }: { status: AnnouncementLiveStatus }) {
   const style = LIVE_STATUS_STYLES[status];
   return (
@@ -422,7 +419,6 @@ function StatusBadge({ status }: { status: AnnouncementLiveStatus }) {
   );
 }
 
-// Form section wrapper
 const FormSection: React.FC<{
   title: string;
   icon: React.ReactNode;
@@ -451,10 +447,6 @@ const FormSection: React.FC<{
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------
-// Preview canvas — renders a scaled-down live preview of the announcement
-// ---------------------------------------------------------------------------
 
 const PREVIEW_MAX_W = 370;
 const PREVIEW_MAX_H = 240;
@@ -529,16 +521,11 @@ const AnnouncementPreview: React.FC<{
   );
 };
 
-// ---------------------------------------------------------------------------
-// Poll responses panel — live vote tallies from announcement sub-collection
-// ---------------------------------------------------------------------------
-
 export const PollResponsesPanel: React.FC<{
   announcement: Announcement;
   onClose: () => void;
 }> = ({ announcement, onClose }) => {
   const config = announcement.widgetConfig as unknown as PollConfig;
-  // Announcement embeds render the first question only.
   const options = getPollQuestions(config)[0].options;
   const [votes, setVotes] = useState<Record<number, number>>({});
 
@@ -653,31 +640,15 @@ export const AnnouncementsManager: React.FC = () => {
     null
   );
   const [form, setForm] = useState<AnnouncementFormData>(buildDefaultForm);
-  // Tick every 30 s so the derived live-status badge transitions
-  // (Scheduled → Active now → Expired) without requiring a manual refresh.
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   useEffect(() => {
     const interval = setInterval(() => setNowMs(Date.now()), 30_000);
     return () => clearInterval(interval);
   }, []);
 
-  // Subscribe to announcements collection. A site-wide super admin gets the
-  // whole collection unfiltered — the rules' isSuperAdmin() read branch is
-  // resource-independent. Any other admin (e.g. an org-scoped building_admin)
-  // MUST instead get a where('orgId','==', orgId) query: unlike plcs, this
-  // collection's read rule also has an "any authed user" branch for legacy/
-  // global docs, so Firestore does NOT reject an unfiltered query for a
-  // non-super admin outright — it actually returns every doc, including a
-  // foreign org's (see tests/rules/announcementCrossOrgAdmin.test.ts's LEAK
-  // case). The where() filter is the only thing that excludes it. Mirrors
-  // hooks/usePlcs.ts's asAdmin mode. An admin with no org at all can't build
-  // a query the rules will ever authorize for their own docs, so the
-  // listener stays closed for them (same as usePlcs).
   useEffect(() => {
     if (!user) return;
     if (!isSuperAdmin && !orgId) {
-      // Deferred so this doesn't trip react-hooks/set-state-in-effect
-      // (same pattern as usePlcs.ts's org-less-admin branch).
       const timer = setTimeout(() => {
         setAnnouncements([]);
         setLoading(false);
@@ -695,7 +666,6 @@ export const AnnouncementsManager: React.FC = () => {
         const items: Announcement[] = [];
         snap.forEach((d) => {
           const a = { id: d.id, ...d.data() } as Announcement;
-          // targetBuildings may hold a legacy long-form id that would never match building.id's canonical form.
           items.push({
             ...a,
             targetBuildings: canonicalizeBuildingIds(a.targetBuildings ?? []),
@@ -731,10 +701,6 @@ export const AnnouncementsManager: React.FC = () => {
       widgetSize: a.widgetSize,
       maximized: a.maximized,
       activationType: a.activationType,
-      // Preserve legacy time-only schedules: leave the date empty when the
-      // announcement was created before the date field existed. The overlay
-      // falls back to a daily-recurring HH:MM compare in that case. Defaulting
-      // here would silently convert the legacy schedule to a one-shot.
       scheduledActivationDate: a.scheduledActivationDate ?? '',
       scheduledActivationTime: a.scheduledActivationTime ?? '08:00',
       autoDeactivateEnabled: hasEndWindow,
@@ -877,9 +843,6 @@ export const AnnouncementsManager: React.FC = () => {
         scheduledEndTime: form.autoDeactivateEnabled
           ? form.scheduledEndTime
           : undefined,
-        // Scheduled announcements are enabled ("active") as soon as they're created —
-        // the overlay itself gates visibility by the clock time. Manual announcements
-        // start inactive until the admin explicitly clicks Activate.
         isActive: isActiveNow,
         activatedAt: existing?.activatedAt ?? (isActiveNow ? Date.now() : null),
         dismissalType: form.dismissalType,
@@ -896,16 +859,6 @@ export const AnnouncementsManager: React.FC = () => {
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
         createdBy: user?.email ?? 'admin',
-        // Multi-tenant isolation: stamp the creating admin's org on new docs
-        // only (Orono admins resolve to 'orono'). On EDIT we PRESERVE the doc's
-        // existing orgId verbatim and never fall back to the editing admin's
-        // org: stamping a LEGACY (no-orgId, globally-visible) doc with the
-        // admin's org would silently hide a formerly-global announcement from
-        // every non-org user (the rules read gates an org-stamped doc behind
-        // isOrgMember(orgId)). A null/absent orgId is written as undefined
-        // (omitted) so the legacy/global visibility path still applies, never
-        // an explicit null. Backfilling legacy docs is a deliberate ops task,
-        // not a side effect of an unrelated edit.
         orgId: existing ? (existing.orgId ?? undefined) : (orgId ?? undefined),
       };
 

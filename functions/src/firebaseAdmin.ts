@@ -1,4 +1,3 @@
-// firebase-admin v14 dropped the `admin.firestore()` namespace; this rebuilds the slice we use from the modular entry points.
 import * as appModule from 'firebase-admin/app';
 import * as authModule from 'firebase-admin/auth';
 import * as firestoreModule from 'firebase-admin/firestore';

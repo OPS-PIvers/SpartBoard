@@ -64,7 +64,6 @@ describe('useFolderLibraryView', () => {
     expect(fv?.folderRows.map((r) => [r.folder.id, r.label])).toEqual([
       ['unit', '1 folder · 2 sets'],
     ]);
-    // An item in a deleted folder counts as unfiled.
     expect(ids(result.current.visibleItems)).toEqual(['root-1', 'stale']);
   });
 

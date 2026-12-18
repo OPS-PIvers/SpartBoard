@@ -1,12 +1,3 @@
-/**
- * Focused unit test for the bulk "Resend invite" action in UsersView.
- *
- * Verifies:
- * - Clicking the button calls `onResendInvite` once per selected *invited* user
- * - Does NOT call `onResendInvite` for selected users whose status is not 'invited'
- * - Clears the selection after firing
- * - The button is disabled when none of the selected users are 'invited'
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { UsersView } from '@/components/admin/Organization/views/UsersView';
@@ -16,15 +7,9 @@ import type {
   UserRecord,
 } from '@/types/organization';
 
-// UsersView imports parseInvitesCsv — mock it so we don't need the full util
-// in jsdom (it's not exercised by these tests).
 vi.mock('@/utils/csvImport', () => ({
   parseInvitesCsv: vi.fn(() => ({ valid: [], errors: [] })),
 }));
-
-// ---------------------------------------------------------------------------
-// Minimal fixture data
-// ---------------------------------------------------------------------------
 
 const ROLE: RoleRecord = {
   id: 'teacher',
@@ -57,16 +42,11 @@ const makeUser = (id: string, status: UserRecord['status']): UserRecord => ({
   lastActive: null,
 });
 
-// One invited user, one active user, one inactive user
 const USER_INVITED = makeUser('invited-1', 'invited');
 const USER_ACTIVE = makeUser('active-1', 'active');
 const USER_INACTIVE = makeUser('inactive-1', 'inactive');
 
 const ALL_USERS = [USER_INVITED, USER_ACTIVE, USER_INACTIVE];
-
-// ---------------------------------------------------------------------------
-// Default props factory
-// ---------------------------------------------------------------------------
 
 const makeProps = (
   overrides: Partial<Parameters<typeof UsersView>[0]> = {}
@@ -88,11 +68,6 @@ const makeProps = (
   ...overrides,
 });
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** Select all visible rows via the header checkbox. */
 function selectAll() {
   const selectAllCheckbox = screen.getByRole('checkbox', {
     name: /select all/i,
@@ -100,14 +75,9 @@ function selectAll() {
   fireEvent.click(selectAllCheckbox);
 }
 
-/** Get the bulk "Resend invite" button (only visible when selection.size > 0). */
 function getBulkResendButton() {
   return screen.getByRole('button', { name: /resend invite/i });
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('UsersView — bulk Resend invite', () => {
   beforeEach(() => {
@@ -118,7 +88,6 @@ describe('UsersView — bulk Resend invite', () => {
     const onResendInvite = vi.fn();
     render(<UsersView {...makeProps({ onResendInvite })} />);
 
-    // Select all rows (invited + active + inactive)
     selectAll();
 
     const btn = getBulkResendButton();
@@ -126,11 +95,9 @@ describe('UsersView — bulk Resend invite', () => {
 
     fireEvent.click(btn);
 
-    // Only the invited user should receive the callback
     expect(onResendInvite).toHaveBeenCalledTimes(1);
     expect(onResendInvite).toHaveBeenCalledWith(USER_INVITED);
 
-    // Selection should be cleared — the toolbar disappears when size === 0
     expect(screen.queryByText(/selected/i)).not.toBeInTheDocument();
   });
 
@@ -150,7 +117,6 @@ describe('UsersView — bulk Resend invite', () => {
   });
 
   it('is disabled when only non-invited users are selected', () => {
-    // Render with only active + inactive users so no invited user is present
     render(
       <UsersView
         {...makeProps({
@@ -159,7 +125,6 @@ describe('UsersView — bulk Resend invite', () => {
       />
     );
 
-    // Select all (active + inactive only)
     selectAll();
 
     const btn = getBulkResendButton();

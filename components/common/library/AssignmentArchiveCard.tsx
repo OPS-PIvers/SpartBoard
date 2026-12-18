@@ -1,21 +1,3 @@
-/**
- * AssignmentArchiveCard — one card per assignment in the In Progress /
- * Archive tabs.
- *
- * Generalizes `QuizAssignmentArchive`'s row rendering: status badge,
- * title + subtitle, optional meta line, primary action button, and an
- * overflow menu (MoreHorizontal) surfacing secondary actions.
- *
- * Two visual modes:
- *   - `'active'`: full-colour styling for live/paused assignments.
- *   - `'archive'`: muted styling for ended assignments.
- *
- * The primitive is status-agnostic — the consumer resolves the
- * assignment's status into an `AssignmentStatusBadge` (label + tone +
- * optional dot) and passes it in. Tone → colour mapping follows the
- * shared `LibraryBadgeTone` convention.
- */
-
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -23,8 +5,6 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
 import type { AssignmentArchiveCardProps, LibraryBadgeTone } from './types';
 import { StatusBadge } from '../StatusBadge';
-
-/* ─── Tone → styling ──────────────────────────────────────────────────────── */
 
 interface ToneStyles {
   badgeBg: string;
@@ -66,8 +46,6 @@ const TONE_STYLES: Record<LibraryBadgeTone, ToneStyles> = {
   },
 };
 
-/* ─── Main component ──────────────────────────────────────────────────────── */
-
 export function AssignmentArchiveCard<TAssignment>({
   mode,
   status,
@@ -86,9 +64,6 @@ export function AssignmentArchiveCard<TAssignment>({
 
   const PrimaryIcon = primaryAction?.icon;
 
-  // Slim list-row styling: hairline-separated rows with a hover surface
-  // instead of stacked bordered cards. Archive rows are muted (opacity-70)
-  // and recover full opacity on hover so actions stay easy to read.
   const cardClass = isArchive
     ? 'opacity-70 hover:opacity-100'
     : 'hover:bg-white/60';

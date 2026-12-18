@@ -1,5 +1,3 @@
-// Team updates and acknowledgements (docs/plans/shipped/TEAMS_REDESIGN.md T27).
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -183,7 +181,6 @@ export function usePlcUpdates(plcId: string | null, enabled = true) {
 
 export type PlcUpdatesApi = ReturnType<typeof usePlcUpdates>;
 
-/** The signed-in member's own acks for the given updates: updateId → ackedAt. */
 export function useMyUpdateAcks(
   plcId: string | null,
   updateIds: string[]
@@ -221,7 +218,6 @@ export function useMyUpdateAcks(
   return useMemo(() => pickWatched(acks, ids), [acks, ids]);
 }
 
-/** Every ack on each listed update: updateId → acks. Rules allow this for the lead and co-leads only. */
 export function useUpdateAcksFor(
   plcId: string | null,
   updateIds: string[],
@@ -257,7 +253,6 @@ export function useUpdateAcksFor(
   );
 }
 
-/** Lead or co-lead: attach (or with null, remove) the team's Google Calendar embed (T28). */
 export async function saveTeamCalendar(
   plcId: string,
   url: string | null

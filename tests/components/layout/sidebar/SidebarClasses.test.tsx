@@ -3,7 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 import { SidebarClasses } from '@/components/layout/sidebar/SidebarClasses';
 
-// GIS OAuth popup is stubbed so the modal goes straight to the course fetch.
 const { ensureGis, requestAccessToken } = vi.hoisted(() => ({
   ensureGis: vi.fn(() => Promise.resolve()),
   requestAccessToken: vi.fn(() => Promise.resolve('test-token')),
@@ -31,7 +30,6 @@ vi.mock('@/context/useAuth', () => ({
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn() }),
 }));
-// Surface the "Link to Google Classroom" button regardless of permission state.
 vi.mock('@/hooks/useClassLinkEnabled', () => ({
   useClassLinkEnabled: () => true,
 }));
@@ -43,8 +41,6 @@ vi.mock('@/config/firebase', () => ({
   auth: { currentUser: { uid: 'u1' } },
   functions: {},
 }));
-// Child modals are irrelevant here; stub them so their dependency trees don't
-// need wiring.
 vi.mock('@/components/classes/RosterEditorModal', () => ({
   RosterEditorModal: () => null,
 }));
@@ -72,7 +68,6 @@ describe('SidebarClasses — Link to Google Classroom course list', () => {
     const urls: string[] = [];
     const fetchMock = vi.fn((url: string) => {
       urls.push(url);
-      // The token-bearing page is the last — no nextPageToken.
       if (url.includes('pageToken=PAGE2')) {
         return Promise.resolve({
           ok: true,
@@ -98,7 +93,6 @@ describe('SidebarClasses — Link to Google Classroom course list', () => {
 
     openLinkModal();
 
-    // A second-page course rendering proves nextPageToken was followed.
     expect(await screen.findByText('Chemistry')).toBeInTheDocument();
     expect(screen.getByText('Algebra')).toBeInTheDocument();
     expect(screen.getByText('Biology')).toBeInTheDocument();
@@ -112,7 +106,6 @@ describe('SidebarClasses — Link to Google Classroom course list', () => {
 
   it('surfaces a retryable error when the Classroom call times out', async () => {
     const fetchMock = vi.fn(() => {
-      // Mirror what AbortSignal.timeout(...) makes fetch reject with.
       const err = new Error('The operation timed out.');
       err.name = 'TimeoutError';
       return Promise.reject(err);

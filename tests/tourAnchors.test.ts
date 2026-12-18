@@ -18,7 +18,6 @@ interface SourceFile {
   text: string;
 }
 
-// Every anchor use in source: tourAttr('id'…, tourTypeAttr('id'…, tourFieldAttr('id'…, or a data-tour="id" literal.
 const ANCHOR_USE =
   /(?:\btourAttr\(\s*|\btourTypeAttr\(\s*|\btourFieldAttr\(\s*|\bdata-tour=\{?\s*|\b\w*[tT]ourId\s*=\s*\{?\s*)(['"`])([^'"`]+)\1/g;
 
@@ -210,8 +209,6 @@ describe('tour anchor registry', () => {
       'quiz-rubric.share-copy',
       'quiz-library.archive-publish-scores',
     ]);
-    // Destination options and step headers only move through the Assign dialog.
-    // "assignments" in the student page namespace is not an assign action; the rest of the id still counts.
     const opensOnly = (id: string) =>
       OPENS_ONLY.has(id) ||
       (id.startsWith('student.assignments.') &&
@@ -251,7 +248,6 @@ describe('tour anchor registry', () => {
     }
   });
 
-  // Help-menu items (`settings.help-menu.*`) also need their menu clicked open.
   it('opens the settings drawer for every drawer settings.* anchor', () => {
     const settingsIds = Object.keys(TOUR_ANCHORS).filter((id) =>
       /^settings\.[^.]+$/.test(id)

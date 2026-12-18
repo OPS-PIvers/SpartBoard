@@ -21,9 +21,7 @@ interface NoteActionItemsToolbarProps {
   members: PlcMember[];
   visibleCount: number;
   totalCount: number;
-  /** Side panel: one Sort menu and one Filter menu on a single line. */
   quiet?: boolean;
-  /** Side panel only: controls at the right end of the row. */
   trailing?: React.ReactNode;
 }
 
@@ -37,7 +35,6 @@ interface MenuSection {
   onSelect: (value: string) => void;
 }
 
-/** A button that opens a checklist menu; picking a row keeps the menu open. */
 const ToolbarMenu: React.FC<{
   icon: typeof ArrowUpDown;
   label: string;
@@ -100,11 +97,6 @@ const ToolbarMenu: React.FC<{
   );
 };
 
-/**
- * Sort + filter controls above a note's action-item list. The view is local to
- * the open editor — nothing here is persisted, so one member's filter never
- * changes what a teammate sees.
- */
 export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
   view,
   onChange,

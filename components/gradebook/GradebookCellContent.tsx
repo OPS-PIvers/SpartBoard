@@ -9,7 +9,6 @@ import { Private } from './Private';
 import { bandTint } from './cellFormat';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
-/** What a grid cell shows: value, flag chip and comment mark (D19). */
 export const GradebookCellContent: React.FC<{
   cell: GradebookCell;
   column: GradebookColumn;

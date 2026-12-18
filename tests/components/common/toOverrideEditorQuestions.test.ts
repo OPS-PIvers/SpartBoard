@@ -1,12 +1,3 @@
-/**
- * Pins the shared override-editor question projection now that three hosts use
- * it (the in-app QuizManager assign modal, the Schoology deep-link picker and
- * the Google Classroom add-on). The load-bearing contract is the OPTION ID
- * FORMAT: `translateHiddenOptionIdsToText` must be able to resolve every id
- * this projection emits back to option text before anything is persisted to a
- * student-readable pointer doc.
- */
-
 import { describe, it, expect } from 'vitest';
 import { toOverrideEditorQuestions } from '@/components/common/library/toOverrideEditorQuestions';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';

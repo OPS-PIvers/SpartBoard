@@ -1,5 +1,3 @@
-// The team's next meeting: an upcoming meeting note, else the next cadence date with a note still to create (T24).
-
 import type { Plc, PlcNote } from '@/types';
 import {
   MEETING_GRACE_MS,
@@ -11,7 +9,6 @@ export type NextMeeting =
   | { kind: 'note'; note: PlcNote; meetingAt: number }
   | { kind: 'planned'; noteId: string; meetingAt: number };
 
-/** Deterministic id so teammates opening the hub at once create one note, not two. */
 export const plannedMeetingNoteId = (dateKey: string): string =>
   `meeting-${dateKey}`;
 

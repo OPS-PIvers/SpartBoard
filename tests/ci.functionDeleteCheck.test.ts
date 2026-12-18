@@ -1,5 +1,3 @@
-// Guards function-delete-check.mjs: a deploy may never delete a function some codebase still exports,
-// and after a deploy every live label must match functions/codebases.json.
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -28,7 +26,6 @@ const apiResponse = (live: Live[]) => ({
   })),
 });
 
-// A repo with two codebases: orgAdminV1 belongs to admin, fetchLinkPreview to default.
 function withRepo(
   run: (
     check: (...args: string[]) => Result,
@@ -107,7 +104,6 @@ describe('function-delete-check.mjs before a deploy', () => {
       expect(result.output).toContain(
         'orgAdminV1 (live in default, now admin)'
       );
-      // A bare name means the default codebase, so it would delete the moved function too.
       expect(check('pre', 'demo', 'functions:orgAdminV1').status).toBe(1);
     });
   });
@@ -126,7 +122,6 @@ describe('function-delete-check.mjs before a deploy', () => {
   it('fails when the new codebase is named only for other functions', () => {
     withRepo((check, setLive) => {
       setLive([{ id: 'orgAdminV1' }, { id: 'fetchLinkPreview' }]);
-      // The CLI gives orgAdminV1 to admin, but only admin's named function is wanted, so it plans a delete.
       const result = check(
         'pre',
         'demo',
@@ -153,7 +148,6 @@ describe('function-delete-check.mjs before a deploy', () => {
       expect(result.status).toBe(0);
       expect(result.output).toContain('Will delete previewOnlyV1');
       expect(result.output).not.toContain('notOurs');
-      // Only a deployed codebase deletes its own labels.
       expect(check('pre', 'demo', 'functions:admin').output).toContain(
         '0 removals'
       );
@@ -195,7 +189,6 @@ describe('function-delete-check.mjs after a deploy', () => {
       expect(result.output).toContain(
         "orgAdminV1 is live in 'default' but belongs to 'admin'"
       );
-      // Drift in a function this deploy did not target only warns.
       const named = check('post', 'demo', 'functions:default:fetchLinkPreview');
       expect(named.status).toBe(0);
       expect(named.output).toContain('::warning::orgAdminV1 is live');

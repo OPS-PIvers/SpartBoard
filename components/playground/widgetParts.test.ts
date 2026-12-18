@@ -62,7 +62,6 @@ describe('widgetParts', () => {
     expect(part.sourceKey).toBe('key');
     const root = part.pieces.find((p) => p.parentId === null);
     expect(root).toMatchObject({ x: 0, y: 0, frameId: COMPONENT_FRAME_ID });
-    // Preview must not look for a placed copy on the live widget.
     expect(root?.origin).toEqual({ widgetType: 'quiz' });
     const label = part.pieces.find((p) => p.kind === 'text');
     expect(label?.parentId).toBe(root?.id);

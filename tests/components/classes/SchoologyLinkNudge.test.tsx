@@ -18,8 +18,6 @@ vi.mock('@/context/useDashboard', () => ({
 vi.mock('@/hooks/useSchoologySeenSections', () => ({
   useSchoologySeenSections: () => seen,
 }));
-// Stub the modal so the nudge test stays free of the modal's firebase deps;
-// surface its open state as a marker.
 vi.mock('@/components/classes/LinkSchoologyModal', () => ({
   LinkSchoologyModal: ({ isOpen }: { isOpen: boolean }) =>
     isOpen ? <div data-testid="link-modal-open" /> : null,
@@ -65,7 +63,6 @@ describe('SchoologyLinkNudge', () => {
     fireEvent.click(screen.getByRole('button', { name: /Dismiss/i }));
     expect(screen.queryByText(/Schoology section/i)).not.toBeInTheDocument();
     unmount();
-    // A remount re-reads the persisted dismissal → still quiet for ctx-1.
     render(<SchoologyLinkNudge />);
     expect(screen.queryByText(/Schoology section/i)).not.toBeInTheDocument();
   });

@@ -17,7 +17,6 @@ import {
   recommendVideoForActivity,
 } from '@/utils/ai';
 
-// Mock Firebase Functions
 vi.mock('firebase/functions', () => {
   return {
     getFunctions: vi.fn(),
@@ -207,19 +206,16 @@ vi.mock('firebase/functions', () => {
 
         if (data.type === 'video-activity-recommend') {
           if (data.prompt.includes('refuse')) {
-            // Gemini refuses with empty videoId
             return {
               data: { videoId: '', title: '', rationale: 'Topic too vague.' },
             };
           }
           if (data.prompt.includes('hallucinate')) {
-            // Bad videoId shape (only 5 chars) — wrapper rejects
             return {
               data: { videoId: 'short', title: 'Bad', rationale: 'x' },
             };
           }
           if (data.prompt.includes('garbage')) {
-            // Missing fields entirely
             return { data: {} };
           }
           return {
@@ -257,12 +253,10 @@ vi.mock('firebase/functions', () => {
   };
 });
 
-// Mock the firebase config
 vi.mock('@/config/firebase', () => ({
   functions: {},
 }));
 
-// Mock the tools config
 vi.mock('@/config/tools', () => ({
   TOOLS: [
     { type: 'clock', icon: 'mock', label: 'Clock', color: 'bg-blue-500' },
@@ -396,8 +390,6 @@ describe('generateDashboardLayout', () => {
   });
 
   it('filters out invalid widget types', async () => {
-    // We can simulate this by mocking the response to include invalid types
-    // But since the mock is hardcoded above, I added a case for 'invalid-types'
     await expect(generateDashboardLayout('invalid-types')).rejects.toThrow(
       'AI generated invalid widget types.'
     );
@@ -548,12 +540,6 @@ describe('video activity callables', () => {
   });
 
   it('strips the _modelConfigUsedFallback transport flag from the returned payload', async () => {
-    // Pins the doc claim that the flag is transport-only and not observable
-    // on the resolved value. Without stripping, a caller that spreads the
-    // result into a Firestore write would persist the flag.
-    // `httpsCallable` has a complex return type (callable function with a
-    // `.stream()` method); the tests only exercise the call signature so
-    // cast the mock impl through `unknown` to satisfy the type checker.
     vi.mocked(httpsCallable).mockImplementationOnce((() => async () => ({
       data: {
         title: 'Video Activity',
@@ -593,7 +579,6 @@ describe('recommendVideoForActivity', () => {
   });
 
   it('returns null when Gemini hallucinates an invalid id shape', async () => {
-    // 5 chars — must be exactly 11 alphanumerics/hyphens/underscores
     const result = await recommendVideoForActivity('hallucinate test');
     expect(result).toBeNull();
   });

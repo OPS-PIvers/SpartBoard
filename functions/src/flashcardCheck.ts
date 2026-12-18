@@ -1,4 +1,3 @@
-// Server grading for Flashcards Check submissions (docs/plans/shipped/FLASHCARDS.md §2.6, §7).
 import {
   onCall,
   HttpsError,
@@ -15,7 +14,6 @@ import { isForeignPointer } from './pointerOwnership';
 import { TIME_LIMIT_GRACE_MS } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
 
-// Local mirrors of the root types.ts shapes; functions cannot import root code.
 type FlashcardMode = 'flashcards' | 'write' | 'test' | 'speak';
 type FlashcardTestType = 'mc' | 'fib';
 type FlashcardAnswerType = FlashcardTestType | 'speak';
@@ -39,7 +37,6 @@ interface RawAnswer {
   response: string;
   type?: FlashcardAnswerType;
   attempts?: number;
-  /** Speak only: the student's device judged the card said correctly. */
   passed?: boolean;
 }
 
@@ -52,7 +49,6 @@ interface RawFlag {
   response: string;
 }
 
-/** Submitted for the student when the time limit ran out or they left the tab too often. */
 export type ForcedSubmit = 'time' | 'tab';
 
 export interface SubmitFlashcardCheckInput {
@@ -66,7 +62,6 @@ export interface FlashcardCheckCaller {
   uid: string;
   studentRole: boolean;
   classIds: string[];
-  /** Verified district staff from the token; only a Staff-audience session accepts it. */
   staff?: StaffIdentity | null;
 }
 
@@ -174,7 +169,6 @@ const sessionOptionsOf = (
   return isRecord(rules.sessionOptions) ? rules.sessionOptions : {};
 };
 
-// A forced submission only stands when the teacher turned on the rule that forces it, for the Check or this student.
 export function forcedSubmitAllowed(
   session: Record<string, unknown>,
   forced: ForcedSubmit,
@@ -195,7 +189,6 @@ export function forcedSubmitAllowed(
   );
 }
 
-/** This student's time limit in ms, with their multiplier (utils/quizTimeLimit.ts); null without a limit or for unlimited time. */
 export function checkTimeLimitMs(
   session: Record<string, unknown>,
   pointer: Record<string, unknown>
@@ -210,7 +203,6 @@ export function checkTimeLimitMs(
   return minutes * 60_000 * scale;
 }
 
-/** null = unlimited; Checks assigned before the Attempts step allow one. */
 export function attemptLimitOf(
   session: Record<string, unknown>
 ): number | null {
@@ -223,7 +215,6 @@ export function attemptLimitOf(
       : 1;
 }
 
-// Mirror of utils/flashcardSchedule.ts isSpeakableCard.
 function isSpeakableCard(card: FlashcardCard): boolean {
   const speak = isRecord(card.speak) ? card.speak : null;
   return (
@@ -265,7 +256,6 @@ function lockedSettingsFrom(raw: unknown): LockedSettings {
   };
 }
 
-/** How a Check's answers are graded, from its locked settings. */
 export function checkGrader(session: Record<string, unknown>) {
   const settings = lockedSettingsFrom(session.lockedSettings);
   const answerFor = (card: FlashcardCard): string =>
@@ -308,7 +298,6 @@ const clampAttempts = (value: number | undefined): number =>
     ? 1
     : Math.min(MAX_ATTEMPTS, Math.max(1, Math.trunc(value)));
 
-// Rejects duplicate or unknown card ids and returns the matching session cards.
 function cardsForLog(
   answerLog: RawAnswer[],
   byId: Map<string, FlashcardCard>
@@ -328,7 +317,6 @@ interface CheckAccess {
   session: Record<string, unknown>;
   pointer: Record<string, unknown>;
   sharedClassId: string | undefined;
-  /** A Staff-audience progress doc's name and email; empty for students. */
   staffFields: Record<string, string>;
 }
 
@@ -341,7 +329,6 @@ function assertStudentCaller(
   return caller;
 }
 
-// The assignment, window and period checks every Check write must pass.
 async function loadOpenCheck(
   db: admin.firestore.Firestore,
   caller: FlashcardCheckCaller,
@@ -364,7 +351,6 @@ async function loadOpenCheck(
   const pointerData: Record<string, unknown> = pointerSnap.exists
     ? (pointerSnap.data() ?? {})
     : {};
-  // A pointer stamped for another session or teacher is treated as absent.
   const ownPointer =
     pointerSnap.exists &&
     !isForeignPointer(pointerData, {
@@ -375,7 +361,6 @@ async function loadOpenCheck(
     });
   const pointer: Record<string, unknown> = ownPointer ? pointerData : {};
 
-  // A Staff-audience session takes signed-in district staff in place of class students.
   const staffSession = session.audience === 'staff';
   let sharedClassId: string | undefined;
   let staffFields: Record<string, string> = {};
@@ -418,7 +403,6 @@ async function loadOpenCheck(
     throw new HttpsError('failed-precondition', 'This assignment is not open.');
   if (isStudentPaused(session, caller.uid, nowMs))
     throw new HttpsError('failed-precondition', 'Stopped for now.');
-  // Per-period sessions: the student's seat names their period, which must be open.
   if (session.periodAccess && typeof session.periodAccess === 'object') {
     const seatSnap = await sessionRef.collection('seats').doc(caller.uid).get();
     const seat: Record<string, unknown> = seatSnap.exists
@@ -439,7 +423,6 @@ async function loadOpenCheck(
   return { sessionRef, session, pointer, sharedClassId, staffFields };
 }
 
-// A Check with rules grades only the student's card subset; a subset leaving nothing to do is ignored.
 function studentCards(
   cards: FlashcardCard[],
   { session, pointer }: CheckAccess
@@ -448,7 +431,6 @@ function studentCards(
   const ids = pointer.override.questionIds;
   if (!Array.isArray(ids)) return cards;
   const subset = cards.filter((card) => ids.includes(card.id));
-  // Mirrors withCardSubset in components/flashcards/checkAttempt.ts.
   const usable =
     session.checkMode === 'speak'
       ? subset.some(isSpeakableCard)
@@ -456,7 +438,6 @@ function studentCards(
   return usable ? subset : cards;
 }
 
-// Per-period sessions keep their cards in content/cards.
 async function loadCheckCards(access: CheckAccess): Promise<FlashcardCard[]> {
   const cards = sessionCards(
     access.session.cardsInContent === true
@@ -473,7 +454,6 @@ async function loadCheckCards(access: CheckAccess): Promise<FlashcardCard[]> {
   return cards;
 }
 
-// Fields a progress doc needs when the server writes it first.
 const newProgressFields = (
   { pointer, sharedClassId, staffFields }: CheckAccess,
   mode: FlashcardMode
@@ -522,14 +502,12 @@ export async function handleSubmitFlashcardCheck(
       'failed-precondition',
       'This assignment has no rule that submits for the student.'
     );
-  // A forced submission sends what was answered; every other card counts as wrong.
   const forced = input.forced;
   const unlogged = (pool: FlashcardCard[]): FlashcardCard[] => {
     const logged = new Set(input.answerLog.map((entry) => entry.cardId));
     return pool.filter((card) => !logged.has(card.id));
   };
 
-  // Validation that does not depend on stored progress runs before the transaction.
   let graded: GradedAnswer[] = [];
   let total = cards.length;
   if (checkMode === 'write') {
@@ -565,13 +543,11 @@ export async function handleSubmitFlashcardCheck(
     )
       invalid('answerLog does not match the locked question count.');
     const logCards = cardsForLog(input.answerLog, byId);
-    // As the player does: under four cards multiple choice drops out, and typed answers stand in when nothing is left.
     const fewCards = settings.testTypes.filter(
       (t) => cards.length >= MC_MIN_CARDS || t !== 'mc'
     );
     const allowedTypes = fewCards.length > 0 ? fewCards : ['fib'];
     graded = input.answerLog.map((entry, i) => {
-      // A forced submission comes from saved answers, which carry no type: grade it as typed.
       const type = entry.type ?? (forced ? 'fib' : undefined);
       if (
         type === undefined ||
@@ -604,7 +580,6 @@ export async function handleSubmitFlashcardCheck(
           }))
       );
   } else if (checkMode === 'speak') {
-    // Speak is judged on the student's device (no audio leaves it), so the server records its verdicts.
     const speakable = cards.filter(isSpeakableCard);
     if (speakable.length === 0)
       throw new HttpsError(
@@ -661,12 +636,10 @@ export async function handleSubmitFlashcardCheck(
       : {};
     if (isFiniteNumber(progress.submittedAt))
       throw new HttpsError('already-exists', 'Already submitted.');
-    // The time limit runs from the server-stamped start; past it plus grace, the attempt counts as timed out.
     const limitMs = checkTimeLimitMs(session, access.pointer);
     let timeUp = false;
     if (limitMs !== null) {
       const startedAt = toMillis(progress.attemptStartedAt);
-      // No server start means no proof the attempt stayed in time, so it counts as timed out.
       timeUp =
         startedAt === null || nowMs > startedAt + limitMs + TIME_LIMIT_GRACE_MS;
     }
@@ -717,7 +690,6 @@ export async function handleSubmitFlashcardCheck(
 
 export interface ReopenFlashcardCheckInput {
   assignmentId: string;
-  /** The teacher's Unlock attempt names the student; a student's Try again leaves it out. */
   studentUid?: string;
 }
 
@@ -741,7 +713,6 @@ export function parseReopenFlashcardCheckInput(
 
 const DELETE = () => admin.firestore.FieldValue.delete();
 
-// Clears a submission so the student can work again.
 const reopenFields = (): Record<string, unknown> => ({
   submittedAt: DELETE(),
   score: DELETE(),
@@ -757,7 +728,6 @@ const reopenFields = (): Record<string, unknown> => ({
   handRaisedAt: DELETE(),
 });
 
-/** Try again (student, within the attempts allowed) or Unlock attempt (teacher, answers kept). */
 export async function handleReopenFlashcardCheck(
   db: admin.firestore.Firestore,
   rawCaller: FlashcardCheckCaller | null,
@@ -768,7 +738,6 @@ export async function handleReopenFlashcardCheck(
   const input = parseReopenFlashcardCheckInput(rawInput);
 
   if (input.studentUid) {
-    // The teacher's Unlock attempt: the student picks up with their saved answers.
     if (rawCaller.studentRole)
       throw new HttpsError('permission-denied', 'Teachers only.');
     const sessionRef = db
@@ -784,7 +753,6 @@ export async function handleReopenFlashcardCheck(
       const done: unknown = snap.data()?.completedAttempts;
       if (!isFiniteNumber(snap.data()?.submittedAt))
         throw new HttpsError('failed-precondition', 'Not submitted.');
-      // The student resumes the same attempt, so its resubmit must not count twice.
       tx.update(progressRef, {
         ...reopenFields(),
         completedAttempts: Math.max(0, (isFiniteNumber(done) ? done : 1) - 1),
@@ -808,7 +776,6 @@ export async function handleReopenFlashcardCheck(
       : 1;
     if (limit !== null && used >= limit)
       throw new HttpsError('failed-precondition', 'No attempts left.');
-    // As in Quiz, leaving the tab too often waits for the teacher's Unlock attempt.
     if (progress.forcedSubmit === 'tab')
       throw new HttpsError(
         'failed-precondition',
@@ -817,7 +784,6 @@ export async function handleReopenFlashcardCheck(
     tx.update(progressRef, {
       ...reopenFields(),
       checkLog: DELETE(),
-      // A flashcards-mode Check is mastered again from the start.
       ...(access.session.checkMode === 'flashcards'
         ? { cards: {}, round: 1 }
         : {}),
@@ -845,7 +811,6 @@ export const reopenFlashcardCheckV1 = onCall(
   }
 );
 
-// Mirror of utils/flashcardSchedule.ts recordFlashcardAnswer.
 const ROUND_GAPS = [1, 1, 2, 4, 8] as const;
 
 export interface CardProgress {
@@ -925,7 +890,6 @@ export function parseRecordFlashcardCheckRatingsInput(
   return { assignmentId, ratings };
 }
 
-// Flashcards-mode Checks: the server owns progress.cards, so mastery only moves through the schedule.
 export async function handleRecordFlashcardCheckRatings(
   db: admin.firestore.Firestore,
   rawCaller: FlashcardCheckCaller | null,
@@ -953,7 +917,6 @@ export async function handleRecordFlashcardCheckRatings(
     for (const rating of input.ratings) {
       if (!cardIds.has(rating.cardId)) continue;
       const current = cardProgressFrom(cards[rating.cardId]);
-      // A card is rated once per round it comes due, which also makes retried batches no-ops.
       if (rating.round < current.due) continue;
       cards[rating.cardId] = applyRating(current, rating.round, rating.correct);
       applied += 1;
@@ -1017,7 +980,6 @@ async function callerFrom(
   return auth
     ? {
         uid: auth.uid,
-        // A pinLoginV1 token only works in the quiz or video session it was proven for.
         studentRole:
           auth.token.studentRole === true && auth.token.pinLogin !== true,
         classIds: claimClassIds(auth.token.classIds),

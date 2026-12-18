@@ -142,7 +142,6 @@ describe('finalScorePushPlan', () => {
     });
     expect(result.plan.awaiting).toBe(1);
     expect(result.plan.excluded).toBe(1);
-    // Past due with nothing turned in: Missing, never a pushed 0.
     expect(result.plan.missing).toEqual(['none']);
   });
 

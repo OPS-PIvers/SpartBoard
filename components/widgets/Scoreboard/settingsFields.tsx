@@ -56,7 +56,6 @@ export const ScoreboardSettings: React.FC<{
   const teams = Array.isArray(config.teams) ? config.teams : [];
   const layout = config.layout ?? 'cards';
 
-  // While teams follow a connected Randomizer, its groups decide which teams exist.
   const connectionsOn = useConnectionsEnabled();
   const leaderId = connectionsOn
     ? followLeaderId(
@@ -72,7 +71,6 @@ export const ScoreboardSettings: React.FC<{
       )
     : undefined;
 
-  // A Review leader also owns the teams; its next sync overwrites hand edits.
   const leaderIsReview =
     !!leaderId &&
     activeDashboard?.widgets.some(
@@ -90,7 +88,6 @@ export const ScoreboardSettings: React.FC<{
       activeDashboard.connections,
       activeDashboard.widgets
     );
-    // The Randomizer's Sequence opens with this Follow as a side card; otherwise the Follow alone.
     const target =
       live.find(
         (c) =>
@@ -114,9 +111,7 @@ export const ScoreboardSettings: React.FC<{
     }
   };
 
-  // --- Class groups (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D17/D20) ---
   const rosterGroupsEnabled = useRosterGroupsGate();
-  // Resync reads the class the linked teams came from.
   const linkedRosterId =
     rosters.find((r) =>
       r.groups?.some((g) =>
@@ -149,8 +144,6 @@ export const ScoreboardSettings: React.FC<{
     const onRoster = new Set(activeRoster.students.map((st) => st.id));
     const newTeams: ScoreboardTeam[] = rosterGroups.map((group, i) => ({
       id: crypto.randomUUID(),
-      // Default off: a group can be named "Tier 3 Intervention" and a team
-      // name is projected (D17).
       name: useGroupNames
         ? group.name
         : t('widgetSettings.scoreboard.classTeamName', { count: i + 1 }),
@@ -168,9 +161,6 @@ export const ScoreboardSettings: React.FC<{
     );
   };
 
-  // Seed once, then independent (D20). Membership is refreshed only here, and
-  // never the name or the score — a mid-competition rewrite of who earned what
-  // is exactly what the explicit action exists to avoid.
   const resyncMembers = () => {
     if (!activeRoster) return;
     const onRoster = new Set(activeRoster.students.map((st) => st.id));
@@ -180,8 +170,6 @@ export const ScoreboardSettings: React.FC<{
       if (!team.linkedRosterGroupId) return team;
       const group = rosterGroups.find((g) => g.id === team.linkedRosterGroupId);
       if (!group) {
-        // The group was deleted. Keep the team and its score, drop the dead
-        // link — rebuilt explicitly so no `undefined` field reaches Firestore.
         unlinked++;
         const stripped: ScoreboardTeam = {
           id: team.id,
@@ -218,14 +206,12 @@ export const ScoreboardSettings: React.FC<{
     updateWidget(widget.id, { config: { ...config, layout: next } });
   };
 
-  // Find Random Widget
   const randomWidget = useMemo(
     () => activeDashboard?.widgets.find((w) => w.type === 'random'),
     [activeDashboard]
   );
 
   const importFromRandom = () => {
-    // We already check this in the onClick, but keeping it here for safety
     if (!randomWidget) {
       addToast(t('widgetSettings.scoreboard.noRandomizer'), 'error');
       return;
@@ -243,13 +229,11 @@ export const ScoreboardSettings: React.FC<{
     ) {
       const groups = lastResult as RandomGroup[];
       const newTeams: ScoreboardTeam[] = groups.map((g, i) => {
-        // If the random group has an ID, use it to lookup shared name
         let name = t('widgetSettings.scoreboard.groupName', { count: i + 1 });
         let linkedGroupId: string | undefined = undefined;
 
         if (g.id) {
           linkedGroupId = g.id;
-          // Try to find shared name
           const shared = activeDashboard?.sharedGroups?.find(
             (sg) => sg.id === g.id
           );

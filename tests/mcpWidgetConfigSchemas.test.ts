@@ -44,7 +44,6 @@ function schemas() {
     topRef: false,
     additionalProperties: false,
   }).createSchema('WidgetConfigSchemaRoot') as unknown as RootSchema;
-  // Anonymous types are named by source offsets; rename them so unrelated types.ts edits leave no drift.
   let text = JSON.stringify({
     widgets: root.properties,
     definitions: root.definitions ?? {},
@@ -83,7 +82,6 @@ async function runtimeCode() {
   const chunk = first.output[0];
   if (chunk.type !== 'chunk' || chunk.imports.length)
     throw new Error('runtime bundle must be one self-contained chunk');
-  // Comments dropped so a comment-only edit in the app leaves no drift.
   const { outputText } = ts.transpileModule(chunk.code, {
     compilerOptions: {
       removeComments: true,

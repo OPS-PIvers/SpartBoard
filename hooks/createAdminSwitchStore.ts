@@ -1,5 +1,3 @@
-/** Shared live view of one on/off `admin_settings/*` doc; one listener per page, re-attached on each sign-in. */
-
 import { useSyncExternalStore } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
@@ -7,9 +5,7 @@ import { auth, db } from '@/config/firebase';
 
 export interface AdminSwitchState {
   enabled: boolean;
-  /** False until the doc (or its read error) has answered for a signed-in user. */
   loaded: boolean;
-  /** True once the doc has been read and exists. */
   exists: boolean;
 }
 
@@ -20,11 +16,8 @@ const INITIAL: AdminSwitchState = {
 };
 
 export interface AdminSwitchStore {
-  /** Starts the listener; mounted once by the root student guard. */
   useWatched: () => AdminSwitchState;
-  /** Reads the listener without starting one, so pages outside the guard stay off. */
   useObserved: () => AdminSwitchState;
-  /** True once the listener has started on this page. */
   isWatched: () => boolean;
 }
 
@@ -67,7 +60,6 @@ export function createAdminSwitchStore(
             loaded: true,
             exists: snap.exists(),
           }),
-        // An unreadable doc leaves the switch off.
         () => setState({ enabled: false, loaded: true, exists: false })
       );
     });

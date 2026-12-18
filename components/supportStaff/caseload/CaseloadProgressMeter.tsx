@@ -3,7 +3,6 @@ import { RosterProgressBar } from '@/components/widgets/QuizWidget/components/mo
 import { BucketBar } from '@/components/widgets/Flashcards/results/resultsShared';
 import type { CaseloadProgress } from '@/utils/supportStaff/caseload';
 
-/** One progress bar for every kind: Flashcards buckets, else done of total. */
 export const CaseloadProgressMeter: React.FC<{
   progress: CaseloadProgress | null | undefined;
 }> = ({ progress }) => {

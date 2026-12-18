@@ -74,7 +74,6 @@ describe('lessonFromEdpuzzle', () => {
     if (!read.ok) return;
     expect(read.title).toBe('YouTube video');
     expect(read.video.youtubeId).toBe('WjqqUjDkh1c');
-    // Its sections run end to end over the whole video: no trim.
     expect(read.video).not.toHaveProperty('start');
     expect(read.video).not.toHaveProperty('end');
     expect(read.video.stops.map((s) => [s.kind, s.time])).toEqual([
@@ -97,7 +96,6 @@ describe('lessonFromEdpuzzle', () => {
       start: 3.87,
       end: 159.58,
     });
-    // The last questions sit on the end of the kept piece, inside the clip.
     expect(read.ok && read.video.stops.at(-1)?.time).toBe(159.58);
   });
 

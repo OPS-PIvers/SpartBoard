@@ -80,7 +80,6 @@ function aggregate(
   };
 }
 
-/** A schema 1 doc from the retired contribution pipeline: no optional fields at all. */
 function legacyAggregate(assessmentId: string): PlcAssessmentAggregate {
   return {
     assessmentId,
@@ -161,7 +160,6 @@ describe('dominantWrongAnswer', () => {
         })
       )
     ).toBeUndefined();
-    // Before publish with no answer key every row reads incorrect; no call-out.
     expect(
       dominantWrongAnswer(
         question('q1', {

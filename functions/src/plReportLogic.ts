@@ -1,4 +1,3 @@
-// Professional Learning module report counts (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): people only as counts, never one person's score.
 import {
   assignmentReaches,
   type PlAssignment,
@@ -19,13 +18,10 @@ export interface PlStatusCounts {
 }
 
 export interface PlModuleCounts {
-  /** People an assignment names or reaches, by where they are with the module. */
   assigned: PlStatusCounts & { people: number; notStarted: number };
-  /** People who took it without an assignment: from the Catalog or a path. */
   others: PlStatusCounts;
 }
 
-/** Everyone the module's assignments reach; a named email counts even without a member record, unless that member has left. */
 export function assignedPeople(
   assignments: readonly PlAssignment[],
   staff: { members: readonly PlMember[]; left?: ReadonlySet<string> }
@@ -40,7 +36,6 @@ export function assignedPeople(
   return out;
 }
 
-/** Splits learners' states into the assigned group and everyone else. */
 export function moduleCounts(
   assigned: ReadonlySet<string>,
   states: ReadonlyMap<string, 'in-progress' | 'completed'>
@@ -68,19 +63,15 @@ export function moduleCounts(
   return counts;
 }
 
-/** Parts whose results a report sums up: Quiz and Video Activity Parts with a staff session. */
 export const REPORTED_KINDS: readonly string[] = ['quiz', 'video-activity'];
 
 export interface PlPathReport extends PlModuleCounts {
-  /** By node id: people whose route has reached its module, and those who finished it. */
   nodes: Record<string, { reached: number; finished: number }>;
-  /** People who took each line, keyed `from|outlet`; Start is an empty from. */
   lines: Record<string, number>;
 }
 
 const NO_FACTS: WalkLearnerFacts = { positionId: '', buildingLevels: [] };
 
-/** Walks each person on the path: everyone assigned, and anyone who started its first module. */
 export function pathCounts(
   path: PlPath,
   assigned: ReadonlySet<string>,

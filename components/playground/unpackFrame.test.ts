@@ -66,7 +66,6 @@ const frame = (view?: string): SketchFrame =>
     },
   }) as unknown as SketchFrame;
 
-// The page the working widget iframe renders: the board, then what React portals onto body.
 const page = (
   inner: string,
   portals = '',

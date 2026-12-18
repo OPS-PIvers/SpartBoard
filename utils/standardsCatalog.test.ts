@@ -126,7 +126,6 @@ describe('parseStandardHeading', () => {
       code: '1.1.1',
       title: 'Asking questions and defining problems',
     });
-    // Math 2022 numbers kindergarten as grade 0.
     expect(
       parseStandardHeading(
         '0.3.5 Number Relationships: Describe, Interpret and use quantities.',

@@ -1,4 +1,3 @@
-// Previews: every preview an admin opened to opt in, so features with no widget have a home too.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlaskConical } from 'lucide-react';

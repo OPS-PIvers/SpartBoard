@@ -1,5 +1,3 @@
-// Unit tests for the fetchImportImage callable.
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('firebase-functions/v2/https', () => {

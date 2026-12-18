@@ -1,4 +1,3 @@
-// Edit Class page on fixtures at /class-editor-dev?nav=rail|menu (dev builds only).
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classActionItems } from '@/components/layout/sidebar/classActionItems';

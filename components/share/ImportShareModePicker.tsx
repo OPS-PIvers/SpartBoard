@@ -1,19 +1,3 @@
-/**
- * ImportShareModePicker — modal shown to a teacher who pasted a shared-board
- * URL. Two render modes:
- *
- *  - **Confirmation mode** (host already chose the mode): when the share doc
- *    carries an `intendedMode`, we trust the host's choice and present a
- *    single confirmation card with one primary action button.
- *  - **Legacy picker mode** (no intendedMode on the doc, or Drive-backed
- *    share): three-option picker — Synced / View-Only / Copy.
- *
- * Drive-backed shares (legacy `drive-` prefix) only support "Make a copy"
- * because the underlying transport is a Drive export, not a live Firestore
- * doc. Drive-backed pending imports are forced to `intendedMode: 'copy'` at
- * the context layer, so they always render in confirmation mode here.
- */
-
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Cloud, Copy, Eye, X } from 'lucide-react';
@@ -112,7 +96,6 @@ export const ImportShareModePicker: React.FC = () => {
   const { preview, driveBacked, hostStaff, hostName, hostChecking } =
     pendingShareImport;
   const boardName = preview?.name ?? 'Shared board';
-  // A board a non-staff account shares can only be copied; the server checked the host's account.
   const notStaff = !driveBacked && hostStaff === false;
   const intendedMode =
     notStaff && pendingShareImport.intendedMode
@@ -125,7 +108,6 @@ export const ImportShareModePicker: React.FC = () => {
       : hostStaff === undefined && !hostChecking
         ? "We couldn't confirm who shared this board."
         : undefined;
-  // Live modes wait for the host check; Copy never does.
   const liveWaiting = !!hostChecking;
 
   const handlePick = (mode: SharedBoardImportMode) => {
@@ -138,8 +120,6 @@ export const ImportShareModePicker: React.FC = () => {
       ? 'Live sync works only for boards shared by staff.'
       : undefined;
 
-  // Confirmation mode: host already picked the mode; show a single card +
-  // primary action. Drive-backed shares are always forced to 'copy' upstream.
   if (intendedMode) {
     const copy = MODE_COPY[intendedMode];
 
@@ -225,9 +205,6 @@ export const ImportShareModePicker: React.FC = () => {
     );
   }
 
-  // Legacy picker mode: 3-option chooser. Reached only by share docs that
-  // pre-date the host-picks-mode change, since Drive-backed shares are
-  // forced to 'copy' upstream.
   return (
     <Modal
       isOpen

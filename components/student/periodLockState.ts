@@ -7,16 +7,12 @@ import {
 } from '@/utils/assignmentWindow';
 
 export interface PeriodLockState {
-  /** Epoch ms of the next scheduled open, when one is set. */
   opensAt: number | null;
   paused: boolean;
-  /** The student's own Opens time holds them, not the class. */
   ownOpen?: boolean;
-  /** The student's own Closes time passed, so nothing reopens. */
   closed?: boolean;
 }
 
-/** Why the student can't enter: a scheduled open, a pause, a closed class or their own window. */
 export function periodLockState(
   session: PeriodAccessSessionFields,
   periodKeys: readonly string[],

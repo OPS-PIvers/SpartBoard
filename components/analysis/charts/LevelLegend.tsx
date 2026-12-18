@@ -3,7 +3,6 @@ import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import { bandRanges } from './bands';
 import { levelColors } from './levels';
 
-/** A circle filled by level: full at the top level, an empty ring at the bottom. */
 export const LevelGlyph: React.FC<{
   level: number;
   count: number;
@@ -42,7 +41,6 @@ export const LevelGlyph: React.FC<{
   );
 };
 
-/** Level names with their ranges, top first, as swatches or glyphs. */
 export const LevelLegend: React.FC<{
   scale: ProficiencyScale;
   glyph?: boolean;

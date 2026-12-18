@@ -1,38 +1,3 @@
-// Firestore security-rules tests for the no-org (external) user persona.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-// which wraps this file in `firebase emulators:exec --only firestore`.
-//
-// Background — external-availability rollout (work item W9):
-// The app is opening up beyond Orono. A signed-in Google user whose email
-// domain maps to NO organization resolves, in the client, to userTier 'free'
-// with orgId === null. From the security-rules' point of view this person is
-// simply an authenticated user who is NOT a member of any org (no
-// `/organizations/{orgId}/members/{email}` doc exists for them) and is neither
-// an admin nor a super admin. There is no separate "external" flag in the
-// rules — `isOrgMember()` only checks for the existence of a member doc — so
-// this persona is the absence of membership, full stop.
-//
-// HARD CONSTRAINT (unchanged for Orono): existing org/internal users must see
-// ZERO behavior change. This suite is purely additive — it pins down what the
-// no-org persona CAN and CANNOT do without touching the rules themselves.
-//
-// Covers, for a signed-in user whose email domain maps to no org:
-//   - CAN CRUD their OWN /users/{uid}/** subcollections (dashboards, rosters,
-//     quizzes, notebooks, …).
-//   - CAN read the global/shared catalogs the app reads for everyone
-//     (feature_permissions, global_permissions, instructional_routines,
-//     dashboard_templates, global_video_activities, global_pdfs,
-//     global_mini_apps and a public custom_widget; not share docs or
-//     synced_quizzes, which hold answer keys for staff, authors and admins).
-//   - CANNOT read another org's /organizations/** subtree (members, buildings,
-//     domains, invitations) — EXCEPT the own-absent-member self-probe, which
-//     mirrors the existing organizations suite (useAuth bootstraps with it).
-//   - Announcements: CAN read a legacy announcement with NO orgId; CANNOT read
-//     an announcement whose orgId belongs to an org they're not in; a member
-//     of that org CAN.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -47,18 +12,12 @@ import { setDoc, updateDoc, deleteDoc, getDoc, doc } from 'firebase/firestore';
 const PROJECT_ID = 'spartboard-external-user-rules-test';
 const ORG_ID = 'orono';
 
-// The external persona: a signed-in Google user whose email domain maps to NO
-// organization. They have no member doc anywhere, are not an admin, and are
-// not a super admin → the client resolves them to orgId=null / tier 'free'.
 const EXTERNAL_UID = 'external-uid';
 const EXTERNAL_EMAIL = 'teacher@noorg.example.com';
 
-// An org member of `orono`, used to contrast announcement visibility.
 const MEMBER_UID = 'member-uid';
 const MEMBER_EMAIL = 'paul.ivers@orono.k12.mn.us';
 
-// ESM-safe path resolution — the repo is `"type": "module"`, so __dirname is
-// not defined and we locate firestore.rules via import.meta.url instead.
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
@@ -85,13 +44,9 @@ afterAll(async () => {
 beforeEach(async () => {
   await testEnv.clearFirestore();
 
-  // Seed everything the read-path assertions depend on using a privileged
-  // (rules-disabled) context: an org with one member, the global/shared
-  // catalogs, and three announcement variants.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
 
-    // --- Org `orono` with a single member (NOT the external user). ---
     await setDoc(doc(db, `organizations/${ORG_ID}`), {
       id: ORG_ID,
       name: 'Orono',
@@ -120,7 +75,6 @@ beforeEach(async () => {
       orgId: ORG_ID,
     });
 
-    // --- Global / shared catalogs the app reads for everyone. ---
     await setDoc(doc(db, 'feature_permissions_public/time-tool'), {
       accessLevel: 'public',
       enabled: true,
@@ -143,14 +97,12 @@ beforeEach(async () => {
     await setDoc(doc(db, 'global_mini_apps/app-1'), {
       title: 'Fraction Tiles',
     });
-    // custom_widgets read is conditional: published + enabled + public.
     await setDoc(doc(db, 'custom_widgets/widget-1'), {
       published: true,
       enabled: true,
       accessLevel: 'public',
       betaUsers: [],
     });
-    // share/synced catalogs expose a per-id `get` (not `list`); seed one of each.
     await setDoc(doc(db, 'shared_quizzes/share-1'), {
       originalAuthor: 'some-author-uid',
       title: 'Shared Quiz',
@@ -168,13 +120,10 @@ beforeEach(async () => {
       updatedBy: 'some-author-uid',
     });
 
-    // --- Announcements: three visibility variants. ---
-    // Legacy doc (no orgId) — readable by ANY authenticated user.
     await setDoc(doc(db, 'announcements/legacy'), {
       title: 'Legacy announcement',
       body: 'No orgId field — predates tenant isolation.',
     });
-    // Org-scoped doc — readable only by a member of `orono` (or an admin).
     await setDoc(doc(db, 'announcements/orono-scoped'), {
       title: 'Orono only',
       body: 'Scoped to the orono org.',
@@ -187,7 +136,6 @@ const asExternal = () =>
   testEnv
     .authenticatedContext(EXTERNAL_UID, { email: EXTERNAL_EMAIL })
     .firestore();
-// email_verified: true — isOrgMember() now requires it (see firestore.rules).
 const asMember = () =>
   testEnv
     .authenticatedContext(MEMBER_UID, {
@@ -196,7 +144,6 @@ const asMember = () =>
     })
     .firestore();
 
-// Path to the external user's own user-scoped subtree.
 const ownDoc = (db: ReturnType<typeof asExternal>, subpath: string) =>
   doc(db, `users/${EXTERNAL_UID}/${subpath}`);
 
@@ -336,9 +283,6 @@ describe("external (no-org) user — cannot read another org's subtree", () => {
   });
 
   it('CAN read their own (absent) member doc to bootstrap useAuth', async () => {
-    // Mirrors the organizations suite: the self-probe branch lets a non-member
-    // read members/{their-own-email} (which does not exist) so useAuth can
-    // resolve them to orgId=null rather than hard-failing on a denied read.
     await assertSucceeds(
       getDoc(
         doc(
@@ -364,7 +308,6 @@ describe('external (no-org) user — announcement tenant scoping', () => {
   });
 
   it('the org member can also read the legacy announcement', async () => {
-    // Sanity: legacy docs stay readable for everyone, member included.
     await assertSucceeds(getDoc(doc(asMember(), 'announcements/legacy')));
   });
 

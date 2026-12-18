@@ -19,7 +19,6 @@ const PageLoading: React.FC = () => (
   </main>
 );
 
-/** Gate for the standalone Professional Learning page (docs/plans/PROFESSIONAL_LEARNING.md L5, L31). */
 export const ProfessionalLearningGate: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin, canAccessFeature } =
     useAuth();

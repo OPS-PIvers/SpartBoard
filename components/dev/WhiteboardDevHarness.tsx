@@ -1,4 +1,3 @@
-/** DEV-only harness for the student whiteboard canvas at /whiteboard-dev. */
 import React, { useMemo, useRef, useState } from 'react';
 import type { DrawableObject, WhiteboardStartingPage } from '@/types';
 import type { DrawingCommand } from '@/components/widgets/DrawingWidget/commands';

@@ -1,4 +1,3 @@
-// The All students filters: which rows pass, shared by the filter bar and the table.
 import type {
   CaseloadKind,
   CaseloadNowRow,
@@ -39,7 +38,6 @@ export const CASELOAD_STATUS_ORDER: CaseloadStatusKind[] = [
 export const caseloadStatusWord = (k: CaseloadStatusKind): string =>
   k === 'idle' ? 'Idle' : CASELOAD_STATUS_LABEL[k];
 
-/** The rows that pass every filter. */
 export const filterCaseloadRows = (
   rows: readonly CaseloadNowRow[],
   f: CaseloadFilterState,

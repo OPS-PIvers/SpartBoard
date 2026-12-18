@@ -1,5 +1,3 @@
-// One-off (security): move scoring-guide example responses off Writing sessions made before assignWritingV1 stopped copying them; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -133,7 +131,6 @@ async function main() {
     const record = recordRef ? await recordRef.get() : null;
     let skip = null;
     if (!record?.exists && Object.keys(plan.examples).length > 0) {
-      // No record to hold the examples: strip only if the library item still has them.
       const itemId = d.get('itemId');
       const item =
         typeof teacherUid === 'string' &&

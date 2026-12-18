@@ -11,7 +11,6 @@ import { AiConversionWait } from './conversion/AiConversionWait';
 import { useAiConversionRun } from './conversion/useAiConversionRun';
 import { RubricImportReview } from './RubricImportReview';
 
-/** A rubric to review: already read (a Schoology send), or one the AI reads first. */
 export type RubricImportJob =
   { ready: RubricFromSend } | { read: RubricReadSource };
 
@@ -19,7 +18,6 @@ interface RubricImportFlowProps {
   job: RubricImportJob;
   onCancel: () => void;
   onSave: (rubric: Rubric) => Promise<void>;
-  /** The AI read failed; the flow is already closing. */
   onError: (message: string) => void;
   asPage?: { backLabel: string };
 }
@@ -57,7 +55,6 @@ const AiRead: React.FC<
   );
 };
 
-/** Every rubric import's one path: read with AI when needed, then review and save to the library. */
 export const RubricImportFlow: React.FC<RubricImportFlowProps> = ({
   job,
   ...props

@@ -22,7 +22,6 @@ const audienceOf = (permission: GlobalFeaturePermission): string => {
     : 'Everyone';
 };
 
-/** Who a switch is on for, in a few words. */
 export const audienceSummary = (permission: GlobalFeaturePermission): string =>
   permission.enabled
     ? `${audienceOf(permission)}${exceptSuffix(permission)}`
@@ -33,7 +32,6 @@ export interface FeatureSwitchSection {
   rows: { id: GlobalFeature; children: GlobalFeature[] }[];
 }
 
-/** Sort switches into their groups, add-ons under the feature they need. */
 export const groupFeatureSwitches = (
   ids: readonly GlobalFeature[]
 ): FeatureSwitchSection[] => {

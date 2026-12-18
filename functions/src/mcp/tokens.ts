@@ -1,4 +1,3 @@
-// Token minting and verification for the Claude connector's OAuth server (CC-D1).
 import type * as admin from '../firebaseAdmin';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
@@ -17,7 +16,6 @@ const CLIENT_AUDIENCE = 'mcp-client';
 
 let cachedKey: Uint8Array | null = null;
 
-/** HS256 key generated on first use into a server-only doc (plan: "Signing key"). */
 export async function getSigningKey(db: Firestore): Promise<Uint8Array> {
   if (cachedKey) return cachedKey;
   const ref = db.doc(KEY_DOC);
@@ -29,7 +27,6 @@ export async function getSigningKey(db: Firestore): Promise<Uint8Array> {
       await ref.create({ hs256: fresh, createdAt: Date.now() });
       encoded = fresh;
     } catch {
-      // Another instance created it first.
       encoded = (await ref.get()).get('hs256') as unknown;
     }
   }
@@ -38,7 +35,6 @@ export async function getSigningKey(db: Firestore): Promise<Uint8Array> {
   return cachedKey;
 }
 
-/** Test hook: forget the cached key. */
 export function resetSigningKeyCache(): void {
   cachedKey = null;
 }
@@ -55,7 +51,6 @@ export function safeEqual(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-/** RFC 7636 S256: BASE64URL(SHA256(verifier)) == challenge. */
 export function pkceMatches(verifier: string, challenge: string): boolean {
   if (!/^[A-Za-z0-9\-._~]{43,128}$/.test(verifier)) return false;
   return safeEqual(sha256(verifier), challenge);
@@ -66,7 +61,6 @@ export interface RegisteredClient {
   clientName: string;
 }
 
-/** Stateless DCR: the client_id itself carries the (already allowlisted) redirect URIs. */
 export async function signClientId(
   db: Firestore,
   client: RegisteredClient
@@ -147,7 +141,6 @@ export async function verifyAccessToken(
   }
 }
 
-/** Opaque refresh token: `<b64url(uid:gid)>.<secret>`; only sha256(secret) is stored. */
 export function encodeRefreshToken(
   uid: string,
   grantId: string,

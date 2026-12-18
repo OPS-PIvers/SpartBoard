@@ -1,4 +1,3 @@
-// The family link switch's two steps, deck sharing then the save (docs/plans/COURSE_AND_AGENDA.md D10, D14, D23).
 import {
   DeckStillPublicError,
   readDeckState,
@@ -9,7 +8,6 @@ import type { Course, SaveCourseRequest } from '@/utils/course/contract';
 import type { UseCoursesResult } from '@/hooks/useCourses';
 
 export type FamilyLinkProblem =
-  /** No Google Drive connection, so the deck's sharing can't change. */
   | 'noDrive'
   /** Drive refused to make the deck public (a Workspace policy, say). */
   | 'shareFailed'
@@ -25,11 +23,8 @@ export type FamilyLinkProblem =
 
 export interface FamilyLinkDeps {
   saveCourse: UseCoursesResult['saveCourse'];
-  /** Null when the teacher has no Drive connection right now. */
   drive: DeckSharingDrive | null;
-  /** The teacher's district domain, for "Anyone in Orono with the link". */
   domain: string | null;
-  /** The teacher's other Courses now, read fresh before a deck is un-shared. */
   otherCourses?: () => Promise<Course[]>;
 }
 
@@ -42,7 +37,6 @@ const save = (course: Course, on: boolean): SaveCourseRequest => ({
   },
 });
 
-/** Undoes only what turning on added: the anyone-with-the-link permissions, nothing else. */
 async function removeAnyoneAccess(
   drive: DeckSharingDrive,
   fileId: string
@@ -57,7 +51,6 @@ const isStale = (err: unknown) => {
   return typeof code === 'string' && code.endsWith('failed-precondition');
 };
 
-/** D10: makes the deck "Anyone with the link" first, then saves; a failed save puts a deck that was not public back. */
 export async function turnFamilyLinkOn(
   course: Course,
   deps: FamilyLinkDeps
@@ -78,7 +71,6 @@ export async function turnFamilyLinkOn(
     await deps.saveCourse(save(course, true));
     return null;
   } catch (err) {
-    // A stale save may mean another tab just switched the link on, so the deck is left public then.
     if (isStale(err)) return 'stale';
     if (madePublic && fileId && deps.drive)
       await removeAnyoneAccess(deps.drive, fileId).catch(() => undefined);
@@ -86,7 +78,6 @@ export async function turnFamilyLinkOn(
   }
 }
 
-/** D14, D23: saves the link off first, so the page goes away even if Drive then fails; `unshare` sets the deck back to Orono only. */
 export async function turnFamilyLinkOff(
   course: Course,
   unshare: boolean,

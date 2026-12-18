@@ -4,7 +4,6 @@ import { Modal } from '@/components/common/Modal';
 import type { Rubric } from '@/types';
 import { RubricScaleTable } from '@/components/quiz/RubricScaleTable';
 
-/** D21 — the rubric is student-visible on demand from day one, not withheld until scoring. */
 export const ProjectRubricSheet: React.FC<{
   rubric: Rubric;
   maxPoints: number;

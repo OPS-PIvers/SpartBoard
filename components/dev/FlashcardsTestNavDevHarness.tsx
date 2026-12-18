@@ -1,4 +1,3 @@
-// Flashcards Test question nav at /flashcards-test-nav-dev?n=49&bar=0|1, for mockup screenshots.
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Layers3 } from 'lucide-react';
 import type { FlashcardCard } from '@/types';

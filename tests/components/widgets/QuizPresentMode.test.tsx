@@ -1,9 +1,3 @@
-/**
- * Present mode (SSO redesign): the projected screen carries no join code, and
- * names/scores are opt-in per presentation. Covers the six screens' routing
- * rules, the default-off names toggle and its reset-on-reopen guarantee, the
- * live correct-answer lock, and the uncounted projector media path.
- */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -15,8 +9,6 @@ import type {
   QuizStimulus,
 } from '@/types';
 
-// Capture what the projector hands the stimulus renderer — the uncounted path
-// is defined by these two props, so assert on them directly.
 const stimulusProps: Record<string, unknown>[] = [];
 vi.mock('@/components/quiz/QuizStimulusView', () => ({
   StimulusRenderer: (props: Record<string, unknown>) => {
@@ -31,7 +23,6 @@ import { PresentSession } from '@/components/widgets/QuizWidget/components/prese
 import { PresentStandings } from '@/components/widgets/QuizWidget/components/present/PresentStandings';
 import { QuizPausedPlaceholder } from '@/components/quiz/QuizPausedPlaceholder';
 
-// ─── Fixtures ───────────────────────────────────────────────────────────────
 const AUDIO_STIMULUS: QuizStimulus = {
   id: 'stim-1',
   type: 'audio',
@@ -124,7 +115,6 @@ beforeEach(() => {
   stimulusProps.length = 0;
 });
 
-// ─── Standings ──────────────────────────────────────────────────────────────
 describe('PresentStandings', () => {
   it('shows scores without names by default', () => {
     render(
@@ -141,12 +131,10 @@ describe('PresentStandings', () => {
   });
 });
 
-// ─── Names toggle lifetime ──────────────────────────────────────────────────
 describe('Present names toggle', () => {
   let fakeWin: Window;
 
   beforeEach(() => {
-    // Portal into the real document so `screen` can see the projected tree.
     fakeWin = {
       get document() {
         return document;
@@ -204,7 +192,6 @@ describe('Present names toggle', () => {
   });
 });
 
-// ─── Screen routing ─────────────────────────────────────────────────────────
 describe('PresentScreen', () => {
   it('leads the lobby with wayfinding, then demotes the title to a header', () => {
     const { rerender } = render(
@@ -263,7 +250,6 @@ describe('PresentScreen', () => {
     expect(screen.getByText('3/4')).toBeInTheDocument();
     expect(screen.queryByLabelText('Correct answer')).not.toBeInTheDocument();
 
-    // showCorrectOnBoard alone is not enough — the teacher must also reveal.
     rerender(
       <PresentScreen
         {...presentData({
@@ -383,7 +369,6 @@ describe('PresentScreen', () => {
   });
 });
 
-// ─── Student-side pause copy ────────────────────────────────────────────────
 describe('QuizPausedPlaceholder', () => {
   it('renders the teacher pause message when present', () => {
     render(

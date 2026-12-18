@@ -10,7 +10,6 @@ const KINDS = GRADEBOOK_KINDS.filter(
   (k) => !COMPLETION_ONLY_KINDS.includes(k)
 ).map((id) => ({ id, label: GRADEBOOK_KIND_META[id].label }));
 
-/** Activity types the Analysis filter offers; Writing only where the teacher has it. */
 export function useAnalysisKinds(): { id: GradebookKind; label: string }[] {
   const writingEnabled = useAuth().canAccessWidget('writing');
   return writingEnabled ? KINDS : KINDS.filter((k) => k.id !== 'writing');

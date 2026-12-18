@@ -45,7 +45,6 @@ import {
 import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { StateBadge } from './ModuleRow';
 
-/** A Part's line in the rail: its requirement, or its result once done. */
 const railRequirement = (
   part: ModulePart,
   state: PartState,
@@ -57,7 +56,6 @@ const railRequirement = (
       : 'Done'
     : requirementLine(part);
 
-/** The server's own message for a refused Part, or a plain retry line. */
 const failText = (err: unknown): string => {
   const code =
     err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
@@ -72,11 +70,9 @@ const failText = (err: unknown): string => {
     : "That part couldn't be saved. Try again.";
 };
 
-/** The Part a learner came back from, marked by the activity's Continue link. */
 const returnedPartFromUrl = (): string =>
   new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
-/** A code from a presenter's QR link, for the Event Part it opens. */
 const codeFromUrl = (): string =>
   new URLSearchParams(window.location.search).get('code') ?? '';
 
@@ -102,23 +98,15 @@ interface PartProps {
   doneAt?: number;
   doneText?: string;
   doneScore?: number;
-  /** When the learner checked in to an Event Part. */
   checkedInAt?: number;
-  /** Where the learner stands with a capped Part's attempts. */
   attempts: AttemptStatus | null;
-  /** Who to ask for another attempt. */
   author: string;
-  /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
-  /** The learner just came back to this Part from its activity. */
   returned: boolean;
-  /** Opens the next Part, or null on the last one. */
   onNext: (() => void) | null;
-  /** The module's activity sessions haven't loaded yet. */
   loading: boolean;
 }
 
-/** The open Part: its activity plays here, in the page. */
 const PartPanel: React.FC<PartProps> = ({
   moduleId,
   part,
@@ -174,7 +162,6 @@ const PartPanel: React.FC<PartProps> = ({
     void finish();
   };
 
-  // An activity that only needs opening is done once it shows here.
   const markViewed = useEffectEvent(() => {
     if (state === 'open' && !partNeedsWork(part)) void finish();
   });
@@ -185,10 +172,8 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable, part.id]);
 
   const frameRef = useRef<HTMLIFrameElement>(null);
-  // One loader covers the frame until the activity inside has finished loading.
   const [readyUrl, setReadyUrl] = useState<string | null>(null);
   const frameReady = !!activityUrl && readyUrl === activityUrl;
-  // The activity's own Continue button, inside the page, checks the work.
   const onContinue = useEffectEvent((e: MessageEvent) => {
     if (
       e.origin !== window.location.origin ||
@@ -217,14 +202,12 @@ const PartPanel: React.FC<PartProps> = ({
     return () => window.removeEventListener('message', listener);
   }, [playable]);
 
-  // A frame that never reports ready still shows after a short wait.
   useEffect(() => {
     if (!activityUrl) return;
     const timer = window.setTimeout(() => setReadyUrl(activityUrl), 8000);
     return () => window.clearTimeout(timer);
   }, [activityUrl]);
 
-  // Continue from an activity opened in its own tab lands here: check the work once.
   const returnChecked = useRef(false);
   const checkReturned = useEffectEvent(() => {
     if (returnChecked.current) return;
@@ -477,7 +460,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** One module as a staff member takes it, with its activity sessions watched. */
 export const ModuleView: React.FC<Props> = (props) => {
   const { module } = props;
   const [sessions, setSessions] = useState<Map<string, PartSession> | null>(
@@ -507,7 +489,6 @@ export const ModuleView: React.FC<Props> = (props) => {
 const OVERVIEW = '';
 const FINISH = 'finish';
 
-/** The module's overview and its Parts in order, each done, open or locked (L8), with the selected one playing beside them. */
 export const ModuleParts: React.FC<
   Props & { sessions: Map<string, PartSession>; sessionsReady?: boolean }
 > = ({
@@ -531,7 +512,6 @@ export const ModuleParts: React.FC<
         : OVERVIEW
   );
   const allDone = module.parts.length > 0 && states.every((s) => s === 'done');
-  // Finishing the last part opens the finish screen.
   const [wasAllDone, setWasAllDone] = useState(allDone);
   if (allDone !== wasAllDone) {
     setWasAllDone(allDone);

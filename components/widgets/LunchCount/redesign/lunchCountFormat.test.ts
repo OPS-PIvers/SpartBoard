@@ -103,7 +103,6 @@ describe('Lunch Count submitted marker', () => {
   it('keeps the pizza count in a key the board syncs, and reads it back', () => {
     const sent = sentA();
     expect(sent.lastSubmittedPizza).toEqual({ [classA]: 3 });
-    // Another device has only the synced count and older notes.
     const synced = {
       ...sent,
       lastSubmittedPizza: { [classA]: 5 },
@@ -129,7 +128,6 @@ describe('Lunch Count submitted marker', () => {
   });
 
   it("lets the incoming copy win a class, whatever each device's clock said", () => {
-    // A device with a fast clock stamped its older notes far in the future.
     const fastClockOld = {
       [classA]: { notes: 'old', extraPizza: 0, sentAt: 9_999_999_999_999 },
     };

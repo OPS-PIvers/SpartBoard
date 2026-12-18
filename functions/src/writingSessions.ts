@@ -1,4 +1,3 @@
-// Writing sessions: assign (snapshot the Library item), delete, and the cleanup that removes responses, copies and logs (D21).
 import { isLiveAdmin } from './authz';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type { CallableRequest } from 'firebase-functions/v2/https';
@@ -66,7 +65,6 @@ function numberMap(v: unknown): Record<string, number> | undefined {
 
 const isObj = (v: unknown): v is Data => typeof v === 'object' && v !== null;
 
-/** The library rubric with its criteria kept to objects and each guide row's examples to strings. */
 function libraryRubric(
   item: Data
 ):
@@ -94,7 +92,6 @@ function libraryRubric(
   return { ...raw, criteria };
 }
 
-/** Teacher-only scoring-guide examples by criterion, kept on the record; null when there are none. */
 export function libraryRubricExamples(
   item: Data
 ): Record<string, string[]> | null {
@@ -104,7 +101,6 @@ export function libraryRubricExamples(
   return Object.keys(examples).length > 0 ? examples : null;
 }
 
-/** The library fields a session snapshots (title, prompt, stimuli, word limits, grading with its rubric minus example responses). */
 export function snapshotLibraryItem(item: Data): Data {
   const grading = (item.grading ?? {}) as Data;
   const mode = grading.mode;
@@ -135,7 +131,6 @@ export function snapshotLibraryItem(item: Data): Data {
   };
 }
 
-/** The assign step's settings: D8, D10, D11, D4, D7 and Focus mode. */
 export function sessionSettings(d: Data): Data {
   const minutes = isNum(d.timeLimitMinutes)
     ? Math.round(d.timeLimitMinutes)
@@ -173,7 +168,6 @@ const PERIOD_FIELDS = [
 ] as const;
 const PERIOD_KEY_RE = /^[^/]{1,300}$/;
 
-/** A Manual assign's per-class gate (the stepper's buildPeriodGate), kept to its known fields. */
 export function sanitizePeriodAccess(v: unknown): Data | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const out: Data = {};
@@ -209,17 +203,14 @@ function overrides(v: unknown): Data | undefined {
 
 export interface AssignWritingCaller {
   uid: string;
-  /** District staff or an admin; resolved by the callable. */
   staff: boolean;
   email?: string;
-  /** The caller's district outside Orono; its sessions carry it (firestore.rules listDistrictOk). */
   orgId?: string;
 }
 
 const writingWidgetGranted = (db: Firestore, caller: AssignWritingCaller) =>
   isWidgetGranted(db, 'writing', caller.email ?? null, caller.uid);
 
-/** Writes the session and the teacher's record in one batch; the client then calls setAssignmentTargetsV1. */
 export async function handleAssignWriting(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -251,7 +242,6 @@ export async function handleAssignWriting(
   const rubricExamples = libraryRubricExamples(itemSnap.data() ?? {});
   const settings = sessionSettings(d);
   const classIds = strings(d.classIds);
-  // Same class targeting check firestore.rules applies to client-written sessions.
   if ((await refusedClassTargets(db, caller.uid, classIds)).length > 0)
     throw new HttpsError('permission-denied', CLASS_NOT_TAUGHT_MESSAGE);
   const periodNames = strings(d.periodNames);
@@ -327,7 +317,6 @@ export async function handleAssignWriting(
   return { sessionId };
 }
 
-/** Deletes the session and the record; the triggers below remove responses, copies, logs and pointers. */
 export async function handleDeleteWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -352,7 +341,6 @@ export async function handleDeleteWritingSession(
   return { deleted: snap.exists };
 }
 
-/** Ends an active session; it moves to the teacher's Completed tab and the student's Completed list. */
 export async function handleEndWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -401,7 +389,6 @@ function refList(v: unknown): StudentTargetRef[] | undefined {
   return out;
 }
 
-/** Applies one period's field patch to a stored row; unknown periods and fields are dropped. */
 function patchPeriods(stored: unknown, patch: unknown): Data | null {
   if (typeof patch !== 'object' || patch === null) return null;
   if (typeof stored !== 'object' || stored === null) return null;
@@ -426,7 +413,6 @@ function patchPeriods(stored: unknown, patch: unknown): Data | null {
   return changed ? next : null;
 }
 
-/** D24/D21: a class is finished once the teacher closed it or its close time passed; Ready is not. */
 function classFinished(row: unknown, now: number): boolean {
   if (typeof row !== 'object' || row === null) return false;
   const p = row as Data;
@@ -438,7 +424,6 @@ function classFinished(row: unknown, now: number): boolean {
 const passUid = (uid: string) =>
   uid.length > 0 && !uid.includes('/') && !uid.includes('.');
 
-/** The session's passes after this request's Let in and Schedule times; null when it changes none. */
 export function applyPasses(
   session: Data,
   d: Data
@@ -455,7 +440,6 @@ export function applyPasses(
       if (!passUid(uid)) continue;
       if (isNum(until)) {
         access[uid] = until;
-        // A Let in now replaces any time set for later; a Schedule sets its start below.
         delete from[uid];
         changed = true;
       } else if (until === null) {
@@ -482,7 +466,6 @@ export function applyPasses(
   return changed ? { studentAccess: access, studentAccessFrom: from } : null;
 }
 
-/** The session's one-student pauses after this request (uid → pause time, null resumes); null when it changes none. */
 export function applyPausedStudents(session: Data, d: Data): Data | null {
   if (!isObj(d.pausedStudents)) return null;
   const paused: Data = { ...((session.pausedStudents ?? {}) as Data) };
@@ -500,7 +483,6 @@ export function applyPausedStudents(session: Data, d: Data): Data | null {
   return changed ? paused : null;
 }
 
-/** Teacher edits from the hub and Start/Pause/Let in/Schedule; no client writes a Writing session. */
 export async function handleUpdateWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -580,7 +562,6 @@ export async function handleUpdateWritingSession(
         ...removed.filter((x) => !keys.has(refKey(x))),
       ].slice(-MAX_REFS);
     }
-    // Assigned tab (ASSIGNED_TAB.md D21, D24, D5): reopen, end and the record's closedAt/doneAt marks.
     const ended = session.status === 'ended';
     const rows = shared.periodAccess ?? session.periodAccess;
     const allClosed =
@@ -588,7 +569,6 @@ export async function handleUpdateWritingSession(
       rows !== null &&
       Object.keys(rows).length > 0 &&
       Object.values(rows as Data).every((row) => classFinished(row, now));
-    // Make-up passes: a Close of every class can keep the run live until the last pass ends (endHeldRuns).
     const passView = passes ?? session;
     const held = session.passHold != null;
     const allShut = allClassesClosed(rows, now);
@@ -614,7 +594,6 @@ export async function handleUpdateWritingSession(
         if (held) shared.passHold = FieldValue.delete();
       }
     } else if (held && !ended) {
-      // A class opened again drops the hold; a changed pass moves it, and with none left the run ends.
       if (!allShut) shared.passHold = FieldValue.delete();
       else if (passes) {
         const next = pendingPasses(passView, now);
@@ -641,7 +620,6 @@ export async function handleUpdateWritingSession(
       tx.update(ref, { ...sessionPatch, updatedAt: now });
     if (recordSnap.exists)
       tx.update(recordRef, { ...recordPatch, updatedAt: now });
-    // Tells a newer client this server applied reopen, end and marks, and which passes kept the run live.
     return {
       updated: true,
       assignedTab: true,
@@ -650,7 +628,6 @@ export async function handleUpdateWritingSession(
   });
 }
 
-/** D21: a deleted session takes its responses, frozen copies and log chunks with it, however it was deleted. */
 export async function deleteWritingSessionData(
   db: Firestore,
   sessionId: string
@@ -680,7 +657,6 @@ async function callerFrom(
     uid: auth.uid,
     staff,
     ...(email ? { email } : {}),
-    // Orono's sessions stay unstamped.
     ...(orgId && orgId !== 'orono' ? { orgId } : {}),
   };
 }

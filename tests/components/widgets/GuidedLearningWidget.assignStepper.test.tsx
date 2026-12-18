@@ -1,4 +1,3 @@
-// The Guided Learning assign stepper's wiring into performAssign (docs/plans/shipped/ASSIGN_STEPPER.md slice 11).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   render,
@@ -164,9 +163,6 @@ vi.mock('@/hooks/useFolders', () => ({
   useFolders: () => ({ folders: [], moveItem: vi.fn() }),
 }));
 
-// Stub the manager UI down to a single "Assign" button — this test targets
-// the widget's own onAssign wiring (CF gating), not the manager's list/menu
-// chrome, which has its own dedicated tests.
 vi.mock(
   '@/components/widgets/GuidedLearning/components/GuidedLearningManager',
   () => ({

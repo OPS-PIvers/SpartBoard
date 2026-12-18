@@ -13,11 +13,9 @@ export interface QuizResultsCsvOptions {
   teacherName?: string;
   fibGrading?: FibGradingContext | null;
   timeAway?: boolean;
-  /** Gradebook final score per student (D9); adds a Final score column when set. */
   finalScore?: (response: QuizResponse) => string;
 }
 
-/** The results sheet's columns for just these students, as CSV. */
 export function buildQuizResultsCsv(
   responses: QuizResponse[],
   questions: QuizQuestion[],
@@ -38,7 +36,6 @@ export function buildQuizResultsCsv(
     .join('\r\n');
 }
 
-/** Saves CSV text as a download, with a BOM so Excel reads UTF-8. */
 export function downloadCsv(csv: string, baseName: string): void {
   const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

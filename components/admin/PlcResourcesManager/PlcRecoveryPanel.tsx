@@ -24,31 +24,11 @@ import { Plc, PlcMember } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
 
-/**
- * Admin recovery surface (Decision 3.4, §3.4 / §6): lets an in-org SITE ADMIN
- * rescue an abandoned PLC by either reassigning the `lead` role to an existing
- * active member or dissolving the PLC entirely. Both actions confirm first.
- *
- * Gating (defense-in-depth over the `isAdminManagingPlc` / admin-delete rules):
- *   - hidden entirely unless the current user `isAdmin`,
- *   - hidden when the admin has no resolved `orgId` (org-less admins can't
- *     scope recovery),
- *   - lists ONLY PLCs whose `orgId` matches the admin's org — an admin can
- *     never reach into another org's PLC, and org-less legacy PLCs (which the
- *     rule rejects) are never offered.
- *
- * The list itself is read via `usePlcs({ asAdmin: true })` (same-org for this
- * admin; a super admin gets every org's PLCs); `adminReassignLead` +
- * `deletePlc` are the two mutators it drives.
- */
 export const PlcRecoveryPanel: React.FC = () => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { isAdmin, orgId } = useAuth();
   const { addToast } = useDashboard();
-  // Admin read mode: enumerate every PLC regardless of membership. The mutators
-  // used here (`adminReassignLead` / `deletePlc`) are authorized for a
-  // non-member admin by the rules layer.
   const {
     plcs,
     loading,
@@ -60,26 +40,17 @@ export const PlcRecoveryPanel: React.FC = () => {
   } = usePlcs({
     asAdmin: true,
   });
-  // PLC whose member editor is open, or null.
   const [membersEditingId, setMembersEditingId] = useState<string | null>(null);
 
-  // uid of the PLC whose reassign picker is open (only one at a time), or null.
   const [reassigningId, setReassigningId] = useState<string | null>(null);
-  // Selected new-lead uid within the open reassign picker.
   const [selectedLead, setSelectedLead] = useState<string>('');
-  // PLC id currently mid-action (reassign or dissolve) so its buttons disable.
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Only PLCs in the admin's own org are recoverable (mirrors the rule's
-  // `isOrgMember(resource.data.orgId)` + `orgId is string` gate). Org-less
-  // legacy PLCs are deliberately excluded.
   const recoverable = useMemo<Plc[]>(() => {
     if (!orgId) return [];
     return plcs.filter((p) => p.orgId === orgId);
   }, [plcs, orgId]);
 
-  // Hidden entirely for non-admins (and while admin status is still resolving)
-  // or admins with no org — neither can perform a scoped recovery.
   if (!isAdmin || !orgId) return null;
 
   const handleSetMember = async (
@@ -485,12 +456,6 @@ export const PlcRecoveryPanel: React.FC = () => {
   );
 };
 
-/**
- * Active members who could become the new lead — every active member except the
- * sitting lead. Mirrors the `adminReassignLead` / `isAdminManagingPlc`
- * precondition that the new lead is an existing active member distinct from the
- * old one.
- */
 function eligibleNewLeads(plc: Plc): PlcMember[] {
   return getPlcMembers(plc).filter(
     (m) => m.uid !== plc.leadUid && plc.memberUids.includes(m.uid)

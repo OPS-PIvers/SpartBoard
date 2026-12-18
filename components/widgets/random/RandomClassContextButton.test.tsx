@@ -87,9 +87,6 @@ describe('RandomClassContextButton', () => {
         onSelectClass={noop}
       />
     );
-    // The badge is aria-hidden, so we match its text content directly inside
-    // the trigger. The accessible name carries the count for screen readers
-    // via the pluralized `triggerAriaWithAbsent_other` key in en.json.
     expect(
       screen.getByRole('button', { name: /3 students marked absent today/i })
     ).toBeInTheDocument();
@@ -123,9 +120,6 @@ describe('RandomClassContextButton', () => {
         onSelectClass={noop}
       />
     );
-    // In custom mode the widget intentionally ignores roster absence — the
-    // accessible name should not announce "marked absent today" because no
-    // absent affordance is reachable from this chip.
     const trigger = screen.getByRole('button', {
       name: /Active class: Period 1/i,
     });
@@ -133,9 +127,6 @@ describe('RandomClassContextButton', () => {
   });
 
   it('hides the absent-count badge when canMarkAbsent is false (stale state)', () => {
-    // Class roster with absent IDs but zero students — old AbsentButton
-    // returned null in this case; the new combined chip must not show a
-    // misleading red badge that the user cannot clear.
     const r: ClassRoster = {
       id: 'r1',
       name: 'Period 1',
@@ -154,7 +145,6 @@ describe('RandomClassContextButton', () => {
         onSelectClass={noop}
       />
     );
-    // The badge text would be "2" if rendered — it must not appear.
     expect(screen.queryByText('2')).not.toBeInTheDocument();
   });
 
@@ -270,8 +260,6 @@ describe('RandomClassContextButton', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Active class: Period 1/i })
     );
-    // Mark Absent has role="menuitem" so AT navigates it via menu mode
-    // (alongside the menuitemradio class switchers).
     fireEvent.click(
       screen.getByRole('menuitem', { name: /Mark absent students/i })
     );
@@ -293,8 +281,6 @@ describe('RandomClassContextButton', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Active class: Period 1/i })
     );
-    // Class switcher still works in custom mode (teachers may switch back),
-    // but marking absent doesn't apply — that action belongs to class mode.
     expect(
       screen.queryByRole('menuitem', { name: /Mark absent students/i })
     ).not.toBeInTheDocument();
@@ -326,13 +312,6 @@ describe('RandomClassContextButton', () => {
         fireEvent.keyDown(document, { key: 'Escape', bubbles: true });
 
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-        // Crux of the regression: DashboardView's global Escape handler is a
-        // window-level `keydown` listener. This popover is portalled to
-        // document.body outside any `.widget` DraggableWindow ancestor, so if
-        // its own handler doesn't call stopPropagation(), the event still
-        // reaches `window` and DashboardView falls back to targeting the
-        // topmost z-index widget — silently minimizing an unrelated widget
-        // just from dismissing this popover with Escape.
         expect(windowKeydownSpy).not.toHaveBeenCalled();
       } finally {
         window.removeEventListener('keydown', windowKeydownSpy);
@@ -351,9 +330,6 @@ describe('RandomClassContextButton', () => {
         onSelectClass={noop}
       />
     );
-    // No switch (single roster) and no absent action (custom mode) → the
-    // chip has nothing actionable behind it, so it renders as a static div
-    // rather than a button.
     expect(
       screen.queryByRole('button', { name: /Active class: Period 1/i })
     ).not.toBeInTheDocument();

@@ -1,9 +1,3 @@
-/**
- * M12 3-G: isResponseAwaitingGrade — the gate that keeps an ungraded written
- * response out of gradebook pushes and marks its total provisional. Uses the
- * REAL gradeAnswer (unlike quizScoreboard.test.ts, which stubs it) because the
- * whole point is the `GradeResult.state` contract.
- */
 import { describe, it, expect } from 'vitest';
 import {
   isResponseAwaitingGrade,
@@ -136,8 +130,6 @@ describe('isResponseAwaitingGrade', () => {
   });
 
   it('picks the same duplicate answer getEarnedPoints does (earliest answeredAt)', () => {
-    // Raw array order puts the blank retry first; chronological order (what
-    // getEarnedPoints credits) puts the real essay first.
     const r = response([
       { questionId: 'e1', answer: '<p><br></p>', answeredAt: 500 },
       { questionId: 'e1', answer: 'my essay', answeredAt: 100 },
@@ -148,8 +140,6 @@ describe('isResponseAwaitingGrade', () => {
   });
 
   it('a strictly higher takeIndex wins over take 0 for the ungraded check', () => {
-    // Take 0 is a blank essay (a genuine 0, not owed a grade); take 1 is a
-    // real, still-ungraded retake. The representative must be take 1.
     const r = response([
       { questionId: 'e1', answer: '   ', answeredAt: 100, takeIndex: 0 },
       { questionId: 'e1', answer: 'my essay', answeredAt: 200, takeIndex: 1 },
@@ -273,11 +263,8 @@ describe('isResponseAwaitingGrade — media slots', () => {
     const r = recordedResponse({
       q1: { pointsAwarded: 0, excused: true, gradedBy: 't', gradedAt: 1 },
     });
-    // Was `true` before INT-B, which deleted the student's published score
-    // forever with no way to undo the excuse.
     expect(isResponseAwaitingGrade(r, qs)).toBe(false);
     expect(selectPushableResponses([r], qs)).toHaveLength(1);
-    // q1's points leave this student's max, so the percentage is over q2 only.
     expect(getResponseScore(r, qs)).toBe(0);
   });
 

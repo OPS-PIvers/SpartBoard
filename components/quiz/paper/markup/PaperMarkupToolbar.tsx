@@ -66,7 +66,6 @@ const TOOLS: {
   },
 ];
 
-/** A stamp drawn with the same glyph the sheet gets, sized for a button. */
 export const StampIcon: React.FC<{ symbol: PaperMarkupStamp }> = ({
   symbol,
 }) => (
@@ -92,7 +91,6 @@ type MenuName = 'stamp' | 'color' | 'comments';
 
 const MENU_ITEMS = '[role="menuitemradio"],[role="menuitem"]';
 
-/** Arrow keys walk a menu's items; Escape closes it and returns focus to its button. */
 function useMenu(close: () => void) {
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -147,7 +145,6 @@ const Menu: React.FC<{
   );
 };
 
-/** The teacher's saved comments: one click arms the pin tool; a removed one can be put back while the menu is open. */
 const SavedCommentsMenu: React.FC<{
   saved: SavedMarkupComments;
   close: () => void;
@@ -227,9 +224,7 @@ const SavedCommentsMenu: React.FC<{
 export const PaperMarkupToolbar: React.FC<{
   editor: PaperMarkupEditor;
   saved?: SavedMarkupComments;
-  /** False until the image and its sheet position are known. */
   ready: boolean;
-  /** Why the tools are off, when they are. */
   disabledReason?: string;
   needsScore?: boolean;
 }> = ({ editor, saved, ready, disabledReason, needsScore }) => {

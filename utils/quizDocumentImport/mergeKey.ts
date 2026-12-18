@@ -1,14 +1,3 @@
-/**
- * One key-merge step for both readers and both key sources
- * (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R10–R13).
- *
- * A key matches by section, item and part when both the test and the key
- * print sections; otherwise by item number when the test's numbers are unique,
- * and by position when they restart. Nothing the key says is dropped quietly:
- * an entry with no question, an answer that doesn't fit, a rubric the importer
- * can't carry, each becomes a row note or a quiz note.
- */
-
 import {
   applyKeyAnswer,
   settleLetterChoices,
@@ -26,7 +15,6 @@ const RUBRIC_NOTE =
   'The key has a scoring rubric for this item — add it in the editor.';
 const NOT_SCORED_NOTE = 'The answer key says this item isn’t scored.';
 
-/** A prompt a student answers in sentences, so a short key under it is a placeholder or a sample. */
 const asksForWriting = (stem: string): boolean =>
   /\b(?:explain|compare|contrast|describe|discuss|justify|predict|evidence|why)\b/i.test(
     stem
@@ -37,7 +25,6 @@ const note = (q: ExtractedQuestion, text: string): ExtractedQuestion => ({
   warnings: [...q.warnings, text],
 });
 
-/** How the key's entries find their questions. */
 type Matcher = (item: KeyItem, index: number) => number[];
 
 const partMatches = (item: KeyItem, q: ExtractedQuestion): boolean =>
@@ -49,7 +36,6 @@ function matcherFor(
 ): Matcher {
   const byPosition: Matcher = (item) =>
     questions.flatMap((q, i) => (q.number === item.item ? [i] : []));
-  // A question without a printed number just goes unmatched; the rest still match.
   if (!questions.some((q) => q.ref)) return byPosition;
 
   const refs = questions.map((q) => q.ref);
@@ -70,13 +56,11 @@ function matcherFor(
     questions.flatMap((q, i) =>
       q.ref?.item === item.item && partMatches(item, q) ? [i] : []
     );
-  // Numbers printed once each in both (ExamView's 1–40) match directly, whatever the headings.
   if (unique && quizSections.length > 1 && keySections.length > 1) {
     return byItem;
   }
 
   if (quizSections.length > 1 && keySections.length > 1) {
-    // A key's "Section 2" is the test's Section 2 by printed number, else by order.
     const sectionFor = (item: KeyItem): number | undefined => {
       const printed = item.section?.printed;
       const byNumber =
@@ -101,7 +85,6 @@ function matcherFor(
 
   if (new Set(printedItems).size === printedItems.length) {
     if (keySections.length > 1 && !unique) {
-      // A key that restarts against a test that doesn't: take the key in order.
       return (_item, index) => (index < questions.length ? [index] : []);
     }
     return byItem;
@@ -109,7 +92,6 @@ function matcherFor(
   return byPosition;
 }
 
-/** Indexes of the questions some answer-bearing key entry resolves to. */
 export function keyedQuestionIndexes(
   questions: readonly ExtractedQuestion[],
   items: readonly KeyItem[]
@@ -128,7 +110,6 @@ const comparable = (text: string): string =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-/** An ordering key's items matched to the question's own by their text. */
 function applyOrdering(
   q: ExtractedQuestion,
   ordering: readonly string[]
@@ -137,7 +118,6 @@ function applyOrdering(
     q,
     `The answer key gives an order for this question (${ordering.join(', ')}), but it didn’t come in as an ordering question.`
   );
-  // An unanswered choice question the key puts in order becomes an ordering item.
   const promotable = q.type === 'MC' && !q.correctAnswer.trim();
   if (q.type !== 'Ordering' && !promotable) return notOrdering;
   const left = [...q.options];
@@ -162,7 +142,6 @@ function applyOrdering(
   return { ...q, type: 'Ordering', correctAnswer: ordered.join('|') };
 }
 
-/** The printed name of a key entry, for a note. */
 export function keyItemLabel(item: KeyItem): string {
   const section = item.section
     ? `${item.section.printed ?? item.section.ordinal}·`
@@ -175,7 +154,6 @@ const listed = (labels: string[]): string =>
     ? `question ${labels[0]}`
     : `questions ${labels.join(', ')}`;
 
-/** A test bank's objective as the suggested target, and its standard codes (E10). */
 function withMetadata(q: ExtractedQuestion, item: KeyItem): ExtractedQuestion {
   let next = q;
   const target =
@@ -197,7 +175,6 @@ function withMetadata(q: ExtractedQuestion, item: KeyItem): ExtractedQuestion {
   return next;
 }
 
-/** Points for a question, split evenly when the key gave them for the whole item. */
 function withPoints(
   q: ExtractedQuestion,
   points: number,
@@ -211,10 +188,6 @@ function withPoints(
   );
 }
 
-/**
- * Merges a key onto the questions. Called once for a key printed in the test
- * and again for a key file, so the file's answers land last and win.
- */
 export function mergeAnswerKey(
   quiz: ExtractedQuiz,
   items: readonly KeyItem[],
@@ -227,7 +200,6 @@ export function mergeAnswerKey(
   const match = matcherFor(questions, items);
   const unmatched: string[] = [];
   let entries = 0;
-  // One question per matching set, since the set's items combine into one question below.
   const answered = new Set<string>();
   let conflicts = 0;
 
@@ -248,7 +220,6 @@ export function mergeAnswerKey(
       return;
     }
     if (targets.length > 1 && hasAnswer) {
-      // One answer for an item printed as Part A and Part B.
       for (const t of targets) {
         questions[t] = note(
           questions[t],
@@ -268,7 +239,6 @@ export function mergeAnswerKey(
         q.examView !== 'written' &&
         asksForWriting(q.text)
       ) {
-        // A model answer for a written question is not a key to mark against.
         q = note(q, `Key’s sample answer: ${item.answer}`);
       } else if (targets.length === 1 && item.answer) {
         const before = q.correctAnswer.trim();
@@ -321,7 +291,6 @@ export function mergeAnswerKey(
   };
 }
 
-/** A key as answers by number, for callers that have only that. */
 export function applyAnswerKey(
   quiz: ExtractedQuiz,
   key: ReadonlyMap<number, string>,

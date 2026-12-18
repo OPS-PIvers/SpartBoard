@@ -1,4 +1,3 @@
-// D11: the student's own Writing record, behind a button the teacher's switch shows.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { History } from 'lucide-react';

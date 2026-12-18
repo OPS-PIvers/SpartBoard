@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-// Widgets picked with Ctrl+drag or Ctrl+click on the board; they move and resize together.
 const EMPTY: readonly string[] = [];
 let selected: readonly string[] = EMPTY;
 const listeners = new Set<() => void>();

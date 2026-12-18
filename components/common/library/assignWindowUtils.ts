@@ -1,6 +1,5 @@
 import type React from 'react';
 
-/** `min(Xpx, Ycqmin)` font-size, only when `cqScaled` — else the caller's own Tailwind text class stands. */
 export const scaledFont = (
   cqScaled: boolean | undefined,
   px: number,
@@ -12,7 +11,6 @@ export const scaledFont = (
       }
     : undefined;
 
-/** ms epoch <-> `<input type="datetime-local">` value (local time, no seconds). */
 export const msToLocalInputValue = (ms: number | undefined): string => {
   if (!ms) return '';
   const d = new Date(ms);

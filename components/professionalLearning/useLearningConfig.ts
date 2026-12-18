@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { LearningConfig } from '@/config/professionalLearning';
 import { watchLearningConfig } from './data/learningConfig';
 
-/** The district's positions and tags; null while loading, and skipped when `enabled` is false. */
 export function useLearningConfig(enabled: boolean): {
   config: LearningConfig | null;
   error: boolean;

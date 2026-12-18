@@ -1,4 +1,3 @@
-// Blank types for fill-in-the-blank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M10); mirrored in functions/src/subLaunchAssignment.ts.
 import type { FibBlankType, QuizPublicQuestion, QuizQuestion } from '@/types';
 import { FIB_BLANK_SEP, fibBlankCount, splitBlanks } from './quizFibBlanks';
 
@@ -12,7 +11,6 @@ type BlankKey = Pick<
   | 'wordBankReuse'
 >;
 
-/** Typed unless a FIB question says dropdown or drag. */
 export function blankTypeOf(q: Pick<QuizQuestion, 'type' | 'blankType'>) {
   if (q.type !== 'FIB') return 'typed';
   return q.blankType === 'dropdown' || q.blankType === 'drag'
@@ -20,11 +18,9 @@ export function blankTypeOf(q: Pick<QuizQuestion, 'type' | 'blankType'>) {
     : 'typed';
 }
 
-// The blank separator can never sit inside a choice.
 const cleanWord = (s: unknown): string =>
   typeof s === 'string' ? s.split(FIB_BLANK_SEP).join('').trim() : '';
 
-/** Each blank's dropdown choices, trimmed, blanks and case-insensitive repeats dropped, authored order kept. */
 export function dropdownChoices(q: BlankKey): string[][] {
   const count = fibBlankCount(q);
   return Array.from({ length: count }, (_, i) => {
@@ -40,7 +36,6 @@ export function dropdownChoices(q: BlankKey): string[][] {
   });
 }
 
-/** The drag word bank before shuffling: blanks dropped, repeats kept only when a word cannot be reused. */
 export function wordBankWords(q: BlankKey): string[] {
   const reuse = q.wordBankReuse === true;
   const out: string[] = [];
@@ -64,7 +59,6 @@ function shuffled<T>(items: readonly T[]): T[] {
   return out;
 }
 
-/** Student-facing blank fields for the public question; the key itself never travels. */
 export function publicBlankFields(
   q: BlankKey,
   shuffle: <T>(items: readonly T[]) => T[] = shuffled
@@ -93,7 +87,6 @@ export function publicBlankFields(
   return {};
 }
 
-/** Why a dropdown or drag question cannot be graded as authored; null when it can. */
 export function blankTypeProblem(q: BlankKey): string | null {
   const type = blankTypeOf(q);
   if (type === 'typed') return null;
@@ -130,7 +123,6 @@ export function blankTypeProblem(q: BlankKey): string | null {
   return null;
 }
 
-/** What read-aloud speaks after the sentence: every dropdown choice once, or the word bank. */
 export function spokenBlankChoices(
   q: Pick<
     QuizPublicQuestion,
@@ -147,7 +139,6 @@ export function spokenBlankChoices(
   return out;
 }
 
-/** Switching blank type keeps the key and drops the other type's lists; a new list starts from the answers. */
 export function blankTypeUpdate(
   q: Pick<QuizQuestion, 'correctAnswer' | 'blankChoices' | 'wordBank'>,
   next: FibBlankType
@@ -182,14 +173,12 @@ export function blankTypeUpdate(
   };
 }
 
-/** Puts the answer in a random slot so a teacher who keeps the seed order doesn't give it away. */
 function seededChoices(answer: string): string[] {
   const out = ['', '', ''];
   out[Math.floor(Math.random() * out.length)] = answer;
   return out;
 }
 
-/** True when the public question carries a usable dropdown or drag layout. */
 export function hasChoiceBlanks(q: QuizPublicQuestion): boolean {
   if (q.type !== 'FIB') return false;
   if (q.blankType === 'dropdown')
@@ -198,7 +187,6 @@ export function hasChoiceBlanks(q: QuizPublicQuestion): boolean {
   return false;
 }
 
-/** Which bank word fills each blank, read back from the saved answer; unknown text leaves the blank empty. */
 export function placementsFromValue(
   value: string,
   bank: readonly string[],

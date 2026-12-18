@@ -1,7 +1,3 @@
-/**
- * SpotifyResultRow renders a track/playlist/album row across all three
- * tabs. Verifies the playing indicator and onClick wiring.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SpotifyResultRow } from '@/components/widgets/MusicWidget/SpotifyResultRow';

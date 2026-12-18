@@ -1,4 +1,3 @@
-// Widget widths (px) below which the color row, then the tool group, fold into popovers.
 export const ANNOTATE_TOOLBAR_FULL_MIN_W = 360;
 export const ANNOTATE_TOOLBAR_TOOLS_MIN_W = 240;
 

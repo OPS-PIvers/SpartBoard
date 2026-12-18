@@ -54,7 +54,6 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
   const { user, canAccessFeature } = useAuth();
   const config = widget.config as PollConfig;
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
-  // A colleague's live session on a shared board: show its tallies, leave running it to them.
   const sessionOwnerUid = config.activePollSessionOwnerUid ?? null;
   const boardShareId = useBoardLinkedShareId();
   const foreignSession =
@@ -93,7 +92,6 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
   });
 
   const options = currentQuestion?.options ?? [];
-  // Word cloud and open response questions take typed answers, so they have no options.
   const isText = !!currentQuestion && isTextQuestion(currentQuestion);
   const showNavigation = questions.length > 1;
 
@@ -132,8 +130,6 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
     try {
       applyConfig(await startPollSession(config, user.uid, mode, boardShareId));
     } catch (err) {
-      // On a flaky phone connection the session write can fail; surface it in
-      // logs rather than silently leaving the teacher thinking voting started.
       console.error('[RemotePollControl] startPollSession failed:', err);
     }
   };
@@ -366,7 +362,6 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
             No options — configure in widget settings.
           </div>
         ) : isLive ? (
-          // Live mode: read-only aggregated tallies from participant devices.
           displayOptions.map((opt, i) => {
             const pct = liveTotal > 0 ? (opt.votes / liveTotal) * 100 : 0;
             return (
@@ -395,7 +390,6 @@ export const RemotePollControl: React.FC<RemotePollControlProps> = ({
             );
           })
         ) : (
-          // Idle mode: manual +/- show-of-hands tally.
           options.map((opt, i) => {
             const pct =
               totalVotes > 0 ? ((opt.votes ?? 0) / totalVotes) * 100 : 0;

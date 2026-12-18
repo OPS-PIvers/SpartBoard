@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import type { DrawableObject, Point } from '@/types';
 import { getStrokedBoundingBox } from './hitTest';
 
-/** Per-page zoom and pan. Box px = page px * zoom + (x, y); box px are canvasSize units. */
 export interface DrawingView {
   zoom: number;
   x: number;
@@ -21,7 +20,6 @@ export const clampViewZoom = (z: number): number =>
 export const isIdentityView = (v: DrawingView): boolean =>
   v.zoom === 1 && v.x === 0 && v.y === 0;
 
-/** Zooms to `zoom` keeping box point `at` fixed on screen. */
 export const zoomViewAround = (
   view: DrawingView,
   zoom: number,
@@ -36,14 +34,12 @@ export const zoomViewAround = (
   };
 };
 
-/** Next preset zoom up or down from the current one. */
 export const steppedZoom = (zoom: number, dir: 1 | -1): number =>
   dir > 0
     ? (ZOOM_STEPS.find((s) => s > zoom + 0.001) ?? MAX_VIEW_ZOOM)
     : ([...ZOOM_STEPS].reverse().find((s) => s < zoom - 0.001) ??
       MIN_VIEW_ZOOM);
 
-/** Trackpad pinch arrives as ctrl+wheel; one mouse notch is about 18%. */
 export const wheelZoomFactor = (deltaY: number): number =>
   Math.exp(-deltaY * 0.002);
 
@@ -52,7 +48,6 @@ const midpoint = (a: Point, b: Point): Point => ({
   y: (a.y + b.y) / 2,
 });
 
-/** Pinch plus two-finger pan; the page point under the start midpoint stays under the fingers. */
 export const pinchView = (
   start: DrawingView,
   a0: Point,
@@ -72,7 +67,6 @@ export const pinchView = (
   };
 };
 
-/** Client px to box px; `rect` is the canvas's bounding rect, which absorbs any board zoom. */
 export const clientToBox = (
   rect: { left: number; top: number; width: number; height: number },
   canvasSize: { width: number; height: number },
@@ -94,7 +88,6 @@ export const boxToPage = (view: DrawingView, p: Point): Point => ({
   y: (p.y - view.y) / view.zoom,
 });
 
-/** The page rectangle currently on screen. */
 export const visiblePageArea = (
   view: DrawingView,
   canvasSize: { width: number; height: number }
@@ -105,7 +98,6 @@ export const visiblePageArea = (
   height: canvasSize.height / view.zoom,
 });
 
-/** Screen rect the page (0..canvasSize) occupies, for overlays positioned in page units. */
 export const pageScreenRect = (
   rect: DOMRect,
   canvasSize: { width: number; height: number },
@@ -121,7 +113,6 @@ export const pageScreenRect = (
   );
 };
 
-/** Shows the whole page and every object; a page with nothing outside it returns 100%. */
 export const fitView = (
   objects: readonly DrawableObject[],
   canvasSize: { width: number; height: number }
@@ -156,7 +147,6 @@ export const fitView = (
   };
 };
 
-/** Scales and offsets a background template's tile so it moves with the page. */
 export const viewBackgroundStyle = (
   style: CSSProperties,
   view: DrawingView,

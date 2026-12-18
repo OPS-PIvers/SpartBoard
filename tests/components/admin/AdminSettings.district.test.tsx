@@ -1,4 +1,3 @@
-// Another district's admins get a District page; Orono admins keep the full console.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 

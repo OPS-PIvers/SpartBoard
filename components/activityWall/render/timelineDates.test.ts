@@ -159,7 +159,6 @@ describe('timeline dates', () => {
     expect(
       validateDateFields({ ...base, year: '5', precision: 'decade' })
     ).toEqual({ date: { year: 5, precision: 'about' } });
-    // A century edits as its middle year and saves back to the same century.
     for (const date of [
       { year: 19, precision: 'century' as const },
       { year: -5, precision: 'century' as const },

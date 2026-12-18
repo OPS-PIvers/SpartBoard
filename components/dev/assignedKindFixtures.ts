@@ -1,4 +1,3 @@
-// Fixture rows for the Flashcards and Writing Assigned tabs in /library-managers-dev (dev only).
 import type {
   FlashcardAssignment,
   PeriodAccess,
@@ -135,7 +134,6 @@ export const WRITING_ASSIGNED_FIXTURES: WritingAssignmentRecord[] = [
     rosterIds: [KEYS[0]],
     classIds: [KEYS[0]],
   }),
-  // Every class closed while two students are scheduled for later.
   wr('memoir', 'Memoir Draft', {
     createdAt: now - 2 * DAY,
     periodAccess: rows(() => closed),

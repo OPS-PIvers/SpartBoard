@@ -25,24 +25,16 @@ import { Spinner } from '@/components/common/Spinner';
 export interface StudentVersionEditorProps {
   isOpen: boolean;
   onClose: () => void;
-  /** "Last, First". */
   studentName: string;
   questions: OverrideEditorQuestion[];
-  /** This student's versions, every author. */
   versions: StudentVersionRow[];
-  /** Lowercased email of the signed-in author. */
   myEmail: string;
-  /** S17: the teacher may remove anyone's version; staff only their own. */
   canRemoveAny: boolean;
-  /** S20: a student on paper gets the printed copy. */
   onPaper?: boolean;
-  /** The Modified version this student gets; a version is written over its wording. */
   level?: ServedModificationLevel;
   onSave: (questionId: string, content: StudentVersionContent) => Promise<void>;
   onRemove: (versionId: string) => Promise<void>;
-  /** Teacher only (S17): puts an older saved version back in use. */
   onChoose?: (versionId: string) => Promise<void>;
-  /** Puts the picture in the author's own Drive, shared by link, and returns its file id. */
   uploadPicture: (file: File) => Promise<string>;
 }
 
@@ -57,7 +49,6 @@ const when = (ms: number) =>
 const newId = () =>
   `v${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 
-/** S16: write a student's own wording, pictures and passages for one quiz question. */
 export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
   isOpen,
   onClose,
@@ -96,7 +87,6 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
     text: mine?.text ?? '',
     stimuli: mine?.stimuli ?? [],
   }));
-  // Adjust while rendering: a new question (or a fresh save) loads that question's own version.
   const mineKey = `${questionId}|${mine?.updatedAt ?? 0}`;
   const [loadedKey, setLoadedKey] = useState(mineKey);
   if (loadedKey !== mineKey) {
@@ -434,7 +424,6 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
   );
 };
 
-/** The editor wired to the callables and the author's own Drive; the teacher's Modifications view and the Caseload page mount this. */
 export const StudentVersionDialog: React.FC<{
   onClose: () => void;
   api: StudentVersionsApi;
@@ -484,7 +473,6 @@ export const StudentVersionDialog: React.FC<{
       onChoose={canRemoveAny ? api.choose : undefined}
       uploadPicture={async (file) => {
         if (!driveService) throw new Error('Drive not connected');
-        // Anyone with the link, as quiz stimuli are: the student opens it without Drive access.
         const driveFile = await uploadDriveAsset(driveService, {
           blob: file,
           name: `student-version-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,

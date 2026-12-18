@@ -57,10 +57,8 @@ describe('anchorFingerprint', () => {
       'time-tool|/|button,,,>div,timer-panel,,group|start'
     );
     const a = await anchorFingerprint(context());
-    // Pinned, so a change to the hashing is caught.
     expect(a).toBe('8eb433b44b80199ca07f5cd9fc0d494e97ceee26');
     expect(isFingerprint(a)).toBe(true);
-    // Unhashed fields don't move it.
     expect(
       await anchorFingerprint(
         context({ htmlExcerpt: 'changed', suggestedId: null })

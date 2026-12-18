@@ -1,8 +1,3 @@
-// Binds an LTI launch to the browser that started its OIDC login, via a partitioned cookie.
-//
-// Firebase Hosting forwards only the cookie named `__session` to rewritten functions,
-// so the binding id rides in that name. The state doc stores a hash, never the id.
-
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { newOpaqueId } from './stores';
 
@@ -13,7 +8,6 @@ const BINDING_ID_RE = /^[A-Za-z0-9_-]{32,64}$/;
 export type LaunchBindingMode = 'monitor' | 'enforce';
 export type BindingResult = 'ok' | 'missing' | 'mismatch' | 'legacy';
 
-/** The login params a top-level relaunch replays to /lti/login. */
 export interface LoginRestartParams {
   iss: string | null;
   login_hint: string;
@@ -37,7 +31,6 @@ export function readBindingCookie(
   return null;
 }
 
-/** Reuses this browser's binding id so parallel launches in two tabs both verify. */
 export function bindingIdFor(cookieHeader: string | undefined): string {
   return readBindingCookie(cookieHeader) ?? newOpaqueId(32);
 }
@@ -66,7 +59,6 @@ export function parseLaunchBindingMode(value: unknown): LaunchBindingMode {
   return value === 'enforce' ? 'enforce' : 'monitor';
 }
 
-/** Coarse, PII-free browser family for the binding log. */
 export function browserFamily(userAgent: string | undefined): string {
   const ua = userAgent ?? '';
   if (/CrOS/.test(ua)) return 'chromebook';
@@ -95,7 +87,6 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** One button that restarts the login in a top-level tab, where the cookie is first-party. */
 export function restartPageHtml(path: string): string {
   const href = escapeHtml(path);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>SpartBoard</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8fafc;font-family:system-ui,sans-serif}a{display:inline-block;padding:12px 20px;border-radius:12px;background:#2d3f89;color:#fff;font-weight:600;text-decoration:none}</style></head><body><a href="${href}" target="_blank" rel="noopener noreferrer">Open SpartBoard</a></body></html>`;

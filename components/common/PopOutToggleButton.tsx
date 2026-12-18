@@ -2,7 +2,6 @@ import React from 'react';
 import { SquareArrowDownLeft, SquareArrowOutUpRight } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Moves a dialog into its own browser window, or back onto the page. */
 export const PopOutToggleButton: React.FC<{
   poppedOut: boolean;
   onToggle: () => void;

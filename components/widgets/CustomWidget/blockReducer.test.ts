@@ -7,10 +7,6 @@ import {
 import { DEFAULT_BLOCK_STATE, WidgetBlockState } from './types';
 import { CustomGridDefinition } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function makeGrid(
   overrides?: Partial<CustomGridDefinition>
 ): CustomGridDefinition {
@@ -32,10 +28,6 @@ function makeState(
   }
   return state;
 }
-
-// ---------------------------------------------------------------------------
-// conditionPasses
-// ---------------------------------------------------------------------------
 
 describe('conditionPasses', () => {
   it('returns true when no condition', () => {
@@ -97,10 +89,6 @@ describe('conditionPasses', () => {
     ).toBe(false);
   });
 });
-
-// ---------------------------------------------------------------------------
-// buildInitialState
-// ---------------------------------------------------------------------------
 
 describe('buildInitialState', () => {
   it('returns empty state for undefined grid', () => {
@@ -278,10 +266,6 @@ describe('buildInitialState', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// blockReducer — INIT
-// ---------------------------------------------------------------------------
-
 describe('blockReducer INIT', () => {
   it('replaces state entirely', () => {
     const initial = makeState({ b1: { value: 1 } });
@@ -290,10 +274,6 @@ describe('blockReducer INIT', () => {
     expect(result).toBe(replacement);
   });
 });
-
-// ---------------------------------------------------------------------------
-// blockReducer — RESET_ALL
-// ---------------------------------------------------------------------------
 
 describe('blockReducer RESET_ALL', () => {
   it('resets all blocks to initial state from grid', () => {
@@ -321,15 +301,10 @@ describe('blockReducer RESET_ALL', () => {
 
   it('returns empty state when no grid is provided', () => {
     const state = makeState({ b1: { value: 10 } });
-    // No gridDefinition → buildInitialState(undefined) = {}
     const result = blockReducer(state, { type: 'RESET_ALL' });
     expect(result).toEqual({});
   });
 });
-
-// ---------------------------------------------------------------------------
-// blockReducer — TIMER_TICK
-// ---------------------------------------------------------------------------
 
 describe('blockReducer TIMER_TICK', () => {
   it('decrements timerRemaining by 1', () => {
@@ -349,7 +324,7 @@ describe('blockReducer TIMER_TICK', () => {
   it('is a no-op when timer is not running', () => {
     const state = makeState({ t1: { timerRunning: false, timerRemaining: 5 } });
     const result = blockReducer(state, { type: 'TIMER_TICK', blockId: 't1' });
-    expect(result).toBe(state); // same reference — no change
+    expect(result).toBe(state);
   });
 
   it('is a no-op for an unknown block', () => {
@@ -361,10 +336,6 @@ describe('blockReducer TIMER_TICK', () => {
     expect(result).toBe(state);
   });
 });
-
-// ---------------------------------------------------------------------------
-// blockReducer — BLOCK_EVENT (connections)
-// ---------------------------------------------------------------------------
 
 describe('blockReducer BLOCK_EVENT', () => {
   it('is a no-op when there is no grid', () => {
@@ -421,7 +392,7 @@ describe('blockReducer BLOCK_EVENT', () => {
       { type: 'BLOCK_EVENT', sourceId: 'btn', event: 'on-click' },
       grid
     );
-    expect(result['box'].visible).toBe(false); // unchanged
+    expect(result['box'].visible).toBe(false);
   });
 
   it('applies connection when guard condition passes', () => {
@@ -451,8 +422,6 @@ describe('blockReducer BLOCK_EVENT', () => {
   });
 
   it('increment triggers threshold events (on-value-reach-N variants)', () => {
-    // When counter increments to 3, it should trigger on-value-reach-3,
-    // which should hide the target block.
     const grid = makeGrid({
       connections: [
         {
@@ -554,10 +523,6 @@ describe('blockReducer BLOCK_EVENT', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// blockReducer — DIRECT_ACTION
-// ---------------------------------------------------------------------------
-
 describe('blockReducer DIRECT_ACTION', () => {
   it('increments a counter directly', () => {
     const state = makeState({ b1: { value: 5 } });
@@ -597,12 +562,12 @@ describe('blockReducer DIRECT_ACTION', () => {
       blockId: 'b1',
       action: 'reset',
     });
-    expect(result['b1'].value).toBe(5); // restored to initialValue, not 0
+    expect(result['b1'].value).toBe(5);
     expect(result['b1'].revealed).toBe(false);
     expect(result['b1'].flipped).toBe(false);
     expect(result['b1'].selectedOption).toBe(-1);
     expect(result['b1'].timerRunning).toBe(false);
-    expect(result['b1'].timerRemaining).toBe(30); // restored to initialDuration
+    expect(result['b1'].timerRemaining).toBe(30);
   });
 
   it('reset restores value to 0 when no initialValue was set', () => {

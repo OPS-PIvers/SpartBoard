@@ -6,7 +6,6 @@ import { resolveLabel } from '../resolveLabel';
 
 type SurfaceColorShimConfig = { cardColor?: string; cardOpacity?: number };
 
-// Thin wrapper over the shared surface color+opacity picker; opacity writes a second key via updateConfig.
 export const SurfaceColor: React.FC<FieldProps<SurfaceColorField<string>>> = ({
   field,
   value,

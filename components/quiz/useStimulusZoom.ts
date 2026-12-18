@@ -13,7 +13,6 @@ export const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1];
 export const clampZoom = (z: number) =>
   Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
-/** Next preset step above (dir 1) or below (dir -1) a possibly off-step zoom. */
 export function stepZoom(zoom: number, dir: 1 | -1): number {
   const eps = 0.001;
   if (dir === 1) return ZOOM_STEPS.find((s) => s > zoom + eps) ?? MAX_ZOOM;
@@ -22,7 +21,6 @@ export function stepZoom(zoom: number, dir: 1 | -1): number {
 
 type Focal = { x: number; y: number };
 
-/** Zoom for a scrollable stimulus viewport: buttons, Ctrl+wheel, touch pinch, optional mouse drag-pan. */
 export function useStimulusZoom(options: { dragPan?: boolean } = {}) {
   const { dragPan = false } = options;
   const [zoom, setZoom] = useState(1);
@@ -36,7 +34,6 @@ export function useStimulusZoom(options: { dragPan?: boolean } = {}) {
     setScroller(el);
   }, []);
 
-  // Keep the point under the cursor or fingers fixed across a zoom.
   useLayoutEffect(() => {
     zoomRef.current = zoom;
     const anchor = anchorRef.current;
@@ -73,7 +70,6 @@ export function useStimulusZoom(options: { dragPan?: boolean } = {}) {
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      // Keep the board's own Ctrl+scroll zoom from also running.
       e.stopPropagation();
       zoomTo(
         zoomRef.current * Math.exp(-e.deltaY * 0.01),

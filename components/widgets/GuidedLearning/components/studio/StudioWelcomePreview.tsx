@@ -20,7 +20,6 @@ interface StudioWelcomePreviewProps {
   imageAlt: string;
 }
 
-/** The student start screen as the welcome settings will show it. */
 export const StudioWelcomePreview: React.FC<StudioWelcomePreviewProps> = ({
   title,
   enabled,

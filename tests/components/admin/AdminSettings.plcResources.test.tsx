@@ -1,16 +1,6 @@
-/**
- * Tests that the "PLC Resources" tab entry has been wired into AdminSettings.
- * We don't render the full AdminSettings DOM (it has many heavy collaborators);
- * instead we verify the module shape — that PlcResourcesManager is importable
- * and that the TAB_GROUPS config includes a 'plc-resources' entry.
- *
- * Additionally we render the full AdminSettings with deep mocks to confirm the
- * tab shows up in the rail and clicking it renders PlcResourcesManager.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-// Module-shape test
 import { PlcResourcesManager } from '@/components/admin/PlcResourcesManager/PlcResourcesManager';
 
 describe('PlcResourcesManager — module shape', () => {
@@ -19,7 +9,6 @@ describe('PlcResourcesManager — module shape', () => {
   });
 });
 
-// Full rail render test — mock all heavy collaborators
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k,
@@ -42,7 +31,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-// Stub every manager that AdminSettings renders so the test doesn't need real Firestore
 vi.mock('@/components/admin/FeaturePermissionsManager', () => ({
   FeaturePermissionsManager: () => <div data-testid="feature-perms" />,
 }));

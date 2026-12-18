@@ -77,11 +77,9 @@ const ALL_WIDGET_TYPES = [
   'ai-responsible-use',
 ] as const;
 
-// Compile-time guard — adding a WidgetType without updating this array fails to compile.
 const _exhaustiveCheck: [WidgetType] extends [(typeof ALL_WIDGET_TYPES)[number]]
   ? true
   : never = true;
-// Reverse guard — a stale entry left in this array after a type is removed also fails to compile.
 const _reverseExhaustiveCheck: [(typeof ALL_WIDGET_TYPES)[number]] extends [
   WidgetType,
 ]

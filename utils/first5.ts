@@ -1,15 +1,9 @@
-/** Hour (0-23) before which the previous calendar day is used for day numbering. */
 export const ROLLOVER_HOUR = 6;
 
-/** Strips the time component from a Date, returning midnight local time. */
 export function stripTime(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-/**
- * Counts weekdays (Mon-Fri) between two dates, excluding start, including end.
- * Positive if end > start, negative if end < start.
- */
 export function countWeekdaysBetween(start: Date, end: Date): number {
   const startMs = start.getTime();
   const endMs = end.getTime();
@@ -27,11 +21,6 @@ export function countWeekdaysBetween(start: Date, end: Date): number {
   return count * sign;
 }
 
-/**
- * Computes the current First 5 day number from a stored reference point.
- * Before {@link ROLLOVER_HOUR}, the previous calendar day is used so that
- * early-morning access still shows the prior school day's content.
- */
 export function computeCurrentDayNumber(
   activeDayNumber: number,
   referenceDate: string,
@@ -39,7 +28,6 @@ export function computeCurrentDayNumber(
 ): number {
   const ref = stripTime(new Date(referenceDate + 'T00:00:00'));
 
-  // Before rollover hour, use previous calendar day
   const effective = new Date(now);
   if (effective.getHours() < ROLLOVER_HOUR) {
     effective.setDate(effective.getDate() - 1);

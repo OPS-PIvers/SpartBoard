@@ -1,9 +1,3 @@
-// Rules for pull-out group email alerts: users/{uid}/group_email_alerts (owner
-// only, schedule-shaped, no extra fields) and the admin_settings/group_reminder_emails switch.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

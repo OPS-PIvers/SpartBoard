@@ -62,7 +62,6 @@ const EMPTY: Draft = {
   topicsDone: [],
 };
 
-/** The licensure details form; only its owner ever reads what it saves (L19). */
 const LicensureForm: React.FC<{
   profile: LicensureProfile | null;
   onDone: () => void;
@@ -217,7 +216,6 @@ const LicensureForm: React.FC<{
   );
 };
 
-/** Renewal hours and mandatory topics from the private licensure profile plus SpartBoard records (L19). */
 export const LicensureCard: React.FC<{
   profile: LicensureProfile | null;
   records: readonly LearningRecord[];

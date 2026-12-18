@@ -34,7 +34,6 @@ interface WhatsNewModalProps {
   currentVersion: string;
   updateAvailable?: boolean;
   onUpdate?: () => void;
-  /** Widget update notes to list above the release notes. */
   widgetUpdates?: WidgetNotesList;
 }
 
@@ -115,9 +114,6 @@ const OverviewSection: React.FC<{ section: ChangelogThemedSection }> = ({
 );
 
 const formatEntryDate = (iso: string, language: string): string => {
-  // Parse "YYYY-MM-DD" explicitly so the Date isn't shifted by the host
-  // timezone (a bare `new Date('2026-05-19')` is interpreted as UTC midnight
-  // and can render as the previous day in negative-offset zones).
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1));
   return new Intl.DateTimeFormat(language, {
@@ -140,7 +136,6 @@ const Entry: React.FC<{
   const hasOverview =
     overviewByType !== null &&
     GROUP_ORDER.some((type) => overviewByType[type].length > 0);
-  // An entry may carry no details at all, so don't offer a disclosure that opens onto nothing.
   const hasDetails = GROUP_ORDER.some((type) => groups[type].length > 0);
 
   const [expanded, setExpanded] = useState(false);
@@ -154,9 +149,6 @@ const Entry: React.FC<{
     fix: t('whatsNew.groups.fix', { defaultValue: 'Fixes' }),
   };
 
-  // Details list: rendered inline when there's no overview, OR inside the
-  // expanded disclosure. Extracted so we only have one source of truth for
-  // the by-type render.
   const detailsList = (
     <div className="flex flex-col gap-3">
       {GROUP_ORDER.map((type) =>
@@ -279,20 +271,12 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
   const contentRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Mark this version as seen when the modal opens (semantically: opening
-  // the modal *is* the act of seeing the changelog, regardless of which
-  // button the user clicks next). The dispatched event syncs sibling
-  // consumers (the sidebar unread badge) without prop drilling.
   useEffect(() => {
     if (isOpen && latestVersion) {
       writeLastSeenVersion(latestVersion);
     }
   }, [isOpen, latestVersion]);
 
-  // Focus management: when the modal opens, move focus into the content area
-  // (the underlying Modal primitive doesn't trap or restore focus). Restore
-  // the previously-focused element on close so keyboard users land back
-  // where they were.
   useEffect(() => {
     if (!isOpen) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;

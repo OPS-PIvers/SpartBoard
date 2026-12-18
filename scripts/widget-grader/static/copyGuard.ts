@@ -1,6 +1,5 @@
 import ts from 'typescript';
 
-// Rules shared with tests/copyGuard.test.ts so the guard and the rubric scan cannot drift.
 export const MAX_WORDS = 30;
 export const TEXT_PROPS =
   /^(placeholder|description|subtitle|hint|helperText|helpText|label|emptyMessage|emptyText|message|caption|body|detail|note|heading|text|blurb|prompt|defaultValue)$/;
@@ -14,7 +13,6 @@ export const copyProblem = (text: string): string | null => {
   return null;
 };
 
-/** On-screen strings in a source file that break the copy rules. */
 export const copyProblemTexts = (sf: ts.SourceFile): string[] => {
   const out: string[] = [];
   const check = (text: string) => {
@@ -53,7 +51,6 @@ export const copyProblemTexts = (sf: ts.SourceFile): string[] => {
   return out;
 };
 
-// "Try"/"take" used as a noun for an attempt; the app always says "attempt" (components/CLAUDE.md).
 const NUM = String.raw`(?:\d+|\{\{\s*\w+\s*\}\})`;
 const COUNT = String.raw`(?:${NUM}|unlimited|more|extra|max|maximum|number of|per|total)`;
 const ORDINAL = String.raw`(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|last|final|best|another|one more)`;
@@ -98,11 +95,9 @@ const isCodeLiteral = (node: ts.StringLiteralLike, sf: ts.SourceFile) => {
   return false;
 };
 
-// "Turn in" in any form; the app always says "Submit" (Paul, 2026-11-25).
 const TURN_IN =
   /(?<!\b(?:take|takes|taking|took)\s)\bturn(?:s|ed|ing)?(?:-|\s+(?:(?:it|this|that|them|these|those|(?:your|my|their|the)\s+\w+)\s+)?)in\b/i;
 
-// A lone kebab token such as 'turned-in' is a status id, not copy.
 export const turnInWordingProblem = (text: string): boolean =>
   !/^[\w-]+$/.test(text.trim()) && TURN_IN.test(text);
 
@@ -116,7 +111,6 @@ const isConsoleArg = (node: ts.Node): boolean => {
   );
 };
 
-/** String literals, templates and JSX text in a source file that `problem` flags. */
 export const wordingTexts = (
   sf: ts.SourceFile,
   problem: (text: string) => boolean
@@ -143,10 +137,8 @@ export const wordingTexts = (
   return out;
 };
 
-/** On-screen strings in a source file that call an attempt a try or take. */
 export const attemptWordingTexts = (sf: ts.SourceFile): string[] =>
   wordingTexts(sf, attemptWordingProblem);
 
-/** On-screen strings in a source file that say "turn in" instead of "submit". */
 export const turnInWordingTexts = (sf: ts.SourceFile): string[] =>
   wordingTexts(sf, turnInWordingProblem);

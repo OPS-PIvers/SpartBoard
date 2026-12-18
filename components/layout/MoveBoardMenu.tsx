@@ -28,7 +28,6 @@ interface MoveBoardMenuProps {
   onBack: () => void;
 }
 
-/** Boards-menu sub-view that files one board into a Collection (or out of one). */
 export const MoveBoardMenu: FC<MoveBoardMenuProps> = ({
   boardName,
   currentCollectionId,
@@ -45,7 +44,6 @@ export const MoveBoardMenu: FC<MoveBoardMenuProps> = ({
     defaultValue: 'No Folder',
   });
 
-  // Mount-time focus seed on the board's current Collection.
   useEffect(() => {
     menuRef.current
       ?.querySelector<HTMLElement>('[aria-checked="true"]')

@@ -2,7 +2,6 @@ import type { LucideIcon } from 'lucide-react';
 import { Check, Ellipsis, Flag } from 'lucide-react';
 import type { ProjectStepState } from '@/types';
 
-/** Purposeful colour, one hue per state, each with a mark so colour is never the only cue. */
 export const STATE_STYLES: Record<
   ProjectStepState,
   { tone: string; Mark: LucideIcon | null }

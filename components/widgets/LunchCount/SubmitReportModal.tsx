@@ -6,17 +6,10 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { CheckCircle2, FileSpreadsheet, X, Send } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/**
- * Props for the SubmitReportModal component.
- */
 interface SubmitReportModalProps {
-  /** Whether the modal is currently open */
   isOpen: boolean;
-  /** Callback to close the modal */
   onClose: () => void;
-  /** Callback to submit the report data */
   onSubmit: (notes: string, extraPizza?: number) => Promise<void>;
-  /** The report data to display and submit */
   data: {
     date: string;
     staffName: string;
@@ -25,27 +18,16 @@ interface SubmitReportModalProps {
     hotLunchName: string;
     bentoBoxName: string;
     schoolSite: 'schumann-elementary' | 'orono-intermediate-school';
-    /** Formatted lunch time string, e.g. "11:30" */
     lunchTime: string;
-    /** Formatted grade label for the submission row, e.g. "GR3" */
     gradeLabel: string;
-    /** The fully formatted label for the spreadsheet, e.g. "11:30 - GR3 - J. Smith" */
     submissionLabel: string;
   };
-  /** Whether the report is currently being submitted */
   isSubmitting: boolean;
-  /** True when a report was already submitted today */
   alreadySubmitted?: boolean;
-  /** Notes and pizza sent earlier today, to prefill a resend */
   sentDetails?: { notes: string; extraPizza: number };
-  /** True while notes another device sent today are still loading */
   sentDetailsLoading?: boolean;
 }
 
-/**
- * A modal dialog for reviewing and submitting a lunch count report.
- * Provides fields for additional notes and site-specific data.
- */
 export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
   isOpen,
   onClose,
@@ -60,10 +42,8 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
   const [extraPizza, setExtraPizza] = useState<number | ''>('');
   const [resending, setResending] = useState(false);
 
-  // Parent closes on success without going through handleClose.
   if (!isOpen && resending) setResending(false);
 
-  // Reset form fields and close — ensures a clean slate for each new opening.
   const handleClose = useCallback(() => {
     if (isSubmitting) return;
     setNotes('');
@@ -75,9 +55,7 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
   if (!isOpen) return null;
 
   if (alreadySubmitted && !isSubmitting && !resending) {
-    // A send saved without details has no sheet key, so a resend would add a second row.
     const canResend = !!sentDetails;
-    // While another device's notes load, the resend waits instead of disappearing.
     const offerResend = canResend || sentDetailsLoading;
     return (
       <Modal
@@ -140,7 +118,6 @@ export const SubmitReportModal: React.FC<SubmitReportModalProps> = ({
 
   const isIntermediate = data.schoolSite === 'orono-intermediate-school';
 
-  /** The formatted label that will appear in column B of the spreadsheet */
   const columnBLabel = data.submissionLabel;
 
   return (

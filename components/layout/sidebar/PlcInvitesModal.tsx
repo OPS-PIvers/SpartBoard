@@ -14,10 +14,6 @@ interface PlcInvitesModalProps {
   onClose: () => void;
 }
 
-/**
- * Modal listing the current user's pending PLC invitations with Accept /
- * Decline actions. Triggered from the SidebarPlcs "Invites" button.
- */
 export const PlcInvitesModal: React.FC<PlcInvitesModalProps> = ({
   isOpen,
   onClose,

@@ -48,7 +48,6 @@ const MAX_ZOOM = 12;
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
-/** Pixel sizes for one container size; every length follows the card width so the timeline scales as a whole. */
 const timelineMetrics = (
   width: number,
   height: number,
@@ -71,12 +70,9 @@ const timelineMetrics = (
   const gap = clamp(cardW * 0.05, 6, 18);
   const toolbar = font.meta * 2 + pad * 2;
   const axisGap = font.meta * 2.2 + gap;
-  // Period names get their own strip above the cards.
   const periodRow = font.meta * 2;
   const periodStrip = periodRows * periodRow;
-  // A group's name sits above its band's top cards.
   const bandLabel = labelled ? font.meta * 1.8 : 0;
-  // Group bands never shrink below one card per side; the wall scrolls instead.
   const minArea = labelled ? bandLabel + pad * 2 + (axisGap + 44) * 2 : 100;
   const area = Math.max(
     ((areaHeight || height - toolbar) - periodStrip) / bandCount,
@@ -244,7 +240,6 @@ const CardPreview: React.FC<{
   );
 };
 
-/** Timeline on a dated axis: markers sit at each post's date, cards alternate above and below; groups get a band each. */
 export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
   session,
   submissions,
@@ -285,7 +280,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
     });
   }, [submissions, mode]);
 
-  // One band per teacher group, plus one for posts in no group; a wall without groups has a single band.
   const bands = useMemo(() => {
     const groups = (session.timelineGroups ?? []).filter((g) => g.label.trim());
     if (groups.length === 0) return [{ id: 'all', label: '', items }];
@@ -314,7 +308,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
         ? [{ id: period.id, label: period.label.trim(), start, end }]
         : [];
     });
-    // Overlapping periods put their names on separate rows of the strip.
     const rowEnds: number[] = [];
     return [...valid]
       .sort((a, b) => a.start - b.start)
@@ -343,7 +336,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
     () => items.map((item) => ({ id: item.submission.id, key: item.key })),
     [items]
   );
-  // Posts with an end date and time period edges stay to scale and inside the axis.
   const anchors = useMemo(
     () => [
       ...items.flatMap((item) =>
@@ -353,7 +345,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
     ],
     [items, periods]
   );
-  // Every band shares every date as a knot, so all bands line up on one scale.
   const sharedAnchors = useMemo(
     () => [
       ...anchors,
@@ -367,7 +358,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
     metrics.cardW,
     metrics.pad
   );
-  // Every level is true scale; long empty gaps become marked breaks. Opens on the level that fits.
   const fitZoom = useMemo(
     () =>
       fitZoomLevel(
@@ -424,7 +414,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
   );
   const open = openId ? byId.get(openId) : undefined;
 
-  // Zooming keeps the date at the middle of the view in place.
   useLayoutEffect(() => {
     const node = scrollRef.current;
     if (!node || pendingCenter.current === null) return;
@@ -466,7 +455,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
       bandGeometry.undatedStart === null
         ? contentWidth - pad
         : bandGeometry.datedEnd + cardW / 2;
-    // The solid axis runs between breaks; each break draws its own zigzag.
     const axisRuns: [number, number][] = [];
     let runStart = axisStart;
     for (const b of bandGeometry.breaks) {
@@ -726,7 +714,6 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
         className={`relative min-h-0 flex-1 overflow-x-auto ${grouped ? 'overflow-y-auto' : 'overflow-y-hidden'}`}
         onWheel={(event) => {
           const node = event.currentTarget;
-          // A wall taller than its window keeps the wheel for scrolling down.
           if (
             event.ctrlKey ||
             Math.abs(event.deltaX) > Math.abs(event.deltaY) ||

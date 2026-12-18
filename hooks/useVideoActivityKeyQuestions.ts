@@ -23,17 +23,14 @@ interface KeyState {
 export interface VideoActivityKeyQuestions {
   questions: VideoActivityQuestion[];
   loading: boolean;
-  /** The key doc was missing or unreadable, as opposed to an activity with no questions. */
   failed: boolean;
 }
 
-/** Keyed questions for grading: embedded on legacy docs, else the teacher-only key doc. */
 export function useVideoActivityKeyQuestions(
   session: Pick<VideoActivitySession, 'id' | 'questions' | 'publicQuestions'>
 ): VideoActivityKeyQuestions {
   const embedded = hasEmbeddedAnswerKey(session.questions);
   const needsFetch = !embedded && !!session.publicQuestions;
-  // Content, not identity: every session snapshot hands us a new array.
   const source = needsFetch ? JSON.stringify(session.publicQuestions) : '';
   const [loaded, setLoaded] = useState<KeyState | null>(null);
 

@@ -135,7 +135,6 @@ describe('MiniAppWidget — runtime iframe sandbox', () => {
 
     // allow-scripts + allow-same-origin on a srcDoc iframe would leak the parent origin to untrusted app JS.
     expect(tokens).not.toContain('allow-same-origin');
-    // Sanity: the app still runs — scripts/forms/popups/modals stay granted.
     expect(tokens).toEqual(
       expect.arrayContaining([
         'allow-scripts',
@@ -147,8 +146,6 @@ describe('MiniAppWidget — runtime iframe sandbox', () => {
   });
 });
 
-// `/subs` renders a teacher's board, so a substitute must see the app the
-// teacher left open and none of the authoring or launching around it.
 describe('MiniAppWidget — inside a sub share', () => {
   beforeEach(mockHooks);
 

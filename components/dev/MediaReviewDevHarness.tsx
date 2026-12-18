@@ -1,16 +1,3 @@
-/**
- * MediaReviewDevHarness — DEV-only visual harness for the org-admin student
- * media review console (Brief 4.1).
- *
- * The real console is backed by two Admin-SDK callables over production quiz
- * sessions, so there is no safe way to see its loading / empty / error /
- * partial-failure states without real student data. This harness renders the
- * presentational `MediaReviewView` against fixtures instead.
- *
- * Mounted at /media-review-dev in DEV builds only (same gating pattern as the
- * other harnesses in this directory) — excluded from production bundles.
- */
-
 import React, { useState } from 'react';
 import { MediaReviewView } from '@/components/admin/Organization/views/MediaReviewView';
 import {

@@ -237,7 +237,6 @@ describe('FreeResponseGrader — auto-advance', () => {
     expect(isArmed()).toBe(false);
     tick(REEDIT_DEBOUNCE_MS);
     await flush();
-    // The re-grade itself is still saved.
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0][2].pointsAwarded).toBe(5);
     tick(ADVANCE_DELAY_MS);

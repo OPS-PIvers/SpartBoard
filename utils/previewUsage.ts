@@ -1,4 +1,3 @@
-// Once-a-day reports of which previews a teacher has on and which they used, for the admin Previews counts.
 import type { GlobalFeature } from '@/types';
 
 const STORE_KEY = 'spart.previewUsage.v1';
@@ -49,7 +48,6 @@ async function flush(): Promise<void> {
   pending.used.clear();
   if (reach.length === 0 && used.length === 0) return;
   try {
-    // Loaded here so widgets that mark use don't pull Firebase into their tests.
     const [{ httpsCallable }, { functions, isAuthBypass }] = await Promise.all([
       import('firebase/functions'),
       import('@/config/firebase'),
@@ -71,21 +69,17 @@ function schedule(): void {
   timer = setTimeout(() => void flush(), FLUSH_MS);
 }
 
-/** The previews this teacher has on right now. */
 export function reportPreviewReach(ids: readonly GlobalFeature[]): void {
   ids.forEach((id) => pending.reach.add(id));
   schedule();
 }
 
-/** Previews whose main action calls markPreviewUsed; only these show a used count. */
 export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
   new Set<GlobalFeature>(['quiz-live-view', 'clock-analog-face']);
 
-/** Call from a preview's main action, and add the id to PREVIEW_USE_TRACKED. */
 export function markPreviewUsed(id: GlobalFeature): void {
   pending.used.add(id);
   schedule();
 }
 
-/** Test hook: sends anything queued now. */
 export const flushPreviewUsageForTest = flush;

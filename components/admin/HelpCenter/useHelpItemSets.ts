@@ -9,7 +9,6 @@ import { loadWebTourDraft } from '@/components/tours/webTours';
 const RETRY_MS = 5000;
 const MAX_RETRIES = 3;
 
-// Throws when a read failed and no set was found, so a blip isn't mistaken for a missing set.
 const loadItemSet = async (
   setId: string
 ): Promise<GuidedLearningSet | null> => {
@@ -19,7 +18,6 @@ const loadItemSet = async (
     return null;
   });
   if (building) return building;
-  // An old item can still point at a web tour draft, which publishes elsewhere.
   const draft = await loadWebTourDraft(setId).catch((err: unknown) => {
     failed = err;
     return null;
@@ -30,7 +28,6 @@ const loadItemSet = async (
   return null;
 };
 
-/** Full sets behind the Help Center's items, reloaded when the library index says one changed; undefined while loading. */
 export function useHelpItemSets(
   setIds: readonly string[],
   index: readonly GuidedLearningBuildingSetIndex[]
@@ -44,7 +41,6 @@ export function useHelpItemSets(
     key: string;
     sets: Map<string, GuidedLearningSet | null>;
   } | null>(null);
-  // Sets already read, by `id@version`, so one edited set doesn't refetch the rest.
   const cacheRef = useRef(new Map<string, GuidedLearningSet | null>());
   const [retry, setRetry] = useState({ key: '', n: 0 });
   const attempt = retry.key === key ? retry.n : 0;
@@ -63,7 +59,6 @@ export function useHelpItemSets(
           cache.set(part, set);
           return set;
         } catch {
-          // Not cached, so the next pass reads it again.
           anyFailed = true;
           return null;
         }
@@ -83,6 +78,5 @@ export function useHelpItemSets(
     };
   }, [key, attempt]);
 
-  // Keep showing the previous result while a changed set reloads.
   return loaded?.sets;
 }

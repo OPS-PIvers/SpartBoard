@@ -1,9 +1,3 @@
-// Unit tests for the Projects upload → Drive archive.
-//
-// `archiveProjectUploadCore` takes the same injectable `WallArchiveDeps` the
-// Activity Wall core does, so Storage, Drive and the OAuth refresh are stubs
-// here; only this module's own decisions are under test.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -82,7 +76,6 @@ type Bag = Record<string, unknown>;
 const isDelete = (v: unknown) =>
   typeof v === 'object' && v !== null && '__delete' in (v as Bag);
 
-/** Firestore `set(..., {merge: true})` semantics. */
 function mergeInto(target: Bag, patch: Bag): Bag {
   for (const [key, value] of Object.entries(patch)) {
     if (isDelete(value)) delete target[key];
@@ -636,7 +629,6 @@ describe('archiveProjectUploadCore', () => {
 
     expect(result.driveFileId).toBe('drive-existing');
     expect(deps.uploadToDrive).not.toHaveBeenCalled();
-    // The permission is re-applied: the prior attempt may have failed there.
     expect(deps.setDrivePermission).toHaveBeenCalled();
   });
 

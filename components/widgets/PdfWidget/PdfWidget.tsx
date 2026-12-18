@@ -43,7 +43,6 @@ import { PdfPageViewer } from './PdfPageViewer';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
 export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
 
 export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
@@ -52,16 +51,12 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { user } = useAuth();
   const { uploadAndRegisterPdf, deleteFile, uploading } = useStorage();
   const config = widget.config as PdfConfig;
-  // The library behind this widget is the substitute's own account, which has
-  // none of the teacher's PDFs in it. The open document rides the board.
   const inShare = useInSubShare();
 
   const [library, setLibrary] = useState<PdfItem[]>([]);
   const [libraryLoaded, setLibraryLoaded] = useState(false);
-  // A file pdf.js can't read falls back to the browser's own viewer.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const strokeKey = config.activePdfId ?? config.activePdfUrl ?? '';
-  // Drawing is saved on the teacher's own PDF so it outlives this widget; the board keeps a copy for shares.
   const ownsPdfDoc = !!user && !inShare && !!config.activePdfId;
   const libraryPdf = ownsPdfDoc
     ? library.find((p) => p.id === config.activePdfId)
@@ -71,7 +66,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const docPending = ownsPdfDoc && !libraryLoaded;
   const savedStrokes = libraryPdf?.pageStrokes;
 
-  // Keep the board copy in step with the PDF's drawing so shares see what the teacher sees.
   useEffect(() => {
     if (!savedStrokes || !strokeKey) return;
     const boardCopy = config.pageStrokes?.[strokeKey] ?? [];
@@ -98,7 +92,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   };
 
   const handleAddStroke = (stroke: PdfPageStroke) => {
-    // Until the library arrives a save would overwrite drawing made in another widget.
     if (docPending) return false;
     const next = [...pageStrokes, stroke];
     const all = { ...(config.pageStrokes ?? {}), [strokeKey]: next };
@@ -133,7 +126,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // Firestore real-time sync for PDF library
   useEffect(() => {
     if (!user || inShare) return;
     const pdfsRef = collection(db, 'users', user.uid, 'pdfs');
@@ -152,7 +144,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         setLibraryLoaded(true);
       },
       (err) => {
-        // Drawing falls back to the board copy rather than staying locked.
         console.error('Failed to load PDF library', err);
         setLibraryLoaded(true);
       }
@@ -191,7 +182,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       addToast('Uploading PDF…', 'info');
       const pdfData = await uploadAndRegisterPdf(user.uid, file);
       addToast(`"${pdfData.name}" saved to library`, 'success');
-      // Auto-open the newly uploaded PDF
       updateWidget(widget.id, {
         config: {
           ...config,
@@ -233,13 +223,11 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!confirmed) return;
     try {
       await deleteDoc(doc(db, 'users', user.uid, 'pdfs', id));
-      // Best-effort storage delete (may fail if URL has expired)
       try {
         await deleteFile(storagePath);
       } catch {
         // non-fatal
       }
-      // If this was the active PDF, go back to library
       if (config.activePdfId === id) {
         handleBackToLibrary(id);
       } else if (config.pageStrokes?.[id]) {
@@ -280,7 +268,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [library, user]
   );
 
-  // --- VIEWER MODE ---
   if (config.activePdfUrl) {
     const activeUrl = config.activePdfUrl;
     const leading = (
@@ -399,7 +386,6 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     );
   }
 
-  // --- LIBRARY MODE ---
   return (
     <WidgetLayout
       padding="p-0"

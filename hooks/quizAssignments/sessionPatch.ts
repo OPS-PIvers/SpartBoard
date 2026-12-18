@@ -11,7 +11,6 @@ import {
 
 export const HAND_RAISE_GATE_TIMEOUT_MS = 5000;
 
-/** True while a signed-in teacher's profile, org membership or permissions are still loading. */
 export function isHandRaiseGatePending(
   ctx:
     | {
@@ -36,13 +35,10 @@ type SessionGates = {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
   pageProtectionsOn: boolean;
-  /** Flag previous-attempt-answers; absent reads as off. */
   previousAnswersOn?: boolean;
-  /** False for a Quiz assessment: game extras are written off. */
   reviewGame: boolean;
 };
 
-/** Options mirrored onto the session doc; a `gate` limits writing only, since a clear always moves toward off. */
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
   gate?:
@@ -73,11 +69,9 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'allowPreviousAnswerCopy', gate: 'previousAnswersOn' },
 ];
 
-/** Flatten session-option toggles onto the session doc's mirror fields. */
 export function sessionOptionsToSessionPatch(
   o: QuizSessionOptions,
   gates: SessionGates,
-  /** Edit path: a key present with no value clears the session field. */
   clearRemoved = false
 ): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
@@ -89,7 +83,6 @@ export function sessionOptionsToSessionPatch(
   }
   if (gates.pageProtectionsOn) {
     if (o.blockCopyPaste !== undefined) patch.blockPrint = o.blockCopyPaste;
-    // Turning "Require fullscreen" off sends the key as undefined.
     if ('focusLevel' in o)
       patch.focusLevel = isFocusLevel(o.focusLevel)
         ? o.focusLevel
@@ -114,14 +107,9 @@ export function sessionOptionsToSessionPatch(
     )
       patch.blockPrint = deleteField();
   }
-  // `handRaiseEnabled` is deliberately NOT mirrored: it is resolved against the
-  // admin gate at create time only, so a later patch (e.g. a PLC sync) can't
-  // switch raise hand on inside a force-off building. Running sessions keep
-  // the value they were created with.
   return patch;
 }
 
-/** Create path: the previous-answer switches, only with the flag, more than one attempt and the first switch on. */
 export function previousAnswersSessionFields(
   on: boolean,
   o: Pick<
@@ -144,7 +132,6 @@ export function previousAnswersSessionFields(
   };
 }
 
-/** Protection for results shown on submit: only with per-question results on (flag submit-results-publish). */
 export function submitResultsProtection(
   o: Pick<
     QuizSessionOptions,
@@ -156,7 +143,6 @@ export function submitResultsProtection(
   return o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS;
 }
 
-/** Create path: the session's `protection` field for on-submit results, or nothing. */
 export function submitProtectionField(
   o: Parameters<typeof submitResultsProtection>[0]
 ): { protection?: ResultsProtection } {
@@ -164,7 +150,6 @@ export function submitProtectionField(
   return protection ? { protection } : {};
 }
 
-/** Settings edit: the new results protection, a clear, or undefined to leave it alone. */
 export function submitProtectionEdit(
   row:
     | {
@@ -192,12 +177,10 @@ export function submitProtectionEdit(
     resultsProtection: pick('resultsProtection'),
   });
   if (next) return next;
-  // A published class keeps the protection it was published with.
   const published = (row.scoreVisibility ?? 'none') !== 'none';
   return published ? undefined : deleteField();
 }
 
-/** Publish and Unpublish set the matching on-submit switches, so the Results step reads the same level. */
 export function publishSubmitLevelWrites(
   visibility: QuizScoreVisibility,
   protection: ResultsProtection | undefined,
@@ -223,7 +206,6 @@ export function publishSubmitLevelWrites(
   };
 }
 
-/** True when a response holds a handwritten paper answer the worker or an edit can rewrite. */
 export function hasPaperWrittenAnswer(data: QuizResponse): boolean {
   return (
     Array.isArray(data.answers) &&
@@ -231,7 +213,6 @@ export function hasPaperWrittenAnswer(data: QuizResponse): boolean {
   );
 }
 
-/** Handwritten paper answers still waiting on a transcript across a set of responses. */
 export function countPendingPaperTranscripts(
   responses: QuizResponse[]
 ): number {

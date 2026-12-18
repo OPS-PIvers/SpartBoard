@@ -1,4 +1,3 @@
-// Group meeting recording logic shared by the callables, schedules and gcPlcOrphans (docs/plans/shipped/PLC_MEETING_RECORDING.md).
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -16,7 +15,6 @@ export const STALE_RECORDING_MS = 5 * 60 * 1000;
 export const STALE_PAUSE_MS = 30 * 60 * 1000;
 export const AUDIO_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const FINALIZE_LEASE_MS = 10 * 60 * 1000;
-// Wall-clock cap from the doc's server create time; client heartbeat values are not trusted for this.
 export const MAX_RECORDING_WALL_MS = 3 * 60 * 60 * 1000;
 export const ESTIMATED_SEGMENT_MS = 30 * 1000;
 export const SWEEP_PAGE_SIZE = 200;
@@ -48,7 +46,6 @@ export interface StoredObject {
   metadata: Record<string, string>;
 }
 
-/** The Storage surface this module uses, so tests can swap in a fake bucket. */
 export interface AudioBucket {
   list: (prefix: string) => Promise<string[]>;
   read: (path: string) => Promise<StoredObject | null>;
@@ -66,8 +63,6 @@ export interface RecordingDeps {
   now: () => number;
   newId: () => string;
 }
-
-// ───────────────────────── pure helpers ─────────────────────────
 
 export function recordingPrefix(plcId: string, recordingId: string): string {
   return `${MEETING_AUDIO_ROOT}/${plcId}/${recordingId}/`;
@@ -93,7 +88,6 @@ export function partPath(
 const SEGMENT_RE =
   /^plc_meeting_audio\/([^/]+)\/([^/]+)\/(\d{1,4})\/(\d{1,5})\.webm$/;
 
-/** A live segment upload's coordinates, or null for any other object (including finalized part files). */
 export function parseSegmentPath(name: string): {
   plcId: string;
   recordingId: string;
@@ -113,7 +107,6 @@ export interface ListedAudio {
   parts: Set<number>;
 }
 
-/** Splits a recording's listing into pending segment uploads and finalized part files. */
 export function classifyListing(prefix: string, names: string[]): ListedAudio {
   const segments = new Map<number, Array<{ index: number; path: string }>>();
   const parts = new Set<number>();
@@ -146,7 +139,6 @@ export function encodeSegmentIndex(entries: SegmentEntry[]): string {
   return entries.map((e) => `${e.index}:${e.bytes}`).join(',');
 }
 
-/** Parses a part file's segment index; null when it is missing or malformed. */
 export function decodeSegmentIndex(raw: unknown): SegmentEntry[] | null {
   if (typeof raw !== 'string' || raw === '') return null;
   const out: SegmentEntry[] = [];
@@ -158,7 +150,6 @@ export function decodeSegmentIndex(raw: unknown): SegmentEntry[] | null {
   return out;
 }
 
-/** Rebuilds a part file in segment order; segments already in the part are skipped. */
 export function spliceSegments(
   existing: StoredObject | null,
   incoming: Array<{ index: number; data: Buffer }>
@@ -172,7 +163,6 @@ export function spliceSegments(
     if (total !== existing.data.length) index = null;
   }
   if (existing && !index) {
-    // Unreadable index: keep the old bytes whole as entry -1 and append the rest.
     const after = [...incoming].sort((a, b) => a.index - b.index);
     return {
       data: Buffer.concat([existing.data, ...after.map((s) => s.data)]),
@@ -209,7 +199,6 @@ export function spliceSegments(
   };
 }
 
-/** Keeps the recorder's per-part counts and adds an estimate for segments it never reported. */
 export function mergeParts(
   reported: unknown,
   segmentCounts: Map<number, number>
@@ -237,7 +226,6 @@ export function mergeParts(
   return { parts, durationMs: parts.reduce((s, p) => s + p.durationMs, 0) };
 }
 
-/** Tolerant millis read: Firestore Timestamp, number, or 0. */
 export function toMillis(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (
@@ -260,7 +248,6 @@ function num(value: unknown): number {
 export type StaleAction =
   'interrupted' | 'paused-timeout' | 'lease-expired' | 'time-limit';
 
-/** What the 5-minute finalizer should do with this recording, if anything. `serverCreatedMs` is the doc's createTime. */
 export function staleAction(
   rec: Data,
   now: number,
@@ -291,7 +278,6 @@ export function staleAction(
 
 export type LateSegmentAction = 'ignore' | 'merge' | 'recover' | 'discard';
 
-/** MR-D8: where a segment that lands after the recording stopped belongs. */
 export function lateSegmentAction(rec: Data | undefined): LateSegmentAction {
   if (!rec) return 'discard';
   const reason = rec.audioDeletedReason;
@@ -322,7 +308,6 @@ export function parseRecordingRequest(data: unknown): {
   return { plcId: d.plcId, recordingId: d.recordingId };
 }
 
-/** Mirrors `plcCanEditContent` in firestore.rules: members except viewers. */
 export function canEditPlc(plc: Data | undefined, uid: string): boolean {
   if (!plc) return false;
   const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
@@ -337,8 +322,6 @@ export function isPlcMember(plc: Data | undefined, uid: string): boolean {
   const memberUids = Array.isArray(plc?.memberUids) ? plc.memberUids : [];
   return memberUids.includes(uid);
 }
-
-// ───────────────────────── Storage + Firestore I/O ─────────────────────────
 
 export function recordingRef(
   db: Firestore,
@@ -401,7 +384,6 @@ export function defaultRecordingDeps(): RecordingDeps {
   };
 }
 
-/** Sets the WebM Duration inside the first piece (the one holding the header) and grows that piece's byte count to match. */
 export function withPlayableDuration(spliced: {
   data: Buffer;
   index: SegmentEntry[];
@@ -419,7 +401,6 @@ export function withPlayableDuration(spliced: {
   };
 }
 
-/** Folds pending segments from `source` into `target`'s part files, then deletes them. Returns per-part segment counts. */
 async function mergePendingSegments(
   bucket: AudioBucket,
   plcId: string,
@@ -445,7 +426,6 @@ async function mergePendingSegments(
         [SEGMENT_INDEX_META]: encodeSegmentIndex(playable.index),
       });
     }
-    // Segments are removed only after the part file holding them is written.
     for (const s of segs) await bucket.remove(s.path);
     counts.set(part, spliced.index.filter((e) => e.index >= 0).length);
     merged += spliced.added;
@@ -453,7 +433,6 @@ async function mergePendingSegments(
   return { counts, merged };
 }
 
-/** Takes the finalize lock when the recording is in one of `from`; returns its data, or null when another state won. */
 async function claimForFinalize(
   deps: RecordingDeps,
   ref: DocRef,
@@ -474,7 +453,6 @@ async function claimForFinalize(
 
 export type FinalizeReason = 'stopped' | StaleAction | 'late';
 
-/** Concatenates every pending segment into part files and marks the recording ready. */
 async function completeFinalize(
   deps: RecordingDeps,
   plcId: string,
@@ -511,7 +489,6 @@ async function completeFinalize(
   await ref.update(update);
 }
 
-/** Runs one finalize from `accept`ed states, then sweeps up segments that landed while the lock was held. */
 export async function finalizeRecording(
   deps: RecordingDeps,
   plcId: string,
@@ -527,7 +504,6 @@ export async function finalizeRecording(
   return true;
 }
 
-/** Re-lists after a lock is released, so a segment the trigger skipped mid-lock is still placed. */
 async function settleLateSegments(
   deps: RecordingDeps,
   plcId: string,
@@ -542,7 +518,6 @@ async function settleLateSegments(
   }
 }
 
-/** MR-D8 entry point for the Storage trigger. Returns whether any work was done. */
 export async function handleLateSegments(
   deps: RecordingDeps,
   plcId: string,
@@ -588,7 +563,6 @@ async function discardSegments(
   for (const path of doomed) await bucket.remove(path);
 }
 
-/** Moves late segments of an already-transcribed recording into a separate "Recovered audio" recording. */
 async function recoverSegments(
   deps: RecordingDeps,
   plcId: string,
@@ -627,7 +601,6 @@ async function recoverOnce(
         });
         return existingId;
       }
-      // The lock holder re-lists this parent after it releases, so it picks these segments up.
       if (e && e.status === 'finalizing') return null;
     }
     const id = deps.newId();
@@ -667,7 +640,6 @@ async function recoverOnce(
   return true;
 }
 
-/** Hard-deletes a recording's audio (MR-D9, MR-D11). Marks first so late segments are dropped, not merged. */
 export async function deleteRecordingAudio(
   deps: RecordingDeps,
   plcId: string,
@@ -683,11 +655,9 @@ export async function deleteRecordingAudio(
   for (const path of await deps.bucket.list(prefix)) {
     if (path.startsWith(prefix)) await deps.bucket.remove(path);
   }
-  // Cleared only once every object is gone, so a failed delete is retried by the daily sweep.
   await ref.update({ audioExpiresAt: admin.firestore.FieldValue.delete() });
 }
 
-/** Removes a recording entirely: audio, transcript and the doc (gcPlcOrphans, hard-deleted note). */
 export async function purgeRecording(
   deps: Pick<RecordingDeps, 'db' | 'bucket'>,
   ref: DocRef
@@ -702,8 +672,6 @@ export async function purgeRecording(
   for (const t of transcripts.docs) await t.ref.delete();
   await ref.delete();
 }
-
-// ───────────────────────── scheduled runs ─────────────────────────
 
 export async function runFinalizeStaleRecordings(
   deps: RecordingDeps
@@ -726,7 +694,6 @@ export async function runFinalizeStaleRecordings(
     const action = staleAction(doc.data(), deps.now(), created);
     if (!action) continue;
     try {
-      // The check repeats inside the transaction: a heartbeat may have landed since the query.
       const done = await finalizeRecording(
         deps,
         plcId,
@@ -750,7 +717,6 @@ export async function runSweepExpiredRecordingAudio(
 ): Promise<number> {
   const nowMs = deps.now();
   let deleted = 0;
-  // Both value types are queried: a range filter never mixes Timestamps and numbers.
   for (const bound of [admin.firestore.Timestamp.fromMillis(nowMs), nowMs]) {
     let last: admin.firestore.QueryDocumentSnapshot | undefined;
     let visited = 0;
@@ -808,7 +774,6 @@ function chargeOf(v: unknown): { docIds: string[]; id?: string } | null {
     : null;
 }
 
-// A failed refund must not block the audio delete that follows it.
 async function refundQuietly(
   deps: RecordingDeps,
   charge: { docIds: string[]; id?: string }
@@ -822,8 +787,6 @@ async function refundQuietly(
     });
   }
 }
-
-// ───────────────────────── callables ─────────────────────────
 
 export async function finalizeAsRecorder(
   deps: RecordingDeps,
@@ -902,7 +865,6 @@ export async function deleteAudioAsEditor(
     return { deleted: false };
   }
   if (rec.status === 'queued') {
-    // Re-checked in a transaction so a job claimed in the meantime keeps its audio.
     const charge = await deps.db.runTransaction(async (tx) => {
       const cur = (await tx.get(ref)).data();
       if (cur?.status === 'transcribing') {

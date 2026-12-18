@@ -1,17 +1,13 @@
-/** Pictures inside an RTF: PNG and JPEG as they are, a metafile when it wraps one bitmap (QUIZ_EXAMVIEW_IMPORT.md E11). */
-
 import type { ExtractedImage } from './types';
 
 export type RtfPictureKind = 'png' | 'jpeg' | 'wmf' | 'emf' | 'dib' | 'other';
 
-/** A `\pict` group's bytes, anchored to a line by `id`. */
 export interface RtfPicture {
   id: string;
   kind: RtfPictureKind;
   bytes: Uint8Array;
 }
 
-/** Turns a Windows bitmap file into a PNG; the browser's lives in `browserBmpToPng`. */
 export type BmpToPng = (bmp: Blob) => Promise<Blob>;
 
 const META_STRETCHDIB = 0x0f43;
@@ -20,7 +16,6 @@ const META_DIBBITBLT = 0x0940;
 const EMR_STRETCHDIBITS = 81;
 const EMR_EOF = 14;
 
-/** Records that only set up drawing state, so a metafile of them plus one bitmap is still "just a bitmap". */
 const WMF_STATE_RECORDS = new Set([
   0x0102, 0x0103, 0x0104, 0x0105, 0x0106, 0x0107, 0x0108, 0x012e, 0x0201,
   0x0209, 0x020a, 0x020b, 0x020c, 0x020d, 0x020e, 0x001e, 0x0127, 0x012d,
@@ -32,18 +27,15 @@ const BITMAP_WMF_RECORDS = new Set([
   META_DIBBITBLT,
 ]);
 
-/** Where the DIB starts inside each bitmap record, counted from the record's start. */
 const WMF_DIB_OFFSET: Record<number, number> = {
   [META_STRETCHDIB]: 28,
   [META_DIBSTRETCHBLT]: 26,
   [META_DIBBITBLT]: 22,
 };
 
-/** The packed DIB (header, colours, pixels) of a metafile that holds one bitmap, or null. */
 export function wmfBitmap(bytes: Uint8Array): Uint8Array | null {
   if (bytes.length < 18) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  // A placeable metafile starts with its own 22-byte header.
   const start = view.getUint32(0, true) === 0x9ac6cdd7 ? 22 : 0;
   if (start + 6 > bytes.length) return null;
   const headerWords = view.getUint16(start + 2, true);
@@ -55,7 +47,6 @@ export function wmfBitmap(bytes: Uint8Array): Uint8Array | null {
     if (fn === 0 || words < 3) break;
     const end = Math.min(offset + words * 2, bytes.length);
     if (BITMAP_WMF_RECORDS.has(fn)) {
-      // A second bitmap means a composed picture, which isn't one image.
       if (dib) return null;
       const at = offset + WMF_DIB_OFFSET[fn];
       if (at >= end) return null;
@@ -68,7 +59,6 @@ export function wmfBitmap(bytes: Uint8Array): Uint8Array | null {
   return dib;
 }
 
-/** The DIB of an enhanced metafile whose only drawing is one `EMR_STRETCHDIBITS`, or null. */
 export function emfBitmap(bytes: Uint8Array): Uint8Array | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
@@ -98,7 +88,6 @@ export function emfBitmap(bytes: Uint8Array): Uint8Array | null {
       !(type >= 9 && type <= 40 && type !== 15) &&
       type !== 70
     ) {
-      // Header, state and comment records are fine; any other drawing is vector art.
       return null;
     }
     offset += size;
@@ -106,12 +95,10 @@ export function emfBitmap(bytes: Uint8Array): Uint8Array | null {
   return dib;
 }
 
-/** A packed DIB with a `BITMAPFILEHEADER` in front, which browsers decode as BMP. */
 export function dibToBmp(dib: Uint8Array): Uint8Array | null {
   if (dib.length < 12) return null;
   const view = new DataView(dib.buffer, dib.byteOffset, dib.byteLength);
   const headerSize = view.getUint32(0, true);
-  // Every real DIB header is 12 bytes or 40 and up.
   if ((headerSize !== 12 && headerSize < 40) || headerSize > dib.length)
     return null;
   let colors: number;
@@ -124,7 +111,6 @@ export function dibToBmp(dib: Uint8Array): Uint8Array | null {
     const compression = view.getUint32(16, true);
     const used = headerSize >= 36 ? view.getUint32(32, true) : 0;
     colors = (used || (bpp <= 8 ? 1 << bpp : 0)) * 4;
-    // BI_BITFIELDS keeps its three masks after a 40-byte header.
     if (headerSize === 40 && compression === 3) masks = 12;
   }
   const bmp = new Uint8Array(14 + dib.length);
@@ -137,7 +123,6 @@ export function dibToBmp(dib: Uint8Array): Uint8Array | null {
   return bmp;
 }
 
-/** Bytes a browser can show, as PNG or JPEG after conversion, or null for vector-only art. */
 async function pictureImage(
   picture: RtfPicture,
   toPng: BmpToPng
@@ -177,7 +162,6 @@ async function pictureImage(
   }
 }
 
-/** The pictures a browser can show, and the ids of those it can't. */
 export async function rtfPictureImages(
   pictures: readonly RtfPicture[],
   toPng: BmpToPng
@@ -185,7 +169,6 @@ export async function rtfPictureImages(
   const images: ExtractedImage[] = [];
   const unreadable = new Set<string>();
   for (const picture of pictures) {
-    // A damaged picture costs its own question a warning, never the whole read.
     const image = await pictureImage(picture, toPng).catch(() => null);
     if (image) images.push(image);
     else unreadable.add(picture.id);
@@ -193,7 +176,6 @@ export async function rtfPictureImages(
   return { images, unreadable };
 }
 
-/** Decodes a BMP with the browser's own image decoder and re-encodes it as PNG. */
 export const browserBmpToPng: BmpToPng = async (bmp) => {
   const bitmap = await createImageBitmap(bmp);
   const canvas = document.createElement('canvas');

@@ -1,4 +1,3 @@
-// Grader flag for PLC norming: pick a level to share an anonymized copy; pick it again to unshare.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag } from 'lucide-react';
@@ -14,7 +13,6 @@ export interface PlcNormingFlagControlProps {
   responseKey: string;
   questionId: string;
   slot: 'primary' | 'addendum';
-  /** The teacher's current flag on this answer, if any. */
   level: PlcNormingLevel | null;
   isAudio: boolean;
   labels?: PlcNormingLevelLabels;
@@ -38,13 +36,11 @@ export const PlcNormingFlagControl: React.FC<PlcNormingFlagControlProps> = ({
     from: PlcNormingLevel | null;
     to: PlcNormingLevel | null;
   } | null>(null);
-  // The listener catching up clears the optimistic value without an effect.
   if (optimistic && !busy && optimistic.from !== level) setOptimistic(null);
   const shown = optimistic ? optimistic.to : level;
 
   const labelFor = (l: PlcNormingLevel) => normingLabelFor(l, labels);
 
-  // The write itself; target is the exact level to store (or null to clear).
   const write = async (target: PlcNormingLevel | null): Promise<boolean> => {
     if (busy) return false;
     setBusy(true);
@@ -73,14 +69,11 @@ export const PlcNormingFlagControl: React.FC<PlcNormingFlagControlProps> = ({
     }
   };
 
-  // Click / Space / Enter: toggle off if already active, else select; then close.
   const pick = async (next: PlcNormingLevel) => {
     const target = shown === next ? null : next;
     if (await write(target)) setOpen(false);
   };
 
-  // Arrow/Home/End: always selects (never toggles off) and never closes, since
-  // Home/End can land back on the already-checked option with no real move.
   const pickViaKeyNav = (next: PlcNormingLevel) => {
     if (shown !== next) void write(next);
   };

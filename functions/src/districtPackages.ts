@@ -1,12 +1,9 @@
-// Mirrors config/districtPackages.ts; tests/config/districtPackages.test.ts keeps them equal.
 import { OPERATOR_ORG_ID } from './authz';
 
 export type Plan = 'basic' | 'expanded' | 'full';
 
-/** A plan, the AI add-on (on top of Live class), AI on Full only, or the operator district only. */
 export type PackageSlot = Plan | 'ai' | 'ai-full' | 'operator';
 
-/** A district's licence: its plan plus whether it bought the AI add-on. */
 export interface DistrictPackage {
   plan: Plan;
   aiAddOn: boolean;
@@ -19,7 +16,6 @@ const PLAN_RANK: Record<Plan, number> = { basic: 0, expanded: 1, full: 2 };
 export const isPlan = (value: unknown): value is Plan =>
   value === 'basic' || value === 'expanded' || value === 'full';
 
-/** Package 1 Classroom tools, 2 Live class, 3 Full; see the second-district plan doc. */
 export const WIDGET_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   clock: 'basic',
   'time-tool': 'basic',
@@ -96,7 +92,6 @@ export const WIDGET_PACKAGES: Readonly<Record<string, PackageSlot>> = {
 };
 
 export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
-  // Board-only tools and appearance upgrades.
   'dashboard-sharing': 'basic',
   'dashboard-import': 'basic',
   'substitute-sharing': 'basic',
@@ -110,6 +105,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'clock-analog-face': 'basic',
   'student-discourse': 'basic',
   'dice-modes': 'basic',
+  'scoreboard-face-edit': 'basic',
   'widget-links': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',
@@ -134,7 +130,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'import-embed': 'basic',
   'import-link': 'basic',
   'import-straight-to-board': 'basic',
-  // Students on their own devices.
   'live-session': 'expanded',
   'remote-control': 'expanded',
   'anonymous-join': 'expanded',
@@ -179,7 +174,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'student-let-in': 'expanded',
   'student-live-tours': 'expanded',
   'student-results-overview': 'expanded',
-  // Grading, recordings, scans, PLCs and the Chrome extension.
   gradebook: 'full',
   analysis: 'full',
   'student-gradebook': 'full',
@@ -212,7 +206,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'web-tours': 'full',
   'live-tour-editing-v2': 'full',
   'claude-connector': 'full',
-  // The AI add-on.
   'gemini-functions': 'ai',
   'smart-paste': 'ai',
   'smart-poll': 'ai',
@@ -242,7 +235,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'help-center-ai': 'ai',
   'plc-meeting-ai-notes': 'ai-full',
   'plc-goal-coach': 'ai-full',
-  // Orono-only for now: Calendar, Tasks, Forms, Classroom and PLC Sheets scopes, Schoology, FreshService, Lunch Count, support staff.
   'google-classroom': 'operator',
   'google-tasks-sync': 'operator',
   'import-google-forms': 'operator',
@@ -259,13 +251,11 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'support-staff-run': 'operator',
 };
 
-/** Whether a package unlocks a slot; a null package is the operator district or a user with no district, never gated here. */
 export function packageAllows(
   pkg: DistrictPackage | null,
   slot: PackageSlot | undefined
 ): boolean {
   if (pkg === null) return true;
-  // An id missing from the tables is treated as Full, so a new key never opens to a smaller package.
   const need = slot ?? 'full';
   switch (need) {
     case 'operator':
@@ -289,7 +279,6 @@ export const packageAllowsFeature = (
   featureId: string
 ): boolean => packageAllows(pkg, FEATURE_PACKAGES[featureId]);
 
-/** A district's package from its org doc; anything unreadable falls back to Classroom tools with no AI. */
 export function packageFromOrgDoc(data: unknown): DistrictPackage {
   const doc = (data ?? {}) as { plan?: unknown; aiEnabled?: unknown };
   return {

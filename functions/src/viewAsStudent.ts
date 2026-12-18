@@ -1,4 +1,3 @@
-// Super admin "View as student" preview tokens (docs/plans/shipped/ADMIN_VIEW_AS.md D15).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -97,7 +96,6 @@ function classIdsFor(
 const notFound = () =>
   new HttpsError('not-found', 'That student has no work in this activity.');
 
-/** Derives the student from the teacher's own session data; nothing in the request is trusted beyond the ids. */
 export async function resolvePreviewStudent(
   db: Firestore,
   teacherUid: string,
@@ -152,7 +150,6 @@ export async function resolvePreviewStudent(
   if (typeof studentUid !== 'string' || !studentUid) throw notFound();
   return {
     studentUid,
-    // Anonymous PIN joiners key their response `pin-…`; SSO students key it by uid.
     studentRole: !req.studentKey.startsWith('pin-'),
     classIds: classIdsFor(response, session),
     path: responsePath,
@@ -195,7 +192,6 @@ export const startViewAsStudentV1 = onCall(
     const student = await resolvePreviewStudent(db, request.auth.uid, req);
     const exp = Math.min(session.expiresAtMs, claim.exp);
 
-    // Audit lands before the token exists, as for the teacher session.
     await db.collection('admin_audit_log').add(
       auditEntry('view_as_student', claim.sid, session, {
         path: student.path,

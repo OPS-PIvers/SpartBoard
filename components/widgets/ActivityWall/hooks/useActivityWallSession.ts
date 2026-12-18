@@ -1,5 +1,3 @@
-// Live session state + teacher actions for the active Activity Wall.
-
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -36,10 +34,8 @@ import {
 } from '@/utils/activityWallAssign';
 import { isSandboxed } from '@/utils/tourSandbox';
 
-/** Firestore caps a batch at 500 writes; stay under it with room to spare. */
 const CLEAR_CHUNK_SIZE = 400;
 
-/** Writes the full session mirror so rules see a complete Padlet-lite doc. */
 export const writeSessionMirror = async (
   uid: string,
   entry: ActivityWallLibraryEntry,
@@ -58,17 +54,14 @@ export const writeSessionMirror = async (
   });
 };
 
-/** Which board shares may read a wall's posts; kept out of the session doc, which students read. */
 export const wallBoardAccessDoc = (sessionId: string) =>
   doc(db, 'activity_wall_sessions', sessionId, 'boardAccess', 'boards');
 
-/** The list with `boardShareEntry` ("shareId/hostUid") added (max 3, evicting only deleted shares), or null to leave it. */
 export const nextWallBoardShareIds = async (
   known: string[],
   boardShareEntry: string
 ): Promise<string[] | null> => {
   if (known.includes(boardShareEntry)) return null;
-  // Entries without a host pin, or for this share under another host, grant nothing, so they never hold a slot.
   const shareId = boardShareEntry.split('/')[0];
   let kept = known.filter(
     (id) => id.includes('/') && id.split('/')[0] !== shareId
@@ -100,9 +93,7 @@ export interface UseActivityWallSessionResult {
   submissions: ActivityWallSubmission[];
   pendingCount: number;
   driveSync: DriveSyncCounts;
-  /** Short-link code of the active wall's most recent gallery share, live from Firestore. */
   latestShareCode: string | undefined;
-  /** Share id of the active wall's most recent gallery share, for the long-URL fallback. */
   latestShareId: string | undefined;
   approve: (submissionId: string) => Promise<void>;
   reject: (submissionId: string) => Promise<void>;
@@ -124,7 +115,6 @@ const submissionsCollection = (sessionId: string) =>
 const submissionDoc = (sessionId: string, submissionId: string) =>
   doc(db, 'activity_wall_sessions', sessionId, 'submissions', submissionId);
 
-/** Deletes every submission under a session in batched chunks. */
 export const clearWallSubmissions = async (
   sessionId: string
 ): Promise<void> => {
@@ -143,7 +133,6 @@ export type WallPostActions = Pick<
   'approve' | 'reject' | 'deletePost' | 'movePost' | 'pinPost' | 'editPost'
 >;
 
-/** Moderation writes on one session's posts, for its owner or a board co-teacher. */
 export const useWallPostActions = (
   sessionId: string | null
 ): WallPostActions => {
@@ -214,9 +203,7 @@ export const useActivityWallSession = (
   uid: string | undefined,
   entry: ActivityWallLibraryEntry | null,
   saveActivity: (entry: ActivityWallLibraryEntry) => Promise<void>,
-  /** "shareId/hostUid" of a live board share whose members may read this wall. */
   boardShareEntry?: string | null,
-  /** The class wall on show, and the wall's assignments that its Open and Closed keep in step. */
   assigned?: {
     classWall: ActivityWallAssignment | null;
     assignments: readonly ActivityWallAssignment[];
@@ -248,11 +235,9 @@ export const useActivityWallSession = (
     submissions: ActivityWallSubmission[];
   }>({ sessionId: null, submissions: [] });
 
-  // `updatedAt` is zeroed in the key so the mirror write doesn't re-fire forever.
   const mirrorKey = session
     ? JSON.stringify({ ...session, updatedAt: 0 })
     : null;
-  // A tour's sandbox wall has no session doc.
   const sandboxed = !!entry && isSandboxed(entry.id);
   useEffect(() => {
     if (!sessionId || !mirrorKey || sandboxed) return;
@@ -327,7 +312,6 @@ export const useActivityWallSession = (
     );
   }, [accessSessionId]);
 
-  // An id already listed is never rewritten, and live shares are never evicted, so open boards can't fight.
   const knownBoardShareIds =
     boardAccess && boardAccess.sessionId === accessSessionId
       ? boardAccess.ids
@@ -351,7 +335,6 @@ export const useActivityWallSession = (
           { boardShareIds: next },
           { merge: true }
         );
-        // Tells members to re-check access without putting share ids in the session doc.
         await updateDoc(doc(db, 'activity_wall_sessions', accessSessionId), {
           boardAccessAt: Date.now(),
         });
@@ -361,7 +344,6 @@ export const useActivityWallSession = (
       });
   }, [accessSessionId, boardShareEntry, missingBoardShareKey]);
 
-  // Walls saved before wall-level engagement flags inherit them once from their latest gallery share.
   const seededEntryIdRef = useRef<string | null>(null);
   const needsEngagementSeed =
     !!entry &&
@@ -396,7 +378,6 @@ export const useActivityWallSession = (
 
   const isPhotoWall = entry?.mode === 'photo';
   useEffect(() => {
-    // No reset needed: `submissions` below discards state from a stale sessionId.
     if (!sessionId) return;
     const unsubscribe = onSnapshot(
       submissionsCollection(sessionId),
@@ -448,7 +429,6 @@ export const useActivityWallSession = (
   const setAcceptingResponses = useCallback(
     async (accepting: boolean) => {
       if (!entry || !uid) return;
-      // A class's own wall opens and closes on its own, with its Assigned row.
       if (classWall) {
         await setWallAssignmentOpen(uid, classWall, accepting);
         return;

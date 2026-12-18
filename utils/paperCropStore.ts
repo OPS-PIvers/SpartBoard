@@ -1,17 +1,8 @@
-/**
- * Review crops for a resumable paper import (plan Q26). Bubble-row crops are
- * PNG data URLs, far too big for the batch doc, so they stay in this browser's
- * IndexedDB keyed by batch id. Handwriting crops (handwritten plan D21) sit
- * beside them as blobs and are also uploaded to Storage, so a review resumed
- * elsewhere can still show them. Everything here is best-effort.
- */
-
 const DB_NAME = 'spartboard-paper-review';
 const STORE = 'crops';
 
 export type WrittenBoxState = 'ink' | 'blank';
 
-/** One handwritten box read from the scan; `blob` is null when the crop lives only in Storage. */
 export interface WrittenCrop {
   seat: number;
   questionId: string;
@@ -25,7 +16,6 @@ export interface WrittenCropSet {
   crops: WrittenCrop[];
 }
 
-/** One student's straightened sheet page, kept at import (kept-pages K5); `page` is the printed page number. */
 export interface KeptPage {
   seat: number;
   page: number;
@@ -42,7 +32,6 @@ export interface CropStore {
   load: (batchId: string) => Promise<Map<string, string>>;
   saveWritten: (batchId: string, set: WrittenCropSet) => Promise<void>;
   loadWritten: (batchId: string) => Promise<WrittenCropSet | null>;
-  /** null forgets the batch's kept pages. */
   savePages: (batchId: string, set: KeptPageSet | null) => Promise<void>;
   loadPages: (batchId: string) => Promise<KeptPageSet | null>;
   clear: (batchId: string) => Promise<void>;
@@ -51,7 +40,6 @@ export interface CropStore {
 export const writtenCropKey = (seat: number, questionId: string) =>
   `${seat}:${questionId}`;
 
-/** Upload-queue key of a kept page; the prefix keeps it apart from crop keys. */
 export const keptPageKey = (seat: number, page: number) =>
   `page:${seat}:${page}`;
 
@@ -89,7 +77,6 @@ const quiet = <T>(p: Promise<T>, fallback: T): Promise<T> =>
 const isState = (v: unknown): v is WrittenBoxState =>
   v === 'ink' || v === 'blank';
 
-/** Drops anything malformed, so an old or foreign record never reaches the review. */
 export function parseWrittenCropSet(raw: unknown): WrittenCropSet | null {
   if (!raw || typeof raw !== 'object') return null;
   const { scanId, crops } = raw as { scanId?: unknown; crops?: unknown };
@@ -119,7 +106,6 @@ export function parseWrittenCropSet(raw: unknown): WrittenCropSet | null {
   return { scanId, crops: out };
 }
 
-/** Drops anything malformed; a page without its blob is useless here, since only this browser holds it. */
 export function parseKeptPageSet(raw: unknown): KeptPageSet | null {
   if (!raw || typeof raw !== 'object') return null;
   const { scanId, pages } = raw as { scanId?: unknown; pages?: unknown };
@@ -203,7 +189,6 @@ export const indexedDbCropStore: CropStore = {
     ),
 };
 
-/** For tests and environments without IndexedDB. */
 export const memoryCropStore = (): CropStore => {
   const byBatch = new Map<string, Map<string, string>>();
   const writtenByBatch = new Map<string, WrittenCropSet>();
@@ -259,16 +244,13 @@ export interface CropUploadJob {
   key: string;
   path: string;
   blob: Blob;
-  /** Set on a resumed review: the object may already exist, and the create-only rule then denies it. */
   mayExist?: boolean;
 }
 
 export interface CropUploader {
   enqueue: (job: CropUploadJob) => void;
-  /** Records a crop a previous session already uploaded. */
   markDone: (key: string) => void;
   status: (key: string) => CropUploadStatus | undefined;
-  /** Resolves once nothing is queued or uploading. */
   whenIdle: () => Promise<void>;
   retryFailed: () => void;
 }
@@ -280,7 +262,6 @@ const deniedAsExisting = (err: unknown) =>
   typeof err === 'object' &&
   (err as { code?: unknown }).code === 'storage/unauthorized';
 
-/** A small upload queue; `onChange` fires on every status change so the review can re-render. */
 export function createCropUploader(
   upload: (path: string, blob: Blob) => Promise<void>,
   onChange: (key: string, status: CropUploadStatus) => void,
@@ -312,7 +293,6 @@ export function createCropUploader(
       } catch (err) {
         const denied = deniedAsExisting(err);
         if (job.mayExist && denied) return 'done' as const;
-        // A failed upload may still have landed, so a later denial means it exists.
         if (!denied) job.mayExist = true;
       }
     }

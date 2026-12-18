@@ -15,7 +15,6 @@ export interface LandingTabSpec {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
-/** D16: Completed becomes Gradebook when the student gradebook is on. */
 export function landingTabs(
   p: LandingPartition,
   gradesEnabled: boolean,

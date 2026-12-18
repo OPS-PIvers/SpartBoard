@@ -1,4 +1,3 @@
-// Live-tour conditions the connector accepts; the lists are generated from config/tourConditions.ts.
 import { z } from 'zod';
 import {
   TOUR_CONDITION_DONE_FACTS,

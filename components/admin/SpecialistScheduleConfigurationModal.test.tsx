@@ -18,7 +18,6 @@ const snapshot = (overrides: Record<string, unknown>): DocumentSnapshot =>
     ...overrides,
   }) as unknown as DocumentSnapshot;
 
-// Minimal lucide-react stub — avoids loading the full icon bundle.
 vi.mock('lucide-react', () => {
   function icon(name: string) {
     const Stub = (props: React.HTMLAttributes<HTMLSpanElement>) =>
@@ -39,9 +38,6 @@ vi.mock('lucide-react', () => {
   });
 });
 
-// isAuthBypass:true (the default for every test but the load-path one below)
-// short-circuits fetchConfig/handleSave so no Firestore network calls happen
-// during render. A getter lets one test flip it to exercise the real load.
 let mockIsAuthBypass = true;
 vi.mock('@/config/firebase', () => ({
   db: {},
@@ -101,7 +97,6 @@ describe('SpecialistScheduleConfigurationModal', () => {
 
     expect(screen.getByText('🎵 Music')).toBeInTheDocument();
     expect(screen.queryByText('No options added.')).not.toBeInTheDocument();
-    // Media is Schumann-only — its absence is what distinguishes the Intermediate set from Schumann's.
     expect(screen.queryByText('📖 Media')).not.toBeInTheDocument();
   });
 
@@ -124,9 +119,6 @@ describe('SpecialistScheduleConfigurationModal', () => {
   });
 
   it('finds a Firestore-saved buildingDefaults entry keyed by the canonical id when the org building record still resolves to the legacy raw id', async () => {
-    // A real-world mismatch: the saved config was written (or normalized)
-    // under the canonical short id, but useAdminBuildings() still resolves
-    // this org's building doc to its legacy long-form id.
     mockIsAuthBypass = false;
     mockUseAdminBuildings.mockReturnValue(building('schumann-elementary'));
     vi.mocked(getDoc).mockResolvedValue(
@@ -153,8 +145,6 @@ describe('SpecialistScheduleConfigurationModal', () => {
     render(<SpecialistScheduleConfigurationModal isOpen onClose={vi.fn()} />);
 
     expect(await screen.findByText('🔬 Science')).toBeInTheDocument();
-    // If the lookup missed (raw-id bug), it would have fallen back to the
-    // Schumann defaults instead of the saved custom option set.
     expect(screen.queryByText('🎵 Music')).not.toBeInTheDocument();
   });
 

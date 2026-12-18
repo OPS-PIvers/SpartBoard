@@ -1,4 +1,3 @@
-// Video Activity answer key: server grading for students, and the scrub that keeps the key off session docs.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
@@ -21,7 +20,6 @@ const SESSIONS = 'video_activity_sessions';
 const MAX_ID_LENGTH = 128;
 const MAX_ANSWER_LENGTH = 2000;
 const CLOSE_GRACE_MS = 120_000;
-/** HttpsError details reason for a live answer outside its open window (D20). */
 export const QUESTION_CLOSED_REASON = 'question-closed';
 
 export interface CheckVideoActivityAnswerInput {
@@ -31,7 +29,6 @@ export interface CheckVideoActivityAnswerInput {
 }
 
 export interface CheckVideoActivityAnswerResult {
-  /** Null when right and wrong is hidden from this caller. */
   isCorrect: boolean | null;
   correctAnswer: string;
 }
@@ -79,7 +76,6 @@ const keyQuestions = (raw: unknown): VaKeyQuestion[] =>
       )
     : [];
 
-/** Teacher-paced sessions accept an answer only for the open question (D8, D20). */
 export function isLiveQuestionOpen(
   session: Record<string, unknown>,
   questionId: string
@@ -93,7 +89,6 @@ export function isLiveQuestionOpen(
   );
 }
 
-// Mirrors the player's no-skip order; a scripted client can still walk it, but recorded answers are locked.
 export function allEarlierAnswered(
   questions: VaKeyQuestion[],
   target: VaKeyQuestion,
@@ -119,7 +114,6 @@ export function allEarlierAnswered(
 const asRecord = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
 
-/** Response field holding what this callable recorded, which the student rule can't write. */
 export const CHECKED_ANSWERS_FIELD = 'checkedAnswers';
 const NO_VERDICT: CheckVideoActivityAnswerResult = {
   isCorrect: null,
@@ -136,7 +130,6 @@ const answerList = (data: Record<string, unknown>): AnswerEntry[] =>
 const attemptOf = (data: Record<string, unknown>): number =>
   typeof data.completedAttempts === 'number' ? data.completedAttempts : 0;
 
-/** The answer this callable recorded for the question in this attempt, while it is still the scored one. */
 export function serverRecordedAnswer(
   data: Record<string, unknown>,
   questionId: string
@@ -148,7 +141,6 @@ export function serverRecordedAnswer(
   return first?.answer === rec.answer ? rec.answer : null;
 }
 
-// Docs the scrub trigger has not reached yet still embed the key.
 const sessionKeyQuestions = (
   keySnap: { exists: boolean; data: () => Record<string, unknown> | undefined },
   session: Record<string, unknown>
@@ -183,7 +175,6 @@ export async function handleCheckVideoActivityAnswer(
   const session = sessionSnap.data() ?? {};
   const isTeacher = session.teacherUid === callerUid;
   const isViewOnly = session.mode === 'view-only';
-  // Joined students, the owning teacher (preview), and view-only share viewers.
   if (responseSnap.empty && !isTeacher && !isViewOnly)
     throw new HttpsError('permission-denied', 'Join the activity first.');
 
@@ -199,18 +190,14 @@ export async function handleCheckVideoActivityAnswer(
   const responseDoc = responseSnap.docs[0];
   const isLive = session.sessionMode === 'teacher';
   const isStudent = !isTeacher && !isViewOnly && !!responseDoc;
-  // PIN joins and share views cost nothing to repeat; a uid-keyed response is a signed-in or pinLoginV1 seat.
   const freeIdentity = !isTeacher && responseDoc?.id !== callerUid;
-  // A graded self-paced answer gets no verdict or key on any PIN seat (pinLoginV1 ones too), or when one sign-in holds several seats.
   const untiedSeat =
     isStudent &&
     !isLive &&
     !rules.requireCorrectAnswer &&
     (freeIdentity || pinLogin || responseSnap.docs.length > 1);
-  // A live student waits for the board's reveal, and a hidden answer never leaves the server.
   const withholdKey =
     (isLive && isStudent) || (!isTeacher && !rules.revealAnswer) || untiedSeat;
-  // Right and wrong waits for the reveal too, and a hidden key's verdicts never go to a free identity.
   const withholdResult =
     !isTeacher &&
     (isLive ||
@@ -220,7 +207,6 @@ export async function handleCheckVideoActivityAnswer(
   const shortAnswer = isVaShortAnswer(question);
   if (shortAnswer && input.answer.trim().length === 0)
     throw new HttpsError('invalid-argument', 'Type an answer first.');
-  // A short answer has no key: it is saved for the teacher to mark, never right or wrong here.
   const result = (answer: string): CheckVideoActivityAnswerResult => ({
     isCorrect:
       withholdResult || shortAnswer ? null : gradeVaAnswer(question, answer),
@@ -249,18 +235,14 @@ export async function handleCheckVideoActivityAnswer(
       'Answer the earlier questions first.'
     );
   const closeAt: unknown = session.closeAt;
-  // A finished or closed response takes no new answer, so it gets no verdict either.
   const endedAt = typeof session.endedAt === 'number' ? session.endedAt : 0;
-  // Mirrors the rules' beforeClose and runOpen, with the same unlock exemption.
   const shut = (data: Record<string, unknown>) =>
     data.completedAt != null ||
     (data.unlocked !== true &&
       ((typeof closeAt === 'number' && nowMs > closeAt + CLOSE_GRACE_MS) ||
         (session.status === 'ended' && nowMs >= endedAt + CLOSE_GRACE_MS)));
-  // Require-correct mode only ever records correct answers, so revealing the key can't change a score.
   if (!isLive && rules.requireCorrectAnswer)
     return shut(responseDoc.data()) ? NO_VERDICT : result(input.answer);
-  // Otherwise the checked answer is the graded one: record it first, so probing spends the attempt.
   return db.runTransaction(async (tx) => {
     const [snap, liveSnap] = await Promise.all([
       tx.get(responseDoc.ref),
@@ -269,11 +251,9 @@ export async function handleCheckVideoActivityAnswer(
     const data = snap.data() ?? {};
     const recorded = serverRecordedAnswer(data, question.id);
     if (recorded !== null) return result(recorded);
-    // Re-read here, so an answer lands before the reveal (and is stamped) or is refused.
     if (liveSnap && !isLiveQuestionOpen(liveSnap.data() ?? {}, question.id))
       throw questionClosed();
     const answers = answerList(data);
-    // Only an answer this callable recorded is ever graded for a student.
     if (answers.some((a) => a?.questionId === question.id) || shut(data))
       return NO_VERDICT;
     tx.update(responseDoc.ref, {
@@ -283,7 +263,6 @@ export async function handleCheckVideoActivityAnswer(
           questionId: question.id,
           answer: input.answer,
           answeredAt: nowMs,
-          // The student can read their own response, so a hidden verdict stays off it until Publish re-grades.
           ...(withholdResult || shortAnswer
             ? {}
             : { isCorrect: gradeVaAnswer(question, input.answer) }),
@@ -298,7 +277,6 @@ export async function handleCheckVideoActivityAnswer(
   });
 }
 
-/** Once the board reveals a live question, stamps each response's verdict for it. */
 export async function stampRevealedVerdicts(
   db: admin.firestore.Firestore,
   sessionId: string,
@@ -325,7 +303,6 @@ export async function stampRevealedVerdicts(
     (q) => q.id === questionId
   );
   if (!question || isVaShortAnswer(question)) return 0;
-  // The first answer to the question and its verdict, or null when it is already stamped right.
   const pendingStamp = (data: Record<string, unknown>) => {
     const answers = [...answerList(data)];
     const i = answers.findIndex((a) => a?.questionId === questionId);
@@ -389,7 +366,6 @@ const stampMillis = (value: unknown): number | null =>
       ? value
       : null;
 
-/** Moves an embedded key into `key/answers`; drops the key doc when the session goes. */
 export async function scrubVideoActivitySessionKey(
   db: admin.firestore.Firestore,
   sessionId: string,
@@ -409,7 +385,6 @@ export async function scrubVideoActivitySessionKey(
     return 'deleted';
   }
   if (!hasEmbeddedKey(after.questions)) return 'clean';
-  // A pre-release tab reads `questions` directly, so a live session (even one it just created) keeps it until it ends or the backfill asks.
   const requested = stampMillis(after.keyScrubRequestedAt);
   const backfillAsked =
     requested !== null &&

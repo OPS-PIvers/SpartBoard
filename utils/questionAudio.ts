@@ -1,4 +1,3 @@
-// Where a recorded question prompt plays from, and how its length reads.
 import type { QuestionAudio } from '@/types';
 import { driveMediaUrl } from '@/utils/quizStimuli';
 

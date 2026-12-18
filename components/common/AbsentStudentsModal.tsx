@@ -14,12 +14,6 @@ interface AbsentStudentsModalProps {
   roster: ClassRoster;
 }
 
-/**
- * Full-screen tappable grid for marking students absent for the current day.
- * The absent list is stored on the roster metadata with a date stamp, so it
- * auto-clears when the date changes and applies to every widget that reads
- * the same class (Randomizer, Stations, etc.).
- */
 export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
   isOpen,
   onClose,

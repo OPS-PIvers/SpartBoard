@@ -1,26 +1,11 @@
-// Cloud Function unit tests for `handleDetachPlcSyncLinkage` (Wave 4,
-// PRD §5.3 / Decision 5.3). Mirrors `plcQuizSyncJoin.test.ts` and pins the
-// security-critical Admin-SDK membership check — the rule that prevents a
-// non-PLC-member from mutating a synced group's `participants` map by
-// knowing a PLC content id alone — plus the idempotency + missing-group
-// contracts.
-//
-// We exercise `handleDetachPlcSyncLinkage` with a stub Firestore rather
-// than mocking the `onCall` wrapper. The wrapper's auth / argument
-// validation is trivial; the transaction body is where the invariants
-// live.
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-// Mock firebase-admin so the module-level `functionsInit` side effect
-// no-ops (`admin.apps.length > 0`) and we have a stable surface.
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
   firestore: vi.fn(),
 }));
 
-// `./functionsInit` calls `setGlobalOptions` at import time.
 vi.mock('firebase-functions/v2', () => ({
   setGlobalOptions: vi.fn(),
 }));
@@ -41,10 +26,6 @@ import {
   type PlcSyncLinkageKind,
 } from './detachPlcSyncLinkage';
 
-// ---------------------------------------------------------------------------
-// Stub Firestore — minimal surface for the transaction handler.
-// ---------------------------------------------------------------------------
-
 interface DocSnap {
   exists: boolean;
   data: () => Record<string, unknown> | undefined;
@@ -54,12 +35,10 @@ interface StubState {
   plc: Record<string, unknown> | null;
   header: Record<string, unknown> | null;
   group: Record<string, unknown> | null;
-  /** Captured tx.update() calls — `[path, patch]` per call. */
   updates: Array<{ path: string; patch: Record<string, unknown> }>;
   sets?: Array<{ path: string; data: Record<string, unknown> }>;
 }
 
-/** Header subcollection name for a given kind (mirrors KIND_CONFIG). */
 const HEADER_COLLECTION: Record<PlcSyncLinkageKind, string> = {
   quiz: 'quizzes',
   'video-activity': 'video_activities',
@@ -143,10 +122,6 @@ function makeDb(state: StubState, kind: PlcSyncLinkageKind) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 const PLC_ID = 'plc-rules-test';
 const CONTENT_ID = 'pc-1';
 const SYNC_GROUP_ID = 'sync-group-1';
@@ -187,8 +162,6 @@ describe('handleDetachPlcSyncLinkage - membership gate', () => {
         CONTENT_ID
       )
     ).rejects.toMatchObject({ code: 'permission-denied' });
-    // A rejected caller must NOT have caused any participant writes — else a
-    // non-member could evict participants from a group they don't belong to.
     expect(state.updates).toHaveLength(0);
   });
 
@@ -200,7 +173,7 @@ describe('handleDetachPlcSyncLinkage - membership gate', () => {
   });
 
   it('rejects when memberUids is missing or non-array (treated as empty)', async () => {
-    state.plc = {}; // no memberUids field
+    state.plc = {};
     await expect(
       handleDetachPlcSyncLinkage(db(), MEMBER_UID, PLC_ID, 'quiz', CONTENT_ID)
     ).rejects.toMatchObject({ code: 'permission-denied' });
@@ -216,7 +189,7 @@ describe('handleDetachPlcSyncLinkage - data shape gates', () => {
   });
 
   it('rejects when syncGroupId is missing (failed-precondition)', async () => {
-    state.header = {}; // exists but no syncGroupId
+    state.header = {};
     await expect(
       handleDetachPlcSyncLinkage(db(), MEMBER_UID, PLC_ID, 'quiz', CONTENT_ID)
     ).rejects.toMatchObject({ code: 'failed-precondition' });
@@ -257,10 +230,8 @@ describe('handleDetachPlcSyncLinkage - detach semantics', () => {
       participants: Record<string, unknown>;
       updatedAt: number;
     };
-    // The caller is gone; the teammate remains untouched.
     expect(Object.keys(patch.participants)).toEqual(['member-b']);
     expect(typeof patch.updatedAt).toBe('number');
-    // Leaves a server-only marker so Undo can re-join through this header.
     expect(state.sets).toHaveLength(1);
     expect(state.sets?.[0]).toMatchObject({
       path: `synced_quizzes/${SYNC_GROUP_ID}/plcDetached/${MEMBER_UID}`,
@@ -284,9 +255,6 @@ describe('handleDetachPlcSyncLinkage - detach semantics', () => {
       remainingParticipants: 0,
       alreadyDetached: false,
     });
-    // The group doc is updated (participants emptied) but NOT deleted —
-    // re-share must still resolve the doc rather than 404. Reaping is the
-    // nightly gcPlcOrphans job's responsibility.
     expect(state.updates).toHaveLength(1);
     const patch = state.updates[0].patch as {
       participants: Record<string, unknown>;
@@ -311,15 +279,12 @@ describe('handleDetachPlcSyncLinkage - detach semantics', () => {
       remainingParticipants: 1,
       alreadyDetached: true,
     });
-    // No update — re-detaching must NOT rewrite the participants map or
-    // bump version. A no-op write would race the owning client's
-    // strictly-monotonic version rule.
     expect(state.updates).toHaveLength(0);
     expect(state.sets).toBeUndefined();
   });
 
   it('tolerates a group doc with no participants map (treated as empty)', async () => {
-    state.group = { version: 2 }; // no participants field
+    state.group = { version: 2 };
     const result = await handleDetachPlcSyncLinkage(
       db(),
       MEMBER_UID,
@@ -351,8 +316,6 @@ describe('handleDetachPlcSyncLinkage - video-activity kind', () => {
       alreadyDetached: false,
     });
     expect(state.updates).toHaveLength(1);
-    // Critical: a quiz-kind detach must never touch synced_video_activities
-    // and vice versa. The update lands on the VA collection.
     expect(state.updates[0].path).toBe(
       `synced_video_activities/${SYNC_GROUP_ID}`
     );

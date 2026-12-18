@@ -9,7 +9,6 @@ import {
   type FracRect,
 } from '@/components/tours/web/pictureTarget';
 
-/** A layer drawn at CSS size and scaled; its transform also holds the tour chrome's fixed layers inside it. */
 export const Scaled: React.FC<{
   css: Size;
   k: number;
@@ -32,15 +31,12 @@ export const Scaled: React.FC<{
   </div>
 );
 
-/** The step as its tip reads it: title and words. */
 export interface PreviewStep {
   title: string;
   text: string;
-  /** Observe steps show the tip's own Next, as the real tour does. */
   observe: boolean;
 }
 
-/** The step's tip as the learner reads it. */
 export const PreviewTip: React.FC<{
   step: PreviewStep;
   index: number;
@@ -87,7 +83,6 @@ export const PreviewTip: React.FC<{
   </TourTip>
 );
 
-/** The ring on a picture, and its tip too unless `withTip` is off; `size` is the frame's size in its own pixels. */
 export const RingAndTip: React.FC<{
   step: PreviewStep;
   index: number;
@@ -95,7 +90,6 @@ export const RingAndTip: React.FC<{
   size: Size;
   frac: FracRect;
   withTip?: boolean;
-  /** While marking up: the ring alone (no dim) and a faint tip, to place shapes around. */
   guide?: boolean;
 }> = ({ step, index, total, size, frac, withTip = true, guide = false }) => {
   const [tipRef, tipSize] = useMeasured<HTMLDivElement>();
@@ -117,7 +111,6 @@ export const RingAndTip: React.FC<{
     { x: rect.x, y: rect.y, w: rect.width, h: rect.height }
   );
   return (
-    // inert: the preview is a picture of the tour, never a live one.
     <div
       inert
       data-testid={guide ? 'web-stage-guide' : 'web-stage-preview'}
@@ -151,7 +144,6 @@ export const RingAndTip: React.FC<{
           />
         </svg>
       ) : (
-        // No breathe loop: a still frame of it reads as a second, wider ring.
         <TourSpotlight rect={rect} clickThrough glide={false} />
       )}
       {withTip && (

@@ -9,7 +9,6 @@ import { stampSeatsForDeletedHeader } from './plcHeaderSeatStamp';
 
 type Db = Parameters<typeof revokeDepartedSyncSeats>[0];
 
-// Timeline: PLC roots at 100, headers at 200+, PLC joins after their header.
 const joined = { joinedAt: 300 };
 const owner = { joinedAt: 50 };
 
@@ -88,7 +87,6 @@ describe('revokeDepartedSyncSeats', () => {
 
   it('keeps the seat on a group the leaver brought into this PLC', async () => {
     const s = seed();
-    // Even when their clock ran ahead of the server's header time.
     s.store.set('synced_quizzes/g2', {
       participants: { lead: joined, leaver: { joinedAt: 900 } },
     });
@@ -404,10 +402,8 @@ describe('stampSeatsForDeletedHeader', () => {
       via: 'plc',
       plcId: 'p1',
     });
-    // The lead created the group before the PLC had it.
     expect(seatOf(s, 'synced_quizzes/g1', 'lead')).toEqual(owner);
     s.store.set('plcs/p1', { memberUids: ['lead'] });
-    // A re-share by the leaver no longer changes the verdict.
     put(
       s,
       'plcs/p1/quizzes/again',
@@ -444,7 +440,6 @@ describe('stampSeatsForDeletedHeader', () => {
     });
     expect(await del(s, 'plcs/p1/quizzes/h1', 'quiz')).toBe(0);
     expect(s.writes).toEqual([]);
-    // The member who brought the group in stays unstamped; the teammate who joined is stamped.
     expect(await del(s, 'plcs/p1/quizzes/h2', 'quiz')).toBe(1);
     expect(seatOf(s, 'synced_quizzes/g2')).toEqual(owner);
     expect(seatOf(s, 'synced_quizzes/g2', 'lead')).toMatchObject({
@@ -474,7 +469,6 @@ describe('stampSeatsForDeletedHeader', () => {
     expect(seatOf(s, 'synced_quizzes/g1', 'gone')).toMatchObject({
       plcId: 'p1',
     });
-    // Cal leaving the other PLC still ends the seat it granted.
     s.store.set('plcs/pB', { memberUids: ['lead'] });
     expect(await revoke(s, ['cal'], 7, 'pB')).toBe(1);
     expect(seatOf(s, 'synced_quizzes/g1', 'cal')).toBeUndefined();

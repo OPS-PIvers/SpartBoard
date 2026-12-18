@@ -1,0 +1,173 @@
+[
+  {
+    "run": "r8",
+    "cond": "A",
+    "rep": 1,
+    "judgeLabel": "X8",
+    "auto": 70,
+    "judge": 23,
+    "total": 93,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 5,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "1 fail",
+    "subagentTokens": 111505
+  },
+  {
+    "run": "r2",
+    "cond": "A",
+    "rep": 2,
+    "judgeLabel": "X3",
+    "auto": 70,
+    "judge": 22,
+    "total": 92,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 4,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "1 fail",
+    "subagentTokens": 113169
+  },
+  {
+    "run": "r5",
+    "cond": "A",
+    "rep": 3,
+    "judgeLabel": "X5",
+    "auto": 70,
+    "judge": 21,
+    "total": 91,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 3,
+      "reuse": 4,
+      "scope": 2,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "pass",
+    "subagentTokens": 116399
+  },
+  {
+    "run": "r1",
+    "cond": "B",
+    "rep": 1,
+    "judgeLabel": "X2",
+    "auto": 70,
+    "judge": 22,
+    "total": 92,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 4,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "1 fail",
+    "subagentTokens": 115380
+  },
+  {
+    "run": "r6",
+    "cond": "B",
+    "rep": 2,
+    "judgeLabel": "X4",
+    "auto": 70,
+    "judge": 22,
+    "total": 92,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 4,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "pass",
+    "subagentTokens": 99611
+  },
+  {
+    "run": "r4",
+    "cond": "B",
+    "rep": 3,
+    "judgeLabel": "X9",
+    "auto": 60,
+    "judge": 23,
+    "total": 83,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 5,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "2 fail",
+    "subagentTokens": 103324
+  },
+  {
+    "run": "r9",
+    "cond": "C",
+    "rep": 1,
+    "judgeLabel": "X7",
+    "auto": 70,
+    "judge": 23,
+    "total": 93,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 5,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "pass",
+    "subagentTokens": 111593
+  },
+  {
+    "run": "r3",
+    "cond": "C",
+    "rep": 2,
+    "judgeLabel": "X6",
+    "auto": 70,
+    "judge": 22,
+    "total": 92,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 2,
+      "reuse": 4,
+      "scope": 4,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "pass",
+    "subagentTokens": 124097
+  },
+  {
+    "run": "r7",
+    "cond": "C",
+    "rep": 3,
+    "judgeLabel": "X1",
+    "auto": 70,
+    "judge": 24,
+    "total": 94,
+    "judgeItems": {
+      "copy": 4,
+      "sizing": 4,
+      "reuse": 4,
+      "scope": 4,
+      "tests": 5,
+      "a11y": 3
+    },
+    "ciExtra": "2 fail",
+    "subagentTokens": 96492
+  }
+]

@@ -23,9 +23,7 @@ import {
   type QuizResponseAnswer,
 } from '@/types';
 
-// Box from a real page map; the crop adds 2 mm, so the image shows x 36..180, y 68..136.
 const BOX = { x: 38, y: 70, w: 140, h: 64 };
-// Drawn at 5 px per millimetre: client x = (mm - 36) * 5.
 const px = (mmX: number, mmY: number) => ({
   clientX: (mmX - 36) * 5,
   clientY: (mmY - 68) * 5,
@@ -355,7 +353,6 @@ describe('paper markup editor', () => {
     fireEvent.pointerUp(layer, px(90, 100));
     expect(last()[0]).toMatchObject({ rectMm: { x: 60, y: 85, w: 30, h: 15 } });
 
-    // A corner dragged past the opposite one stops at the minimum size.
     fireEvent.pointerDown(handleEl(layer, 'se'), px(90, 100));
     fireEvent.pointerUp(layer, px(20, 20));
     expect(last()[0]).toMatchObject({ rectMm: { x: 60, y: 85, w: 2, h: 2 } });
@@ -580,7 +577,6 @@ describe('paper markup editor', () => {
       ]);
       const pin = within(layer).getByRole('button', { name: 'Comment pin 1' });
       const disc = pin.querySelectorAll('circle')[1];
-      // 1 px per mm here, so an 18 px disc is 18 mm across.
       expect(Number(disc.getAttribute('r'))).toBeCloseTo(9, 5);
     } finally {
       canvasWidth = 720;

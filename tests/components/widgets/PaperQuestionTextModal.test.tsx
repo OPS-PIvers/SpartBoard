@@ -30,7 +30,6 @@ import type {
 import { DialogProvider } from '@/context/DialogContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
 
-// The real dialog shows the AI cost prompt.
 vi.unmock('@/context/useDialog');
 
 const withDialogs = ({ children }: { children: React.ReactNode }) => (
@@ -94,7 +93,6 @@ const chooseFile = () => {
   fireEvent.change(input, { target: { files: [file] } });
 };
 
-/** The shared uploader: the test goes in its zone, then Read. */
 const chooseTest = async () => {
   const file = new File([new Uint8Array(4)], 'test.pdf', {
     type: 'application/pdf',
@@ -183,12 +181,6 @@ describe('PaperQuestionTextModal', () => {
   });
 });
 
-/**
- * Filling a stub from the import wizard's readers (D17). The win over the
- * OCR path is that choices and the key come across too, so a teacher who
- * scanned a printed multiple-choice test gets a quiz that can be assigned
- * rather than three rows of text and four blank choices each.
- */
 describe('PaperQuestionTextModal with the shared readers', () => {
   const question = (
     number: number,
@@ -238,7 +230,6 @@ describe('PaperQuestionTextModal with the shared readers', () => {
     expect(saved.questions[0].text).toBe('Question 1 from the paper');
     expect(saved.questions[0].correctAnswer).toBe('Second');
     expect(saved.questions[0].incorrectAnswers).toEqual(['First', 'Third']);
-    // The key came from the paper, so the teacher no longer owes one.
     expect(saved.questions[0].needsKey).toBeUndefined();
   });
 
@@ -276,7 +267,6 @@ describe('PaperQuestionTextModal with the shared readers', () => {
 
     const saved = onSave.mock.calls[0][0];
     expect(saved.questions[0].text).toBe('My own wording');
-    // Editing the stem must not cost the question its choices.
     expect(saved.questions[0].incorrectAnswers).toEqual(['First', 'Third']);
   });
 

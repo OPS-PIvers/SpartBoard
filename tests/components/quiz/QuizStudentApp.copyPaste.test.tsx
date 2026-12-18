@@ -1,14 +1,3 @@
-/**
- * Coverage for the teacher-configurable "Block Copy & Paste" quiz setting
- * (session.blockCopyPaste). When enabled, the student quiz-taking surface
- * (question prompt + answer fields) suppresses copy / cut / paste so a
- * student can't paste a block of text composed in another tab. When off
- * (default), the clipboard works normally.
- *
- * The harness mirrors QuizStudentApp.selfPaced.test.tsx: a stateful
- * `useQuizSessionStudent` mock drives the active-question render, and an
- * SSO user auto-joins so the answer field mounts.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -39,7 +28,6 @@ const { mockAuth, mockJoinQuizSession, mockLookupSession, hookState } =
     };
   });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
@@ -95,9 +83,6 @@ const SHORT_QUESTION: QuizPublicQuestion = {
   timeLimit: 0,
 };
 
-// jsdom does not implement document.execCommand; install a stub the editor's
-// paste handler can call (and we can assert against) to distinguish "blocked"
-// (no insert) from "allowed" (plain-text insert).
 type ExecHost = { execCommand?: unknown };
 const withExecStub = async (
   run: (exec: ReturnType<typeof vi.fn>) => Promise<void>
@@ -165,13 +150,10 @@ describe('QuizStudentApp — Block Copy & Paste', () => {
     hookState.session = buildSession({ blockCopyPaste: true });
     render(<QuizStudentApp />);
     const input = await getFibInput();
-    // fireEvent returns false when the event's default action was prevented.
     expect(
       fireEvent.paste(input, { clipboardData: { getData: () => 'Paris' } })
     ).toBe(false);
     expect(fireEvent.cut(input)).toBe(false);
-    // Drag-and-drop is the other channel for importing externally-composed
-    // text — the container guard blocks it too.
     expect(
       fireEvent.drop(input, { dataTransfer: { getData: () => 'Paris' } })
     ).toBe(false);
@@ -184,15 +166,12 @@ describe('QuizStudentApp — Block Copy & Paste', () => {
         publicQuestions: [SHORT_QUESTION],
       });
       render(<QuizStudentApp />);
-      // The editor is lazy-loaded; wait for the contenteditable to mount.
       const editor = await screen.findByRole('textbox', {
         name: /your response/i,
       });
       fireEvent.paste(editor, {
         clipboardData: { getData: () => 'pasted essay' },
       });
-      // If `blockClipboard` weren't threaded to the editor, its handler would
-      // insert the plain text via execCommand — assert it never does.
       expect(exec).not.toHaveBeenCalled();
     });
   });
@@ -219,7 +198,7 @@ describe('QuizStudentApp — Block Copy & Paste', () => {
   });
 
   it('allows paste and copy when blockCopyPaste is off (default)', async () => {
-    hookState.session = buildSession(); // blockCopyPaste undefined
+    hookState.session = buildSession();
     render(<QuizStudentApp />);
     const input = await getFibInput();
     const pastePrevented = fireEvent.paste(input, {

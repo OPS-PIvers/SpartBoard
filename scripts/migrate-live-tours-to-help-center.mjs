@@ -1,5 +1,3 @@
-// One-off (Help Center home H3): files every Live tour still in the building library in the Help Center, Hidden and Unfiled; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -55,7 +53,6 @@ export function planMigration(sets, items, now) {
   const create = [];
   for (const set of tours) {
     if (linked.has(set.id)) continue;
-    // The tour's own id keeps a re-run from filing it twice; a clash falls back to a suffix.
     let id = set.id;
     for (let n = 2; takenIds.has(id); n++) id = `${set.id}-${n}`;
     takenIds.add(id);
@@ -104,7 +101,6 @@ async function main() {
     );
     process.exit(args.help ? 0 : 1);
   }
-  // cloud-run.sh pins the identity's project; refuse a mismatch rather than write the other one.
   const pinned = process.env.GOOGLE_CLOUD_PROJECT;
   if (pinned && pinned !== project) {
     console.error(

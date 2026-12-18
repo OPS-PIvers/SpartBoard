@@ -26,20 +26,16 @@ import {
 } from '@/config/tourAnchors';
 
 interface PlcNoteRichEditorProps {
-  /** Note body as Markdown. */
   value: string;
   onChange: (markdown: string) => void;
   readOnly: boolean;
-  /** Hidden for viewers, who can't edit at all. */
   showToolbar: boolean;
-  /** Controls at the right end of the toolbar. */
   toolbarEnd?: React.ReactNode;
   bodyAnchor?: TourAnchorAttrs;
 }
 
 type TextStyle = 'h1' | 'h2' | 'p';
 
-/** The text size of the block holding the caret, or null outside the editor. */
 function currentTextStyle(editor: HTMLElement): TextStyle | null {
   const range = selectionRange(editor);
   if (!range) return null;
@@ -66,7 +62,6 @@ function isChecklistItem(el: HTMLElement): boolean {
   );
 }
 
-// A teammate's edit above the caret moves it by the same amount, so it stays on the same word.
 const shiftOffsetsPastEdit = (
   saved: { start: number; end: number },
   before: string,
@@ -95,11 +90,8 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
   const [styleOpen, setStyleOpen] = useState(false);
   const [style, setStyle] = useState<TextStyle>('p');
   useClickOutside(styleMenuRef, () => setStyleOpen(false));
-  // The Markdown the DOM currently represents; null until first render.
   const renderedRef = useRef<string | null>(null);
 
-  // Rebuild the DOM only when the value came from outside (note switch or a
-  // teammate's edit), keeping the caret where it was.
   useLayoutEffect(() => {
     const editor = editorRef.current;
     if (!editor || value === renderedRef.current) return;
@@ -122,7 +114,6 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
     return installDragSelectEnhancer(editorRef.current);
   }, []);
 
-  // The size menu names the size at the caret.
   useEffect(() => {
     const onSelection = () => {
       const editor = editorRef.current;
@@ -146,7 +137,6 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
     const editor = editorRef.current;
     if (!editor) return;
     ensureTopLevelBlocks(editor, { wrapTag: 'p' });
-    // Enter on a ticked item copies its tick onto the new empty item.
     const range = selectionRange(editor);
     const li = range?.startContainer.parentElement?.closest('li');
     const target =
@@ -391,7 +381,6 @@ export const PlcNoteRichEditor: React.FC<PlcNoteRichEditorProps> = ({
                 key={tool.id}
                 type="button"
                 disabled={readOnly}
-                // Keep the text selection the command applies to.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => runCommand(tool.run)}
                 aria-label={tool.label}

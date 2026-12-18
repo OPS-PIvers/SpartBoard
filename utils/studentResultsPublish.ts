@@ -50,7 +50,6 @@ export interface PublishForStudentsResult {
   skipped: number;
 }
 
-/** A step's correct answer as review text; null for steps with no question. */
 export function formatCanonicalAnswer(step: GuidedLearningStep): string | null {
   const q = step.question;
   if (!q) return null;
@@ -71,7 +70,6 @@ export function formatCanonicalAnswer(step: GuidedLearningStep): string | null {
   }
 }
 
-/** Grades one VA response the way a class publish does. */
 export function gradeVideoActivityResponseForPublish(
   data: VideoActivityResponse,
   questionsById: ReadonlyMap<string, VideoActivityQuestion>,
@@ -82,7 +80,6 @@ export function gradeVideoActivityResponseForPublish(
   let pointsEarned = 0;
   let pointsMax = 0;
   let awaiting = false;
-  // The first entry per question counts; a live run counts only what the check callable recorded.
   const representativeAnswers = firstVaAnswers(
     live ? liveScoredResponse({ ...data, answers }).answers : answers
   );
@@ -104,7 +101,6 @@ export function gradeVideoActivityResponseForPublish(
       pointsMax += result.pointsMax;
       if (result.state === 'awaiting-grade') awaiting = true;
     }
-    // Unmarked short answers, and live entries the check never recorded, carry no verdict.
     if ((live && !scored) || result.state === 'awaiting-grade') {
       const { isCorrect: _stale, ...rest } = a;
       void _stale;
@@ -112,12 +108,10 @@ export function gradeVideoActivityResponseForPublish(
     }
     return { ...a, isCorrect: result.isCorrect };
   });
-  // Unanswered questions count toward the denominator, so a blank response scores 0%.
   const answered = new Set(representativeAnswers.keys());
   for (const [qId, q] of questionsById) {
     if (!answered.has(qId)) pointsMax += q.points ?? 1;
   }
-  // Like Quiz, a response still owed a mark publishes no score.
   const score = awaiting
     ? null
     : pointsMax === 0
@@ -126,7 +120,6 @@ export function gradeVideoActivityResponseForPublish(
   return { score, answers: gradedAnswers };
 }
 
-/** True when a self-paced session already shows right/wrong as students answer. */
 export function vaSessionShowsResults(
   session: Partial<VideoActivitySession> | undefined
 ): boolean {
@@ -136,7 +129,6 @@ export function vaSessionShowsResults(
   );
 }
 
-/** Keeps only verdicts the response already carried (live reveals and free identities never get new ones). */
 function priorVerdictsOnly(
   graded: VideoActivityAnswer[],
   before: VideoActivityAnswer[] | undefined
@@ -149,7 +141,6 @@ function priorVerdictsOnly(
   );
 }
 
-/** Graded answers for the student doc; verdicts kept only where results are shown. */
 export function vaPublishedAnswers(
   data: Pick<
     VideoActivityResponse,
@@ -166,7 +157,6 @@ export function vaPublishedAnswers(
     return priorVerdictsOnly(graded, data.answers);
   }
   const override = activeResultsOverride(data.resultsOverride, now);
-  // A PIN seat, or a uid-keyed seat carrying a PIN (rules allow that only with a pinLoginV1 token).
   const free =
     (typeof data.pin === 'string' && data.pin !== '') ||
     (responseKey !== undefined &&
@@ -182,7 +172,6 @@ export function vaPublishedAnswers(
     : priorVerdictsOnly(graded, data.answers);
 }
 
-/** True when the published answers dropped a verdict the grader produced. */
 export function vaVerdictsWithheld(
   graded: VideoActivityAnswer[],
   published: VideoActivityAnswer[]
@@ -194,7 +183,6 @@ export function vaVerdictsWithheld(
   );
 }
 
-/** The response patch for a VA publish: right/wrong stays off where results stay hidden. */
 export function vaPublishPatch(
   data: VideoActivityResponse,
   graded: { score: number | null; answers: VideoActivityAnswer[] },
@@ -223,18 +211,15 @@ export function vaPublishPatch(
   };
 }
 
-/** A VA class publish's per-response patch builder; Publish and the published-score sync share it. */
 export function vaClassPublishPatcher(
   session: Partial<VideoActivitySession> | undefined,
   questions: VideoActivityQuestion[],
   visibility: QuizScoreVisibility,
-  /** A clock to read per response, or one fixed time. */
   now: number | (() => number)
 ): (
   data: VideoActivityResponse,
   responseKey: string
 ) => Record<string, unknown> {
-  // Dedupe first-wins before indexing; last-wins can grade against a duplicate's differing correctAnswer.
   const questionsById = new Map(
     scoredVideoActivityQuestions(session, dedupeQuestionsById(questions)).map(
       (q) => [q.id, q]
@@ -255,7 +240,6 @@ export function vaClassPublishPatcher(
     );
 }
 
-/** Grades one GL response the way a class publish does. */
 export function gradeGuidedLearningResponseForPublish(
   data: GuidedLearningResponse,
   stepsById: ReadonlyMap<string, GuidedLearningStep>,
@@ -263,7 +247,6 @@ export function gradeGuidedLearningResponseForPublish(
 ): { score: number; answers: GuidedLearningResponse['answers'] } {
   const answers = Array.isArray(data.answers) ? data.answers : [];
   let correctCount = 0;
-  // First answer per step counts, so a duplicate can't inflate the score.
   const scoredStepIds = new Set<string>();
   const gradedAnswers = answers.map((a) => {
     const step = stepsById.get(a.stepId);
@@ -332,7 +315,6 @@ async function publishForStudents<T extends { completedAt: number | null }>(
   let skipped = 0;
   for (const snap of snaps) {
     const data = snap.exists() ? (snap.data() as T) : null;
-    // Only a finished response can be shown.
     if (!data || typeof data.completedAt !== 'number') {
       skipped += 1;
       continue;
@@ -343,7 +325,6 @@ async function publishForStudents<T extends { completedAt: number | null }>(
   return { responsesUpdated: patches.length, skipped };
 }
 
-/** Grades and shows results to chosen VA students, independent of the class setting. */
 export async function publishVideoActivityResultsForStudents(
   sessionId: string,
   questions: VideoActivityQuestion[],
@@ -368,7 +349,6 @@ export async function publishVideoActivityResultsForStudents(
     sessionId,
     responseKeys,
     (data, key) => ({
-      // The new override replaces the old one, so the level alone decides.
       ...vaPublishPatch(
         { ...data, resultsOverride: undefined },
         gradeVideoActivityResponseForPublish(data, questionsById, live),
@@ -389,7 +369,6 @@ export async function publishVideoActivityResultsForStudents(
   );
 }
 
-/** Grades and shows results to chosen GL students, independent of the class setting. */
 export async function publishGuidedLearningResultsForStudents(
   sessionId: string,
   steps: GuidedLearningStep[],
@@ -422,7 +401,6 @@ export async function publishGuidedLearningResultsForStudents(
   );
 }
 
-/** Hides results from chosen students even when the class is published. */
 export async function hideResultsForStudents(
   collectionName: string,
   sessionId: string,
@@ -436,7 +414,6 @@ export async function hideResultsForStudents(
   );
 }
 
-/** Returns chosen students to the class setting. */
 export async function clearResultsOverride(
   collectionName: string,
   sessionId: string,
@@ -450,7 +427,6 @@ export async function clearResultsOverride(
   );
 }
 
-/** Lets a locked-out student back into their results; one more tab-away locks them again. */
 export async function unlockResultsForStudent(
   collectionName: string,
   sessionId: string,

@@ -5,7 +5,6 @@ export interface LiveStudentLabel {
   duplicate: boolean;
 }
 
-// Numbers devices sharing a PIN in join order so Freeze/Remove can target the right one.
 export const liveStudentLabels = (
   students: readonly LiveStudent[]
 ): Map<string, LiveStudentLabel> => {

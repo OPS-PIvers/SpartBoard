@@ -1,4 +1,3 @@
-// Hand actions widgets report to the Connections runner; only real teacher input reports, never a Run's own writes.
 import type { ConnectionHandAction } from '@/config/widgetConnections';
 import type { WidgetConnection } from '@/types';
 
@@ -29,7 +28,6 @@ type CommandListener = (
 ) => void;
 const commandListeners = new Set<CommandListener>();
 
-/** Start, stop or move on a Sequence's Run from the step badge; this device carries it out. */
 export const sendRunCommand = (
   boardId: string,
   connectionId: string,
@@ -48,5 +46,4 @@ export const onRunCommand = (listener: CommandListener): (() => void) => {
   };
 };
 
-// One id per page load: two tabs on one computer are two devices.
 export const CONNECTION_DEVICE_ID = crypto.randomUUID();

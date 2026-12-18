@@ -1,9 +1,6 @@
-// Maps team pages to `/plc/:id/:section` routes; the landing page lives at the bare team path.
-
 import type { PlcTeamLayout, TeamPageId } from '@/types';
 import type { PlcSectionId } from '@/components/plc/sections';
 
-/** Sections outside the team layout: gear menu, meeting banner, and the Learning Targets rail item. */
 export type TeamOffRailSection = 'members' | 'settings' | 'meeting' | 'targets';
 
 export type TeamRoute =
@@ -12,12 +9,10 @@ export type TeamRoute =
   // PLC Home: a Data overview landing opens on it.
   | { kind: 'plcHome' };
 
-/** PLC teams (the only type with Data overview) get PLC Home. */
 export function teamUsesPlcHome(layout: Pick<PlcTeamLayout, 'pages'>): boolean {
   return layout.pages.some((p) => p.id === 'dataOverview');
 }
 
-/** The section that opens PLC Home: the bare path when it is the landing, else its own. */
 export function plcHomeSection(
   layout: Pick<PlcTeamLayout, 'landing'>
 ): PlcSectionId {
@@ -42,11 +37,9 @@ const PAGE_OF_SECTION: Partial<Record<PlcSectionId, TeamPageId>> = {
   dataOverview: 'dataOverview',
   hub: 'hub',
   programHub: 'programHub',
-  // Boards fold into Resources (T9).
   sharedBoards: 'resources',
 };
 
-/** The route a section shows under the redesign, and the section its URL should read. */
 export function resolveTeamRoute(
   section: PlcSectionId,
   layout: Pick<PlcTeamLayout, 'pages' | 'landing'>,
@@ -73,7 +66,6 @@ export function resolveTeamRoute(
     return { route: { kind: 'section', section }, canonical: section };
   }
   const page = PAGE_OF_SECTION[section];
-  // The landing page also answers at its own path, so item deep links under it survive.
   const enabled =
     page !== undefined &&
     (page === layout.landing ||

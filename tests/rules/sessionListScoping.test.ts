@@ -1,18 +1,3 @@
-// Firestore security-rules tests for `allow list` scoping on the session
-// collections. Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-//
-// These four collections previously shipped `allow read: if request.auth != null`,
-// which folds `get` and `list` together and let ANY signed-in caller — including
-// an anonymous PIN student — enumerate every teacher's sessions. `get` stays
-// permissive (join-by-id and pointer hydration depend on it); `list` is now
-// scoped by sessionListScoped().
-//
-// A `list` rule is evaluated ONCE against the query with an EMPTY resource, so
-// these tests exercise the REAL client query shapes rather than asserting on
-// documents. A query that matches nothing is always allowed, so every
-// assertSucceeds below runs against a seeded matching document.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -43,8 +28,6 @@ const ANON_UID = 'anon-pin-uid';
 const CLASS_A = 'class-A';
 const CLASS_Z = 'class-Z';
 
-// Every session collection. quiz_sessions joined once its PIN join stopped
-// listing by code (it resolves codes through quiz_join_codes instead).
 const SCOPED_COLLECTIONS = [
   'quiz_sessions',
   'video_activity_sessions',
@@ -59,10 +42,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Every context spells out the full claim surface the rules may touch — the
-// emulator does not auto-populate claims and a direct read of a missing one
-// throws. `asAnonStudent` deliberately omits them all, reproducing a real
-// production anonymous token.
 const asStudent = () =>
   testEnv
     .authenticatedContext(STUDENT_UID, {
@@ -121,7 +100,6 @@ beforeAll(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     for (const col of SCOPED_COLLECTIONS) {
-      // Post-5A doc: targets classes via the `classIds` list.
       await setDoc(doc(db, col, 'session-list-shape'), {
         teacherUid: TEACHER_UID,
         classIds: [CLASS_A],
@@ -131,7 +109,6 @@ beforeAll(async () => {
         createdAt: 1,
         endedAt: 10,
       });
-      // Pre-5A doc: targets a single class via the legacy `classId` field.
       await setDoc(doc(db, col, 'session-single-shape'), {
         teacherUid: TEACHER_UID,
         classId: CLASS_A,
@@ -141,7 +118,6 @@ beforeAll(async () => {
         createdAt: 2,
         endedAt: 11,
       });
-      // Another teacher's session, targeting a class the student is not in.
       await setDoc(doc(db, col, 'session-foreign'), {
         teacherUid: OTHER_TEACHER_UID,
         classIds: [CLASS_Z],
@@ -152,7 +128,6 @@ beforeAll(async () => {
         createdAt: 3,
         endedAt: 12,
       });
-      // Ended session, for the My Assignments "Completed" channel.
       await setDoc(doc(db, col, 'session-ended'), {
         teacherUid: TEACHER_UID,
         classIds: [CLASS_A],
@@ -165,8 +140,6 @@ beforeAll(async () => {
 });
 
 describe.each(SCOPED_COLLECTIONS)('%s list scoping', (col) => {
-  // ---- The hole this PR closes -------------------------------------------
-
   it('denies an unfiltered list to a studentRole user', async () => {
     await assertFails(getDocs(collection(asStudent(), col)));
   });
@@ -211,8 +184,6 @@ describe.each(SCOPED_COLLECTIONS)('%s list scoping', (col) => {
       )
     );
   });
-
-  // ---- The real client queries that must keep working ---------------------
 
   it('allows the My Assignments classIds query (useStudentAssignments list shape)', async () => {
     await assertSucceeds(
@@ -270,8 +241,6 @@ describe.each(SCOPED_COLLECTIONS)('%s list scoping', (col) => {
     );
   });
 
-  // ---- `get` stays permissive --------------------------------------------
-
   it('still allows get by id for an anonymous PIN student', async () => {
     await assertSucceeds(getDoc(doc(asAnonStudent(), col, 'session-foreign')));
   });
@@ -280,8 +249,6 @@ describe.each(SCOPED_COLLECTIONS)('%s list scoping', (col) => {
     await assertSucceeds(getDoc(doc(asStudent(), col, 'session-foreign')));
   });
 });
-
-// ---- Widget-specific teacher queries -------------------------------------
 
 describe('widget teacher list queries', () => {
   it('allows the MiniApp widget session query (appId + teacherUid + createdAt)', async () => {
@@ -332,8 +299,6 @@ describe('widget teacher list queries', () => {
     );
   });
 });
-
-// ---- quiz_sessions: the old join-by-code query is an enumeration ----------
 
 describe('quiz_sessions join-code query', () => {
   it('denies an anonymous student listing sessions by code', async () => {

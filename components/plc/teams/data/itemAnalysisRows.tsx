@@ -1,4 +1,3 @@
-// Item-analysis bar rows like the mock kit's, but question and answer text wrap instead of truncating.
 
 import { plainPromptText } from '@/utils/promptMath';
 import type { TFunction } from 'i18next';

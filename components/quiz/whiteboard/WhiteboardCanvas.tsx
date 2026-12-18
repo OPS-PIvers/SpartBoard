@@ -38,7 +38,6 @@ import {
   paintWhiteboardStartingPage,
 } from './whiteboardPicture';
 
-/** Where the canvas reports every change; W2's recorder satisfies this shape. */
 export interface WhiteboardCaptureSink {
   push: (cmd: DrawingCommand, meta?: { pointTimes?: number[] }) => void;
   undo: () => void;
@@ -46,14 +45,12 @@ export interface WhiteboardCaptureSink {
 }
 
 export interface WhiteboardCanvasHandle {
-  /** Commits any open text box, then returns the page's objects. */
   flush: () => DrawableObject[];
 }
 
 interface WhiteboardCanvasProps {
   startingPage: WhiteboardStartingPage;
   startingImages?: StartingPageImages | null;
-  /** Prep time and after the take: the page shows, drawing is off. */
   disabled?: boolean;
   recorder?: WhiteboardCaptureSink;
   onObjectsChange?: (objects: DrawableObject[]) => void;
@@ -72,13 +69,11 @@ const ERASER_WIDTHS: Record<WhiteboardSize, number> = {
   thick: 96,
 };
 const TEXT_FONT_SIZE = 40;
-// Toolbar width plus the gap beside it at 2, 3 and 4 columns (see WhiteboardToolbar).
 const TOOLBAR_ROOM =
   '[--rail:214px] [@container(min-height:388px)]:[--rail:166px] [@container(min-height:526px)]:[--rail:120px]';
 const isEraserStroke = (o: DrawableObject) =>
   o.kind === 'path' && o.color === 'eraser';
 
-/** Student whiteboard: a fixed 1600x1200 page on a 2x bitmap over a locked starting page. */
 export const WhiteboardCanvas = forwardRef<
   WhiteboardCanvasHandle,
   WhiteboardCanvasProps
@@ -111,7 +106,6 @@ export const WhiteboardCanvas = forwardRef<
     const eraseQueueRef = useRef<Set<string>>(new Set());
     const activePointerRef = useRef<number | null>(null);
     const pinchingRef = useRef(false);
-    // Mirrors the stack depth so the recorder only logs undo/redo that applied.
     const historyRef = useRef({ past: 0, future: 0 });
 
     const recorderRef = useRef(recorder);
@@ -191,7 +185,6 @@ export const WhiteboardCanvas = forwardRef<
       []
     );
 
-    // The starting page is its own canvas so no eraser can reach it.
     useEffect(() => {
       const canvas = backgroundRef.current;
       const ctx = canvas?.getContext('2d');
@@ -201,7 +194,6 @@ export const WhiteboardCanvas = forwardRef<
       paintWhiteboardStartingPage(ctx, startingPage, startingImages);
     }, [startingPage, startingImages]);
 
-    // The text box is fixed-positioned, so it follows the page on resize.
     useEffect(() => {
       const node = pageRef.current;
       if (!editingText || !node) return undefined;
@@ -295,7 +287,6 @@ export const WhiteboardCanvas = forwardRef<
     const pickedEraser =
       tool === 'eraser' && eraserMode !== 'stroke' ? eraserMode : null;
 
-    // Two fingers zoom the page, so the first finger's stroke never lands.
     const handlePinchStart = () => {
       activePointerRef.current = null;
       eraseQueueRef.current = new Set();
@@ -305,7 +296,6 @@ export const WhiteboardCanvas = forwardRef<
 
     const handlePointerDown = (e: React.PointerEvent) => {
       if (disabled || pinchingRef.current) return;
-      // One finger or pen at a time; a resting palm can't start a second stroke.
       if (activePointerRef.current !== null) return;
       activePointerRef.current = e.pointerId;
       try {

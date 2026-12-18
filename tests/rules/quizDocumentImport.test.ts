@@ -1,17 +1,3 @@
-// Firestore security-rules tests for the "build a quiz from a test document"
-// rollout switch (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D21):
-//   /admin_settings/quiz_document_import — any authed user reads it; only an
-//   admin flips it.
-//
-// Reads matter as much as writes here. The blanket
-// `match /admin_settings/{document=**}` is admin-only, so without the explicit
-// override every non-admin read is denied, `useQuizDocumentImportSettings`
-// swallows that into "off", and the switch can never turn the feature on for
-// an ordinary teacher however many times an admin flips it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -32,7 +32,6 @@ describe('getAdminBuildingConfig', () => {
   });
 
   it('canonicalizes legacy building IDs via alias map', () => {
-    // Stored under the long-form legacy key — must still resolve to `high`.
     const perm = makePerm('dice', { 'orono-high-school': { count: 4 } });
     const result = getAdminBuildingConfig('dice', [perm], ['high']);
     expect(result).toEqual({ count: 4 });
@@ -43,11 +42,7 @@ describe('getAdminBuildingConfig', () => {
       high: { count: 3 },
       middle: { count: 9 },
     });
-    const result = getAdminBuildingConfig(
-      'dice',
-      [perm],
-      ['middle', 'high'] // first wins
-    );
+    const result = getAdminBuildingConfig('dice', [perm], ['middle', 'high']);
     expect(result).toEqual({ count: 9 });
   });
 
@@ -543,8 +538,6 @@ describe('getAdminBuildingConfig', () => {
     });
 
     it('rejects bare GlobalFontFamily ids — stations uses the prefixed space', () => {
-      // 'sans' is a valid GlobalFontFamily value but NOT a FONTS id; the
-      // TypographySettings-backed stations widget expects 'font-sans'.
       const perm = makePerm('stations', { high: { fontFamily: 'sans' } });
       expect(getAdminBuildingConfig('stations', [perm], ['high'])).toEqual({});
     });
@@ -597,8 +590,6 @@ describe('getAdminBuildingConfig', () => {
     });
 
     it('rejects bare GlobalFontFamily ids — uses the prefixed space', () => {
-      // 'sans' is a valid GlobalFontFamily value but NOT a FONTS id; the
-      // TypographySettings-backed widget expects 'font-sans'.
       const perm = makePerm('need-do-put-then', {
         high: { fontFamily: 'sans' },
       });
@@ -801,7 +792,6 @@ describe('getAdminBuildingConfig', () => {
         cardOpacity: 0.75,
         fontColor: '#0f172a',
       });
-      // items get fresh UUIDs but preserve text and reset completion.
       expect(result.items).toEqual([
         { id: expect.any(String), text: 'Sharpen pencil', completed: false },
       ]);
@@ -858,8 +848,6 @@ describe('getAdminBuildingConfig', () => {
     });
 
     it('rejects bare GlobalFontFamily ids — text uses the prefixed FONTS space', () => {
-      // 'sans' is a valid GlobalFontFamily value but NOT a FONTS id; the
-      // TextWidget reads fontFamily via getFontClass and expects 'font-sans'.
       const perm = makePerm('text', { high: { fontFamily: 'sans' } });
       expect(getAdminBuildingConfig('text', [perm], ['high'])).toEqual({});
     });
@@ -945,7 +933,6 @@ describe('getAdminBuildingConfig', () => {
       const result = getAdminBuildingConfig('schedule', [perm], ['high']);
       expect(result.fontColor).toBe('#123456');
       expect(result.autoProgress).toBe(true);
-      // schedule + item ids are regenerated so copies don't collide.
       const schedules = result.schedules as Array<{
         id: string;
         items: Array<{ id: string; task: string }>;
@@ -1063,8 +1050,6 @@ describe('getAdminBuildingConfig', () => {
           cardColor: '#0f172a',
         },
       });
-      // Only the appearance fields this case knows about are seeded —
-      // `defaultLayout` belongs to the separate activity-defaults surface.
       expect(getAdminBuildingConfig('activity-wall', [perm], ['high'])).toEqual(
         { cardColor: '#0f172a' }
       );
@@ -1073,7 +1058,6 @@ describe('getAdminBuildingConfig', () => {
 
   it('returns empty for unknown widget types', () => {
     const perm = makePerm('clock', { high: { format24: true } });
-    // Pass a type that has no case in the switch.
     expect(
       getAdminBuildingConfig(
         'jigsaw' as unknown as WidgetType,

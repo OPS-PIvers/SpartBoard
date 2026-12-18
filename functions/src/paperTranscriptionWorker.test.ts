@@ -511,7 +511,6 @@ describe('runPaperTranscriptionJob', () => {
       scanId: 'scan2',
       boxes: [{ questionId: 'q1', storagePath: crop('q1', 'scan2') }],
     });
-    // Firestore retries a transaction whose reads changed, so commits behave as if serialized.
     const rawDb = s.deps.db;
     let chain: Promise<unknown> = Promise.resolve();
     s.deps.db = {
@@ -694,7 +693,6 @@ describe('runPaperTranscriptionJob', () => {
     });
     expect(s.get(USAGE)?.count ?? 0).toBe(0);
     expect(s.get(JOB)).toMatchObject({ charged: false });
-    // The blank crop is still archived.
     expect(s.archive).toHaveBeenCalledTimes(1);
   });
 

@@ -7,13 +7,6 @@ import {
   findDuplicatePins,
 } from '@/components/widgets/Classes/rosterUtils';
 
-/**
- * Shared state hook for the roster editor UI.
- *
- * Consumed by both the in-widget RosterEditor (legacy) and the sidebar
- * RosterEditorModal (new). Keeps all state + compute in one place so the
- * two surfaces can't drift apart.
- */
 export function useRosterEditorState(roster: ClassRoster | null) {
   const [name, setName] = useState(roster?.name ?? '');
   const [firsts, setFirsts] = useState(

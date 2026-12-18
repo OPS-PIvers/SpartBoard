@@ -70,7 +70,6 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const optStr = (v: unknown): string | undefined =>
   typeof v === 'string' && v !== '' ? v : undefined;
 
-/** A fresh id for a Frame, Piece or Instruction. */
 export const newSketchId = (): string => crypto.randomUUID();
 
 const windowSide = (n: unknown): boolean =>
@@ -78,7 +77,6 @@ const windowSide = (n: unknown): boolean =>
 
 const VIEW_ID = /^[a-z0-9-]{1,40}$/;
 
-// A widget page point, kept inside the largest page a Frame can hold.
 const parsePoint = (v: unknown): { x: number; y: number } | undefined =>
   isObj(v) &&
   typeof v.x === 'number' &&
@@ -186,7 +184,6 @@ const parseFrame = (v: unknown): SketchFrame | null => {
   };
 };
 
-/** One `bg-*` class or a `bg-[#rrggbb]` custom colour, nothing else. */
 function fillClass(v: unknown): boolean {
   return (
     typeof v === 'string' && /^bg-(?:[a-z0-9-]+|\[#[0-9a-f]{6}\])$/.test(v)
@@ -203,13 +200,10 @@ const parseStyle = (v: unknown): PieceStyle | undefined => {
   return Object.keys(out).length ? out : undefined;
 };
 
-/** Longest picture a box keeps, so a Sketch stays well under the document limit. */
 export const MAX_PICTURE = 40000;
 
-/** All the pictures one Sketch keeps, so its document stays well under Firestore's 1 MiB limit. */
 export const SKETCH_PICTURE_BUDGET = 600_000;
 
-/** Pieces with pictures past the Sketch's budget dropped, in order; they stay plain boxes. */
 export const capPictures = <T extends { kind: string; picture?: string }>(
   pieces: readonly T[]
 ): T[] => {
@@ -225,7 +219,6 @@ export const capPictures = <T extends { kind: string; picture?: string }>(
     return rest as T;
   });
 };
-/** A picture is only ever an image data URL, which an <img> shows without running or loading anything. */
 const parsePicture = (v: unknown): { picture?: string } =>
   typeof v === 'string' &&
   /^data:image\/(svg\+xml|png|jpeg|webp)[;,]/.test(v) &&
@@ -233,7 +226,6 @@ const parsePicture = (v: unknown): { picture?: string } =>
     ? { picture: v }
     : {};
 
-/** Text runs are kept only when they still spell the Piece's text. */
 const parseRuns = (v: unknown, text: string): { runs?: TextRun[] } => {
   if (!Array.isArray(v) || v.length === 0 || v.length > 200) return {};
   const runs: TextRun[] = [];
@@ -376,7 +368,6 @@ const parsePiece = (v: unknown): SketchPiece | null => {
   }
 };
 
-/** Most callout arrows one note keeps. */
 export const MAX_NOTE_POINTERS = 20;
 
 const parseLinks = (v: Obj) => ({
@@ -448,7 +439,6 @@ const isPresent = <T>(v: T | null): v is T => v !== null;
 
 const MAX_BASE_PIECES = 800;
 
-/** An Unpack baseline: plain Pieces with no pictures, capped like a Sketch's own list. */
 function parseBase(v: unknown[]): SketchPiece[] {
   return v
     .slice(0, MAX_BASE_PIECES)
@@ -472,7 +462,6 @@ const dropBadLink =
     return rest;
   };
 
-/** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
 export function parseSketch(id: string, data: unknown): Sketch {
   const d = isObj(data) ? data : {};
   const frames = capBases(arr(d.frames).map(parseFrame).filter(isPresent));
@@ -482,7 +471,6 @@ export function parseSketch(id: string, data: unknown): Sketch {
     .filter(isPresent)
     .filter((p) => frameIds.has(p.frameId));
   const pieceIds = new Map(pieces.map((p) => [p.id, p.frameId]));
-  // A link opens another Frame, so one to a gone Frame or its own Frame is dropped.
   const linked = pieces
     .map(dropBadLink(frameIds))
     .map((p) =>
@@ -500,7 +488,6 @@ export function parseSketch(id: string, data: unknown): Sketch {
     }
     return false;
   };
-  // A parent loop would hide its pieces, so each piece on a loop moves to the top level.
   const fixedPieces = capPictures(
     linked.map((p) =>
       p.parentId !== null && inCycle(p.id) ? { ...p, parentId: null } : p
@@ -529,7 +516,6 @@ export function parseSketch(id: string, data: unknown): Sketch {
   };
 }
 
-/** Reads a stored or connector-supplied saved component; links are dropped, since a component has no other Frames. */
 export function parseSavedComponent(id: string, data: unknown): SavedComponent {
   const d = isObj(data) ? data : {};
   const pieces = parseSketch(id, {
@@ -552,7 +538,6 @@ export function parseSavedComponent(id: string, data: unknown): SavedComponent {
   };
 }
 
-/** A new, empty Sketch with one Standard Frame. */
 export function createEmptySketch(
   id: string,
   person: SketchPerson,
@@ -589,7 +574,6 @@ export function createEmptySketch(
   };
 }
 
-/** Children of a parent (or a Frame's top level when parentId is null), in order. */
 export function childPieces(
   pieces: readonly SketchPiece[],
   frameId: string,

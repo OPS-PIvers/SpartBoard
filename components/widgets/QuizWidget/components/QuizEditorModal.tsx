@@ -1,14 +1,3 @@
-/**
- * QuizEditorModal — full-screen modal editor for a quiz.
- *
- * Wraps the two-pane EditorWorkspace: left context pane has the title +
- * folder picker + sortable questions list; right detail pane has the editor
- * for the currently-selected question (type / time / points / answer).
- *
- * Session settings live on the assignment; the seeded `behavior` passes
- * through `onSave` untouched.
- */
-
 import { Button } from '@/components/common/Button';
 import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -59,7 +48,6 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Level 2 as compared for unsaved changes; an empty one matches none. */
 const level2Key = (level2: QuizQuestion['modifiedLevel2']): string => {
   if (!level2) return '';
   const set = Object.entries(level2)
@@ -74,61 +62,37 @@ const EDITOR_TAB_ANCHORS = {
   languages: tourTypeAttr('quiz-editor.tab-languages', 'quiz'),
 } as const;
 
-/** Bank access the editor needs for the picker, slot rows and "Save to bank". */
 export interface QuizEditorBankApi {
   sources: BankSource[];
   loadBankContent(source: BankSource): Promise<BankContent>;
   appendQuestionsToBank: UseQuestionBanksResult['appendQuestionsToBank'];
-  /** Drops a District library bank from the teacher's picker. */
   removeDistrictSource?: (source: BankSource) => Promise<void>;
 }
 
 interface QuizEditorModalProps {
   isOpen: boolean;
   quiz: QuizData | null;
-  /** Assignments an edit would re-score; shows a warning above the questions. */
   rescoredAssignmentCount?: number;
-  /** Omit to hide every question-bank affordance. */
   bankApi?: QuizEditorBankApi;
   onClose: () => void;
   onSave: (
     updatedQuiz: QuizData,
     behavior: QuizBehaviorSettings
   ) => Promise<void>;
-  /** Folders for the FolderSelectField. Omit to hide the field. */
   folders?: LibraryFolder[];
-  /** Current folder id for this quiz (null = root). */
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /**
-   * Saved behavior passed back through `onSave`. For an existing quiz, pass
-   * `getQuizBehavior(meta)`; for a new quiz, omit (defaults to
-   * `DEFAULT_QUIZ_BEHAVIOR`).
-   */
   behavior?: QuizBehaviorSettings;
-  /** 'bank' hides run settings and edits a question bank's shared content. */
   mode?: 'quiz' | 'bank';
-  /** Opens as a page with a back arrow (Library page) instead of a window. */
   asPage?: { backLabel: string };
-  /** Bank mode: tags inherited by every question in the bank. */
   bankTargets?: QuestionTargetTag[];
   onBankTargetsChange?: (tags: QuestionTargetTag[]) => void;
-  /** Bank mode: the owner tracks target edits; folds into isDirty. */
   bankTargetsDirty?: boolean;
-  /** Overrides the AI feature gate (bank mode uses 'question-bank-ai'). */
   aiAllowed?: boolean;
-  /** Library metadata for this quiz; backs the Languages tab's translation index. */
   metadata?: QuizMetadata | null;
-  /** Scanned paper answers are saved as choice text, so rewording a choice can break them. */
   hasScannedResponses?: boolean;
-  /**
-   * Off for flows whose save is a submit that moves on somewhere else — PLC
-   * authoring hands the saved quiz to the assignment config modal.
-   */
   autosave?: boolean;
-  /** Review games keep the AI's per-question time limits; a Quiz draft gets none. */
   aiTimeLimits?: boolean;
-  /** Offers "Add answer key" beside the needs-answer count; absent when document import is off. */
   answerKeyFill?: {
     onPickFromDrive?: () => Promise<File | null>;
     onError: (message: string) => void;
@@ -163,8 +127,6 @@ const stimuliEqual = (a: QuizStimulus[], b: QuizStimulus[]): boolean => {
   return true;
 };
 
-// Order-stable projection of a rubric snapshot's meaningful fields, so a
-// rubric edit that leaves `points` unchanged still reads as dirty.
 const rubricSnapshotKey = (rubric: Rubric | undefined): string =>
   rubric
     ? JSON.stringify([
@@ -180,13 +142,11 @@ const rubricSnapshotKey = (rubric: Rubric | undefined): string =>
       ])
     : '';
 
-/** Absent block and present block never collide: '' vs a multi-field key. */
 const recordingKey = (recording: QuizQuestion['recording']): string =>
   recording
     ? `${recording.prepSeconds}|${recording.limitSeconds}|${recording.prepExpiry}|${recording.takeLimit ?? 'null'}|${recording.mode ?? ''}|${recording.explainAloud ?? ''}|${recording.review ?? ''}|${JSON.stringify(recording.startingPage ?? null)}`
     : '';
 
-/** Order-stable id key for a question's learning-target tags (bulk tagging must flip dirty). */
 const targetIdsKey = (targets: QuestionTargetTag[] | undefined): string =>
   (targets ?? []).map((t) => t.id).join('|');
 
@@ -266,7 +226,6 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
   return true;
 };
 
-// Blank type fields (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M7) in one comparable string.
 const blankTypeKey = (q: QuizQuestion): string =>
   JSON.stringify([
     q.blankType ?? 'typed',
@@ -376,15 +335,12 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     () => behaviorSeed ?? DEFAULT_QUIZ_BEHAVIOR
   );
 
-  // Re-seed on quiz change only, so a fresh behaviorSeed object doesn't churn the save callback.
   const [seededQuizId, setSeededQuizId] = useState(quiz?.id);
   if (seededQuizId !== quiz?.id) {
     setSeededQuizId(quiz?.id);
     setBehavior(behaviorSeed ?? DEFAULT_QUIZ_BEHAVIOR);
   }
 
-  // Reference equality first — setState produces a new questions array on
-  // every edit, so the deep walk only runs as a fallback.
   const isDirty = useMemo(
     () =>
       title !== originalTitle ||
@@ -427,14 +383,11 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     ]
   );
 
-  // A nudge, not a gate: autosave writes regardless. Assigning is gated
-  // separately by the narrower quizAssignBlocker.
   const incompleteNotice = useMemo(
     () => quizIncompleteReason({ title, questions, bankSlots }, isBank),
     [title, questions, bankSlots, isBank]
   );
 
-  // New identity on every draft edit — the autosave quiet period restarts on it.
   const draftToken = useMemo(
     () => [
       title,
@@ -460,12 +413,8 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     ]
   );
 
-  // Persist only. The shell owns closing, and rethrows land in its save-state
-  // line rather than an inline banner.
   const persistDraft = useCallback(async () => {
     if (!quiz) return;
-    // Without autosave, Save is a submit: it still refuses an incomplete quiz
-    // and closes on success, because no later write will fix either.
     if (!autosave && incompleteNotice) {
       setError(incompleteNotice);
       return;
@@ -474,14 +423,11 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     setError(null);
     try {
       await translations.saveAll();
-      // Belt-and-braces pointer cleanup: deleteStimulus already strips ids
-      // live, but a save must never persist a dangling pointer.
       const cleanQuestions = sanitizeStimulusPointers(
         questions.map(withoutBlankOptionKeys),
         stimuli
       );
       const cleanSlots = sanitizeStimulusPointers(bankSlots, stimuli);
-      // `order` only carries information when a slot or a section sits between questions.
       const cleanOrder = quizOrder({
         questions: cleanQuestions,
         bankSlots: cleanSlots,
@@ -536,8 +482,6 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     setError,
   ]);
 
-  // Stable chrome elements so the shell's memoized header/footer don't
-  // re-render on question-content keystrokes.
   const oversized = isBank && questions.length > QUESTION_BANK_SIZE_WARN;
   const servedCount = quizServedQuestionCount({ questions, bankSlots });
   const subtitle = useMemo(
@@ -624,7 +568,6 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
       (!isBank || tab === 'questions' || tab === 'stimuli') &&
       (tab !== 'languages' || translationAvailable || readAloudAvailable)
   );
-  // Access revoked mid-session: fall back to Questions.
   const resolvedTab = editorTabs.includes(editorTab) ? editorTab : 'questions';
   const activeTab = resolvedTab;
 

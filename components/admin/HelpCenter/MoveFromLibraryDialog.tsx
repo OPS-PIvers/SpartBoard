@@ -47,7 +47,6 @@ interface MoveFromLibraryDialogProps {
   onClose: () => void;
 }
 
-/** Picks library guides and moves each into the Help Center, Hidden and Unfiled (H14). */
 export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
   library,
   items,
@@ -77,7 +76,6 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
         owner: 'mine',
         source: { kind: 'personal', set },
       })),
-    // Index entries never include Web tours; a flagged set with no item stays here so it can be filed.
     ...library.buildingSets
       .filter((set) => !filed.has(set.id))
       .map((set): Row => ({

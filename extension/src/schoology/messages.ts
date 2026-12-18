@@ -1,5 +1,3 @@
-// Messages between the Schoology content script and the service worker, which alone may call SpartBoard (CORS).
-
 import type { ApiFailure } from '../spartboardApi';
 import type { InboxRequest } from './payload';
 
@@ -14,7 +12,6 @@ export type SendReply =
   | { ok: true; questions: number; pictures: number }
   | { ok: false; why: ApiFailure; message?: string };
 
-/** A picture's bytes as base64, from the worker; `ok: false` leaves the question's missing-image note. */
 export type PictureReply = { ok: true; data: string } | { ok: false };
 
 export function parseSchoologyMessage(raw: unknown): SchoologyMessage | null {
@@ -29,7 +26,6 @@ export function parseSchoologyMessage(raw: unknown): SchoologyMessage | null {
     typeof msg.request === 'object' &&
     msg.request !== null
   )
-    // The server checks every field; this only routes it.
     return { type: 'schoology/send', request: msg.request as InboxRequest };
   return null;
 }

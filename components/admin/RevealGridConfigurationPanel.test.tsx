@@ -35,8 +35,6 @@ describe('RevealGridConfigurationPanel', () => {
       <RevealGridConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the "3" columns button would be
-    // highlighted (default) instead of "5".
     const fiveButton = screen.getByRole('button', { name: '5' });
     expect(fiveButton.className).toContain('bg-brand-blue-primary');
   });

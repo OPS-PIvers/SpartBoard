@@ -1,6 +1,3 @@
-// Firestore rules regression for the session `workKind` field (docs/plans/shipped/STUDENT_LANDING_V2.md D8):
-// only the session's teacher writes it, students read it. Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

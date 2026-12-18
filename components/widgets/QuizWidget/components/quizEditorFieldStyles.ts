@@ -1,4 +1,3 @@
-// Field styling shared by the quiz editor and the sections it mounts.
 import { fieldClass } from '@/components/common/fieldStyles';
 
 export const labelClass =

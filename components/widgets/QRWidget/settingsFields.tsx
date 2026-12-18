@@ -106,7 +106,6 @@ export const QRTextSyncField: React.FC<{ ctx: CustomRenderCtx }> = ({
   );
 };
 
-/** Combined harness retained for focused field behavior tests; production renders the schema fields separately. */
 export const QRSettingsFields: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -119,7 +118,6 @@ export const QRSettingsFields: React.FC<{ widget: WidgetData }> = ({
     config: config as Record<string, unknown>,
     widget,
     isAdmin: false,
-    // The old toggle this panel shows only exists without Connections.
     canAccessFeature: () => false,
     t,
     updateConfig,

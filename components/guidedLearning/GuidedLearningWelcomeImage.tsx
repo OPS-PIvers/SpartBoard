@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 
 interface GuidedLearningWelcomeImageProps {
   url: string;
-  /** Blank or absent marks the image decorative. */
   alt?: string;
   className?: string;
 }
 
-/** The welcome screen's 16:9 image; hidden if it fails to load. */
 export const GuidedLearningWelcomeImage: React.FC<
   GuidedLearningWelcomeImageProps
 > = ({ url, alt, className = '' }) => {

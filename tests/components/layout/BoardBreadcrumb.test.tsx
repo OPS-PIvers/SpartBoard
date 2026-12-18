@@ -126,7 +126,6 @@ describe('BoardBreadcrumb (transient)', () => {
     });
     expect(screen.queryByText('Board A')).not.toBeInTheDocument();
 
-    // Single render commit changes BOTH id and collectionId.
     useDashboardMock.mockReturnValue({
       activeDashboard: { id: 'd2', name: 'Board B', collectionId: 'c2' },
       collectionsApi: {
@@ -136,7 +135,6 @@ describe('BoardBreadcrumb (transient)', () => {
     rerender(<BoardBreadcrumb />);
     expect(screen.getByText('Board B')).toBeInTheDocument();
 
-    // 3.5s later the pill should be gone — one timer scheduled, not two.
     act(() => {
       vi.advanceTimersByTime(3500);
     });
@@ -172,7 +170,6 @@ describe('BoardBreadcrumb (transient)', () => {
     act(() => {
       vi.advanceTimersByTime(3500);
     });
-    // Component must NOT return null while modal is open.
     expect(
       screen.getByRole('dialog', { name: 'Boards Modal' })
     ).toBeInTheDocument();

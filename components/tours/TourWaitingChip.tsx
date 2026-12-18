@@ -4,17 +4,12 @@ import { chromeSurfaceAttached } from '@/components/common/lightChrome';
 import { secondaryBtn } from './tourButtons';
 
 export interface TourWaiting {
-  /** 1-based step number. */
   step: number;
-  /** The step's picture, behind Show me where; absent when the step has none. */
   picture?: React.ReactNode;
-  /** Takes the learner back to where the step plays; absent where that isn't known (P5). */
   onTakeBack?: () => void;
-  /** One more way forward beside the others, e.g. a check's Pick the right control. */
   action?: { label: string; onSelect: () => void };
 }
 
-/** The tip folded into a calm chip under the step bar while a step's control isn't on screen (TOURS_10X.md P4). */
 export const TourWaitingChip: React.FC<TourWaiting> = ({
   step,
   picture,

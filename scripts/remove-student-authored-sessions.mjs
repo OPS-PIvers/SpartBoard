@@ -1,5 +1,3 @@
-// One-off: delete sessions a studentRole token authored before the create rules required a teacher; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldPath, getFirestore } from 'firebase-admin/firestore';
@@ -9,15 +7,27 @@ import { dirname, join, resolve } from 'path';
 
 /** Session collections whose create rule once admitted studentRole tokens, with their `${sessionId}__` side collections. */
 export const SESSION_COLLECTIONS = [
-  { name: 'quiz_sessions', kind: 'quiz', side: ['grade_index', 'quiz_attempt_ledger'] },
+  {
+    name: 'quiz_sessions',
+    kind: 'quiz',
+    side: ['grade_index', 'quiz_attempt_ledger'],
+  },
   {
     name: 'video_activity_sessions',
     kind: 'video-activity',
     side: ['grade_index', 'video_activity_attempt_ledger'],
   },
-  { name: 'guided_learning_sessions', kind: 'guided-learning', side: ['grade_index'] },
+  {
+    name: 'guided_learning_sessions',
+    kind: 'guided-learning',
+    side: ['grade_index'],
+  },
   { name: 'mini_app_sessions', kind: 'mini-app', side: ['grade_index'] },
-  { name: 'activity_wall_sessions', kind: 'activity-wall', side: ['grade_index'] },
+  {
+    name: 'activity_wall_sessions',
+    kind: 'activity-wall',
+    side: ['grade_index'],
+  },
 ];
 
 const PAGE = 1000;
@@ -62,8 +72,7 @@ export function parseArgs(argv) {
     else if (a === '--project') {
       const p = argv[++i] ?? null;
       args.project = p ? (PROJECTS[p] ?? p) : null;
-    }
-    else if (a === '--help' || a === '-h') args.help = true;
+    } else if (a === '--help' || a === '-h') args.help = true;
   }
   return args;
 }
@@ -112,7 +121,9 @@ async function loadUsers(auth, uids) {
   const byUid = new Map();
   const list = [...new Set(uids)];
   for (let i = 0; i < list.length; i += 100) {
-    const res = await auth.getUsers(list.slice(i, i + 100).map((uid) => ({ uid })));
+    const res = await auth.getUsers(
+      list.slice(i, i + 100).map((uid) => ({ uid }))
+    );
     for (const u of res.users) byUid.set(u.uid, u);
   }
   return byUid;
@@ -127,7 +138,6 @@ export function sideIdRange(sessionId, kind) {
 async function sideRefs(db, sessionId, collections, kind) {
   const refs = [];
   for (const name of collections) {
-    // grade_index rows are `${kind}__${sessionId}__${uid}`, or the pre-kind `${sessionId}__${uid}`.
     const ranges =
       name === 'grade_index'
         ? [sideIdRange(sessionId, kind), sideIdRange(sessionId)]
@@ -154,7 +164,10 @@ async function main() {
     process.exit(args.help ? 0 : 1);
   }
 
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
 
   const candidates = [];
@@ -163,21 +176,35 @@ async function main() {
     console.log(`${name}: ${found.length} owned by a student pseudonym`);
     candidates.push(...found);
   }
-  const users = await loadUsers(getAuth(), candidates.map((c) => c.owner));
+  const users = await loadUsers(
+    getAuth(),
+    candidates.map((c) => c.owner)
+  );
   const { remove, review } = planCleanup(candidates, users);
   const sideOf = new Map(SESSION_COLLECTIONS.map((c) => [c.name, c.side]));
   const kindOf = new Map(SESSION_COLLECTIONS.map((c) => [c.name, c.kind]));
 
   for (const c of review) {
-    console.log(`  REVIEW ${c.collection}/${c.id}  owner ${c.owner.slice(0, 8)}… has a sign-in provider; left alone`);
+    console.log(
+      `  REVIEW ${c.collection}/${c.id}  owner ${c.owner.slice(0, 8)}… has a sign-in provider; left alone`
+    );
   }
   const plans = [];
   for (const c of remove) {
-    const side = await sideRefs(db, c.id, sideOf.get(c.collection), kindOf.get(c.collection));
+    const side = await sideRefs(
+      db,
+      c.id,
+      sideOf.get(c.collection),
+      kindOf.get(c.collection)
+    );
     plans.push({ ...c, side });
-    console.log(`  delete ${c.collection}/${c.id}  owner ${c.owner.slice(0, 8)}…  +${side.length} grade/ledger rows`);
+    console.log(
+      `  delete ${c.collection}/${c.id}  owner ${c.owner.slice(0, 8)}…  +${side.length} grade/ledger rows`
+    );
   }
-  console.log(`${args.project}: ${plans.length} to delete, ${review.length} to review.`);
+  console.log(
+    `${args.project}: ${plans.length} to delete, ${review.length} to review.`
+  );
 
   if (!args.apply) {
     console.log('Dry run: nothing changed. Re-run with --apply to apply.');
@@ -186,13 +213,19 @@ async function main() {
   let rows = 0;
   for (const p of plans) {
     await db.recursiveDelete(p.ref);
-    // After the session is gone the grade-index triggers no longer rebuild its rows.
-    for (const ref of await sideRefs(db, p.id, sideOf.get(p.collection), kindOf.get(p.collection))) {
+    for (const ref of await sideRefs(
+      db,
+      p.id,
+      sideOf.get(p.collection),
+      kindOf.get(p.collection)
+    )) {
       await ref.delete();
       rows++;
     }
   }
-  console.log(`Deleted ${plans.length} sessions (with subcollections) and ${rows} grade/ledger rows.`);
+  console.log(
+    `Deleted ${plans.length} sessions (with subcollections) and ${rows} grade/ledger rows.`
+  );
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {

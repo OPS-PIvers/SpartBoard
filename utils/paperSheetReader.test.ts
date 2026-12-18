@@ -235,8 +235,6 @@ describe('readPaperPage', () => {
       paintSyntheticSheet({ ...opts, printedLetters: true }),
       { questionCount: 10, choiceCount: 4 }
     );
-    // Binarisation drops the letter before sampling, so this is equality, not
-    // a tolerance: the printed letter is invisible to the reader.
     expect(ok(lettered).rows).toEqual(ok(plain).rows);
     expect(ok(lettered).rows.map((r) => r.choice)).toEqual(
       marks.map((m) => m.choice)
@@ -265,8 +263,6 @@ describe('readPaperPage', () => {
       letterGrey: 0x40,
     });
     const read = ok(readPaperPage(page, { questionCount: 10, choiceCount: 4 }));
-    // Guards the test above from passing for the wrong reason: the sampler does
-    // see in-bubble ink, so the grey is what buys the margin.
     expect(read.rows.some((r) => r.doubt === 'multiple')).toBe(true);
   });
 
@@ -304,7 +300,6 @@ describe('readPaperPage', () => {
       questionCount: 3,
       choiceCount: 4,
     });
-    // Scribble across the marker grid so the checksum cannot hold.
     const px = 7.87;
     for (let y = Math.round(22 * px); y < Math.round(38 * px); y += 1) {
       for (let x = Math.round(140 * px); x < Math.round(200 * px); x += 1) {
@@ -319,7 +314,6 @@ describe('readPaperPage', () => {
 });
 
 describe('classifyRow', () => {
-  // Vectors below are fill ratios read from the first real 1-bit scan.
   it('judges a mark against its row rather than an absolute fill', () => {
     expect(classifyRow([0.62, 0, 0, 0])).toEqual({ choice: 0 });
     expect(classifyRow([0, 0, 0.42, 0])).toEqual({ choice: 2 });
@@ -484,8 +478,6 @@ describe('readPaperPage on a single-column sheet', () => {
   });
 
   it('keeps the grey choice letters out of the bubbles under a mid-grey photo', () => {
-    // The case that bites: Otsu splits a large mid-grey off from the paper and
-    // the cut lands above the letter grey, so every letter reads as a mark.
     const page = sheet({ stimuli: [{ heightFraction: 1, tone: 0xb4 }] });
     const gray = toGrayscale(page);
     const band = {
@@ -509,8 +501,6 @@ describe('readPaperPage on a single-column sheet', () => {
   });
 
   it('excludes the band where the artwork actually landed on a rotated page', () => {
-    // The band is only known once the marker says which way up the page was
-    // fed; taking it upright would drop the answers and keep the artwork.
     const page = sheet({
       stimuli: [{ heightFraction: 1, tone: 0xb4 }],
       rotated: true,

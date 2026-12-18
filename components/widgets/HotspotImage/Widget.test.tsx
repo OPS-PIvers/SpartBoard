@@ -56,19 +56,12 @@ describe('HotspotImageWidget', () => {
     fireEvent.click(pin);
     expect(screen.getByText('Detail body text')).toBeInTheDocument();
 
-    // Escape fires on the still-focused pin button — a real DOM/React
-    // bubble, not a synthetic document-level dispatch — so this also
-    // exercises the same bubble path an ancestor's onKeyDown would see.
     fireEvent.keyDown(pin, { key: 'Escape' });
 
     expect(screen.queryByText('Detail body text')).not.toBeInTheDocument();
   });
 
   it('stops Escape from reaching an ancestor onKeyDown (e.g. DraggableWindow) while open', () => {
-    // DraggableWindow attaches its own onKeyDown on a GlassCard ancestor
-    // and minimizes the widget on Escape. Simulate that ancestor here to
-    // prove the popover's Escape handler shadows it via React's synthetic
-    // bubble phase, not just a document-level listener.
     const ancestorHandler = vi.fn();
 
     render(
@@ -88,14 +81,6 @@ describe('HotspotImageWidget', () => {
   });
 
   it('closes the popover (not the widget) after a real mouse click, even though DraggableWindow steals focus to its own root on pointerdown', () => {
-    // DraggableWindow.handlePointerDown calls
-    // `(e.currentTarget as HTMLElement).focus()` on its own GlassCard root
-    // for every pointerdown inside the widget (DraggableWindow.tsx:782-805),
-    // unless the target is contenteditable. So after a *real* mouse click —
-    // pointerdown then click, not just click — DOM focus lands on that
-    // ancestor root, not on the pin button. Escape's keydown target is then
-    // the ancestor itself; bubbling only flows target -> ancestors, never
-    // into a descendant's onKeyDown. Mimic that focus-steal here.
     const ancestorHandler = vi.fn();
 
     function AncestorLikeGlassCard({ children }: { children: ReactNode }) {

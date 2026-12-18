@@ -5,10 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import type { Collection, Dashboard } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
-
 vi.mock('./useAuth', () => ({
   useAuth: () => ({
     user: {
@@ -300,7 +296,6 @@ describe('shareLinkedCollection', () => {
     ).rejects.toThrow('rules');
     expect(stopSharingBoardMock).toHaveBeenCalledWith('share-1');
     expect(setCollectionLinkMock).not.toHaveBeenCalled();
-    // The host's board goes back to an ordinary board.
     await waitFor(() =>
       expect(current(ctx).dashboards[0].linkedShareId).toBeUndefined()
     );

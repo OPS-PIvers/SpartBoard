@@ -13,7 +13,6 @@ export interface MarkHistoryItem extends GradebookHistoryEntry {
 
 const HISTORY_LIMIT = 50;
 
-/** D24 change log for one mark; pass null to stay idle until the list is shown. */
 export function useMarkHistory(markId: string | null): {
   entries: MarkHistoryItem[];
   loading: boolean;

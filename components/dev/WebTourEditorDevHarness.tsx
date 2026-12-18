@@ -1,4 +1,3 @@
-// The web tour editor on a seeded tour with drawn pictures, for screenshots. Dev builds with auth bypass only.
 import React, { useEffect, useState } from 'react';
 import type {
   GlobalFeature,
@@ -72,7 +71,6 @@ const FIXTURES: Fixture[] = [
 const VW = ASSUMED_VIEWPORT.w;
 const VH = ASSUMED_VIEWPORT.h;
 
-/** The recorder's crop around `box`, in viewport pixels. */
 const cropOf = (box: Box) => {
   const tw = box.w * VW;
   const th = box.h * VH;
@@ -99,7 +97,6 @@ const roundRect = (
   ctx.roundRect(x, y, w, h, r);
 };
 
-/** A plain course page, drawn at viewport size. */
 const drawPage = (ctx: CanvasRenderingContext2D) => {
   ctx.fillStyle = '#f4f6f9';
   ctx.fillRect(0, 0, VW, VH);
@@ -163,7 +160,6 @@ const drawTarget = (ctx: CanvasRenderingContext2D, f: Fixture) => {
   ctx.fillText(f.name, x + 16, y + h / 2 + 6);
 };
 
-/** Each step's picture: the page cropped around its target, as the recorder crops it. */
 const drawPicture = async (f: Fixture, all: Fixture[]): Promise<Blob> => {
   const crop = cropOf(f.box);
   const out = document.createElement('canvas');
@@ -175,7 +171,6 @@ const drawPicture = async (f: Fixture, all: Fixture[]): Promise<Blob> => {
   ctx.scale(scale, scale);
   ctx.translate(-crop.x, -crop.y);
   drawPage(ctx);
-  // Steps up to this one are on the page by now.
   for (const g of all.slice(0, all.indexOf(f) + 1)) drawTarget(ctx, g);
   return new Promise((resolve, reject) =>
     out.toBlob((b) => (b ? resolve(b) : reject(new Error('No blob'))))
@@ -209,7 +204,6 @@ const fullPathOf = (f: Fixture) =>
 const FULL_W = 1600;
 const FULL_H = Math.round((FULL_W * VH) / VW);
 
-/** Each step's whole screen, as the recorder now keeps it beside the crop. */
 const drawFull = async (f: Fixture, all: Fixture[]): Promise<Blob> => {
   const out = document.createElement('canvas');
   out.width = FULL_W;
@@ -224,7 +218,6 @@ const drawFull = async (f: Fixture, all: Fixture[]): Promise<Blob> => {
   );
 };
 
-/** The target's place in its crop, as the recorder stores it. */
 const placedIn = (box: Box) => {
   const c = cropOf(box);
   return {
@@ -242,7 +235,6 @@ const stepOf = (f: Fixture, state: State, i: number): GuidedLearningStep => {
   const c = cropOf(f.box);
   const h = Math.round((1280 * c.h) / c.w);
   const legacy = state === 'legacy';
-  // Recorded in a window of another shape: its estimate fails the checks.
   const odd = legacy && i === 1;
   const blank = state === 'write' && i >= 2;
   const text =
@@ -330,7 +322,6 @@ const checkedRun = (
   },
 });
 
-// With `?public=`, two steps carry markup so the confirm shows it at full size.
 const withMarkup = (
   step: GuidedLearningStep,
   i: number
@@ -371,7 +362,6 @@ const messageStep = (
   message: true,
 });
 
-// Messages at the start, in the middle and at the end of the tour.
 const withMessages = (set: GuidedLearningSet): GuidedLearningSet => {
   const [a, b, c, d] = set.steps;
   return {
@@ -446,7 +436,6 @@ const ready: WebTourEditorDevSeed = {
 const SEEDS: Record<State, WebTourEditorDevSeed> = {
   write: {
     ...ready,
-    // Claude fills the blanks and asks about one step.
     writing: (requests) => ({
       steps: requests.map((r) =>
         r.id === 'f4'
@@ -471,14 +460,12 @@ const SEEDS: Record<State, WebTourEditorDevSeed> = {
   student: { ...ready, publish: 'changed' },
   pictures: ready,
   legacy: { ...ready, publish: 'changed' },
-  // Publish state follows the seeded published copy, so edits show as changes.
   tools: { canCheck: true, canFix: true },
   older: { canCheck: true, canFix: true },
   conditions: { ...ready, publish: 'changed' },
   messages: { ...ready, publish: 'changed' },
 };
 
-// One roster, so the student-name scan runs as it does for a teacher with classes.
 const dashboard = {
   rosters: [{ students: [{ firstName: 'Avery', lastName: 'Lindqvist' }] }],
 } as unknown as React.ContextType<typeof DashboardContext>;
@@ -486,7 +473,6 @@ const dashboard = {
 const auth = {
   user: { uid: 'mock-user-id', email: 'admin@example.com' },
   isAdmin: true,
-  // localStorage authBypassFeatureOverrides can switch a feature off for screenshots.
   canAccessFeature: (id: GlobalFeature) =>
     getRuntimeFeatureOverrides(window.localStorage)[id] ?? true,
 } as unknown as AuthContextType;
@@ -501,7 +487,6 @@ const PUBLIC_STATES = [
 ] as const;
 const DEV_TOKEN = '5f0c2a9e7b1d4e38a6c09d2b71e4f8a3';
 
-/** `?public=` seeds the public-link switch: off, on, paused (a picture changed after the confirm), unpublished, or author (not an admin). */
 const publicSeed = (
   tour: GuidedLearningSet,
   pictures: Record<string, Blob>
@@ -518,7 +503,6 @@ const publicSeed = (
     confirmedAt: 1,
     pictures: {},
   };
-  // A retake published after the confirm: step 1 now points at a new file.
   const retaken: GuidedLearningSet = {
     ...tour,
     steps: tour.steps.map((s, i) =>
@@ -577,7 +561,6 @@ export const WebTourEditorDevHarness: React.FC = () => {
         pictures[pathOf(f)] = blobs[i];
         pictures[fullPathOf(f)] = blobs[FIXTURES.length + i];
       });
-      // Offline: crops, blurs and uploads land in this page's own store.
       window.__webTourEditorDevSeed = {
         ...SEEDS[state],
         pictures,

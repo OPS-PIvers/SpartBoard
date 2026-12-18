@@ -16,7 +16,6 @@ const creds: Credentials = {
 };
 const itemId = 'abcdefghijklmnopabcdefghijklmnop';
 
-/** A fake fetch that answers each call in turn and records what was asked. */
 function fakeFetch(replies: { status?: number; body: unknown }[]) {
   const calls: { url: string; init?: RequestInit }[] = [];
   const impl = (url: string, init?: RequestInit) => {

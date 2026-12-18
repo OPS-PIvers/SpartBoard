@@ -14,7 +14,6 @@ import type { PeriodRoster } from '@/utils/periodPlan';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import type { AssignActivity } from './assignSteps';
 
-/** 'when' collects work, 'available' is a study resource, 'live' is Video Activity teacher-paced. */
 export type AssignWhenVariant = 'when' | 'available' | 'live';
 
 export interface AssignWhenValue {
@@ -22,7 +21,6 @@ export interface AssignWhenValue {
   availability: AssignAvailability;
 }
 
-/** Quiz starts on Manual when its classes have bell periods; everything else is Scheduled. A study resource opens now and stays until the teacher ends it. */
 export function defaultWhenValue({
   activity,
   now = new Date(),
@@ -67,14 +65,11 @@ type FormatWhenOptions = {
   variant: AssignWhenVariant;
   rosterCount: number;
   manualAvailable: boolean;
-  /** Staff audience: Manual starts the whole assignment, not each class. */
   staff?: boolean;
-  /** The picked students the When step offers a time each. */
   students?: readonly AvailabilityStudent[];
   t: TFunction;
 };
 
-/** The collapsed When / Available header value, noting late work where a close or due allows it. */
 export function formatWhenValue(
   value: AssignWhenValue,
   options: FormatWhenOptions
@@ -208,18 +203,15 @@ function formatWhenBase(
   });
 }
 
-/** True when a Scheduled window closes at or before it opens for a picked class; Manual has no window. */
 export function whenBackwards(
   when: AssignWhenValue,
   rosters: readonly PeriodRoster[],
   bellWindow: BellWindowFn | undefined,
   workKind?: WorkKind,
   now: number = Date.now(),
-  /** The picked students the When step offers a time each. */
   students?: readonly AvailabilityStudent[]
 ): boolean {
   if (when.mode === 'manual' && workKind !== 'resource') {
-    // A Manual due date opens now, so one already past closes before it opens.
     const due = manualDueAt(when.availability.manualDue);
     return due != null && due <= now;
   }

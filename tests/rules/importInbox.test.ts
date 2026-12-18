@@ -1,6 +1,3 @@
-// Firestore security-rules regression for the Import inbox and the reader-failure log (docs/plans/IMPORT.md D14, D18).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

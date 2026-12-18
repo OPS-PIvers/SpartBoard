@@ -58,7 +58,6 @@ describe('RandomFlash', () => {
 });
 
 describe('findFittingFontSize', () => {
-  // Fake text box: each char is 0.8em wide on one line, wrapping to more lines when narrower than the text.
   const fakeMeasurer = (chars: number, longestWord: number) => {
     const el = document.createElement('span');
     Object.defineProperty(el, 'scrollWidth', {

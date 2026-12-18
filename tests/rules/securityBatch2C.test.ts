@@ -1,14 +1,3 @@
-// Projects run and upload boundaries: run ids carry their teacher's uid, a new
-// upload record holds only the fields the client writes, a closed run freezes
-// group uploads, and only a run's real teacher or member can put files in its
-// transit folder.
-//
-// The Storage emulator does not resolve firestore.get()/exists() (see
-// quizResponseMedia.test.ts), so the Storage cases pin denials only.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -253,7 +242,6 @@ describe('a closed run freezes group uploads', () => {
 });
 
 describe('a submitted group freezes its Storage files', () => {
-  // The Storage emulator cannot resolve firestore.get(), so the gate is pinned by source.
   it('gates member create and delete on the group not having submitted', () => {
     const source = readFileSync(STORAGE_RULES, 'utf8');
     const block = source.slice(

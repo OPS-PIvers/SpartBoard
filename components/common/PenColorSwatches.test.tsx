@@ -119,8 +119,6 @@ describe('PenColorSwatches', () => {
         screen.getByRole('button', { name: 'Change color 4' })
       ).toBeInTheDocument();
 
-      // Focus was never moved into the group (only the keyboard-menu path does
-      // that), so Escape lands on document.body, not on any element inside it.
       fireEvent.keyDown(document.body, { key: 'Escape' });
 
       expect(
@@ -145,8 +143,6 @@ describe('PenColorSwatches', () => {
         screen.getByRole('button', { name: 'Change color 4' })
       ).toBeInTheDocument();
 
-      // Tapping anything other than "Done" (e.g. the drawing canvas behind this
-      // toolbar) should close the small editor instead of leaving it open forever.
       fireEvent.pointerDown(document.body);
 
       expect(
@@ -167,9 +163,6 @@ describe('PenColorSwatches', () => {
       act(() => {
         vi.advanceTimersByTime(600);
       });
-      // Abandon the editor without pressing "Done" or Escape — the outside
-      // pointerdown above closes it and must also tear down the capture-phase
-      // window Escape listener, or it would keep intercepting Escape forever.
       fireEvent.pointerDown(document.body);
       expect(
         screen.queryByRole('button', { name: 'Change color 4' })

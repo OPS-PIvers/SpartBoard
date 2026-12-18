@@ -4,7 +4,6 @@ import { studentImageOnly } from '@/utils/quizAnswerImages';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 
-/** Spoken name ("Picture 2", or "Picture 2: a red triangle") for a picture-only answer; `n` counts from 1. */
 export function pictureOnlyName(
   t: Translate,
   question: Pick<QuizPublicQuestion, 'imageOnlyAnswers'>,

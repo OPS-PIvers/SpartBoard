@@ -6,7 +6,6 @@ import {
 } from '@/functions/src/mcp/sketchTypes';
 import type { PieceStyle } from '@/types/sketch';
 
-// The connector's copy (functions/src/mcp/sketchTypes.ts) must read every Sketch exactly as the app does.
 const ALL_STYLE_KEYS: Required<PieceStyle> = {
   bg: 'bg-white',
   textColor: 'text-slate-700',

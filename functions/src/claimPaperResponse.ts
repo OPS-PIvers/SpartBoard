@@ -18,7 +18,6 @@ import {
 } from './studentIdentity';
 import { assertViewAsAllowed } from './viewAsGuard';
 
-// Same grace firestore.rules gives closeAt, endedAt and openAt.
 const CLOSE_GRACE_MS = 120000;
 
 export type ClaimPaperResponseResult =
@@ -48,7 +47,6 @@ const strList = (v: unknown): string[] =>
 
 const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
-/** The periodAccess key for the row's period: its own, the caller's pick when that period carries the row's label, or the only one that does. */
 function resolvePeriodClassId(
   periodAccess: Record<string, { label?: unknown } | undefined>,
   row: admin.firestore.DocumentData,
@@ -64,7 +62,6 @@ function resolvePeriodClassId(
   return matching.length === 1 ? matching[0] : null;
 }
 
-/** A scan-first row the paper import left at its PIN key, no device owning it yet. */
 const isUnownedScannedRow = (
   row: admin.firestore.DocumentData,
   key: string
@@ -73,7 +70,6 @@ const isUnownedScannedRow = (
   row.studentUid === key &&
   typeof row.paperWrittenBatchId === 'string';
 
-/** True when a scan-first row is still waiting at its PIN key for a device to claim it. */
 async function scannedRowWaiting(
   tx: admin.firestore.Transaction,
   sessionRef: admin.firestore.DocumentReference
@@ -86,7 +82,6 @@ async function scannedRowWaiting(
   });
 }
 
-/** A PIN device takes over a scan-first hybrid row the paper import left at its PIN key (studentUid still the key). */
 export async function handleClaimPaperResponse(
   db: admin.firestore.Firestore,
   caller: ClaimCaller | null,
@@ -135,7 +130,6 @@ export async function handleClaimPaperResponse(
   if (openAt !== null && now < openAt - CLOSE_GRACE_MS) {
     return { claimed: false, reason: 'not-open' };
   }
-  // Per-period sessions refuse a self-picked PIN period in assessment mode, as the create rule does.
   if (s.periodAccess != null && s.accessMode === 'assessment') {
     return { claimed: false, reason: 'assessment' };
   }
@@ -144,7 +138,6 @@ export async function handleClaimPaperResponse(
     return { claimed: false, reason: 'period' };
   }
   const rosterIds = strList(s.rosterIds);
-  // Matches the rules' pinOpen: only a session with no ClassLink class takes any PIN length.
   const pinOpen = strList(s.classIds).length === 0;
   if (!pinOpen && encodeResponseKeySegment(pin).replace(/_/g, '').length >= 6) {
     return { claimed: false, reason: 'pin-login-required' };
@@ -156,7 +149,6 @@ export async function handleClaimPaperResponse(
     .doc(retiredPinKey(period, pin))
     .get();
   const retiredData = retired.exists ? (retired.data() ?? {}) : null;
-  // Counted as a miss below, so retired PINs can't be probed for free.
   const isRetired =
     retiredData !== null &&
     (strList(retiredData.rosterIds).some((id) => rosterIds.includes(id)) ||
@@ -185,13 +177,11 @@ export async function handleClaimPaperResponse(
     );
     const responseSnap = rest[rest.length - 1];
     const row = responseSnap.exists ? (responseSnap.data() ?? {}) : null;
-    // A retry after a lost reply: the row is already this caller's.
     if (row?.studentUid === caller.uid) return { claimed: true } as const;
     const a = readPinLoginAttempts(callerSnap.data(), now);
     const shared = rest
       .slice(0, -1)
       .map((snap) => readPinLoginSession(snap.data(), now));
-    // Paper claims keep the strict lockout until the paper-claim design is settled.
     const limited = pinLoginLimited(a, shared, [], caller.uid, indexKey, {
       cleanTry: false,
     });
@@ -202,10 +192,8 @@ export async function handleClaimPaperResponse(
       (periodNames.length === 0 ||
         periodNames.includes(String(row.classPeriod)));
     if (!claimable) {
-      // Only a guess that finds nothing (or a retired PIN) is a miss; an owned row is an ordinary rejoin on another device.
       if (isRetired) recordPinLoginMiss(tx, refs, a, shared);
       else if (row === null && !limited) {
-        // With no scanned row waiting, a denial is not a guess at one, so it spends only the caller's own budget.
         const waiting = await scannedRowWaiting(tx, sessionSnap.ref);
         recordPinLoginMiss(
           tx,
@@ -220,7 +208,6 @@ export async function handleClaimPaperResponse(
       } as const;
     }
     if (limited) return { claimed: false, reason: 'rate-limited' } as const;
-    // Per-period rules gate reads and writes on the row's classId, so a claim there must name its period's key.
     let classId: string | null = null;
     if (periodAccess) {
       classId = resolvePeriodClassId(periodAccess, row, wantedClassId);
@@ -231,7 +218,6 @@ export async function handleClaimPaperResponse(
     tx.update(responseRef, {
       studentUid: caller.uid,
       ...(classId && row.classId !== classId ? { classId } : {}),
-      // A device-owned row ages into the idle and end-of-run turn-ins like one the device created.
       lastWriteAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     return { claimed: true } as const;
@@ -284,7 +270,6 @@ export function __resetReleaseLimits(): void {
   releaseCalls.clear();
 }
 
-/** The session's teacher hands a claimed scan-first row back to its PIN key so the next PIN join can claim it. */
 export async function handleReleasePaperResponse(
   db: admin.firestore.Firestore,
   caller: ReleaseCaller | null,
@@ -337,12 +322,9 @@ export async function handleReleasePaperResponse(
     if (typeof row.paperWrittenBatchId !== 'string') {
       return { released: false, reason: 'not-claimed' } as const;
     }
-    // Content rules trust a seat without checking studentUid, so every device seated on the row loses it.
     seats.docs.forEach((seat) => tx.delete(seat.ref));
-    // Already at its PIN key: a retry after a lost reply lands here.
     if (row.studentUid !== responseKey) {
       tx.update(responseRef, { studentUid: responseKey });
-      // A "Let in now" pass is keyed by uid and would also keep the old device past the period gate.
       const live: Record<string, unknown> = liveSession.data() ?? {};
       const access = live.studentAccess;
       const oldUid: unknown = row.studentUid;

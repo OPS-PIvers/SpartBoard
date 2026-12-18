@@ -29,7 +29,6 @@ describe('OptionInput', () => {
     await user.clear(input);
     await user.type(input, 'Updated Option');
 
-    // blur the input to trigger onSave
     await user.tab();
 
     expect(handleSave).toHaveBeenCalledWith(1, 'Updated Option');
@@ -44,21 +43,11 @@ describe('OptionInput', () => {
   });
 
   it('does NOT call onSave when Escape is pressed during an edit', () => {
-    // In the browser, pressing Escape while an input is focused triggers
-    // onKeyDown synchronously, which sets cancelledRef.current = true and
-    // calls input.blur() — firing onBlur while the ref is still true.
-    // onBlur reads the ref and returns early, so onSave is never called.
-    //
-    // In jsdom, fireEvent.change() does NOT focus the element, so
-    // e.currentTarget.blur() inside the handler is a no-op. We fire
-    // fireEvent.blur() explicitly to replicate the browser-generated blur.
-    // The single act() ensures setVal(label) flushes before the assertions.
     const handleSave = vi.fn();
     render(<OptionInput label="Original" index={0} onSave={handleSave} />);
 
     const input = screen.getByRole('textbox');
 
-    // Simulate the teacher typing a new value then pressing Escape.
     fireEvent.change(input, { target: { value: 'Edited (mistake)' } });
 
     act(() => {
@@ -66,10 +55,8 @@ describe('OptionInput', () => {
       fireEvent.blur(input);
     });
 
-    // onSave must NOT have been called — the teacher cancelled the edit.
     expect(handleSave).not.toHaveBeenCalled();
 
-    // The displayed value should revert to the original label.
     expect(input).toHaveValue('Original');
   });
 
@@ -80,11 +67,6 @@ describe('OptionInput', () => {
 
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'New Value' } });
-    // In jsdom, e.currentTarget.blur() inside the Enter handler is a no-op —
-    // the programmatic blur does not dispatch a real blur event, so onBlur never
-    // fires from it. fireEvent.blur() below is the only call that reaches onBlur,
-    // meaning onSave is called exactly once. toHaveBeenCalledTimes(1) verifies
-    // no double-save (same reasoning as the Escape test comment above).
     act(() => {
       fireEvent.keyDown(input, { key: 'Enter' });
       fireEvent.blur(input);

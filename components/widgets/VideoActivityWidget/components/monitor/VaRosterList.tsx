@@ -65,11 +65,8 @@ interface VaRosterListProps {
   prefs: MonitorRosterPrefs;
   onUpdatePrefs: (updates: Partial<MonitorRosterPrefs>) => void;
   onUnlock?: (key: string, name: string) => void;
-  /** Per-period sessions: let one student in past their class's state. */
   onLetIn?: (studentUid: string) => void;
-  /** One Unlock, Unsubmit, Reopen or Let in now in place of the items above. */
   onRowAction?: (student: VaMonitorStudent, action: StudentRowAction) => void;
-  /** Pause or Resume one working student. */
   onPause?: (
     studentUid: string,
     paused: boolean,
@@ -85,7 +82,6 @@ const focusLocked = (s: VaMonitorStudent, session: VideoActivitySession) =>
     getEffectiveTabWarningThreshold(session.sessionOptions?.tabWarningThreshold)
   );
 
-/** The one row action for this student, or null when they can already work. */
 const rowAction = (
   s: VaMonitorStudent,
   session: VideoActivitySession,
@@ -176,7 +172,6 @@ const oneActionItems = (
       ]
     : [];
 
-/** One status group's students, in the Quiz monitor's row style with each question's mark. */
 export const VaRosterList: React.FC<VaRosterListProps> = ({
   bucket,
   students,
@@ -246,7 +241,6 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
         const act = onRowAction
           ? rowAction(s, session, now, !!onLetIn, !!onUnlock)
           : null;
-        // A shut class shows Resume on the row, which lets this one student back in.
         const doorResume = !!onPause && s.bucket !== 'done' && act === 'let-in';
         const pausedNow = isPausedAlone(session, r.studentUid) || doorResume;
         const doorNoteText =

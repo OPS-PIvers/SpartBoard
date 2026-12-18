@@ -13,20 +13,16 @@ import {
 } from '@/components/tours/playbackEngine';
 import { domSettleHost } from '@/components/tours/settleDom';
 
-/** One step's search: its target's clues and how the learner finishes it. */
 export interface SeekStep {
   token: string;
   clues: WebLocatorClues;
   action: WebStepAction;
-  /** The step's place in the tour, so a learner who acts on it early can be caught up (TOURS_10X.md P2). */
   index?: number;
   stepId?: string;
-  /** For a step that follows a learner's own act in an author's check: what to do on it, and a short pause. */
   press?: string;
   hurry?: true;
 }
 
-/** A later step watched for a learner who got ahead of the tour (P2). */
 export interface AheadStep {
   index: number;
   stepId: string;
@@ -34,9 +30,7 @@ export interface AheadStep {
   action: WebStepAction;
 }
 
-/** How long an author's check shows the control it found before doing the step. */
 const AUTO_PRESS_MS = 700;
-/** The pause on a step the run is only passing through. */
 const HURRY_PRESS_MS = 150;
 
 const setNative = (
@@ -59,7 +53,6 @@ const changed = (el: Element) => {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
-/** Does one step on the page for an author's check: a click, typed text, or a choice. A look does nothing. False when it couldn't, so the check waits for the author. */
 export function perform(
   el: Element,
   action: WebStepAction,
@@ -86,7 +79,6 @@ export function perform(
     changed(el);
     return true;
   }
-  // A check never types a password, whatever its step was given.
   if (el instanceof HTMLInputElement && el.type === 'password') return false;
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     el.focus();
@@ -100,38 +92,28 @@ export function perform(
     el.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   }
-  // A choice that isn't a select is a control to press.
   if (!(el instanceof HTMLElement)) return false;
   el.click();
   return true;
 }
 
-/** Messages the service worker sends to every frame of a playing tab. */
 export type FrameCommand =
   | ({
       type: 'wt:seek';
-      /** The step that follows when this one is done here, sought at once so the spotlight needn't wait on the service worker. */
       next?: SeekStep;
-      /** Up to three later steps on this page and frame, nearest first. */
       ahead?: AheadStep[];
-      /** An author's check does this step itself once it is clearly found: what to type or choose, '' for a click or a look. */
       press?: string;
-      /** The step is only on the way to the one the author wants, so it is done with a shorter pause. */
       hurry?: true;
     } & SeekStep)
   | { type: 'wt:stop' };
 
-/** Messages a frame reports back. */
 export type FrameReport =
   | {
       type: 'wt:found';
       token: string;
-      /** Scored close to another element (C2). */
       weak: boolean;
       url: string;
-      /** A weak match's own clues, read fresh, as a suggested fix (C14). */
       fix?: WebLocatorClues;
-      /** This document already runs the overlay, so it needn't be injected again to light the target. */
       overlay?: boolean;
     }
   /** This frame did the step for an author's check. */
@@ -147,11 +129,9 @@ export type FrameReport =
   /** The learner acted on step `index` before the tour lit it; sent once the page around it settles (P1, P2). */
   | { type: 'wt:ahead'; token: string; index: number; stepId: string };
 
-/** Shared with the overlay script, which runs in the same isolated world. */
 export interface FrameTarget {
   token: string;
   el: Element;
-  /** A pick-any step's every option, `el` first; the learner may act on any. */
   els?: Element[];
 }
 
@@ -159,13 +139,11 @@ declare global {
   var __sbWebTourFrame:
     | {
         target: FrameTarget | null;
-        /** The overlay's hook, called as soon as a target is attached so it is drawn in the same frame. */
         onTarget?: () => void;
       }
     | undefined;
 }
 
-/** An element's clues as the recorder reads them (scrubbed), with its box in this frame's viewport. */
 export function cluesOf(el: Element): WebLocatorClues {
   const { locator, rect, viewport } = captureTarget(el);
   const box = toBox(rect, viewport);
@@ -174,25 +152,19 @@ export function cluesOf(el: Element): WebLocatorClues {
 
 const ACT_EVENTS: Record<WebStepAction, string[]> = {
   observe: [],
-  // The recorder captures on pointerdown, and some menus (Google Docs) open on mousedown.
   click: ['pointerdown', 'mousedown', 'click'],
   type: ['change', 'input'],
   select: ['change', 'input'],
 };
 
-// Typing counts as done once the learner pauses, so one keystroke doesn't skip ahead.
 const INPUT_SETTLE_MS = 1200;
 
-// A search after a page change waits this many times its last run's cost, so it never takes more than a fifth of the page's time.
 const RESEEK_COST_RATIO = 4;
 const RESEEK_MAX_MS = 1000;
-// Searches run just before the next frame paints; this backs that up in a tab that isn't painting.
 const RESEEK_FALLBACK_MS = 100;
-// Watched later steps (P2) are looked for this long after a seek begins, and a missing one again after a growing pause.
 const AHEAD_AFTER_SEEK_MS = 200;
 const AHEAD_RETRY_MS = 250;
 const AHEAD_RETRY_MAX_MS = 4000;
-// Shadow roots a page attaches without changing its own tree (a late component upgrade) are picked up by a full rescan this often.
 const ROOTS_RESCAN_MS = 1000;
 
 const OBSERVE: MutationObserverInit = {
@@ -202,7 +174,6 @@ const OBSERVE: MutationObserverInit = {
   characterData: true,
 };
 
-// One press fires pointerdown, mousedown and click within this window.
 const PRESS_MS = 1000;
 
 const isStepShape = (m: Record<string, unknown>) =>
@@ -224,7 +195,6 @@ const isAheadStep = (m: unknown) =>
   typeof (m as Record<string, unknown>).index === 'number' &&
   typeof (m as Record<string, unknown>).stepId === 'string';
 
-// Events that count as acting on a watched step early; typing counts once the value is committed.
 const AHEAD_EVENTS: Record<string, WebStepAction[]> = {
   pointerdown: ['click'],
   mousedown: ['click'],
@@ -247,7 +217,6 @@ export function isFrameCommand(msg: unknown): msg is FrameCommand {
   );
 }
 
-/** Watches this frame for the current step's target and reports what it finds; never acts on the page. */
 export function installFrameSeeker(
   doc: Document,
   send: (report: FrameReport) => void
@@ -261,15 +230,12 @@ export function installFrameSeeker(
   let toldAmbiguous = false;
   let toldCandidate = '';
   let autoTimer: ReturnType<typeof setTimeout> | null = null;
-  // A pick-any step: whether it has lit its options this seek, and whether nodes were added or removed since its last look.
   let anyLit = false;
   let listChanged = true;
-  // Every open shadow root, and the extension's own closed ones, is searched and watched; kept up to date from mutation records instead of a full walk per search.
   let roots = new Set<Document | ShadowRoot>();
   let rootsAt = 0;
   let lastCost = 0;
   let lastEnd = -Infinity;
-  // Catch-up (P2): the furthest early action in a burst waits for the page to settle before it is reported.
   let aheadHit: { index: number; stepId: string; el: Element } | null = null;
   let aheadWait: SettleWait | null = null;
   let aheadPress: { at: number; el: EventTarget | null } = {
@@ -277,13 +243,11 @@ export function installFrameSeeker(
     el: null,
   };
   let watchingAhead = false;
-  // Watched steps' elements, found ahead of time off the press path; keyed by step index.
   let aheadEls = new Map<
     number,
     {
       stepId: string;
       el: Element | null;
-      /** A pick-any step's every option. */
       all?: Element[];
       at: number;
       misses: number;
@@ -329,7 +293,6 @@ export function installFrameSeeker(
     autoTimer = null;
   };
 
-  /** Does a clearly found step for an author's check after a moment in which they can see what it is about to press. */
   const autoPress = (el: Element, token: string, value: string) => {
     if (autoTimer !== null) clearTimeout(autoTimer);
     autoTimer = setTimeout(
@@ -398,12 +361,10 @@ export function installFrameSeeker(
     benchMark('seek', { token: step.token });
     if (later) queue();
     else run();
-    // Watched steps are looked for once the new step has had its turn.
     aheadFrom = performance.now() + AHEAD_AFTER_SEEK_MS;
     scheduleAhead();
   };
 
-  /** Reports the step done and moves straight on to seeking the next one, which the service worker confirms with the same token. */
   const acted = (token: string) => {
     benchMark('acted', { token });
     send({ type: 'wt:acted', token });
@@ -413,7 +374,6 @@ export function installFrameSeeker(
       (a) => next.index === undefined || a.index > next.index
     );
     clearTarget();
-    // After the learner's own event, so the page answers their click before any search runs.
     begin({ type: 'wt:seek', ...next, ...(ahead ? { ahead } : {}) }, true);
   };
 
@@ -424,7 +384,6 @@ export function installFrameSeeker(
     frame = 0;
   };
 
-  /** Searches before the next paint (or soon, in a tab that isn't painting), once its cooldown since the last search has passed. */
   const queue = () => {
     if (timer !== null || frame) return;
     const wait = Math.min(
@@ -474,7 +433,6 @@ export function installFrameSeeker(
     }
     if (out.kind === 'none' && out.candidate) {
       const fix = cluesOf(out.candidate);
-      // A new position alone isn't a new candidate.
       const said = fixKey(fix);
       if (said !== toldCandidate) {
         toldCandidate = said;
@@ -485,7 +443,6 @@ export function installFrameSeeker(
     const hit = out.match;
     benchMark('match', { token: seek.token });
     attach(hit.el, seek.token, seek.action, hit.all);
-    // A weak match waits for the author to say it is the right control.
     if (seek.press !== undefined && !hit.weak)
       autoPress(hit.el, seek.token, seek.press);
     send({
@@ -498,10 +455,8 @@ export function installFrameSeeker(
     });
   };
 
-  /** A pick-any step already lit: options that come or go are lit too, and it is lost once none are left. */
   const refreshAll = (current: FrameTarget): boolean => {
     if (!seek) return true;
-    // Only added or removed nodes change which options there are.
     if (!listChanged) return (current.els ?? []).some((el) => el.isConnected);
     listChanged = false;
     const began = performance.now();
@@ -518,17 +473,14 @@ export function installFrameSeeker(
     return true;
   };
 
-  /** The next watched step whose element is unknown, gone, or not looked for since the page last changed. */
   const aheadTodo = (): AheadStep | undefined =>
     seek?.ahead?.find((a) => {
       const c = aheadEls.get(a.index);
       if (!c || c.stepId !== a.stepId) return true;
       if (c.el) return !c.el.isConnected;
-      // A target not on the page yet is looked for again after the page changes, less often each miss.
       return c.at < domVersion && performance.now() >= c.retryAt;
     });
 
-  /** Resolves one watched step when the frame is idle, never inside an event, at most a fifth of the time (like the main search). */
   const scheduleAhead = () => {
     if (aheadTimer !== null || !watchingAhead || !aheadTodo()) return;
     const wait = Math.max(
@@ -552,7 +504,6 @@ export function installFrameSeeker(
   };
 
   const resolveAhead = () => {
-    // The current step's own search goes first.
     if (timer !== null || frame) {
       scheduleAhead();
       return;
@@ -592,14 +543,12 @@ export function installFrameSeeker(
     aheadHit = null;
   };
 
-  /** Reports the furthest early action once the page around it has settled. */
   const settleAhead = () => {
     if (aheadWait || !aheadHit) return;
     const began = BENCH ? performance.now() : 0;
     const wait = waitForSettle(
       domSettleHost(doc, { near: () => aheadHit?.el ?? null })
     );
-    // The one layout read a click-ahead costs, timed for the bench.
     if (BENCH) benchMark('settlestart', { ms: performance.now() - began });
     aheadWait = wait;
     void wait.done.then(() => {
@@ -618,7 +567,6 @@ export function installFrameSeeker(
     });
   };
 
-  /** A trusted action anywhere in the frame: did it land on the current step before it was found, or on a later one? */
   const onAnyAct = (e: Event) => {
     if (!e.isTrusted || !seek) return;
     if (e instanceof MouseEvent && e.button !== 0) return;
@@ -626,7 +574,6 @@ export function installFrameSeeker(
     if (!kinds) return;
     const path = e.composedPath();
     if (kinds.includes('click')) {
-      // One press fires pointerdown, mousedown and click; the first one decides, even when it was the current step's.
       const now = performance.now();
       const el = path[0] ?? null;
       const same = aheadPress.el === el && now - aheadPress.at < PRESS_MS;
@@ -653,7 +600,6 @@ export function installFrameSeeker(
       ...(seek.ahead ?? []),
     ];
     const found: { el?: Element } = {};
-    // No search here: only the elements found ahead of time are compared.
     const k = matchLookahead(
       watched,
       0,
@@ -674,11 +620,9 @@ export function installFrameSeeker(
     const hit = watched[k];
     if (!aheadHit || hit.index > aheadHit.index)
       aheadHit = { index: hit.index, stepId: hit.stepId, el: found.el };
-    // The settle wait reads layout, so it starts after the learner's event, not inside it.
     setTimeout(settleAhead, 0);
   };
 
-  // The bench times the handler, since it runs inside the learner's own press.
   const onPress = BENCH
     ? (e: Event) => {
         const began = performance.now();
@@ -701,7 +645,6 @@ export function installFrameSeeker(
     addedRoots(records);
     if (records.some((r) => r.type === 'childList')) listChanged = true;
     domVersion += 1;
-    // New elements may be a watched step's control arriving late: look again soon, not after the miss pause.
     if (
       records.some(
         (r) =>
@@ -731,13 +674,11 @@ export function installFrameSeeker(
   };
 
   return (cmd) => {
-    // The step this frame already moved on to by itself: keep what it found.
     if (cmd.type === 'wt:seek' && seek && cmd.token === seek.token) {
       seek = { ...seek, next: cmd.next, ahead: cmd.ahead };
       scheduleAhead();
       return;
     }
-    // An early action still ahead of the new step keeps waiting to be reported under the new seek.
     const pending =
       cmd.type === 'wt:seek' &&
       aheadHit &&
@@ -753,7 +694,6 @@ export function installFrameSeeker(
     const MO = doc.defaultView?.MutationObserver ?? MutationObserver;
     observer = new MO(schedule);
     rescanRoots();
-    // Only a worker that says where each step sits can catch a learner up.
     watchAhead(cmd.index !== undefined || !!cmd.ahead?.length);
     begin(cmd);
     if (pending) {

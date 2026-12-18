@@ -15,7 +15,6 @@ interface EngagementSettingsProps {
   }) => void;
 }
 
-/** Likes, comments, and replies — shared by the student page and the public gallery. */
 export const EngagementSettings: React.FC<EngagementSettingsProps> = ({
   allowLikes,
   allowComments,

@@ -5,15 +5,9 @@ import { QuizLeaderboardEntry } from '@/types';
 
 interface StudentLeaderboardProps {
   entries: QuizLeaderboardEntry[];
-  /** Roster PIN for anonymous joiners. Empty for SSO joiners. */
   myPin: string;
-  /**
-   * Auth uid for SSO `studentRole` joiners. Used as a fallback identity
-   * when `myPin` is empty so SSO students still see "(you)" on their row.
-   */
   myStudentUid?: string;
   scoreSuffix: string;
-  /** Light card for the brand student page; dark for live sessions. */
   light?: boolean;
 }
 
@@ -78,9 +72,6 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({
         {rows.map((entry, index) => {
           const isMine = matchesMe(entry, myPin, myStudentUid);
           const showDivider = !isMeInTopFive && index === 4;
-          // Stable per-entry key: pin for anonymous joiners, studentUid for
-          // SSO joiners. Combined with rank to disambiguate in the rare case
-          // of duplicate identifiers (e.g. legacy data).
           const entryKey = `${entry.pin ?? entry.studentUid ?? 'anon'}-${entry.rank}`;
 
           return (

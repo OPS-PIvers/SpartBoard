@@ -1,5 +1,4 @@
 export const COMMON_INSTRUCTIONAL_ICONS = [
-  // Core Instructional
   'Zap',
   'Lightbulb',
   'Pencil',
@@ -37,7 +36,6 @@ export const COMMON_INSTRUCTIONAL_ICONS = [
   'PlusCircle',
   'HelpCircle',
 
-  // Tools & Stationery
   'Backpack',
   'Beaker',
   'Bell',
@@ -78,7 +76,6 @@ export const COMMON_INSTRUCTIONAL_ICONS = [
   'Video',
   'Wrench',
 
-  // Symbols & UI
   'Activity',
   'AlertTriangle',
   'ArrowDown',
@@ -143,7 +140,6 @@ export const COMMON_INSTRUCTIONAL_ICONS = [
   'Upload',
   'Wifi',
 
-  // Animals & Nature
   'Apple',
   'Bird',
   'Bug',
@@ -162,7 +158,6 @@ export const COMMON_INSTRUCTIONAL_ICONS = [
   'Waves',
   'Wind',
 
-  // Transport & Sports
   'Bike',
   'Bus',
   'Car',

@@ -1,4 +1,3 @@
-// Per-card Speak status, Hear it and the Advanced IPA override (docs/multilingual-pronunciation-engine.md F11).
 import React, { useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,7 +33,6 @@ const TEXT_STYLE = {
   fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** True when the device has a voice for the dialect; follows the browser's late voice list. */
 function useHasVoice(dialect: SpeakDialect | undefined): boolean {
   return useSyncExternalStore(
     subscribeVoices,
@@ -43,7 +41,6 @@ function useHasVoice(dialect: SpeakDialect | undefined): boolean {
   );
 }
 
-/** The reason line for a flagged card, or null for a ready one. */
 function useSpeakReason(speak: FlashcardCardSpeak | undefined) {
   const { t } = useTranslation();
   const reason = speak?.reasons?.[0];
@@ -92,9 +89,7 @@ export const HearItButton: React.FC<{
   dialect: SpeakDialect | undefined;
   fieldKey: string;
   srSuffix?: string;
-  /** The teacher's IPA; when set, a voice reads the term that way. */
   ipa?: string;
-  /** Icon only, for the button beside an IPA box. */
   compact?: boolean;
 }> = ({ term, dialect, fieldKey, srSuffix, ipa, compact }) => {
   const { t } = useTranslation();
@@ -102,7 +97,6 @@ export const HearItButton: React.FC<{
   const [failed, setFailed] = useState(false);
   const word = flashcardAnswerVariants(term, dialect ?? '')[0] ?? '';
   const typed = ipa?.trim() && ipaOverrideValid(ipa) ? ipa.trim() : undefined;
-  // A failure belongs to what was pressed; editing the IPA clears it.
   const [failedFor, setFailedFor] = useState(typed);
   if (failedFor !== typed) {
     setFailedFor(typed);

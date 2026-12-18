@@ -98,18 +98,12 @@ describe('SubsDashboardProvider', () => {
   });
 
   it('updateWidget shallow-merges config (preserves sibling fields)', () => {
-    // Pins the canonical shallow-merge at the config level. Without it, a
-    // widget calling updateWidget(id, { config: { newField: x } }) would
-    // silently clobber every other sibling config field (counts, etc.).
-    // Matches DashboardContext.updateWidget's merge semantics.
     let handle: ProbeHandle | null = null;
     render(
       <SubsDashboardProvider share={makeShare()}>
         <Probe onReady={(h) => (handle = h)} />
       </SubsDashboardProvider>
     );
-    // Add a NEW sibling field at the config level. The existing `counts`
-    // field must survive — the merge is { ...w.config, ...updates.config }.
     act(() => {
       expectHandle(handle).update('w1', {
         config: { addedByUser: 'sub-note' },
@@ -120,8 +114,6 @@ describe('SubsDashboardProvider', () => {
       addedByUser: string;
     };
     expect(merged.addedByUser).toBe('sub-note');
-    // If this fails, the provider regressed to a naive `{ ...w, ...updates }`
-    // that overwrites the entire config object.
     expect(merged.counts).toBeDefined();
     expect(merged.counts.hot).toBe(5);
     expect(merged.counts.cold).toBe(2);
@@ -242,8 +234,6 @@ describe('SubsDashboardProvider', () => {
   });
 });
 
-// Board snapshots reach Firestore scrubbed of student names, so the roster a
-// widget shows comes from the share's Drive names file (plan §3.4).
 describe('SubsDashboardProvider names', () => {
   const namesShare = () =>
     makeShare({
@@ -280,8 +270,6 @@ describe('SubsDashboardProvider names', () => {
     expect(firstNamesOf(expectHandle(handle))).toBe('Ada\nBob');
   });
 
-  // The sub unlocks the file after the board is already on screen, and what
-  // they have done to the board in the meantime has to survive.
   it('folds names in when they arrive, keeping the sub’s own edits', () => {
     let handle: ProbeHandle | null = null;
     const ui = (names?: Record<string, Record<string, unknown>>) => (
@@ -364,7 +352,6 @@ describe('SubsDashboardProvider per-board session state', () => {
     };
   }
 
-  // Plan D3: a running timer or a ticked checklist survives the walk.
   it('keeps each board’s edits while the sub walks the collection', () => {
     const read = renderWalker();
     act(() => read().update('w-b1', { config: { counts: { hot: 9 } } }));
@@ -400,7 +387,6 @@ describe('SubsDashboardProvider per-board session state', () => {
     expect(hotCount(read())).toBe(1);
   });
 
-  // A different teacher's share is a fresh start, not a resumed session.
   it('drops every board’s state when the share itself changes', () => {
     let handle: ProbeHandle | null = null;
     const read = (): ProbeHandle => {

@@ -10,15 +10,6 @@ import { wrapUpThresholdSeconds } from '@/config/quizRecordingDefaults';
 import type { TakeRecoveryStore } from '@/utils/takeRecoveryStore';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
 
-/**
- * Audio capture state machine for a quiz recording question. Modeled on
- * `hooks/useScreenRecord.ts` (re-entrancy guard, mounted guard, onstop blob
- * handoff) but for `getUserMedia({ audio: true })`.
- *
- * Nothing leaves memory until `commit()`: `discard()` drops the blob and
- * writes nowhere, which is the only refusal mechanism a student has.
- * There is deliberately no pause/resume.
- */
 export type AudioRecordingPhase =
   | 'prep'
   | 'requesting-permission'
@@ -34,7 +25,6 @@ export interface AudioTake {
   micState: 'on';
 }
 
-/** A refused permission is `denied`; a missing, dead or unsupported device is `unavailable`. */
 export function micStateFromError(err: unknown): TakeMicState {
   const name =
     err && typeof err === 'object' && 'name' in err ? String(err.name) : '';
@@ -45,24 +35,16 @@ export function micStateFromError(err: unknown): TakeMicState {
 
 export interface UseAudioRecordingOptions {
   config: RecordingConfig;
-  /** Blocks arming until the Tennessen notice is acknowledged. */
   enabled: boolean;
-  /** `auto-advance` / `unanswered` bubble up; `armed` and `auto-start` do not. */
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   onCaptureUnavailable?: () => void;
-  /** When set, a finished take skips review: it is handed here and the recorder re-arms (D5). */
   onTakeReady?: (take: AudioTake) => void;
-  /** Injected in tests and in the DEV harness; defaults to the real APIs. */
   deps?: AudioRecordingDeps;
-  /** Mirrors chunks of the running take locally so a crash can offer it back (D17). */
   recovery?: { store: TakeRecoveryStore; key: string };
-  /** Recorder bitrate; defaults to {@link SPEECH_AUDIO_BITS_PER_SECOND}. */
   audioBitsPerSecond?: number;
-  /** getUserMedia audio constraints; defaults to `true`. */
   constraints?: MediaTrackConstraints;
 }
 
-/** How often the recorder hands over a chunk while a recovery copy is kept. */
 export const RECOVERY_CHUNK_MS = 1000;
 
 export interface AudioRecordingDeps {
@@ -83,7 +65,6 @@ const CANDIDATE_MIME_TYPES = [
   'audio/ogg;codecs=opus',
 ];
 
-// 32 kbps keeps a 300 s spoken take near 1.2 MB instead of Chrome's ~128 kbps default.
 export const SPEECH_AUDIO_BITS_PER_SECOND = 32000;
 
 function speechRecorderOptions(
@@ -119,24 +100,18 @@ function pickMimeType(deps: AudioRecordingDeps): string {
 
 export interface UseAudioRecordingResult {
   phase: AudioRecordingPhase;
-  /** Whole seconds left in the prep countdown; null once prep is over. */
   prepSecondsLeft: number | null;
-  /** Whole seconds left in the take; null when not recording. */
   recordSecondsLeft: number | null;
-  /** True inside the wrap-up stretch — the stated limit is still the real limit. */
   wrapUpWarning: boolean;
   take: AudioTake | null;
   micState: TakeMicState | null;
-  /** Object URL for the pending take; revoked on discard/commit. */
   takeUrl: string | null;
   arm: () => void;
   start: () => Promise<void>;
   stop: () => void;
   discard: () => void;
-  /** Hands the blob (or a just-restored one) to the caller and resets to `armed`; writes nothing itself. */
   commit: (restored?: AudioTake) => AudioTake | null;
   reset: () => void;
-  /** Puts a recovered take on the review screen; false when a take is already running. */
   restore: (take: AudioTake) => boolean;
 }
 
@@ -175,7 +150,6 @@ export function useAudioRecording(
   }, [recovery]);
   const recoveryWritesRef = useRef<Promise<void>>(Promise.resolve());
 
-  // Serialized so a wipe can never land before a chunk queued ahead of it.
   const queueRecoveryWrite = useCallback(
     (op: (store: TakeRecoveryStore, key: string) => Promise<void>) => {
       const target = recoveryRef.current;
@@ -226,7 +200,6 @@ export function useAudioRecording(
     setPrepSecondsLeft(null);
     setPhase('requesting-permission');
     try {
-      // Only pass the Speak capture options when set, so quiz recording calls stay exactly as before.
       const stream = await (constraints
         ? deps.getStream(constraints)
         : deps.getStream());
@@ -235,8 +208,6 @@ export function useAudioRecording(
         return;
       }
       const track = stream.getAudioTracks()[0];
-      // A track that arrives already ended/muted is a dead device, not a
-      // usable stream — treat it exactly like a denied permission.
       if (!track || track.readyState === 'ended') {
         stream.getTracks().forEach((t) => t.stop());
         setMicState('unavailable');
@@ -264,8 +235,6 @@ export function useAudioRecording(
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (recorderRef.current !== recorder) return;
-        // Client-measured duration: Chrome-recorded webm reports Infinity on
-        // the media element, so the element is never the source of truth.
         const durationMs = Math.max(0, deps.now() - startedAtRef.current);
         const blob = new Blob(chunksRef.current, { type: effectiveMime });
         chunksRef.current = [];
@@ -308,7 +277,6 @@ export function useAudioRecording(
         const elapsed = (deps.now() - startedAtRef.current) / 1000;
         const left = Math.max(0, Math.ceil(config.limitSeconds - elapsed));
         setRecordSecondsLeft(left);
-        // Hard stop at exactly the stated limit — no grace tail.
         if (elapsed >= config.limitSeconds) stop();
       }, 250);
     } catch (err) {
@@ -338,8 +306,6 @@ export function useAudioRecording(
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
   startRef.current = start;
 
-  // Prep countdown. `performance`-independent: a client interval over
-  // `deps.now()`, never the media element.
   useEffect(() => {
     if (!enabled) return;
     if (phase !== 'prep') return;
@@ -381,7 +347,6 @@ export function useAudioRecording(
   );
 
   const discard = useCallback(() => {
-    // Zero writes, zero counters: the discard IS the refusal.
     dropTake();
     wipeRecovery();
     setPhase('armed');

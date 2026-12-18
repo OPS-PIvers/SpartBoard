@@ -7,20 +7,14 @@ import {
   PromptOptions,
 } from './DialogContextValue';
 
-// ─── Provider ─────────────────────────────────────────────────────────────────
-
 let dialogIdCounter = 0;
-// Monotonic id so DialogContainer can force a fresh mount per dialog occurrence.
 const nextDialogId = () => `dialog-${++dialogIdCounter}`;
 
 export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [currentDialog, setCurrentDialog] = useState<DialogState | null>(null);
-  // Queue of pending dialogs. Always push here first; processQueue promotes one at a time.
   const queue = useRef<DialogState[]>([]);
-  // Ref flag prevents race: multiple enqueue() calls in the same tick
-  // can't all see currentDialog===null and overwrite each other.
   const isShowingRef = useRef(false);
 
   const processQueue = useCallback(() => {

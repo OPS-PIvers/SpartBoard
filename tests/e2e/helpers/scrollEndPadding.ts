@@ -1,8 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 
-// Smallest gap allowed between the last content and the bottom of a scrolled panel.
 export const MIN_SCROLL_END_PADDING_PX = 12;
-// Short lists and menus are exempt; only panel-sized scrollers are checked.
 const MIN_PANEL_HEIGHT_PX = 200;
 
 export interface ScrollEndGap {
@@ -11,7 +9,6 @@ export interface ScrollEndGap {
   gap: number;
 }
 
-// Scrolls every panel-sized scroller inside `root` to its end and reports how much room is left under the content.
 export const measureScrollEndGaps = (root: Locator): Promise<ScrollEndGap[]> =>
   root.evaluate((el, minPanel) => {
     const describe = (node: Element): string => {
@@ -45,7 +42,6 @@ export const measureScrollEndGaps = (root: Locator): Promise<ScrollEndGap[]> =>
           lowest = node;
         }
       };
-      // Nested scrollers clip their own content; count only their box.
       const isClipped = (node: Node): boolean => {
         for (
           let p = node.parentElement;
@@ -80,7 +76,6 @@ export const measureScrollEndGaps = (root: Locator): Promise<ScrollEndGap[]> =>
           continue;
         const r = child.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
-        // Only painted boxes count; a see-through wrapper's padding is empty space.
         const painted =
           style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
           style.backgroundImage !== 'none' ||

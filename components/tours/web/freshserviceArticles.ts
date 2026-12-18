@@ -6,15 +6,12 @@ import { webToursDevSeed } from './webToursDevSeed';
 
 const FRESHSERVICE_ARTICLES = 'freshservice_articles';
 
-/** What the last send recorded about a tour's FreshService article (docs/plans/WEB_TOUR_AUTHORS.md L2). */
 export interface FreshArticle {
   published: boolean;
-  /** Where an agent opens the article; missing on records from before the address was kept. */
   url: string | null;
   sentAt: number;
 }
 
-/** A tour's FreshService state for the list: no article, a draft, a published article, or one older than the tour. */
 export type FreshState = 'none' | 'draft' | 'published' | 'stale';
 
 export const FRESH_LABEL: Record<Exclude<FreshState, 'none'>, string> = {
@@ -23,7 +20,6 @@ export const FRESH_LABEL: Record<Exclude<FreshState, 'none'>, string> = {
   stale: 'Needs update',
 };
 
-/** Only a FreshService agent address is ever linked. */
 const ARTICLE_URL =
   /^https:\/\/[a-z0-9-]+\.freshservice\.com\/a\/solutions\/articles\/\d+$/;
 
@@ -37,7 +33,6 @@ export function freshArticleOf(data: unknown): FreshArticle | null {
   };
 }
 
-/** `publishedAt` is when the tour was last published in SpartBoard; null while it is a draft. */
 export function freshStateOf(
   article: FreshArticle | undefined,
   publishedAt: number | null
@@ -47,7 +42,6 @@ export function freshStateOf(
   return article.published ? 'published' : 'draft';
 }
 
-/** Every tour's article record by tour id, live; null while off, loading or refused. */
 export function useFreshserviceArticles(
   enabled: boolean
 ): Record<string, FreshArticle> | null {
@@ -76,7 +70,6 @@ export function useFreshserviceArticles(
   return enabled ? (webToursDevSeed()?.articles ?? articles) : null;
 }
 
-/** One tour's article record, live; null while off, loading, refused or never sent. */
 export function useFreshserviceArticle(
   setId: string,
   enabled: boolean

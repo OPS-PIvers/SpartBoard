@@ -1,10 +1,3 @@
-/**
- * Tests for the NRPS membership client. The single network call goes through
- * the `nrpsNet` seam so these stay pure: they pin pagination, name composition
- * (structured vs. composite `name`), member filtering, and the first-page-error
- * vs. partial-roster semantics.
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchNrpsMembers, parseNextLink, nrpsNet } from './nrps';
 
@@ -18,12 +11,6 @@ afterEach(() => {
 describe('nrpsNet.fetchMembershipPage', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // SSRF regression: `fetch()` follows redirects by default, so a 3xx from
-  // the (platform-asserted) membership URL — or from a `Link: rel="next"`
-  // page URL taken straight from the platform's response headers — could
-  // silently retarget this request, bearer token included, at an arbitrary
-  // off-platform host. `redirect: 'manual'` refuses to follow. Mirrors the
-  // `maxRedirects: 0` assertions in index.test.ts for the axios-based guards.
   it('requests manual redirect handling on the membership GET (SSRF guard)', async () => {
     const fetchMock = vi.fn<
       (url: string | URL, init?: unknown) => Promise<Response>
@@ -43,9 +30,6 @@ describe('nrpsNet.fetchMembershipPage', () => {
     expect(init.redirect).toBe('manual');
   });
 
-  // Regression: `fetchNrpsMembers` needs `isRedirect` to distinguish "the
-  // SSRF guard refused a redirect" from an ordinary platform error, so it can
-  // throw instead of silently truncating the roster on page 2+.
   it('marks the result isRedirect when the response is an opaque redirect', async () => {
     const opaqueRedirect = new Response(null, { status: 200 });
     Object.defineProperty(opaqueRedirect, 'type', {
@@ -53,11 +37,6 @@ describe('nrpsNet.fetchMembershipPage', () => {
     });
     Object.defineProperty(opaqueRedirect, 'status', { value: 0 });
     Object.defineProperty(opaqueRedirect, 'ok', { value: false });
-    // Regression (#2433 round-5 review): this test only asserted isRedirect,
-    // not that the body was drained — the same drain the parallel AGS test
-    // spies on. Without this assertion, an accidental removal of
-    // `res.text().catch(...)` on this path would silently reintroduce
-    // undici connection-pool exhaustion under burst pagination.
     const drainSpy = vi.spyOn(opaqueRedirect, 'text');
     vi.stubGlobal(
       'fetch',
@@ -225,11 +204,6 @@ describe('fetchNrpsMembers', () => {
     );
   });
 
-  // Regression (#2433 round-2 review): the page===0 branch throws on ANY
-  // failure already, but the message text differs by isRedirect — swapping
-  // the ternary's arms in fetchNrpsMembers would pass every other test here
-  // (they only assert `.rejects.toThrow()`, not the message) while silently
-  // mislabeling a first-page redirect refusal as an ordinary status error.
   it('throws with the redirect-specific message when the FIRST page is a refused redirect', async () => {
     vi.spyOn(nrpsNet, 'fetchMembershipPage').mockResolvedValue({
       ok: false,
@@ -273,18 +247,9 @@ describe('fetchNrpsMembers', () => {
       isRedirect: false,
     });
     await fetchNrpsMembers('https://lms/m', 'tok');
-    // MAX_PAGES is 20 — the loop must stop rather than spin forever.
     expect(spy).toHaveBeenCalledTimes(20);
   });
 
-  // Regression: a refused redirect (SSRF guard) on page 2+ used to hit the
-  // same silent `break` path as an ordinary transient page error, returning
-  // a truncated roster WITHOUT throwing. Callers (e.g. ltiResolveNamesForAssignmentV1)
-  // counted that as a successful `contextsFetched`, so a persistent
-  // configuration-level failure looked identical to "class roster fully
-  // resolved" — students past the redirected page silently showed as
-  // "Student" with no error surfaced anywhere. A refused redirect must throw
-  // regardless of which page it occurs on, unlike an ordinary page-2+ error.
   it('throws (does not silently truncate) when a LATER page is a refused redirect', async () => {
     vi.spyOn(nrpsNet, 'fetchMembershipPage')
       .mockResolvedValueOnce({

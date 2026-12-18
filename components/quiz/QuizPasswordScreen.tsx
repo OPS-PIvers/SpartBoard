@@ -19,13 +19,10 @@ import {
 
 interface QuizPasswordScreenProps {
   sessionId: string;
-  /** Called once the password is accepted; joins the quiz. */
   onUnlocked: () => void;
-  /** Test seam for the callable. */
   unlock?: (sessionId: string, password: string) => Promise<UnlockQuizResult>;
 }
 
-/** Asks a student for the quiz password before the quiz opens. */
 export const QuizPasswordScreen: React.FC<QuizPasswordScreenProps> = ({
   sessionId,
   onUnlocked,

@@ -36,18 +36,13 @@ export interface GradebookCellPopoverProps {
   ctx: GradebookPopoverContext;
   column: GradebookColumnRef;
   cell: GradebookCellData;
-  /** This column's cells in the grid's current row order (fill down uses the ones below). */
   columnCells: GradebookCellData[];
-  /** Digits typed on the cell before it opened (D23 inline override). */
   prefill?: string;
-  /** 'enter' means the score was committed with Enter, so the grid moves down a row. */
   onClose: (reason?: 'enter') => void;
   onNotify?: GradebookNotify;
-  /** Opens this student's quiz grader; hidden when absent. */
   onOpenGrader?: (sessionId: string, studentUid: string) => void;
 }
 
-/** D21 cell popover. Score and comment save when it closes; flags and publish save at once. */
 export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
   anchor,
   ctx,
@@ -68,7 +63,6 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
   const initialScore = final.status === 'scored' ? fmtPoints(final.points) : '';
 
   const [score, setScore] = useState(prefill ?? initialScore);
-  // The score this popover last wrote, so closing after Fill down or Revert doesn't write it again.
   const [savedScore, setSavedScore] = useState<string | null>(null);
   const [commentText, setCommentText] = useState(mark?.comment?.text ?? '');
   const [shared, setShared] = useState(mark?.comment?.shared ?? false);
@@ -91,7 +85,6 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
     parsed >= 0 &&
     (max === null || parsed <= max * 2);
 
-  /** Saves a changed score and comment; returns false when the score is invalid. */
   const commit = (): boolean => {
     if (notAssigned) return true;
     const scoreChanged =

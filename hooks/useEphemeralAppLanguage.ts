@@ -1,10 +1,3 @@
-/**
- * Switches the app shell to a student's accommodation language for the life of
- * one session WITHOUT persisting it (D34): the detector caches to
- * `spart_language`, and a shared Chromebook must not inherit the choice.
- * The key's value is snapshotted and restored after every switch.
- */
-
 import { useEffect } from 'react';
 import i18n from '@/i18n';
 import { isAppLocale } from '@/utils/isAppLocale';
@@ -28,13 +21,11 @@ function restoreKey(previous: string | null): void {
   }
 }
 
-/** Applies `locale` to the app shell while mounted; a no-op for non-app locales. */
 export function useEphemeralAppLanguage(locale: string | undefined): void {
   useEffect(() => {
     if (!isAppLocale(locale) || i18n.language === locale) return;
     const storedBefore = readKey();
     const languageBefore = i18n.language;
-    // An unmount mid-switch must not let the in-flight change win the revert.
     let cancelled = false;
     void i18n.changeLanguage(locale).finally(() => {
       restoreKey(storedBefore);

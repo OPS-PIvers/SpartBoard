@@ -1,17 +1,8 @@
-/**
- * Generates a random integer between 0 (inclusive) and max (exclusive)
- * using the Web Crypto API, while avoiding modulo bias via rejection sampling.
- * It falls back to Math.random() in environments where crypto is unavailable.
- *
- * @param max The exclusive upper bound. Must be > 0.
- * @returns A random integer in the range [0, max).
- */
 export const getRandomInt = (max: number): number => {
   if (max <= 0) {
     throw new Error('max must be greater than 0');
   }
 
-  // Fallback for environments without crypto (e.g. some test environments)
   const cryptoAPI =
     typeof globalThis !== 'undefined' && globalThis.crypto
       ? globalThis.crypto
@@ -36,13 +27,6 @@ export const getRandomInt = (max: number): number => {
   }
 };
 
-/**
- * Performs an unbiased Fisher-Yates shuffle on an array in-place.
- * Returns a new array to preserve immutability where desired.
- *
- * @param array The array to shuffle.
- * @returns A new array with its elements shuffled.
- */
 export const shuffleArray = <T>(array: T[]): T[] => {
   const result = [...array];
   for (let i = result.length - 1; i > 0; i--) {
@@ -52,13 +36,7 @@ export const shuffleArray = <T>(array: T[]): T[] => {
   return result;
 };
 
-/**
- * Generates a random 6-character alphanumeric code suitable for session joins.
- *
- * @returns A random 6-character string.
- */
 export const generateSecureSessionCode = (): string => {
-  // Use crypto.randomUUID if available, else fallback to a Math.random strategy.
   const cryptoAPI =
     typeof globalThis !== 'undefined' && globalThis.crypto
       ? globalThis.crypto

@@ -1,4 +1,3 @@
-// Reads the dev fixtures through the real testSetReader with a fake cropper, for the version-import tests.
 import {
   frqTestSet,
   mcReorderedTestSet,
@@ -18,7 +17,6 @@ const block = (w: number, shade: number): Pixels => {
   return { width: 20, height: 20, data };
 };
 
-/** The FRQ fixture read with each map cropped per page; `differentPage` prints a changed map there. */
 export async function importedFrq(
   options: { differentPage?: number } = {}
 ): Promise<ImportedTestSet> {

@@ -1,4 +1,3 @@
-// Date and mastery-band labels shared by the Data overview views.
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';

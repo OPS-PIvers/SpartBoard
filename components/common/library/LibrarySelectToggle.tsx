@@ -4,12 +4,10 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface LibrarySelectToggleProps {
   selectionMode: boolean;
-  /** Turning selection off also clears what was picked. */
   onChange: (next: boolean) => void;
   anchor?: TourAnchorAttrs;
 }
 
-/** The library toolbar's Select / Cancel button for bulk actions. */
 export const LibrarySelectToggle: React.FC<LibrarySelectToggleProps> = ({
   selectionMode,
   onChange,

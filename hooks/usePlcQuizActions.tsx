@@ -1,5 +1,3 @@
-// Shared-quiz actions (import / assign / edit / versions / share) for the PLC assessment list.
-
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -54,7 +52,6 @@ import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 
-/** The slice of an assessment row these actions need. */
 export interface PlcQuizActionTarget {
   plcQuizId: string;
   syncGroupId: string;
@@ -63,7 +60,6 @@ export interface PlcQuizActionTarget {
 }
 
 export interface PlcQuizActionsApi {
-  /** Opens the sync-or-copy picker; also the re-import entry point. */
   importQuiz: (target: PlcQuizActionTarget) => void;
   reimportQuiz: (target: PlcQuizActionTarget) => void;
   assignQuiz: (target: PlcQuizActionTarget) => void;
@@ -71,7 +67,6 @@ export interface PlcQuizActionsApi {
   openVersionHistory: (target: PlcQuizActionTarget) => void;
   openSharePicker: () => void;
   busyRowId: string | null;
-  /** True while an import/assign is mid-flight or the assign stepper is open. */
   busy: boolean;
   isDriveConnected: boolean;
   isInLibrary: (syncGroupId: string) => boolean;
@@ -90,7 +85,6 @@ function formatDate(ms: number): string {
   }
 }
 
-/** Canonical content fields with unpinned shared slots pinned to a verified PLC-member owner. */
 async function pinnedSyncedFields(
   canonical: Parameters<typeof syncedQuizContentFields>[0],
   plc: Pick<Plc, 'id' | 'memberUids'>
@@ -104,13 +98,11 @@ async function pinnedSyncedFields(
 export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
   const { t } = useTranslation();
   const { user, getAssignmentMode } = useAuth();
-  // D11: an assign uses this teacher's last-used settings, not the author's.
   const { lastUsed: lastAssignSettings } = useLastQuizAssignSettings(
     user?.uid,
     true
   );
   const { addToast, rosters } = useDashboard();
-  // Assign always runs in Assessment Mode.
   const assignPrefill = useMemo<QuizBehaviorSettings>(
     () => ({
       ...getQuizAssignPrefill(lastAssignSettings),
@@ -149,13 +141,11 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
   } | null>(null);
   const [savingReplicaId, setSavingReplicaId] = useState<string | null>(null);
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
-  // Picked sync-or-copy, waiting on the assign stepper.
   const [pickup, setPickup] = useState<{
     target: PlcQuizActionTarget;
     mode: SharedAssignmentImportMode;
   } | null>(null);
 
-  // Cost guard: only subscribe to quiz_assignments while an assign is live.
   const { createAssignment, setAssignmentTargetSkippedCount } =
     useQuizAssignments(assignTarget || pickup ? user?.uid : undefined);
   const { setAssignmentTargets } = useSetAssignmentTargets();
@@ -425,7 +415,6 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
     [addToast, isDriveConnected, t]
   );
 
-  // Nothing is saved until the teacher submits the stepper; a failure rolls back and rethrows.
   const handleAssign = useCallback(
     async (
       target: PlcQuizActionTarget,
@@ -433,7 +422,6 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
       plan: PlcQuizStepperPlan,
       behavior: QuizBehaviorSettings
     ) => {
-      // Rejecting keeps the stepper open instead of closing on a no-op.
       if (!user || busyRowId) throw new Error('Assign already in progress');
       setBusyRowId(target.plcQuizId);
       let savedMeta: Awaited<ReturnType<typeof saveQuiz>> | null = null;
@@ -480,7 +468,6 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           teacherName: (user.displayName ?? '').trim() || undefined,
           content,
           assignmentMode: getAssignmentMode('quiz'),
-          // PLC linkage so this pickup registers on the In-progress tab alongside the originator's run.
           plcLinkage: plcLinkage,
           skipPlcTemplateWrite: true,
           ...(mode === 'sync' && liveVersion !== undefined
@@ -816,8 +803,6 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
             ...syncedQuizContentFields(data),
             plcId: plc.id,
             behavior: meta.behavior,
-            // Peers cannot read the owner's drive.file sidecars, so seed the
-            // group doc with them at share time (plan §11 PR5).
             ...syncedTranslationsInput(
               await loadSyncedTranslations(meta, {
                 title: data.title,

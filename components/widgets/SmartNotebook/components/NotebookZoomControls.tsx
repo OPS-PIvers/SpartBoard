@@ -11,7 +11,6 @@ interface NotebookZoomControlsProps {
   zoom: NotebookZoom;
 }
 
-/** Zoom out / percentage (click to fit) / zoom in, styled like the page nav. */
 export const NotebookZoomControls: React.FC<NotebookZoomControlsProps> = ({
   zoom,
 }) => {

@@ -1,4 +1,3 @@
-// Gemini prompts, schemas and parsers for PLC meeting notes (docs/plans/shipped/PLC_MEETING_RECORDING.md, MR-D13, MR-D17, MR-D18).
 import { Type, type Schema } from '@google/genai';
 import { parseGeminiJson } from './parseGeminiJson';
 
@@ -94,7 +93,6 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 const clean = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
-/** Parses Gemini's transcript JSON into ordered segments; throws when nothing usable came back. */
 export function parseTranscriptResponse(text: string): TranscriptSegment[] {
   const parsed = parseGeminiJson<{ segments?: unknown }>(text);
   const raw =
@@ -116,7 +114,6 @@ export function parseTranscriptResponse(text: string): TranscriptSegment[] {
         : 0;
     segments.push({ speaker, startMs: start, text: body });
   }
-  // Model timestamps can drift backwards by a second; keep them monotonic for the reader.
   for (let i = 1; i < segments.length; i += 1) {
     if (segments[i].startMs < segments[i - 1].startMs) {
       segments[i].startMs = segments[i - 1].startMs;
@@ -133,7 +130,6 @@ const clock = (ms: number): string => {
   return h > 0 ? `${h}:${m.toString().padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 
-/** The transcript as plain text lines for the summarize call. */
 export function transcriptToPromptText(segments: TranscriptSegment[]): string {
   return segments
     .map((s) => `[${clock(s.startMs)}] Speaker ${s.speaker}: ${s.text}`)
@@ -178,7 +174,6 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9 ]/g, '')
     .trim();
 
-/** Matches a spoken name to exactly one group member by full or first name; ambiguous or unknown names stay unassigned. */
 export function matchOwner(
   spoken: string | null,
   members: GroupMember[]
@@ -194,7 +189,6 @@ export function matchOwner(
   return first.length === 1 ? first[0].uid : null;
 }
 
-// Body markdown the note editors render; headings stay `## ` like notesTemplate.ts. Action items become PlcActionItem entries, not lines.
 export function sectionsToMarkdown(sections: MeetingNotesSections): string {
   const blocks: string[] = [];
   const add = (heading: string, items: string[]) => {

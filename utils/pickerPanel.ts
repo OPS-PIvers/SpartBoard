@@ -1,8 +1,5 @@
-// Shared pieces for the app's own date, time and suggestion panels that replace the browser's.
-
 let pickersEnabled = false;
 
-/** Off by default so the browser's own pickers show; the teacher app switches it on for everyone but students. */
 export const setAppPickersEnabled = (on: boolean) => {
   pickersEnabled = on;
 };
@@ -17,7 +14,6 @@ export const STATUS_CLASS =
 const GAP_PX = 4;
 const EDGE_PX = 8;
 
-// Presses on a panel stop at the window, so no "click outside" closer behind it sees them.
 export const PANEL_EVENTS = [
   'pointerdown',
   'pointerup',
@@ -34,19 +30,16 @@ export const isMac = () =>
   typeof navigator !== 'undefined' &&
   /Mac|iP(hone|od|ad)/.test(navigator.platform);
 
-/** Chromium opens its own calendar only from the field's icon; Firefox and Safari keep theirs. */
 export const isChromium = () =>
   typeof navigator !== 'undefined' &&
   /Chrome\/|Chromium\/|CriOS\//.test(navigator.userAgent) &&
   !/Firefox\//.test(navigator.userAgent);
 
-/** Phones and tablets keep the system picker; touch panels and Chromebooks get the app's. */
 export const touchOnly = () =>
   typeof navigator !== 'undefined' &&
   (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-/** Creates the panel in the top layer, tagged so tours and click-outside closers look past it. */
 export const createPanel = (id: string, role: string, label: string | null) => {
   const panel = document.createElement('div');
   panel.id = id;
@@ -88,7 +81,6 @@ export const fieldLabel = (field: HTMLElement): string | null => {
   return copy.textContent?.trim() || null;
 };
 
-/** Places the panel under the field, or above it when there is more room there. */
 export const placePanel = (
   panel: HTMLElement,
   rect: DOMRect,
@@ -116,7 +108,6 @@ export const placePanel = (
   panel.style.left = `${Math.round(left)}px`;
 };
 
-/** Sets a field's value the way typing does, so React's onChange and plain listeners both run. */
 export const setFieldValue = (
   input: HTMLInputElement,
   value: string,
@@ -127,7 +118,6 @@ export const setFieldValue = (
     HTMLInputElement.prototype,
     'value'
   );
-  // The prototype setter skips React's value tracker, so React sees the change.
   if (descriptor?.set) descriptor.set.call(input, value);
   else input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));

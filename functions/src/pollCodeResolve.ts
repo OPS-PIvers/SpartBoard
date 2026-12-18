@@ -1,4 +1,3 @@
-// Poll join codes resolve here, under per-caller and sharded global miss caps reserved before the lookup, so the short code space can't be swept.
 import { createHash, createHmac, randomBytes, randomInt } from 'crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
@@ -24,23 +23,17 @@ export const GLOBAL_WINDOW_MS = 10 * MINUTE_MS;
 const JOIN_TTL_MS = 7 * 24 * 60 * MINUTE_MS;
 export const POLL_CODE_CALLER_MAX_MISSES = 10;
 export const POLL_CODE_GLOBAL_MAX_MISSES = 300;
-// Many small shards keep a school joining at once off any one doc; rounding down keeps the shards from summing past the total.
 export const POLL_CODE_GLOBAL_SHARDS = 100;
 export const POLL_CODE_SHARD_MAX_MISSES = Math.floor(
   POLL_CODE_GLOBAL_MAX_MISSES / POLL_CODE_GLOBAL_SHARDS
 );
-// A full shard sends the lookup to another one, so a refusal means the district is near its cap.
 export const POLL_CODE_SHARD_PROBES = 5;
-// Once the district budget is spent, a caller with no misses still gets one lookup, charged to its network address.
 export const POLL_CODE_OVERFLOW_PER_IP = 30;
-// The district-wide ceiling on overflow lookups, so more addresses can't sweep without bound.
 export const POLL_CODE_OVERFLOW_GLOBAL_MAX = 300;
-// Mirrors utils/pollCode.ts.
 const ALPHABET = 'ACDEFGHJKMNPQRTUVWXY34679';
 const CODE_LENGTH = 5;
 const MINT_TRIES = 5;
 
-/** Same canonical form as the client's normalizePollCode, or '' when it can't be a code. */
 export function normalizePollCodeInput(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const code = raw
@@ -50,7 +43,6 @@ export function normalizePollCodeInput(raw: unknown): string {
   return /^[A-Z0-9]{1,16}$/.test(code) ? code : '';
 }
 
-/** The `poll_joins` doc id that lets `uid` read session `sessionId`. */
 export const pollJoinId = (sessionId: string, uid: string): string =>
   `${sessionId}__${uid}`;
 
@@ -63,7 +55,6 @@ const tooMany = () =>
 
 interface LookupSlot {
   callerRef: DocRef;
-  /** The global shard this lookup reserved a miss on; null for a code this caller already spent a slot on in this window. */
   shardRef: DocRef | null;
 }
 
@@ -77,7 +68,6 @@ const codesOf = (data: Record<string, unknown> | undefined): string[] =>
 const countOf = (data: Record<string, unknown> | undefined): number =>
   typeof data?.misses === 'number' ? data.misses : 0;
 
-/** Reserves the caller slot and a miss on one shard, or null when it is full; throws at the caller cap. */
 async function reserveOnShard(
   db: Firestore,
   callerRef: DocRef,
@@ -89,7 +79,6 @@ async function reserveOnShard(
     const codes = codesOf((await tx.get(callerRef)).data());
     if (codes.includes(code)) return { callerRef, shardRef: null };
     if (codes.length >= POLL_CODE_CALLER_MAX_MISSES) throw tooMany();
-    // Read only after the caller clears, so a repeat or capped caller never locks the shard.
     const misses = countOf((await tx.get(shardRef)).data());
     if (misses >= POLL_CODE_SHARD_MAX_MISSES) return null;
     tx.set(
@@ -109,7 +98,6 @@ async function reserveOnShard(
   });
 }
 
-/** An IPv6 address keys on its /64, since one host can hold the whole block. */
 export function addressKey(ip: string): string {
   if (!ip.includes(':') || ip.includes('.')) return ip;
   const [head, tail = ''] = ip.split('::');
@@ -128,7 +116,6 @@ export function addressKey(ip: string): string {
     .join(':');
 }
 
-/** A caller with no misses this window gets one lookup on its address's overflow budget, or null. */
 async function reserveOverflow(
   db: Firestore,
   callerRef: DocRef,
@@ -158,7 +145,6 @@ async function reserveOverflow(
       all >= POLL_CODE_OVERFLOW_GLOBAL_MAX
     )
       return null;
-    // Counts every overflow lookup, hits too, so the district ceiling can't be refunded away.
     tx.set(
       allRef,
       { misses: all + 1, expireAt: expireAt(now + 2 * GLOBAL_WINDOW_MS) },
@@ -181,7 +167,6 @@ async function reserveOverflow(
   });
 }
 
-/** Reserves the caller's slot and one global miss before the lookup, probing shards one transaction at a time; throws resource-exhausted at either cap. */
 export async function takeLookupSlot(
   db: Firestore,
   uid: string,
@@ -221,7 +206,6 @@ export async function takeLookupSlot(
   throw tooMany();
 }
 
-/** A hit gives back both reservations so only misses spend budget; a failed refund is logged, not fatal. */
 export async function refundSlot(
   db: Firestore,
   slot: LookupSlot,
@@ -231,7 +215,6 @@ export async function refundSlot(
     await db.runTransaction(async (tx) => {
       const codes = codesOf((await tx.get(slot.callerRef)).data());
       const shard = slot.shardRef ? await tx.get(slot.shardRef) : null;
-      // The shard refund doesn't depend on the caller doc, so a racing repeat can't strand it.
       if (codes.includes(code)) {
         tx.set(
           slot.callerRef,
@@ -252,7 +235,6 @@ export async function refundSlot(
   }
 }
 
-/** The session a code opened and the caller's voter id in it, which keys their votes instead of their uid. */
 export interface PollJoin {
   sessionId: string;
   voterId: string;
@@ -260,7 +242,6 @@ export interface PollJoin {
 
 const SALTS = 'poll_voter_salts';
 
-/** Records `uid`'s join; the voter id comes from a per-session salt, so it survives the join expiring. */
 async function recordJoin(
   db: Firestore,
   sessionId: string,
@@ -271,7 +252,6 @@ async function recordJoin(
   const saltRef = db.collection(SALTS).doc(sessionId);
   let held: unknown = (await saltRef.get()).data()?.salt;
   if (typeof held !== 'string' || !held) {
-    // Created once outside any transaction, so a class joining at once doesn't contend on it.
     try {
       await saltRef.create({
         salt: randomBytes(16).toString('hex'),
@@ -287,7 +267,6 @@ async function recordJoin(
     .update(uid)
     .digest('hex')
     .slice(0, 20);
-  // Session ids end in their code (mintPollCode); the code lets a capped rejoin find this join by caller.
   const code = sessionId.slice(sessionId.lastIndexOf('_') + 1);
   await ref.set({
     sessionId,
@@ -300,7 +279,6 @@ async function recordJoin(
   return voterId;
 }
 
-/** A device that already joined a session under `code` rejoins even at a cap; only its own joins decide, so a capped probe learns nothing about the code. */
 async function rejoinExisting(
   db: Firestore,
   uid: string,
@@ -329,7 +307,6 @@ async function rejoinExisting(
   return { sessionId, voterId: await recordJoin(db, sessionId, uid, now) };
 }
 
-/** The session a code opens for `uid` (recording the join), or null on a miss; throws resource-exhausted when capped, except for a device rejoining. */
 export async function resolvePollCode(
   db: Firestore,
   uid: string,
@@ -357,7 +334,6 @@ export async function resolvePollCode(
       : null;
   if (typeof sessionId !== 'string' || !session?.exists) return null;
   await refundSlot(db, slot, code);
-  // The join is what lets this device read the session and vote, so a failed write fails the call.
   try {
     return { sessionId, voterId: await recordJoin(db, sessionId, uid, now) };
   } catch (err) {
@@ -367,17 +343,14 @@ export async function resolvePollCode(
 }
 
 export const POLL_CODE_MINT_MAX_PER_HOUR = 30;
-// A reservation whose session never appeared frees up after this long.
 export const RESERVATION_TTL_MS = 15 * MINUTE_MS;
 export const PARKED_CODE_TTL_MS = 90 * 24 * 60 * MINUTE_MS;
 
-/** A board id a code can be bound to, or '' for a board that is not shared. */
 export const boardShareIdOf = (raw: unknown): string =>
   typeof raw === 'string' && raw && !raw.includes('/') && raw.length <= 128
     ? raw
     : '';
 
-/** Reserve a random free code for `teacherUid`, bound to the shared board it was made on ('' for none). */
 export async function mintPollCode(
   db: Firestore,
   teacherUid: string,
@@ -415,7 +388,6 @@ export async function mintPollCode(
         const at: unknown = data.reservedAt ?? data.updatedAt;
         const age = typeof at === 'number' ? now - at : 0;
         if (typeof sid !== 'string' || !sid) {
-          // A parked code goes back to the pool once its teacher has left it long enough.
           if (age <= PARKED_CODE_TTL_MS) return false;
         } else {
           if (age <= RESERVATION_TTL_MS) return false;
@@ -472,7 +444,6 @@ export const resolvePollCodeV1 = onCall(
   }
 );
 
-/** Mirrors the poll_sessions rule: an active, non-student operator-org member doc, or an admin. */
 export async function isPollStaffCaller(
   db: Firestore,
   token: AiCallerToken
@@ -521,7 +492,6 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 type BoardRole = 'host' | 'collaborator' | 'viewer' | null;
 
-/** `uid`'s role on a shared board, through the share itself or the linked collection it belongs to. */
 function boardRole(
   share: Record<string, unknown>,
   link: Record<string, unknown> | null,
@@ -535,7 +505,6 @@ function boardRole(
   return roles.some((r) => r !== undefined) ? 'viewer' : null;
 }
 
-/** The board's widgets include a poll showing this join code. */
 const boardShowsCode = (share: Record<string, unknown>, code: string) =>
   Array.isArray(share.widgets) &&
   share.widgets.some(
@@ -549,7 +518,6 @@ const boardShowsCode = (share: Record<string, unknown>, code: string) =>
 const notOnBoard = () =>
   new HttpsError('permission-denied', 'Not on this board.');
 
-/** Lets `uid` take over `code` when both they and its holder are on the shared board that shows it; every refusal looks the same and counts as a miss. */
 export async function claimPollCode(
   db: Firestore,
   uid: string,
@@ -592,7 +560,6 @@ async function claimPollCodeTx(
     if (!pointer.exists) return false;
     const members = pointerMembers(pointer.data());
     if (members.includes(uid)) return true;
-    // Only the shared board a code was made on lets colleagues take it over; older codes have none.
     if (pointer.data()?.shareId !== shareId) throw notOnBoard();
     const share: Record<string, unknown> = shareSnap.data() ?? {};
     const mode = share.intendedMode;
@@ -605,7 +572,6 @@ async function claimPollCodeTx(
         ? await tx.get(db.collection('linked_collections').doc(linkId))
         : null;
     const linkData = linkSnap?.data();
-    // The collection counts only while it is live and lists this board.
     const link =
       linkData &&
       linkData.ended !== true &&
@@ -622,7 +588,6 @@ async function claimPollCodeTx(
     ) {
       throw notOnBoard();
     }
-    // The share doc is claimant-writable, so the code must also be on the holder's own linked board.
     const holderBoards = await tx.get(
       db
         .collection('users')
@@ -635,18 +600,15 @@ async function claimPollCodeTx(
       .map((d) => d.data())
       .filter((d) => d.linkedShareEnded !== true && boardShowsCode(d, code));
     if (holderRows.length === 0) throw notOnBoard();
-    // The share's host can list anyone as a participant, so the holder's place must be one they made.
     const holderLinked =
       share.originalAuthor === holder ||
       link?.hostUid === holder ||
-      // Only a Synced collection's self-join makes a collaborator; a View-Only host can relabel viewers.
       (link?.mode === 'synced' &&
         isRecord(link.participants) &&
         isRecord(link.participants[holder]) &&
         link.participants[holder].role === 'collaborator');
     if (
       !holderLinked &&
-      // An owner is the share's host, checked above; an owner row here is stale.
       !holderRows.some((d) => d.linkedShareRole === 'collaborator')
     ) {
       throw notOnBoard();
@@ -672,7 +634,6 @@ export const claimPollCodeV1 = onCall(
       throw new HttpsError('permission-denied', 'Teacher sign-in required.');
     }
     const data = (request.data ?? {}) as { code?: unknown; shareId?: unknown };
-    // A refusal answers false, so the client can tell it from a failed call and mint its own code.
     const claimed = await claimPollCode(
       admin.firestore(),
       request.auth.uid,

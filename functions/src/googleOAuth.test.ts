@@ -1,23 +1,9 @@
-/**
- * Tests for the server-side Google OAuth refresh-token flow.
- *
- * Critical surfaces covered:
- * - Encrypted refresh-token storage at /users/{uid}/private/googleAuth
- * - HttpsError → details.reason discrimination (`needs-consent` vs `transient`)
- * - Decryption-failure cleanup (poison-doc deletion)
- * - `invalid_grant` cleanup (revoked-grant deletion)
- * - Scope-downgrade rejection (partial-consent guard)
- * - Idempotent revoke
- */
-
 /* eslint-disable @typescript-eslint/require-await -- mock handlers
    intentionally return Promise-shaped values without awaiting, to match
    the production Promise-returning contract of axios / Firestore APIs. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Firestore mock state — module-level so callables share it within a test
-// and we reset between tests via clearFirestoreState().
 interface DocSnap {
   exists: boolean;
   data: () => unknown;
@@ -96,7 +82,6 @@ vi.mock('firebase-functions/params', () => ({
   }),
 }));
 
-// Axios mock — per-test handlers via setAxiosHandler().
 type AxiosHandler = (
   url: string,
   body: string
@@ -117,7 +102,6 @@ class FakeAxiosError extends Error {
   }
 }
 
-// A View as claim the guard hands back; null for an ordinary token.
 let viewAsClaim: Record<string, unknown> | null = null;
 vi.mock('./viewAsGuard', () => ({
   assertViewAsAllowed: () => Promise.resolve(viewAsClaim),
@@ -133,10 +117,6 @@ vi.mock('axios', () => ({
   },
 }));
 
-// Real crypto-js — AES round-trips work as in production. We pass a stable
-// key so cipher payloads are deterministic across cases within a test, and
-// rotate the key to simulate "encryption key rotated" scenarios.
-
 import {
   exchangeGoogleAuthCode,
   refreshGoogleAccessToken,
@@ -149,14 +129,9 @@ const TEST_UID = 'teacher-uid-1';
 const ALL_SCOPES =
   'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
 
-// Wrong-key Salted__ envelope; a raw string makes CryptoJS pick a random KDF salt per call (flaky).
-// Generated with: CryptoJS.AES.encrypt('fake-refresh-token-value', 'old-key-before-rotation').toString()
 const WRONG_KEY_CIPHERTEXT =
   'U2FsdGVkX1//A7x1s8GLcL/BjJr+goCH3uuG0i8XC4LVzD6TeOdV7UVKEYtWS4O/';
 
-// The mocked `onCall` returns the raw handler, so the exported callables
-// are actually `(req) => Promise<T>` at runtime. TS still sees them as the
-// firebase-functions CallableFunction type, so we cast through unknown.
 type RawHandler = (req: unknown) => Promise<unknown>;
 function callAuthed(
   fn: unknown,
@@ -241,14 +216,12 @@ describe('exchangeGoogleAuthCode', () => {
       updatedAt: number;
     };
     expect(stored).toBeDefined();
-    // The encrypted form must NOT equal the plaintext token.
     expect(stored.encryptedRefreshToken).not.toBe('refresh-1');
     expect(stored.scope).toBe(ALL_SCOPES);
     expect(typeof stored.updatedAt).toBe('number');
   });
 
   it('does NOT overwrite the existing stored doc when Google omits refresh_token', async () => {
-    // Pre-populate with an existing grant so we can verify it survives.
     firestoreDocs.set(PRIVATE_DOC_PATH_FOR(TEST_UID), {
       encryptedRefreshToken: 'preexisting-ciphertext',
       updatedAt: 1,
@@ -259,7 +232,6 @@ describe('exchangeGoogleAuthCode', () => {
       data: {
         access_token: 'access-2',
         expires_in: 3600,
-        // refresh_token deliberately absent — re-authorization case.
         scope: ALL_SCOPES,
         token_type: 'Bearer',
       },
@@ -271,7 +243,6 @@ describe('exchangeGoogleAuthCode', () => {
     })) as { hasRefreshToken: boolean };
 
     expect(result.hasRefreshToken).toBe(false);
-    // Stored doc preserved verbatim.
     expect(firestoreDocs.get(PRIVATE_DOC_PATH_FOR(TEST_UID))).toMatchObject({
       encryptedRefreshToken: 'preexisting-ciphertext',
     });
@@ -290,15 +261,11 @@ describe('exchangeGoogleAuthCode', () => {
     );
     expect(err.code).toBe('failed-precondition');
     expect(err.message).toMatch(/invalid_grant/);
-    // Encrypted doc must NOT have been written on a failed exchange.
     expect(firestoreDocs.get(PRIVATE_DOC_PATH_FOR(TEST_UID))).toBeUndefined();
   });
 
   it('does not misclassify non-axios errors as Google errors', async () => {
     setAxiosHandler(async () => {
-      // A TypeError simulating surrounding-code failure that happens to be
-      // caught by the same try/catch. Must NOT surface as
-      // "Google token exchange failed: undefined".
       throw new TypeError('cannot read properties of undefined');
     });
 
@@ -310,7 +277,6 @@ describe('exchangeGoogleAuthCode', () => {
     );
     expect(err.code).toBe('failed-precondition');
     expect(err.message).toMatch(/cannot read properties of undefined/);
-    // Must NOT be the regression message that drops the underlying cause.
     expect(err.message).not.toBe('Google token exchange failed: undefined');
   });
 
@@ -335,9 +301,6 @@ describe('exchangeGoogleAuthCode', () => {
   });
 
   it('accepts a drive.file-only grant (Path B: spreadsheets no longer required offline)', async () => {
-    // Under Path B the offline grant only needs `drive.file`. A grant that
-    // omits `spreadsheets` (now acquired on demand via GIS) must NOT be
-    // rejected — it is a valid offline grant.
     setAxiosHandler(async () => ({
       data: {
         access_token: 'access-1',
@@ -355,12 +318,10 @@ describe('exchangeGoogleAuthCode', () => {
 
     expect(result.accessToken).toBe('access-1');
     expect(result.hasRefreshToken).toBe(true);
-    // The drive.file-only grant is persisted (no partial-consent rejection).
     expect(firestoreDocs.get(PRIVATE_DOC_PATH_FOR(TEST_UID))).toBeDefined();
   });
 
   it('rejects scope downgrades with needs-consent / partial-consent', async () => {
-    // Drop the only REQUIRED scope (`drive.file`) from Google's response.
     setAxiosHandler(async () => ({
       data: {
         access_token: 'access-1',
@@ -382,7 +343,6 @@ describe('exchangeGoogleAuthCode', () => {
       'needs-consent'
     );
     expect((err.details as { cause: string }).cause).toBe('partial-consent');
-    // Critically — no doc persisted on a downgraded grant.
     expect(firestoreDocs.get(PRIVATE_DOC_PATH_FOR(TEST_UID))).toBeUndefined();
   });
 });
@@ -414,13 +374,10 @@ describe('refreshGoogleAccessToken', () => {
       'needs-consent'
     );
     expect((err.details as { cause: string }).cause).toBe('decrypt-failed');
-    // Poison doc deleted so subsequent calls don't loop on it.
     expect(deletedPaths).toContain(PRIVATE_DOC_PATH_FOR(TEST_UID));
   });
 
   it('deletes the stored doc AND returns needs-consent on Google invalid_grant', async () => {
-    // First seed a real refresh_token via exchange, then make the refresh
-    // call return invalid_grant.
     setAxiosHandler(async () => ({
       data: {
         access_token: 'access-1',
@@ -434,7 +391,6 @@ describe('refreshGoogleAccessToken', () => {
       code: 'c',
       redirectUri: 'postmessage',
     });
-    // Refresh: Google returns invalid_grant.
     setAxiosHandler(async () => {
       throw new FakeAxiosError('Bad Request', { error: 'invalid_grant' });
     });
@@ -465,7 +421,6 @@ describe('refreshGoogleAccessToken', () => {
       redirectUri: 'postmessage',
     });
     const path = PRIVATE_DOC_PATH_FOR(TEST_UID);
-    // Simulate a concurrent caller rotating the token while Google rejects the old one.
     setAxiosHandler(async () => {
       const cur = firestoreDocs.get(path) as Record<string, unknown>;
       firestoreDocs.set(path, { ...cur, encryptedRefreshToken: 'rotated' });
@@ -507,7 +462,6 @@ describe('refreshGoogleAccessToken', () => {
   });
 
   it('returns transient for non-invalid_grant axios errors (no doc deletion)', async () => {
-    // Seed.
     setAxiosHandler(async () => ({
       data: {
         access_token: 'access-1',
@@ -521,7 +475,6 @@ describe('refreshGoogleAccessToken', () => {
       code: 'c',
       redirectUri: 'postmessage',
     });
-    // Refresh: 500 from Google.
     setAxiosHandler(async () => {
       throw new FakeAxiosError('Server error');
     });
@@ -531,7 +484,6 @@ describe('refreshGoogleAccessToken', () => {
     );
     expect(err.code).toBe('internal');
     expect((err.details as { reason: string }).reason).toBe('transient');
-    // Doc preserved on transient failures.
     expect(deletedPaths).not.toContain(PRIVATE_DOC_PATH_FOR(TEST_UID));
   });
 
@@ -735,7 +687,6 @@ describe('revokeGoogleRefreshToken', () => {
   });
 
   it('deletes the stored doc and POSTs to Google revoke endpoint on success', async () => {
-    // Seed.
     setAxiosHandler(async () => ({
       data: {
         access_token: 'access-1',
@@ -785,13 +736,11 @@ describe('revokeGoogleRefreshToken', () => {
     const result = (await callAuthed(revokeGoogleRefreshToken, {})) as {
       revoked: boolean;
     };
-    // Caller still sees success — local cleanup is the load-bearing step.
     expect(result.revoked).toBe(true);
     expect(deletedPaths).toContain(PRIVATE_DOC_PATH_FOR(TEST_UID));
   });
 
   it('deletes the doc and skips the Google call when the stored ciphertext is undecryptable', async () => {
-    // Pre-seed a poison doc.
     firestoreDocs.set(PRIVATE_DOC_PATH_FOR(TEST_UID), {
       encryptedRefreshToken: WRONG_KEY_CIPHERTEXT,
       updatedAt: 1,

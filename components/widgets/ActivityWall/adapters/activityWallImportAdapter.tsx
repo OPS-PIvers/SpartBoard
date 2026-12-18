@@ -12,7 +12,6 @@ import {
 } from '@/utils/import/aiConversion';
 import { ActivityWallImportReview } from './ActivityWallImportReview';
 
-/** The teacher's prompt and wall shape only; never student posts (docs/plans/IMPORT.md D10). */
 export interface ActivityWallImportData {
   title: string;
   prompt: string;
@@ -21,17 +20,14 @@ export interface ActivityWallImportData {
 }
 
 interface ActivityWallImportAdapterDeps {
-  /** Building defaults a new wall starts from, as the wall editor uses. */
   defaults: ActivityWallActivityDefaults;
   save: (entry: ActivityWallLibraryEntry) => Promise<void>;
-  /** Defaults to the importConvertV1 callable. */
   convert?: (
     target: 'activityWall',
     input: ConversionInput
   ) => Promise<ActivityWallConversionResult>;
 }
 
-/** A new wall with the reviewed prompt and layout, on the same defaults the wall editor starts from. */
 export function buildImportedWall(
   data: ActivityWallImportData,
   title: string,
@@ -53,7 +49,6 @@ export function buildImportedWall(
     title: title.trim(),
     prompt: data.prompt.trim(),
     layout: data.layout,
-    // Legacy fields, kept in step as the wall editor does.
     mode: data.layout === 'wordcloud' ? 'text' : 'photo',
     identificationMode: showNames ? 'name' : 'anonymous',
     ...(sections.length > 0 ? { sections } : {}),
@@ -67,7 +62,6 @@ export function createActivityWallImportAdapter(
     widgetLabel: 'Activity Wall',
     supportedSources: ['discussion'],
     parse: async (source) => {
-      // A sent discussion's prompt is read exactly, with no AI (D10).
       if (source.kind === 'discussion')
         return {
           data: {

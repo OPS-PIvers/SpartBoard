@@ -1,5 +1,3 @@
-// Pure pass-hold math shared by the held-run sweep and Writing's server writes; mirrors utils/periodAccess.ts pendingPasses.
-
 export interface HeldPass {
   from: number | null;
   until: number;
@@ -17,7 +15,6 @@ interface PeriodRow {
   closeAt?: unknown;
 }
 
-/** Mirrors the client's `isClassClosed`: closed by hand, or its close time passed. */
 export function classClosed(row: PeriodRow, now: number): boolean {
   if (row.state === 'closed' && row.closedAt != null) return true;
   if (row.state === 'paused' || row.state === 'closed') return false;
@@ -25,7 +22,6 @@ export function classClosed(row: PeriodRow, now: number): boolean {
   return typeof row.closeAt === 'number' && now >= row.closeAt;
 }
 
-/** True when the session has class rows and every one is closed. */
 export function allClassesClosed(periodAccess: unknown, now: number): boolean {
   if (typeof periodAccess !== 'object' || periodAccess === null) return false;
   const rows = Object.values(periodAccess as Record<string, unknown>);
@@ -37,7 +33,6 @@ export function allClassesClosed(periodAccess: unknown, now: number): boolean {
   );
 }
 
-/** The passes with time left, or null when none has. */
 export function pendingPasses(
   session: { studentAccess?: unknown; studentAccessFrom?: unknown },
   now: number

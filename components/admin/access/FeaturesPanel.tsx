@@ -34,11 +34,9 @@ const SECTION_LABELS: Record<SectionKey, string> = {
   other: 'Other',
 };
 
-// A graduated preview with no category still needs a section.
 const sectionOf = (id: GlobalFeature): SectionKey =>
   FEATURE_DEFAULTS[id].category ?? 'other';
 
-// A graduated preview keeps its district switch and can still be retired.
 const GraduatedRowActions: React.FC<{
   featureId: GlobalFeature;
   editor: ReturnType<typeof useGlobalPermissionsEditor>;
@@ -68,7 +66,6 @@ const GraduatedRowActions: React.FC<{
   );
 };
 
-/** Permanent app-wide capabilities, grouped by category (plan D10). */
 export const FeaturesPanel: React.FC = () => {
   const editor = useGlobalPermissionsEditor();
   const switches = useGraduatedSwitches();

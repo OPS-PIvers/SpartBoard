@@ -57,7 +57,6 @@ const MissingInfoForm: React.FC<Omit<MissingInfoModalProps, 'isOpen'>> = ({
   const [grade, setGrade] = useState(current.grade);
   const [schoolSite, setSchoolSite] = useState(current.schoolSite);
   const [showGradeError, setShowGradeError] = useState(false);
-  // The wheel opens on a placeholder time, so saving waits for the teacher to touch it.
   const [timeTouched, setTimeTouched] = useState(false);
   const markTimeTouched = () => setTimeTouched(true);
   const gradeOptions = GRADE_OPTIONS_BY_SITE[schoolSite];

@@ -1,12 +1,3 @@
-// Firestore security-rules tests for dissolving a PLC with pending invites.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-//
-// deletePlc (hooks/usePlcs.ts) lists every invite for the PLC by plcId, then
-// deletes them in the same batch as the PLC doc. The list query must pass for
-// the lead and co-leads, and stay closed to plain members and outsiders.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -101,7 +92,6 @@ beforeEach(async () => {
       leadUid: OUTSIDER_UID,
       memberUids: [OUTSIDER_UID],
     });
-    // Both are site admins; only ADMIN belongs to the PLC's org.
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { email: ADMIN_EMAIL });
     await setDoc(doc(db, `admins/${OTHER_ADMIN_EMAIL}`), {
       email: OTHER_ADMIN_EMAIL,
@@ -109,7 +99,6 @@ beforeEach(async () => {
     await setDoc(doc(db, `organizations/${ORG_ID}/members/${ADMIN_EMAIL}`), {
       email: ADMIN_EMAIL,
     });
-    // One invite sent by the lead, one by the co-lead.
     await setDoc(
       doc(db, `plc_invitations/${PLC_ID}_${INVITEE_A}`),
       invite(PLC_ID, INVITEE_A, LEAD_UID)
@@ -137,7 +126,6 @@ const invitesFor = (db: Db, plcId: string) =>
     query(collection(db, 'plc_invitations'), where('plcId', '==', plcId))
   );
 
-// Mirrors deletePlc: list invites by plcId, then batch-delete them with the PLC.
 const dissolve = async (db: Db, plcId: string) => {
   const snap = await invitesFor(db, plcId);
   const batch = writeBatch(db);

@@ -1,32 +1,3 @@
-// Firestore security-rules tests for the quiz_attempt_ledger (and the
-// parallel video_activity_attempt_ledger) DELETE rule.
-//
-// Regression context:
-//   The teacher monitor's "Remove student" action (`removeStudent` in
-//   useQuizSession.ts) runs an ATOMIC batch: archive the response, delete
-//   the response, and delete the cross-launch attempt ledger. A ledger doc
-//   is only ever written for non-anonymous (SSO/studentRole) joiners that
-//   finalize via `completeQuiz`. Many common states therefore have NO
-//   ledger doc: anonymous PIN joiners, idle/force auto-submitted blanks
-//   (`autoSubmitted: true`), joined-but-never-submitted stubs, and legacy
-//   pre-ledger responses.
-//
-//   The delete rule used to be:
-//       allow delete: if request.auth != null &&
-//         (request.auth.uid == resource.data.teacherUid || isAdmin());
-//   For a NON-EXISTENT ledger, `resource` is null, so `resource.data.teacherUid`
-//   null-derefs and the rule DENIES. Because the remove is one atomic batch,
-//   that denial rolls back the archive + response delete too — surfacing to
-//   the teacher as a "Missing or insufficient permissions" toast (observed in
-//   prod for an SSO student whose attempt was idle auto-submitted blank).
-//
-//   Fix: add a `resource == null ||` short-circuit (mirroring the collection's
-//   READ rule) so deleting a missing ledger is a harmless no-op. The owner /
-//   admin gate still applies whenever the doc actually exists.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -38,10 +9,6 @@ import {
 } from '@firebase/rules-unit-testing';
 import { setDoc, deleteDoc, doc } from 'firebase/firestore';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
 const PROJECT_ID = 'spartboard-quiz-ledger-delete-test';
 
 const QUIZ_ID = 'quiz-ledger-delete';
@@ -52,10 +19,6 @@ const STUDENT_UID = 'student-ledger-uid';
 const ADMIN_UID = 'admin-ledger-uid';
 const ADMIN_EMAIL = 'admin@school.edu';
 
-// Doc ids follow `${quizId}__${studentUid}` / `${activityId}__${studentUid}`
-// (see `quizLedgerKey` / `videoActivityLedgerKey`). The `__existing` /
-// `__missing` suffixes below just give each test its own key so a seeded
-// doc in one case can't leak into a "non-existent" assertion in another.
 const QUIZ_LEDGER_EXISTING = `${QUIZ_ID}__${STUDENT_UID}`;
 const QUIZ_LEDGER_MISSING = `${QUIZ_ID}__missing-${STUDENT_UID}`;
 const VA_LEDGER_EXISTING = `${ACTIVITY_ID}__${STUDENT_UID}`;
@@ -66,10 +29,6 @@ const RULES_PATH = fileURLToPath(
 );
 
 let testEnv: RulesTestEnvironment;
-
-// ---------------------------------------------------------------------------
-// Auth contexts
-// ---------------------------------------------------------------------------
 
 const asTeacher = () =>
   testEnv
@@ -87,8 +46,6 @@ const asOtherTeacher = () =>
     })
     .firestore();
 
-// SSO student-role token — owns the ledger's studentUid but must NOT be able
-// to delete an existing ledger (that would wipe their own attempt cap).
 const asStudent = () =>
   testEnv
     .authenticatedContext(STUDENT_UID, {
@@ -106,10 +63,6 @@ const asAdmin = () =>
       firebase: { sign_in_provider: 'google.com' },
     })
     .firestore();
-
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
 
 beforeAll(async () => {
   const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
@@ -148,11 +101,7 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // Mark ADMIN_EMAIL as an admin (isAdmin() checks /admins/{email.lower()}).
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
-    // Seed the "existing" ledgers owned by TEACHER_UID. The "missing" keys
-    // are intentionally left absent so the non-existent-delete cases hit a
-    // truly null `resource`.
     await setDoc(
       doc(db, `quiz_attempt_ledger/${QUIZ_LEDGER_EXISTING}`),
       quizLedgerDoc(TEACHER_UID)
@@ -164,16 +113,8 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// quiz_attempt_ledger DELETE
-// ---------------------------------------------------------------------------
-
 describe('quiz_attempt_ledger DELETE', () => {
   it('REGRESSION: the owning teacher can delete a NON-EXISTENT ledger (removeStudent no-ledger path)', async () => {
-    // This is the exact failure that produced the "Missing or insufficient
-    // permissions" toast: removeStudent batch-deletes a ledger that was
-    // never written (idle auto-submit / anonymous / joined-only). The
-    // `resource == null` short-circuit must make this a harmless no-op.
     await assertSucceeds(
       deleteDoc(doc(asTeacher(), `quiz_attempt_ledger/${QUIZ_LEDGER_MISSING}`))
     );
@@ -200,9 +141,6 @@ describe('quiz_attempt_ledger DELETE', () => {
   });
 
   it('a student deleting a NON-EXISTENT ledger is an allowed no-op (resource == null; nothing to wipe)', async () => {
-    // The `resource == null` branch admits any authenticated caller, but it
-    // can only ever "delete" a doc that does not exist — a no-op that leaks
-    // and destroys nothing. An EXISTING ledger stays gated (case above).
     await assertSucceeds(
       deleteDoc(doc(asStudent(), `quiz_attempt_ledger/${QUIZ_LEDGER_MISSING}`))
     );
@@ -214,10 +152,6 @@ describe('quiz_attempt_ledger DELETE', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// video_activity_attempt_ledger DELETE (same hardening, kept symmetric)
-// ---------------------------------------------------------------------------
 
 describe('video_activity_attempt_ledger DELETE', () => {
   it('the owning teacher can delete a NON-EXISTENT VA ledger (parity with quiz ledger)', async () => {

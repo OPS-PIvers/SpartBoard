@@ -15,10 +15,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 
 export interface SupportRailStudent {
   id: string;
-  /** "Last, First". */
   name: string;
   hasNew: boolean;
-  /** What the student is doing now. */
   status?: PageNavStatus;
 }
 
@@ -41,7 +39,6 @@ interface SupportPageShellProps<T extends string> {
   status: 'off' | 'loading' | 'error' | 'ready';
   onRetry: () => void;
   onClose: () => void;
-  /** Shown when the page is switched off, fails to load, or has no students. */
   messages: {
     off: string;
     error: string;
@@ -53,12 +50,9 @@ interface SupportPageShellProps<T extends string> {
   tabs: SupportTab<T>[];
   tab: T;
   onTab: (tab: T) => void;
-  /** Under the selected student's name: their Classes, and a Class filter where there is one. */
   subhead?: React.ReactNode;
-  /** The panel fills the page's height and scrolls itself (the Courses tab). */
   fillPanel?: boolean;
   anchors: SupportPageAnchors;
-  /** A first rail entry for a page about every student; selected, it replaces the student's tabs. */
   home?: {
     label: string;
     anchor: TourAnchorAttrs;
@@ -66,18 +60,15 @@ interface SupportPageShellProps<T extends string> {
     onSelect: () => void;
     content: React.ReactNode;
   };
-  /** The selected tab's panel. */
   children: React.ReactNode;
 }
 
 const PHONE = '(max-width: 767px)';
 
-/** The brand bar across the top of Caseload and Student supports. */
 export const SupportPageHeader: React.FC<
   Omit<React.ComponentProps<typeof PageHeader>, 'titleId' | 'backLabel'>
 > = (props) => <PageHeader {...props} titleId="support-page-title" />;
 
-/** The two-pane page Caseload and Student supports share: a student rail, and tabs for the selected student (CASELOAD_REDESIGN.md C2 to C4, C19). */
 export function SupportPageShell<T extends string>({
   title,
   icon: Icon,
@@ -98,7 +89,6 @@ export function SupportPageShell<T extends string>({
   children,
 }: SupportPageShellProps<T>) {
   const [query, setQuery] = useState('');
-  // Phones show one pane at a time: the rail, then the student. A home page opens first.
   const [onStudent, setOnStudent] = useState(home?.selected ?? false);
   const q = query.trim().toLowerCase();
   const shown = q

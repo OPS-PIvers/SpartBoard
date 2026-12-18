@@ -1,4 +1,3 @@
-// Dev-only: runs one Sample data job through the real library, assign and teacher-action code, then unmounts.
 import React, {
   useEffect,
   useEffectEvent,
@@ -90,7 +89,6 @@ export type SampleJob = 'seed' | 'fill' | 'remove';
 
 export interface SampleJobResult {
   job: SampleJob;
-  /** Assignments that got new student work, for Fill in. */
   filled?: number;
 }
 
@@ -132,12 +130,10 @@ const call = <T,>(req: DemoRequest): Promise<T> =>
 const ROSTER_WAIT_MS = 20_000;
 const LIST_WAIT_MS = 15_000;
 
-/** The one job in flight in this tab; it outlives the runner that started it. */
 let activeJob: Promise<SampleJobResult> | null = null;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Polls until `ready` returns a value or the time runs out. */
 async function until<T>(read: () => T | null, ms: number): Promise<T> {
   const end = Date.now() + ms;
   for (;;) {
@@ -175,14 +171,12 @@ export const SampleDataRunner: React.FC<{
   const wallAssignments = useActivityWallAssignments(uid);
   const writingLibrary = useWritingAssignmentLibrary(uid);
   const writingSessions = useWritingAssignmentSessions(uid);
-  // No toast per sample app: the job reports once when it ends.
   const maLibrary = useMiniAppLibrary({
     library: [],
     realLibrary: [],
     addToast: () => undefined,
   });
 
-  // Latest values for the async job, which outlives many renders.
   const live = useRef({
     rosters,
     quizAssignments,
@@ -211,7 +205,6 @@ export const SampleDataRunner: React.FC<{
       (r) => !!r.testClassId && slugs.includes(r.testClassId)
     );
 
-  /** Adds each sample class as a roster, or tops an older one up to its full size. */
   const importClasses = async (classes: SampleClass[]): Promise<void> => {
     const slugs = classes.map((c) => c.slug);
     for (const cls of classes) {
@@ -240,7 +233,6 @@ export const SampleDataRunner: React.FC<{
         rosterExtras(cls, students)
       );
     }
-    // The dashboard's roster list catches up from its listener.
     await until(() => {
       const list = sampleRosters(slugs);
       const full = classes.every((c) => {
@@ -351,7 +343,6 @@ export const SampleDataRunner: React.FC<{
         rosters: live.current.rosters,
         createSession: createGlSession,
         createAssignment: glAssignments.createAssignment,
-        // Sample work needs a collecting assignment, whatever the org's default mode.
         assignmentMode: 'submissions',
         addToast,
       },
@@ -385,7 +376,6 @@ export const SampleDataRunner: React.FC<{
       },
       buildFlashcardAssignSubmission({
         set,
-        // A multiple choice Check, so students get a score.
         form: {
           ...DEFAULT_FLASHCARD_ASSIGN_FORM,
           collectSubmission: true,
@@ -412,7 +402,6 @@ export const SampleDataRunner: React.FC<{
   ): Promise<CreatedItem> => {
     if (!uid) throw new Error('Not signed in.');
     const { app, key } = toMiniApp(item, crypto.randomUUID(), Date.now());
-    // The key first, as the editor saves it: never an app with questions and no key.
     await setDoc(doc(db, 'users', uid, 'mini_app_keys', app.id), key);
     await maLibrary.saveApp(app);
     const targeting = sampleTargeting(item, classes);
@@ -430,7 +419,6 @@ export const SampleDataRunner: React.FC<{
         app,
         assignmentName: app.title,
         selectedRosters: classes,
-        // Always scored results, so sample work shows whatever the account's flags are.
         mode: 'submissions',
         targeting: { ...targeting, workKind: 'work' },
         expandedTargeting: expandClassTargeting(targeting, {
@@ -526,7 +514,6 @@ export const SampleDataRunner: React.FC<{
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
   };
 
-  /** A paused sample quiz pauses two of its classes and leaves the rest open, so the rows show each class's status. */
   const pauseQuiz = async (id: string) => {
     const rows = await until(
       () =>
@@ -575,7 +562,6 @@ export const SampleDataRunner: React.FC<{
         'activity-wall': assignWallItem,
       }[item.kind];
       const made = await assign(item, classes);
-      // Recorded right away, so a later failure doesn't make this item again on the next Add.
       await call({ action: 'record', item: made });
       created.push(made);
     }
@@ -601,7 +587,6 @@ export const SampleDataRunner: React.FC<{
     const sampleIds = new Set(
       live.current.rosters.filter((r) => !!r.testClassId).map((r) => r.id)
     );
-    // Lists load from their listeners; wait for all of them first.
     await until(
       () =>
         live.current.quizAssignments.loading ||
@@ -723,11 +708,9 @@ export const SampleDataRunner: React.FC<{
   };
 
   const run = useEffectEvent(async () => {
-    // A remounted runner joins the job already running instead of starting a second one.
     activeJob ??= (
       job === 'seed'
         ? seed().catch(async (err: unknown) => {
-            // Free the server's run lock so a retry can start; a lock held by another tab stays.
             if ((err as { code?: unknown }).code !== 'functions/already-exists')
               await call({ action: 'release' }).catch(() => undefined);
             throw err;
@@ -746,7 +729,6 @@ export const SampleDataRunner: React.FC<{
     }
   });
 
-  // Starts the job once, when the runner mounts; Strict Mode's second mount keeps the ref.
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;

@@ -33,7 +33,6 @@ const EXPIRY_OPTIONS: { id: ResultsExpiryPreset; label: string }[] = [
   { id: '1week', label: '1 week' },
 ];
 
-/** Live-tour anchors for another widget's copy of this dialog; Quiz's are the default. */
 export interface ShowResultsDialogAnchors {
   level: (level: string) => TourAnchorAttrs;
   expiry: (preset: string) => TourAnchorAttrs;
@@ -42,7 +41,6 @@ export interface ShowResultsDialogAnchors {
 }
 
 interface ShowResultsDialogProps {
-  /** One name, or "3 students", for the heading. */
   targetLabel: string;
   initialVisibility?: QuizScoreVisibility;
   initialProtection?: ResultsProtection;
@@ -53,13 +51,10 @@ interface ShowResultsDialogProps {
     protection: ResultsProtection | undefined
   ) => Promise<void>;
   anchors?: ShowResultsDialogAnchors;
-  /** Another widget's levels; Quiz's three are the default. */
   levels?: ShowResultsLevel[];
-  /** False for a widget whose student page has no results protection. */
   allowProtection?: boolean;
 }
 
-/** One "What they see" choice in this dialog. */
 export interface ShowResultsLevel {
   id: ShownVisibility;
   title: string;

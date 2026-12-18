@@ -1,4 +1,3 @@
-// A working widget Frame of the sketch canvas in a Claude chat: sample data, offline, no sign-in.
 import ReactDOM from 'react-dom/client';
 import '@/index.css';
 import { i18nReady } from '@/i18n';

@@ -27,9 +27,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
-/** Upper bound for the minutes field on a timer-mode duration input. */
 const MAX_TIMER_MINUTES = 180;
-/** Upper bound for the seconds field on a timer-mode duration input. */
 const MAX_TIMER_SECONDS = 59;
 
 const AVAILABLE_WIDGETS: { type: WidgetType; label: string }[] = [
@@ -50,7 +48,6 @@ const AVAILABLE_WIDGETS: { type: WidgetType; label: string }[] = [
   { type: 'weather', label: 'Weather' },
   { type: 'lunchCount', label: 'Lunch Count' },
 ];
-// ── SortableScheduleItem ─────────────────────────────────────────────────────
 
 interface SortableScheduleItemProps {
   item: ScheduleItem & { id: string };
@@ -61,9 +58,7 @@ interface SortableScheduleItemProps {
   onDelete: (itemId: string) => void;
   isExpanded: boolean;
   onToggleExpand: (itemId: string) => void;
-  /** Focus this row's task field on mount — set for a just-added event. */
   autoFocus?: boolean;
-  /** Show the block-warning controls (the Connections preview is on). */
   showWarning?: boolean;
 }
 
@@ -88,10 +83,6 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
       isDragging,
     } = useSortable({ id: item.id });
 
-    // Move keyboard focus into a freshly added row and pull it into view, so a
-    // just-added event is immediately typeable. Focusing an element is DOM
-    // synchronization, so an effect is the right tool; it runs on the mount of
-    // a newly added item.
     const autoFocus = props.autoFocus ?? false;
     const taskInputRef = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -309,11 +300,8 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
             type="button"
             onClick={() => {
               if (item.mode === 'timer') {
-                // Timer → Clock: preserve existing startTime/endTime if present.
                 onUpdate(item.id, { mode: 'clock' });
               } else {
-                // Clock → Timer: seed durationSeconds from endTime-startTime if
-                // unset so switching doesn't lose the user's prior window.
                 const updates: Partial<ScheduleItem> = { mode: 'timer' };
                 if (
                   typeof item.durationSeconds !== 'number' ||

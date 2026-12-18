@@ -11,7 +11,6 @@ import {
   type ResolvedSectionStyle,
 } from './sections';
 
-// Dark enough to read as title text on white, tinted lightly behind the title.
 const COLUMN_COLORS = [
   { name: 'Green', hex: '#047857' },
   { name: 'Blue', hex: '#1d4ed8' },
@@ -35,7 +34,6 @@ interface ColumnMenuProps {
 
 const MENU_WIDTH = 252;
 
-/** A column's title and color, opened from the palette button in its header. */
 export const ColumnMenu: React.FC<ColumnMenuProps> = ({
   anchor,
   sectionId,

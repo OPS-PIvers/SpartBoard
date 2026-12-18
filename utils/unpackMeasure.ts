@@ -1,10 +1,7 @@
-// Unpack fidelity (Playground S3): keeps a widget's own classes only when they redraw what it shows, else the measured value.
-
 import type { PieceStyle } from '@/types/sketch';
 
 type Key = keyof PieceStyle;
 
-/** The CSS properties behind each style key Unpack measures. */
 const PROPS = {
   bg: ['background-color', 'background-image'],
   textColor: ['color'],
@@ -53,7 +50,6 @@ export const BOX_KEYS: readonly MeasuredKey[] = [
   'opacity',
   'overflow',
 ];
-/** What an icon keeps beyond its name: colour, fade, a solid fill and a heavier or lighter line. */
 export const ICON_KEYS: readonly MeasuredKey[] = [
   'textColor',
   'opacity',
@@ -71,7 +67,6 @@ export const TEXT_KEYS: readonly MeasuredKey[] = [
   'align',
 ];
 
-// These read against the element's own font size; textSize must not, or the probe would always match.
 const EM_KEYS = new Set<MeasuredKey>(['tracking', 'leading', 'padding']);
 
 const TEXT_PX: Record<number, string> = {
@@ -126,7 +121,6 @@ const isClear = (c: string): boolean =>
   /^rgba\([^)]*,\s*0(\.0+)?\)$/.test(c) ||
   /\/\s*0(\.0+)?%?\)$/.test(c);
 
-/** Builds measured values into arbitrary-value classes; `k` turns CSS pixels into design pixels. */
 const build = (
   key: MeasuredKey,
   v: string[],
@@ -210,7 +204,6 @@ const build = (
     case 'fill':
       return !v[0] || v[0] === 'none' ? undefined : `fill-[${arb(v[0])}]`;
     case 'stroke': {
-      // An icon's line is in its own 24-unit grid, so it doesn't scale with the page; 2 is lucide's default.
       const n = parseFloat(v[0]);
       return Number.isFinite(n) && n !== 2 ? `stroke-[${n}px]` : undefined;
     }
@@ -236,7 +229,6 @@ const build = (
         ? undefined
         : `tracking-[${px(v[0])}]`;
     case 'leading':
-      // `normal` stays explicit: the canvas around a Piece has its own line height.
       if (v[0] === 'normal') return 'leading-[normal]';
       return !v[0] ? undefined : `leading-[${px(v[0])}]`;
     case 'case':
@@ -246,7 +238,6 @@ const build = (
     case 'opacity':
       return !v[0] || parseFloat(v[0]) >= 1 ? undefined : `opacity-[${v[0]}]`;
     case 'overflow':
-      // A scroller shows only what is in view, so its Pieces clip the same way.
       return v.some((x) => ['hidden', 'clip', 'auto', 'scroll'].includes(x))
         ? 'overflow-hidden'
         : undefined;
@@ -254,7 +245,6 @@ const build = (
 };
 
 export interface StyleProbe {
-  /** Computed values of `props` on a hidden element carrying `classes`. */
   read: (
     classes: string,
     props: readonly string[],
@@ -263,7 +253,6 @@ export interface StyleProbe {
   dispose: () => void;
 }
 
-/** A hidden element in the widget's own page, so a class is checked against the CSS the widget used. */
 export function createStyleProbe(doc: Document): StyleProbe {
   const view = doc.defaultView;
   let host: HTMLElement | null = null;
@@ -299,10 +288,6 @@ export function createStyleProbe(doc: Document): StyleProbe {
   };
 }
 
-/**
- * Replaces each key in `keys`: the candidate classes stay when the probe shows they redraw the element,
- * otherwise the measured value takes over (inline styles, inherited looks, container-scaled sizes).
- */
 export function measureStyle(
   candidate: PieceStyle,
   cs: CSSStyleDeclaration,
@@ -314,7 +299,6 @@ export function measureStyle(
   for (const key of keys) {
     const props = PROPS[key];
     const actual = props.map((p) => cs.getPropertyValue(p));
-    // Nothing measured (a test DOM): keep the classes as read.
     if (actual.every((v) => v === '')) continue;
     const own = candidate[key];
     const font = EM_KEYS.has(key) ? cs.getPropertyValue('font-size') : '';
@@ -322,7 +306,6 @@ export function measureStyle(
       const probed = probe.read(own, props, font);
       if (probed.every((v, i) => v === actual[i])) continue;
     }
-    // Inherited text looks: skip a value the page gives every element anyway.
     if (!own && (key === 'font' || key === 'tracking' || key === 'case')) {
       const base = probe.read('', props, font);
       if (base.every((v, i) => v === actual[i])) {

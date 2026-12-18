@@ -9,7 +9,6 @@ import {
 
 const NONE: SpeakWordFixes = {};
 
-/** Live district Speak word fixes; empty while off, loading, or unreadable (public visitors). */
 export function useSpeakWordFixes(enabled: boolean): SpeakWordFixes {
   const [fixes, setFixes] = useState<SpeakWordFixes>(NONE);
 

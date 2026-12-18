@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// A full-pane loading state unmounts the open Publish dialog mid-publish, so it pops back up after the toast.
 const publishBlock = (file: string, startMarker: string, endMarker: string) => {
   const src = readFileSync(resolve(__dirname, '..', file), 'utf8');
   const start = src.indexOf(startMarker);

@@ -114,7 +114,6 @@ describe('parseBoldSpans', () => {
   });
 });
 
-// Guards the verbatim district wording against accidental edits.
 describe('district content', () => {
   it('keeps the verbatim district text', () => {
     expect({

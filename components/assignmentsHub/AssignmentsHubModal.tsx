@@ -1,5 +1,3 @@
-// AssignmentsHubModal — central Assignments hub (spec §5 D1, Decision 13); LIST (left, filterable) + DETAIL (right, placeholder — filled in by D2).
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -199,7 +197,6 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
   const { user, canAccessWidget, canAccessFeature } = useAuth();
   const { rosters } = useDashboard();
   const writingEnabled = canAccessWidget('writing');
-  // D18: the Assigned list's Active and Finished sections replace the status filter.
   const assignedOn = canAccessFeature('assigned-tab');
   const { rows, loading, quizPlcActions, sources } = useUnifiedAssignments(
     user?.uid,
@@ -209,14 +206,12 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
   );
 
   const [search, setSearch] = useState('');
-  // Empty arrays mean "no filter" for the two multi-selects.
   const [kindFilter, setKindFilter] = useState<AssignmentKind[]>([]);
   const [classFilter, setClassFilter] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<UnifiedAssignmentStatus[]>(
     []
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Phones show the roster in place of the list after Monitor.
   const [phoneDetail, setPhoneDetail] = useState(false);
 
   const classNames = useMemo(
@@ -229,8 +224,6 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
     [rows]
   );
 
-  // Drop selections whose option has disappeared (roster renamed, last quiz
-  // deleted) so a stale filter can't silently empty the list.
   const activeClassFilter = useMemo(
     () => classFilter.filter((name) => classNames.includes(name)),
     [classFilter, classNames]
@@ -288,7 +281,6 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
       label: t(key, { defaultValue: fallback }),
     }));
 
-  /** Trigger text: the sole selection's label, or an "N selected" roll-up. */
   const summarize = (
     selected: string[],
     options: AssignmentFilterOption[],

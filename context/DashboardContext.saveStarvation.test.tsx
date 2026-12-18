@@ -5,13 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — see firestoreMock note. Returning a fresh object/fns each
-// render churns identity-sensitive deps (driveService memo, load effect) and
-// keeps `loading` pinned true.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -45,16 +38,8 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
-// Latest dashboards pushed via the snapshot. Replayed synchronously on every
-// (re)subscribe, mirroring real Firestore — without this the load effect's
-// re-subscriptions leave `loading` stuck true (no snapshot to clear it).
 const saveDashboardMock = vi.fn().mockResolvedValue(Date.now());
 
-// IMPORTANT: the mock returns a STABLE singleton object. The DashboardProvider
-// load effect depends on `subscribeToDashboards`, so returning fresh function
-// identities each render (as a naive `() => ({...})` mock does) would make that
-// effect re-run every render, re-calling `setLoading(true)` forever and
-// trapping the auto-save effect behind its `loading` guard.
 const firestoreMock = {
   saveDashboard: saveDashboardMock,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -143,10 +128,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -219,8 +200,6 @@ async function pushSnapshot(dashboards: Dashboard[]): Promise<void> {
   });
 }
 
-// Deliver the snapshot and let effects flush so `loading` lands on false and
-// an active dashboard is selected before the auto-save assertions run.
 async function settleSnapshot(
   stateRef: { current: ContextSnapshot | null },
   dashboards: Dashboard[]
@@ -235,12 +214,6 @@ async function settleSnapshot(
     throw new Error('loading did not settle to false');
 }
 
-// Regression: the auto-save effect re-runs on every `dashboards` change and
-// cancels its pending timer, so edits arriving closer together than the 800ms
-// config debounce postponed the write indefinitely. A teacher typing steadily
-// into a Note persisted nothing until they stopped, and the only backstop was
-// a beforeunload flush that can't reliably complete. MAX_UNSAVED_EDIT_AGE_MS
-// caps how long an edit may sit unsaved while edits keep arriving.
 describe('DashboardContext auto-save starvation ceiling', () => {
   beforeEach(() => {
     capturedSnapshotCb = null;
@@ -254,7 +227,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
     vi.useRealTimers();
   });
 
-  /** Types `count` characters 200ms apart — well inside the 800ms debounce. */
   async function typeSteadily(
     stateRef: { current: ContextSnapshot | null },
     count: number
@@ -276,8 +248,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
     await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
     saveDashboardMock.mockClear();
 
-    // 20 keystrokes × 200ms = 4s of continuous typing, never idle for the
-    // full 800ms debounce. Before the ceiling this saved zero times.
     await typeSteadily(stateRef, 20);
 
     expect(saveDashboardMock).toHaveBeenCalled();
@@ -288,8 +258,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
     await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
     saveDashboardMock.mockClear();
 
-    // 6s of typing at 200ms intervals = 30 edits. Bounded by the 3s ceiling,
-    // that is a small number of writes, not one per keystroke.
     await typeSteadily(stateRef, 30);
 
     expect(saveDashboardMock.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -307,8 +275,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
       });
     });
 
-    // A single edit must still wait out its full 800ms debounce — the ceiling
-    // only ever shortens the wait once edits have been queued that long.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(700);
     });
@@ -328,7 +294,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
     await typeSteadily(stateRef, 20);
     expect(saveDashboardMock).toHaveBeenCalled();
 
-    // Go idle long enough for everything to settle, then make one more edit.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
@@ -339,7 +304,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
         config: { text: 'after-idle' },
       });
     });
-    // If the window were never reset, this would flush instantly at 0ms.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
     });
@@ -401,7 +365,6 @@ describe('DashboardContext auto-save starvation ceiling', () => {
         config: { text: 'ab' },
       });
     });
-    // The normal 800 ms debounce has elapsed, but the 2 s backoff has not.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(900);
     });

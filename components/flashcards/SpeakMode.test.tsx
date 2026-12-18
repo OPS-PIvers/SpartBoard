@@ -26,7 +26,6 @@ import {
 const capture = vi.hoisted(() => ({
   fail: null as TakeMicState | null,
   options: null as UseAudioRecordingOptions | null,
-  // When set, a take stays open until stop(), like a real recorder.
   hold: false,
   starts: 0,
 }));
@@ -48,7 +47,6 @@ vi.mock('@/hooks/useAudioRecording', async (importOriginal) => {
       capture.options = options;
       const [phase, setPhase] = useState<string>('armed');
       const [micState, setMicState] = useState<TakeMicState | null>(null);
-      // Like the real hook, the take goes to the latest render's onTakeReady.
       const deliver = () =>
         capture.options?.onTakeReady?.({
           blob: new Blob(['take'], { type: 'audio/webm' }),
@@ -309,7 +307,6 @@ describe('Speak mode', () => {
       done: true,
       passed: true,
     });
-    // The next card listens on its own once the microphone has worked.
     fake.queue({ tokens: ['a'] });
     fake.queue({ tokens: ['a'] });
     await user.click(screen.getByRole('button', { name: 'Continue' }));
@@ -796,7 +793,6 @@ describe('Speak mode', () => {
       vi.useRealTimers();
     });
 
-    // Lets the countdown effect commit before the clock moves, so a loaded runner can't skip it.
     const runCountdown = async () => {
       await act(() => Promise.resolve());
       act(() => {

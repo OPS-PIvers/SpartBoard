@@ -1,6 +1,3 @@
-// Pure math for the PLC pooled-assessment aggregate (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §5.3).
-// Local mirrors of the root `types.ts` shapes; functions cannot import across the repo root.
-
 import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
@@ -24,7 +21,6 @@ import {
 
 export const AGGREGATE_SCHEMA_VERSION = 9;
 
-/** Lower bounds of the pooled score bands; mirrors `SCORE_DISTRIBUTION_BANDS` in utils/scoreColor.ts. */
 export const SCORE_BAND_MINS = [90, 80, 60, 0] as const;
 
 export interface AggregateScoreBand {
@@ -33,7 +29,6 @@ export interface AggregateScoreBand {
   count: number;
 }
 
-/** Pooled per-band student counts; never per-student rows. */
 export function bucketScores(scores: number[]): AggregateScoreBand[] {
   const bands = SCORE_BAND_MINS.map((min, i) => ({
     min,
@@ -56,7 +51,6 @@ export interface QuestionTargetSnapshot {
   code?: string;
   label: string;
   standardIds?: string[];
-  /** Benchmark tags: the standard-level id (`set:std:code`) they roll up into. */
   parentId?: string;
   parentLabel?: string;
 }
@@ -66,32 +60,19 @@ export interface GroupQuestion {
   text: string;
   type: string;
   points: number;
-  /** MC option labels in canonical order (MA: right then wrong); empty for other types. */
   choices: string[];
-  /** Known only when the synced group carries the answer key. */
   correctAnswer: string | null;
-  /** FIB only: other accepted answers from the synced key. */
   alternateAnswers?: string[];
-  /** Multi-blank FIB only: other accepted answers per blank. */
   blankAlternates?: { answers: string[] }[];
   allowPartialCredit: boolean;
-  /** Rubric criterion ids on the synced question; empty when no rubric. */
   rubricCriterionIds: string[];
-  /** Criterion ids of the modified-group rubric; a grade complete on either rubric is final. */
   modifiedRubricCriterionIds?: string[];
-  /** Criterion ids of the Level 2 rubric, when it has its own. */
   level2RubricCriterionIds?: string[];
-  /** Frozen tag snapshots used for target and standard rollups. */
   targets: QuestionTargetSnapshot[];
-  /** Depth of Knowledge level 1-4 from the synced quiz or the assignment snapshot. */
   dok?: number;
-  /** Random-number FIB: graded by formula from each student's own numbers. */
   calc?: CalcSpec;
-  /** Set only on a copy graded for one student (`withCalcValues`). */
   calcValues?: Record<string, number>;
-  /** Set on a copy graded for an assignment using the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
-  /** Video activity question: graded with the video rules (accent-insensitive, own choose-all credit). */
   video?: boolean;
 }
 
@@ -110,13 +91,10 @@ export interface SyncedQuestions {
 
 export interface ManualGrade {
   pointsAwarded: number;
-  /** Rubric criteria scored so far; a subset of the question's criteria is provisional. */
   scoredCriterionIds: string[];
-  /** The teacher's score replaces the computed one on an auto-scored question (D6). */
   override?: true;
 }
 
-/** The `paperTranscript` grading trusts: a server-imported response, and on FIB a server-scanned answer. */
 export function trustedPaperTranscript(
   question: Pick<GroupQuestion, 'type'>,
   paperAttested: boolean | undefined,
@@ -128,7 +106,6 @@ export function trustedPaperTranscript(
   return answer?.paperTranscript;
 }
 
-/** A scanned paper answer with no text yet (in transcription or kept as an image) waits for the teacher. */
 export const paperAnswerOwed = (state: RawAnswer['paperTranscript']): boolean =>
   state === 'pending' || state === 'image';
 
@@ -136,16 +113,12 @@ export interface RawAnswer {
   questionId: string;
   answer: string;
   answeredAt?: number;
-  /** Student-writable; the PLC aggregate never reads it. */
   isCorrect?: boolean;
   status?: 'draft' | 'submitted';
   unresponded?: unknown;
   takeIndex?: number;
-  /** Set on handwritten paper answers; `blank` is a scanned empty box. */
   paperTranscript?: 'pending' | 'blank' | 'done' | 'image';
-  /** Server-written scan id; students can't add it once a paper batch is stamped. */
   paperScanId?: string;
-  /** Upload states only; a recording counts toward a choose-N section. */
   artifacts?: { uploadState?: string }[];
 }
 
@@ -156,15 +129,10 @@ export interface CompletedResponse {
   servedQuestionIds?: string[];
   classPeriod?: string;
   classId?: string;
-  /** Server-imported paper response, so its `paperTranscript` is trusted. */
   paperAttested?: boolean;
-  /** Teacher manual grades by session question id (primary slot). */
   manualGrades?: Record<string, ManualGrade>;
-  /** Teacher picks of which answers count, by choose-N section id. */
   countedChoices?: Record<string, string[]>;
-  /** The response doc id; fixes the student's random numbers. */
   responseKey?: string;
-  /** The modified level the server saved when the student started. */
   modificationLevel?: unknown;
 }
 
@@ -173,34 +141,22 @@ export interface SessionInput {
   teacherUid: string;
   teacherName: string;
   publicQuestions: unknown[];
-  /** Teacher-private assignment snapshot; carries tags even when students cannot see them. */
   questionSnapshot?: unknown[];
-  /** Only `status === 'completed'` responses belong here. */
   responses: CompletedResponse[];
-  /** False when the session's pace hides modified wording. */
   modifiedWording?: boolean;
-  /** ms when the teacher published scores; null while unpublished. */
   scorePublishedAt: number | null;
-  /** Assignment-doc FIB answer keys, `{ [questionId]: { [locale]: string[] } }`. */
   localizedFibAnswers?: Record<string, Record<string, string[]>>;
-  /** Assignment-doc served locales graded with typo leniency. */
   lenientFibLocales?: string[];
-  /** Assignment-doc per-student overrides; only the served `language` is used here. */
   overridesByStudentUid?: Record<
     string,
     { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
   >;
-  /** Assignment-doc record of each student's override language, kept after the override is cleared. */
   servedLanguageByStudentUid?: Record<string, string>;
-  /** The session's sections; a choose-N section leaves unchosen questions out. */
   sections?: ChooseSection[];
-  /** Hybrid paper quiz: written questions answered on a printed sheet. */
   paperWrittenQuestionIds?: string[];
-  /** The session uses the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
 }
 
-/** Locale key for answers a teacher accepted in results; they count for every student. */
 export const ANY_LOCALE = '*';
 
 const cleanFibList = (value: unknown): string[] =>
@@ -208,7 +164,6 @@ const cleanFibList = (value: unknown): string[] =>
     ? value.filter((a): a is string => typeof a === 'string' && a.trim() !== '')
     : [];
 
-/** Mirrors utils/quizFibAnswers.ts fibAcceptedAnswers: served-locale key, teacher-accepted answers, leniency. */
 export function fibExtrasFor(
   byLocale: Record<string, unknown> | undefined,
   locale: string | undefined,
@@ -222,7 +177,6 @@ export function fibExtrasFor(
     : [...translated, ...accepted];
 }
 
-/** Accepted FIB answers for the locale the TEACHER served, never a client-asserted one. */
 export function servedFibAnswers(
   session: Pick<
     SessionInput,
@@ -242,7 +196,6 @@ export function servedFibAnswers(
   );
 }
 
-/** `flashcard-check` aggregates come from plcFlashcardAggregate.ts, not computeAssessmentAggregate. */
 export type AssessmentKind = 'quiz' | 'video-activity' | 'flashcard-check';
 
 export interface ComputeInput {
@@ -259,7 +212,6 @@ export interface AggregateChoiceRow {
   isCorrect: boolean;
 }
 
-/** `points`: partial credit is possible, so `correctPercent` is the average % of points. */
 export type QuestionScoring = 'points' | 'binary';
 
 export interface AggregatePerQuestion {
@@ -272,7 +224,6 @@ export interface AggregatePerQuestion {
   answered: number;
   graded: number;
   correct: number;
-  /** Summed over graded answers; the ratio is the average % of points. */
   pointsEarned: number;
   pointsPossible: number;
   servedCount: number;
@@ -298,7 +249,6 @@ export interface AggregatePerTeacher {
   studentCount: number;
 }
 
-/** The aggregate doc minus `ranAt`, which the writer stamps with `serverTimestamp()`. */
 export interface AggregatePayload {
   assessmentId: string;
   schemaVersion: number;
@@ -307,14 +257,10 @@ export interface AggregatePayload {
   teacherCount: number;
   studentCount: number;
   teamAveragePercent: number;
-  /** Completed responses that carried a numeric score. */
   scoredStudentCount: number;
-  /** Scored students pooled into percent bands (schema 6+). */
   scoreDistribution: AggregateScoreBand[];
   sessionCount: number;
-  /** Every linked session, including ones with no completed responses. */
   linkedSessionCount: number;
-  /** Linked sessions whose scores are published. */
   publishedSessionCount: number;
   computedFromSessionIds: string[];
   alignment: 'byId' | 'positional';
@@ -322,11 +268,8 @@ export interface AggregatePayload {
   perQuestion: AggregatePerQuestion[];
   perTarget: AggregateTargetRow[];
   perStandard: AggregateTargetRow[];
-  /** Mastery by DOK level; absent when no question has one. */
   perDok?: AggregateTargetRow[];
-  /** Uids of teachers whose sessions contributed, sorted; no scores. */
   contributorUids: string[];
-  /** Still written for older clients; current clients read `contributorUids`. */
   perTeacher: AggregatePerTeacher[];
 }
 
@@ -377,7 +320,6 @@ function parseTarget(raw: unknown): QuestionTargetSnapshot | null {
 
 const STANDARD_TAG_MARKER = ':std:';
 
-/** Parent standard row for a benchmark tag; null when the tag carries no parent. */
 function parentStandardTag(
   target: QuestionTargetSnapshot
 ): QuestionTargetSnapshot | null {
@@ -488,7 +430,6 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** A full synced question carries its Level 2 version; its typed answer goes on the calc as a stored key would. */
 function syncedCalc(calc: CalcSpec, r: Record<string, unknown>): CalcSpec {
   if (calc.level2Answer) return calc;
   const level2 = modifiedPartsFor(
@@ -509,7 +450,6 @@ function syncedCalc(calc: CalcSpec, r: Record<string, unknown>): CalcSpec {
     : calc;
 }
 
-/** Parse one session `publicQuestions[]` entry; the public payload carries no answer key. */
 export function parsePublicQuestion(raw: unknown): GroupQuestion | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -539,7 +479,6 @@ export function publicQuestionIds(publicQuestions: unknown[]): string[] {
     .map((q) => q.id);
 }
 
-/** Seed each served random-number question carried, by session question id. */
 function publicCalcSeeds(publicQuestions: unknown[]): Map<string, string> {
   const seeds = new Map<string, string>();
   for (const raw of publicQuestions) {
@@ -571,12 +510,6 @@ function parseQuestionTargetSnapshot(
   return { id, targets: parseTargets(r.targets), ...(dok ? { dok } : {}) };
 }
 
-/**
- * Build the pooled question snapshot. Synced questions lead (and carry answer
- * keys), while resolved session-pool questions are appended so random bank
- * draws are represented. Teacher-private assignment snapshots supply frozen
- * tags even when the student-facing payload intentionally omits them.
- */
 export function resolveGroupQuestions(
   synced: SyncedQuestions | null,
   publicQuestions: unknown[],
@@ -611,13 +544,11 @@ export function resolveGroupQuestions(
       if (snapshot.dok && !question.dok) question.dok = snapshot.dok;
     }
   }
-  // A teacher-written assignment key stands in for a question the synced group does not key.
   for (const raw of assignmentKeys) {
     const keyed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
     const question = keyed ? questions.get(keyed.id) : undefined;
     if (keyed && question && question.correctAnswer === null) {
       if (keyed.correctAnswer === null) continue;
-      // The key doc carries no text or tags, so only its grading fields replace the public question's.
       questions.set(keyed.id, {
         ...question,
         points: keyed.points,
@@ -639,7 +570,6 @@ export function resolveGroupQuestions(
     : all;
 }
 
-/** A VA question's accepted spellings live in `acceptableVariants`; the quiz parser reads `alternateAnswers`. */
 function vaQuestionRaw(raw: unknown): unknown {
   if (!isRecord(raw) || raw.alternateAnswers !== undefined) return raw;
   return Array.isArray(raw.acceptableVariants)
@@ -649,12 +579,10 @@ function vaQuestionRaw(raw: unknown): unknown {
 
 export interface Alignment {
   mode: 'byId' | 'positional';
-  /** session question id → group question id */
   map: Map<string, string>;
   countMismatch: boolean;
 }
 
-/** byId when every session id is a group id; otherwise positional (retroactively linked copies). */
 export function alignSessionQuestions(
   groupIds: string[],
   sessionQuestionIds: string[]
@@ -675,7 +603,6 @@ export function alignSessionQuestions(
   };
 }
 
-/** One answer per question: highest `takeIndex` (absent = 0), earliest `answeredAt` on ties; drafts and unresponded entries dropped. */
 export function selectRepresentativeAnswers(
   answers: RawAnswer[]
 ): Map<string, RawAnswer> {
@@ -709,16 +636,13 @@ export interface LocalGrade {
   state: LocalGradeState;
 }
 
-// Mirrors hooks/useQuizSession.ts normalizeAnswer.
 const normalizeAnswer = (s: string): string =>
   s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
 
-/** Non-blank `|` parts of a choose-all key or answer. */
 function multiAnswerParts(value: string): string[] {
   return (value ?? '').split('|').filter((s) => s.trim().length > 0);
 }
 
-/** Mirrors utils/quizMultiAnswer.ts scoreMultiAnswer: right% − wrong%, or the extra-pick rule; floored at 0. */
 export function scoreMultiAnswerServer(
   correctAnswer: string,
   incorrectAnswers: readonly string[],
@@ -748,7 +672,6 @@ export function scoreMultiAnswerServer(
   const exact = rightPicked === right.size && wrongPicked === 0;
   if (extraPicks) {
     if (exact) return { fraction: 1, exact };
-    // Mirrors utils/quizMultiAnswer.ts extraPickFraction.
     if (
       wrongTotal > 0 &&
       rightPicked === right.size &&
@@ -764,7 +687,6 @@ export function scoreMultiAnswerServer(
   return { fraction: exact ? 1 : fraction, exact };
 }
 
-/** Longest student answer any grader reads; the rest of an over-long value is dropped before grading. */
 export const MAX_ANSWER_CHARS = 100_000;
 
 export function capAnswer(answer: string): string {
@@ -773,7 +695,6 @@ export function capAnswer(answer: string): string {
     : answer;
 }
 
-/** Removes every `<...>` tag, nested ones included, in one linear pass; mirrors `hasSubmittedContent` in hooks/useQuizSession.ts. */
 export function stripMarkupTags(input: string): string {
   const out: string[] = [];
   const open: number[] = [];
@@ -802,10 +723,8 @@ function hasSubmittedContent(answer: string): boolean {
   );
 }
 
-/** Joins per-blank values in a multi-blank key or answer; mirrors utils/quizFibBlanks.ts. */
 export const FIB_BLANK_SEP = '\u001F';
 
-/** Correct blanks in a multi-blank answer; mirrors `scoreFibBlanks` in utils/quizFibBlanks.ts. */
 export function scoreFibBlanksServer(
   question: Pick<GroupQuestion, 'blankAlternates'> & { correctAnswer: string },
   studentAnswer: string,
@@ -839,7 +758,6 @@ export function scoreFibBlanksServer(
   return { correct, total: mains.length };
 }
 
-/** Longest run of `given` items appearing in `correct` order; mirrors the client grader. */
 function longestOrderedSubsequenceLength(
   correct: string[],
   given: string[]
@@ -875,18 +793,14 @@ function longestOrderedSubsequenceLength(
   return tails.length;
 }
 
-/** Server-side mirror of the client `gradeAnswer`; `manual` is the teacher's stored grade for written types. */
 export function gradeGroupAnswer(
   question: GroupQuestion,
   studentAnswer: string,
   manual: ManualGrade | undefined,
-  /** FIB only: translated accepted answers for the locale served to this student. */
   acceptedAnswers?: FibExtras,
-  /** Paper answers only: the public `paperTranscript`, passed only for a `paperAttested` response. */
   paperTranscript?: RawAnswer['paperTranscript']
 ): LocalGrade {
   const max = question.points;
-  // A teacher override replaces the computed score on an auto-scored question (D6).
   if (manual?.override === true && question.type !== 'free-response') {
     const awarded = Math.min(max, Math.max(0, manual.pointsAwarded));
     return {
@@ -897,7 +811,6 @@ export function gradeGroupAnswer(
     };
   }
   const attempted = hasSubmittedContent(studentAnswer);
-  // Paper fill-in-the-blank not read yet: owed a grade until the teacher's mark.
   if (question.type === 'FIB' && paperAnswerOwed(paperTranscript)) {
     if (manual === undefined) {
       return {
@@ -925,7 +838,6 @@ export function gradeGroupAnswer(
       };
     }
     const awarded = Math.min(max, Math.max(0, manual.pointsAwarded));
-    // A rubric saved one criterion at a time stays provisional until every criterion is scored.
     const scored = new Set(manual.scoredCriterionIds);
     const covers = (ids: readonly string[] | undefined) =>
       !!ids && ids.length > 0 && ids.every((id) => scored.has(id));
@@ -942,7 +854,6 @@ export function gradeGroupAnswer(
       state: partialRubric ? 'awaiting-grade' : 'scored',
     };
   }
-  // Random numbers: graded from this student's own numbers; a copy without them can't be graded.
   if (question.type === 'FIB' && question.calc) {
     if (!question.calcValues) {
       return {
@@ -1104,7 +1015,6 @@ export function gradeGroupAnswer(
   };
 }
 
-/** Written answers and partial-credit MA/Matching/Ordering report points; the rest stay right/wrong. */
 export function questionScoring(question: GroupQuestion): QuestionScoring {
   if (question.type === 'free-response') return 'points';
   if (
@@ -1119,7 +1029,6 @@ export function questionScoring(question: GroupQuestion): QuestionScoring {
   return 'binary';
 }
 
-/** Per option: how many students picked it, from their `|`-joined answers. */
 function multiAnswerDistribution(
   gq: GroupQuestion,
   answerCounts: ReadonlyMap<string, number>
@@ -1165,7 +1074,6 @@ interface QuestionAcc {
   answered: number;
   graded: number;
   correct: number;
-  /** Full credit counts 1, partial credit its fraction of the question's points. */
   credit: number;
   pointsEarned: number;
   pointsPossible: number;
@@ -1180,7 +1088,6 @@ interface TeacherAcc {
   scoreCount: number;
 }
 
-/** Per-target (or, with `standards`, per-standard) rows; personal targets never cross into a PLC aggregate. */
 export function buildAggregateTargetRows(
   questions: ReadonlyArray<{ id: string; targets: QuestionTargetSnapshot[] }>,
   stats: ReadonlyMap<string, { graded: number; credit: number }>,
@@ -1207,9 +1114,6 @@ export function buildAggregateTargetRows(
   };
   for (const question of questions) {
     for (const target of question.targets) {
-      // Personal targets live in a teacher-private document. They may be
-      // useful in that teacher's results, but must not cross the PLC
-      // aggregate boundary through either their label or linked standards.
       if (target.kind === 'personal') continue;
       if (!standards) {
         add(target, question.id);
@@ -1266,7 +1170,6 @@ export function buildAggregateTargetRows(
     );
 }
 
-/** Deterministic, anonymized rollup: counts and averages only, never a student name or free-text answer. */
 export function computeAssessmentAggregate(
   input: ComputeInput
 ): AggregatePayload {
@@ -1337,7 +1240,6 @@ export function computeAssessmentAggregate(
           ? r.servedQuestionIds
           : publicQuestionIds(session.publicQuestions);
       const answers = Array.isArray(r.answers) ? r.answers : [];
-      // Questions left out of a choose-N section are neither served nor scored.
       const notChosen = notChosenIds(
         session.sections,
         answers,
@@ -1351,7 +1253,6 @@ export function computeAssessmentAggregate(
         if (q) q.served++;
       }
 
-      // A VA's graded answer is its first entry by list position, never a student-ordered duplicate.
       const representative = selectRepresentativeAnswers(
         input.kind === 'video-activity'
           ? answers.filter(
@@ -1361,8 +1262,6 @@ export function computeAssessmentAggregate(
           : answers
       );
 
-      // Grade locally from the answer key so unpublished sessions still score;
-      // any served question without a key blocks the score.
       const keyed: GroupQuestion[] = [];
       let unmapped = false;
       for (const sessionQid of servedSet) {
@@ -1389,7 +1288,6 @@ export function computeAssessmentAggregate(
         paperAttested: r.paperAttested,
         paperWrittenQuestionIds: session.paperWrittenQuestionIds,
         extraPickScoring: session.extraPickScoring === true,
-        // Numbers come from the question id the student was served.
         prepare: (q) => {
           if (!q.calc) return q;
           const own = withCalcValues(
@@ -1406,7 +1304,6 @@ export function computeAssessmentAggregate(
           return { ...q, calc: own.calc, calcValues: own.calcValues };
         },
       });
-      // An ungraded answer leaves earned and possible until graded; nothing graded yet sits out.
       const gradable =
         !unmapped &&
         !total.noKey &&
@@ -1439,12 +1336,10 @@ export function computeAssessmentAggregate(
         if (!q || !question) continue;
         q.answered++;
         const local = scoredGrades.get(sessionQid);
-        // Student-writable `isCorrect` flags are never read; only the server-side grade counts.
         const isCorrect = local?.isCorrect;
         if (typeof isCorrect === 'boolean') {
           q.graded++;
           if (isCorrect) q.correct++;
-          // Points questions prefer the local partial credit over the published flag.
           const usePoints =
             questionScoring(question) === 'points' &&
             local !== undefined &&
@@ -1494,7 +1389,6 @@ export function computeAssessmentAggregate(
       pointsPossible: roundPoints(q.pointsPossible),
       servedCount: q.served,
       correctPercent,
-      // Kept as the complement so older clients still render a sensible row.
       incorrectPercent: q.graded > 0 ? 100 - correctPercent : null,
       choiceDistribution,
     };

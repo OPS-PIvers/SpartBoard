@@ -13,22 +13,16 @@ import {
   utf8Length,
 } from '@/utils/writingLog';
 
-/** Global feature that shows the sign for an attempt outside a school-managed Chrome profile. */
 export const MANAGED_PROFILE_FEATURE = 'managed-profile-check' as const;
 
-/** Global feature that gates recording and showing input signals. */
 export const INPUT_SIGNALS_FEATURE = 'input-signals' as const;
 
-/** Saves the open attempt's counters now; sent just before a turn-in, after which the rules refuse them. */
 export const INPUT_SIGNALS_FLUSH_EVENT = 'spartboard:quiz:flush-signals';
 
-/** Detail of the flush event: each save in flight pushes its promise so the sender can await it. */
 export type InputSignalsFlushDetail = { saves: Promise<void>[] };
 
-/** Sent by an answer box around text put in by Speech to text, which fires no input event of its own. */
 export const DICTATION_EVENT = 'spartboard:quiz:dictated';
 
-/** `before` lets the recorder read the box first; `after` carries how many characters were dictated. */
 export type DictationEventDetail = { phase: 'before' | 'after'; chars: number };
 
 export function dispatchDictation(
@@ -67,21 +61,17 @@ const COUNT_KEYS = [
   'extraScreen',
 ] as const satisfies readonly (keyof InputSignalCounts)[];
 
-/** A click this far from the last one, in px, has to have travelled. */
 const JUMP_MIN_PX = 60;
 const JUMP_MAX_MOVES = 2;
 const LINE_MIN_PX = 100;
 const LINE_MIN_MOVES = 8;
 const LINE_MAX_STRETCH = 1.02;
 const LINE_MAX_STEP_CV = 0.15;
-/** A finger can't press and release a key this fast. */
 const INSTANT_KEY_MS = 10;
 const GAP_MAX_MS = 2000;
-/** Text counts as typed when a key press came this recently. */
 const KEYED_WINDOW_MS = 1000;
 const PASTE_WINDOW_MS = 150;
 
-/** Counters are filed under the question's id; this key holds any taken with no question on screen. */
 const NO_QUESTION = '_';
 const QUESTION_KEY = /^[\w-]{1,64}$/;
 
@@ -117,22 +107,16 @@ const cv = (n: number, sum: number, sq: number): number => {
 
 export interface KeyDownInfo {
   code: string;
-  /** Event time in ms. */
   t: number;
-  /** A printable key with no shortcut modifier, not auto-repeated. */
   char: boolean;
-  /** The answer box, so a gap is only measured inside one box. */
   field: unknown;
 }
 
 export interface CollectorOptions {
-  /** Edit logs an earlier page load saved for this attempt, by question id. */
   logs?: Record<string, string>;
-  /** Log bytes this attempt may still add to the response. */
   logRoom?: number;
 }
 
-/** Turns raw pointer, key and text events into per-question counters; holds no DOM references. */
 export class InputSignalCollector {
   private byQuestion = new Map<string, Counts>();
   private question = NO_QUESTION;
@@ -160,7 +144,6 @@ export class InputSignalCollector {
   private activeSince: number | null = null;
   private environment: { browser: string; profile: string } | null = null;
 
-  /** `finePointer` is false on phones and tablets, where on-screen keyboards make key timing meaningless. */
   constructor(
     private finePointer: boolean,
     options: CollectorOptions = {}
@@ -169,16 +152,13 @@ export class InputSignalCollector {
     this.logRoom = options.logRoom ?? WRITING_LOG_BUDGET;
   }
 
-  /** `t` closes the time counted for the question being left. */
   setQuestion(id: string | undefined, t?: number): void {
     if (t !== undefined) this.clock(t, this.activeSince !== null);
     this.question = id && QUESTION_KEY.test(id) ? id : NO_QUESTION;
   }
 
-  /** Adds the time since the last call to the question on screen; `active` is whether the page is visible now. */
   clock(t: number, active: boolean): void {
     if (this.activeSince !== null && t > this.activeSince) {
-      // Time alone is saved with the next real event, never on its own.
       const wasDirty = this.dirty;
       this.bucket().ms += t - this.activeSince;
       this.dirty = wasDirty;
@@ -186,12 +166,10 @@ export class InputSignalCollector {
     this.activeSince = active ? t : null;
   }
 
-  /** What an answer box holds before an edit lands. */
   primeText(field: object, text: string): void {
     this.fieldText.set(field, text);
   }
 
-  /** An answer box changed. `log` keeps the edit for playback; `composing` edits rewrite text as part of typing it. */
   textEdit(
     field: object,
     text: string,
@@ -214,11 +192,9 @@ export class InputSignalCollector {
       }
     }
     if (!options.log) return;
-    // The editor re-inserts a paste as plain typing, so the paste event marks it.
     this.logEdit(prev, text, t, t <= this.pasteUntil ? 'pasted' : kind);
   }
 
-  /** Speech to text changed an answer box; `chars` were dictated in. Never counted as typed, unkeyed or pasted. */
   dictated(
     field: object,
     text: string,
@@ -249,14 +225,12 @@ export class InputSignalCollector {
     this.dirty = true;
   }
 
-  /** Bytes of edit log this page load is carrying. */
   logBytes(): number {
     let n = 0;
     for (const w of this.writers.values()) n += w.size;
     return n;
   }
 
-  /** The browser and profile this page load runs in. */
   setEnvironment(browser: string, profile: string): void {
     this.environment = { browser, profile };
     this.dirty = true;
@@ -343,14 +317,12 @@ export class InputSignalCollector {
       this.bucket().instantKeys += 1;
   }
 
-  /** A paste or drop was tried; `len` is the text it carried. */
   paste(len: number, t: number): void {
     this.bucket().pastes += 1;
     this.pasteUntil = t + PASTE_WINDOW_MS;
     this.pasteLen = len;
   }
 
-  /** Text landed in an answer box. `len` is null when the browser doesn't say how much. */
   textInput(
     len: number | null,
     t: number,
@@ -374,7 +346,6 @@ export class InputSignalCollector {
     this.bucket().scripted += 1;
   }
 
-  /** True once since the last call if anything was counted. */
   takeDirty(): boolean {
     const was = this.dirty;
     this.dirty = false;
@@ -412,7 +383,6 @@ const compact = (c: InputSignalCounts): InputSignalCounts => {
   return out;
 };
 
-/** A `|`-joined list with anything malformed dropped, at most four entries. */
 const cleanList = (value: unknown, item: RegExp): string =>
   typeof value === 'string'
     ? [...new Set(value.split('|').filter((v) => item.test(v)))]
@@ -429,7 +399,6 @@ const mergeList = (a: string | undefined, b: string | undefined): string =>
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** One attempt's counters as read from Firestore; a student wrote them, so nothing is trusted. */
 export function readAttemptSignals(
   signals: unknown,
   attempt: number | string
@@ -444,7 +413,6 @@ export function readAttemptSignals(
   return out;
 }
 
-/** Counters from an earlier page load plus this one's. */
 export function addSignals(
   base: Record<string, InputSignalCounts>,
   local: Record<string, InputSignalCounts>
@@ -456,7 +424,6 @@ export function addSignals(
       const v = (sum[k] ?? 0) + (counts[k] ?? 0);
       if (v > 0) sum[k] = v;
     }
-    // The local log starts from the saved one, so it replaces it.
     if (counts.log) sum.log = counts.log;
     const browser = mergeList(sum.browser, counts.browser);
     if (browser) sum.browser = browser;
@@ -484,12 +451,10 @@ export type InputFindingId =
   | 'extra-screen'
   | 'unmanaged-profile';
 
-/** Signs about the student's device rather than how answers were entered; shown in a neutral tone when they are all there is. */
 export const DEVICE_FINDINGS: ReadonlySet<InputFindingId> = new Set([
   'extra-screen',
 ]);
 
-/** What else could explain each finding, before any admin rewording. */
 export const DEFAULT_OTHER_CAUSES: Record<InputFindingId, string> = {
   'jump-clicks':
     'A touchscreen or remote-desktop tool that reports as a mouse.',
@@ -515,11 +480,8 @@ export const DEFAULT_OTHER_CAUSES: Record<InputFindingId, string> = {
 
 export interface InputFinding {
   id: InputFindingId;
-  /** What was seen, with its numbers. */
   text: string;
-  /** Ids of the questions it showed up on; empty when it spans the attempt. */
   questions: string[];
-  /** What else could explain it. */
   otherCauses: string;
 }
 
@@ -530,7 +492,6 @@ const INSTANT_MIN = 10;
 const INSTANT_MIN_SHARE = 0.5;
 const RHYTHM_MIN_GAPS = 30;
 const EVEN_TYPING_CV = 0.2;
-/** 40 ms a key is about 300 words a minute. */
 const FAST_MEAN_GAP_MS = 40;
 const UNKEYED_MIN = 20;
 const ANSWER_MIN_GAPS = 5;
@@ -538,11 +499,9 @@ const EVEN_ANSWERS_CV = 0.15;
 
 const NO_REVISION_MIN_CHARS = 200;
 const READ_MIN_WORDS = 30;
-/** 100 ms a word is 600 words a minute, twice a fast reader. */
 const READ_MS_PER_WORD = 100;
 const FAST_ANSWERS_MIN = 2;
 
-/** What `fast-answers` needs: each question's length and which ones the student answered. */
 export interface ReadingContext {
   words: Record<string, number>;
   answered: ReadonlySet<string>;
@@ -554,7 +513,6 @@ const countWords = (text: string): number =>
     .split(/\s+/)
     .filter(Boolean).length;
 
-/** Words a student has to read on each question: its text and its options. */
 export const questionWordCounts = (
   questions: Pick<
     QuizQuestion,
@@ -572,13 +530,11 @@ export const questionWordCounts = (
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
-/** Flags for one attempt. An empty list means nothing stood out, not that the work is the student's own. */
 export function describeInputSignals(
   perQuestion: Record<string, InputSignalCounts>,
   answers?: Pick<QuizResponseAnswer, 'answeredAt'>[],
   reading?: ReadingContext,
   expectManaged = false,
-  /** Signs nobody will see; a hidden fast-typing check lets the even-rhythm one run. */
   hidden?: ReadonlySet<InputFindingId>
 ): InputFinding[] {
   const total = emptyCounts();
@@ -768,7 +724,6 @@ export function describeInputSignals(
   return out;
 }
 
-/** " (Q2, Q5)" in the quiz's own numbering; ids it can't place are counted, never numbered. */
 export const formatFindingQuestions = (
   ids: string[],
   order: readonly string[] | undefined
@@ -785,16 +740,12 @@ export const formatFindingQuestions = (
 };
 
 export interface AttemptFindings {
-  /** Completed attempts before this one; 0 is the first attempt. */
   attempt: number;
   findings: InputFinding[];
-  /** Browsers the attempt ran in, such as "Chrome 141, macOS". */
   browsers: string[];
-  /** Characters entered with Speech to text; a fact about the attempt, not a sign. */
   dictatedChars?: number;
 }
 
-/** Every attempt that has something to show, latest first. `answers` belong to `currentAttempt`. */
 export function inputFindingsByAttempt(
   signals: InputSignals | undefined,
   currentAttempt: number,
@@ -833,13 +784,11 @@ export function inputFindingsByAttempt(
 }
 
 export interface WrittenAnswerLog {
-  /** Completed attempts before this one; 0 is the first attempt. */
   attempt: number;
   questionId: string;
   log: string;
 }
 
-/** Every written answer with an edit log, latest attempt first. */
 export function writingLogs(
   signals: InputSignals | undefined
 ): WrittenAnswerLog[] {
@@ -855,7 +804,6 @@ export function writingLogs(
   return out.sort((a, b) => b.attempt - a.attempt);
 }
 
-/** Log bytes already saved on a response outside one attempt. */
 export function otherLogBytes(signals: unknown, attempt: number): number {
   if (!isRecord(signals)) return 0;
   let n = 0;

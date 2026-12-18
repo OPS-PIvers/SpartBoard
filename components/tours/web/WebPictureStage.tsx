@@ -24,7 +24,6 @@ import { stagePlacement, stageScale } from './pictureTarget';
 import { WebMessageStage } from './WebMessageStage';
 import { isMessageStep } from './tourSequence';
 
-/** A picture tool's layer over the stage picture, given the picture's box as shown. */
 export interface StageEditing {
   kind: 'blur' | 'crop' | 'markup';
   render: (box: Size) => React.ReactNode;
@@ -32,9 +31,7 @@ export interface StageEditing {
 
 const PAD_X = 32;
 const GAP = 12;
-/** The step bar's band above the picture, in CSS pixels before scaling. */
 const BAR_BAND = { w: 380, h: 60 };
-/** Room under the picture for its tools (unscaled). */
 const TOOLS_H = 48;
 const NOTE_H = 28;
 
@@ -55,16 +52,13 @@ const StageMessage: React.FC<{ title: string; body: string }> = ({
   </div>
 );
 
-/** The web editor's main area: the step bar above the picture, and the ring and tip on it as the learner sees them. */
 export const WebPictureStage: React.FC<{
   step: WebStep | undefined;
   index: number;
   total: number;
   pictureSelected: boolean;
   onSelectPicture: (on: boolean) => void;
-  /** Shown under the picture while it is selected. */
   tools: React.ReactNode;
-  /** A picture tool at work (blur, crop, mark up): drawn in the picture's own box, so the frame never moves. */
   editing: StageEditing | null;
 }> = ({
   step,
@@ -91,7 +85,6 @@ export const WebPictureStage: React.FC<{
           h: Math.round((placement.cssW * picture.h) / picture.w),
         }
       : { w: 0, h: 0 };
-  // Above: the bar band; below: the tools, or the docked tip and its note when there is no ring.
   const chrome = (k: number) =>
     BAR_BAND.h * k +
     GAP * 2 +
@@ -103,7 +96,6 @@ export const WebPictureStage: React.FC<{
           h: room.h - GAP * 2 - chrome(k),
         })
       : 1;
-  // One refinement: the chrome's room depends on the scale it is drawn at.
   const k = fitIn(fitIn(1));
   const shown = { w: Math.round(css.w * k), h: Math.round(css.h * k) };
   const dockW = Math.min(TIP_W, css.w);
@@ -142,7 +134,6 @@ export const WebPictureStage: React.FC<{
           style={{
             width: shown.w,
             height: shown.h,
-            // Centres the picture with its chrome, which is taller below when the tip docks there.
             marginTop: BAR_BAND.h * k + GAP,
             marginBottom:
               (ring

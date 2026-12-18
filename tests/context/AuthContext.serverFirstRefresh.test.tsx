@@ -9,8 +9,6 @@ import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import { refreshAccessTokenViaBackend } from '@/utils/googleOAuthRefresh';
 
-// A teacher with a stored server grant renews the Drive token without the GIS popup.
-
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 vi.mock('@/utils/googleOAuthRefresh', () => ({
@@ -97,8 +95,6 @@ function buildFakeUser(email: string): User {
   };
 }
 
-// GIS stub whose outcome is decided per call so a test can fail the
-// pre-expiry attempts and succeed only afterwards.
 const requestAccessToken = vi.fn();
 function stubGis(shouldSucceed: () => boolean): void {
   requestAccessToken.mockReset();

@@ -1,8 +1,3 @@
-/**
- * The reader's front door (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D1, D11, D15,
- * D18): what it accepts, what it names the quiz, and what it tells the
- * teacher it couldn't do.
- */
 import { describe, it, expect, vi } from 'vitest';
 import JSZip from 'jszip';
 import {
@@ -147,10 +142,6 @@ describe('readQuizDocument', () => {
     ).rejects.toThrow(/20 pages or fewer/i);
   });
 
-  // The limit is the document's page count, not the number of pages that
-  // happened to produce text: a page whose text layer is empty and that OCR
-  // cannot recover never reaches `lines`, so counting those would let a long
-  // document through.
   it('refuses a long PDF most of whose pages yielded nothing', async () => {
     const pages = [
       ...Array.from({ length: 13 }, (_, i) => [
@@ -163,7 +154,6 @@ describe('readQuizDocument', () => {
     await expect(
       readQuizDocument(new Blob(['%PDF-']), {
         fileName: 'mostly-blank.pdf',
-        // No recognizer, so the 12 empty pages produce no lines at all.
         pdf: pdfDeps(pages),
       })
     ).rejects.toThrow(/25 pages/i);
@@ -200,7 +190,6 @@ describe('readQuizDocument', () => {
       new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
     );
 
-    // The picture sits above any numbered question, so nothing claims it.
     const quiz = await readQuizDocument(
       await zip.generateAsync({ type: 'blob' }),
       { fileName: 'orphan.docx' }
@@ -235,8 +224,6 @@ describe('readQuizDocument', () => {
       { fileName: 'shapes.docx' }
     );
 
-    // The bytes ride on ExtractedQuiz; `attachDocumentImages` turns them
-    // into Drive stimuli once the teacher confirms the import.
     expect(quiz.images).toHaveLength(1);
     expect(quiz.questions[0].imageIds).toEqual([quiz.images[0].id]);
     expect(quiz.warnings).toEqual([]);

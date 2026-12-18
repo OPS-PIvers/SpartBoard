@@ -1,4 +1,3 @@
-// Grades one self-paced Review game answer on the server (QUIZ_REVIEW_SPLIT.md D24, D25, D31).
 import {
   calcAttemptKey,
   calcValuesFor,
@@ -17,11 +16,9 @@ import { assertViewAsAllowed } from './viewAsGuard';
 const SESSIONS = 'quiz_sessions';
 const MAX_ID_LENGTH = 128;
 const MAX_ANSWER_LENGTH = 5000;
-/** Answers sent just before the clock ran out or the teacher paused still count. */
 export const GAME_CLOCK_GRACE_MS = 2_000;
 const MAX_SPEED_BONUS_PCT = 50;
 
-/** HttpsError details reasons the student engine branches on. */
 export const GAME_REFUSAL = {
   notStarted: 'game-not-started',
   paused: 'game-paused',
@@ -33,19 +30,15 @@ export interface CheckQuizGameAnswerInput {
   sessionId: string;
   questionId: string;
   answer: string;
-  /** Server-clock ms when the device showed the question (useServerNow). */
   startedAt?: number;
 }
 
-/** Server-written game state on a response doc; students can't write it (firestore.rules). */
 export interface QuizGameState {
   points: number;
   streak: number;
   answered: number;
   correct: number;
-  /** First try per question: true only for full credit (D25). */
   firstTry: Record<string, boolean>;
-  /** Latest try per question, so a reloaded device can rebuild its repeat queue (D23). */
   lastCorrect: Record<string, boolean>;
   last: QuizGameLastAnswer | null;
 }
@@ -62,12 +55,10 @@ export interface QuizGameLastAnswer {
 
 export interface CheckQuizGameAnswerResult {
   isCorrect: boolean;
-  /** Points this answer earned, bonuses included. */
   points: number;
   speedBonus: number;
   streak: number;
   totalPoints: number;
-  /** Raw key answer; the device formats it for display. */
   correctAnswer: string;
   firstTry: boolean;
 }
@@ -90,13 +81,11 @@ const asBoolMap = (value: unknown): Record<string, boolean> => {
   return out;
 };
 
-// Partial credit is fractional, so points keep two decimals and the board rounds for display.
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 const num = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 
-/** Timestamp or epoch ms; null when absent. */
 export const stampMillis = (value: unknown): number | null =>
   typeof value === 'object' &&
   value !== null &&
@@ -156,7 +145,6 @@ export function parseGameState(raw: unknown): QuizGameState {
   };
 }
 
-/** Why the game clock refuses an answer at `nowMs`, or null when it is running (D22). */
 export function gameClockRefusal(
   session: Record<string, unknown>,
   nowMs: number
@@ -172,14 +160,12 @@ export function gameClockRefusal(
   return null;
 }
 
-/** Mirrors streakMultiplier in components/widgets/QuizWidget/utils/quizScoreboard.ts. */
 export function streakMultiplier(consecutiveCorrect: number): number {
   if (consecutiveCorrect >= 3) return 2;
   if (consecutiveCorrect === 2) return 1.5;
   return 1;
 }
 
-/** Mirrors applyTimeMultiplier in utils/quizOverrideServing.ts: 0 means untimed. */
 export function effectiveTimeLimitSec(
   seconds: number,
   multiplier: unknown
@@ -191,7 +177,6 @@ export function effectiveTimeLimitSec(
   return seconds;
 }
 
-/** Device start time clamped to the limit and to when the answer arrived (D31). */
 export function speedBonusPct(
   limitSec: number,
   startedAt: number | undefined,
@@ -222,7 +207,6 @@ export async function handleCheckQuizGameAnswer(
   ]);
   if (!sessionSnap.exists) throw new HttpsError('not-found', 'Game not found.');
   const session = sessionSnap.data() ?? {};
-  // Only self-paced Review games use this grader; every other quiz keeps its own path.
   if (session.sessionMode !== 'game')
     throw new HttpsError('failed-precondition', 'This quiz is not a game.');
   const teacherUid: unknown = session.teacherUid;
@@ -254,7 +238,6 @@ export async function handleCheckQuizGameAnswer(
   const keyQuestion = parseKeyQuestions(keySnap.data()?.questions).find(
     (q) => q.id === input.questionId
   );
-  // Random numbers: this player's own numbers and answer.
   const responseKey = responseSnap.empty
     ? undefined
     : calcAttemptKey(responseSnap.docs[0].id, responseSnap.docs[0].data());
@@ -274,7 +257,6 @@ export async function handleCheckQuizGameAnswer(
           : {}),
       }
     : undefined;
-  // Following #3635: a question the key can't vouch for is never graded.
   if (!question || question.correctAnswer === null)
     throw new HttpsError('not-found', 'Question not found in this game.');
   if (question.manual)
@@ -314,7 +296,6 @@ export async function handleCheckQuizGameAnswer(
     if (served && served.length > 0 && !served.includes(question.id))
       throw new HttpsError('not-found', 'Question not found in this game.');
     const state = parseGameState(data.game);
-    // D23 never serves a question twice in a row; a retried call gets its first result back.
     if (state.last?.questionId === question.id) {
       if (state.last.answer === input.answer)
         return {
@@ -338,7 +319,6 @@ export async function handleCheckQuizGameAnswer(
       undefined,
       fibAnswers
     );
-    // Partial credit keeps its points but holds the streak and counts as missed (D24).
     const streak = grade.isCorrect
       ? state.streak + 1
       : grade.pointsEarned > 0
@@ -377,7 +357,6 @@ export async function handleCheckQuizGameAnswer(
     };
     tx.update(responseRef, {
       game: next,
-      // `answers` keeps the first try per question, so results read first-try accuracy (D25).
       ...(isFirstTry
         ? {
             answers: [

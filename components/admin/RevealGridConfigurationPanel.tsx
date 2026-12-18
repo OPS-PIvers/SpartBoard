@@ -23,9 +23,7 @@ export const RevealGridConfigurationPanel: React.FC<
   const [activeBuildingId, setActiveBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // Cast the incoming config to our typed interface.
   const typedConfig = config as unknown as RevealGridGlobalConfig;
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     typedConfig.buildingDefaults || {}

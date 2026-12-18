@@ -1,8 +1,3 @@
-// Rules tests for who may read PLC synced quiz, question-bank and video-activity docs (they carry answer keys).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -57,7 +52,6 @@ const asParticipant = () => google(PARTICIPANT_UID, PARTICIPANT_EMAIL);
 const asStaff = () => google(STAFF_UID, STAFF_EMAIL);
 const asAdmin = () => google(ADMIN_UID, ADMIN_EMAIL);
 const asOutsider = () => google(OUTSIDER_UID, 'someone@example.com');
-// In the owning PLC but holds no staff member doc.
 const asPlcMember = () => google(PLC_MEMBER_UID, 'plc.member@example.com');
 const asPinLogin = () =>
   google('pin-uid', STAFF_EMAIL, {
@@ -79,7 +73,6 @@ const asAnonymous = () =>
       firebase: { sign_in_provider: 'anonymous' },
     })
     .firestore();
-// A ClassLink student token; its email is a staff one so only the claim can deny it.
 const asStudentRole = () =>
   google('student-role-uid', STAFF_EMAIL, {
     studentRole: true,
@@ -158,7 +151,6 @@ beforeEach(async () => {
     await setDoc(doc(db, `plcs/${PLC_ID}`), {
       name: 'Grade 6 math',
       leadUid: PARTICIPANT_UID,
-      // The studentRole and PIN uids sit in the PLC to prove the claim still denies them.
       memberUids: [
         PARTICIPANT_UID,
         PLC_MEMBER_UID,

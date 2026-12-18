@@ -1,5 +1,3 @@
-/** Live view of one project run and its groups, plus the writes against them (D13). */
-
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -59,7 +57,6 @@ interface UseProjectRunResult {
     updates: Partial<ProjectRun>,
     clearFields?: (keyof ProjectRun)[]
   ) => Promise<void>;
-  /** `classNames` (D43) is merged onto the run for the classes that keep groups. */
   importGroups: (
     groups: ProjectGroupImportEntry[],
     deleteGroupIds?: string[],
@@ -136,13 +133,11 @@ export function useProjectRun(
     async (project: ProjectDefinition): Promise<ProjectRun> => {
       if (!teacherUid) throw new Error('Sign in to start a project.');
       const id = runIdFor(teacherUid, project.id);
-      // A run whose snapshot hasn't arrived is read once, so its fields are never reset.
       const stored =
         run ??
         (await getDoc(doc(db, RUNS_COLLECTION, id)).then(
           (snap) => (snap.exists() ? (snap.data() as ProjectRun) : null),
           (err: unknown) => {
-            // A missing run is denied by the get rule; the id embeds our uid, so an existing one is readable.
             if ((err as { code?: string } | null)?.code === 'permission-denied')
               return null;
             throw err;
@@ -165,16 +160,13 @@ export function useProjectRun(
         next.rubricMaxPoints = project.rubricMaxPoints;
       }
       if (project.dueAt !== undefined) next.dueAt = project.dueAt;
-      // A closed run never gains submissions, so its groups stay Turned in rather than Missing.
       if (stored?.studentSubmit || next.acceptingUpdates)
         next.studentSubmit = true;
 
-      // merge:true can't clear a field absent from `next` — deleteField() removed rubric/dueAt so "editable after launch" actually clears them.
       const payload: Record<string, unknown> = {
         ...next,
         ...(await sessionDistrictStamp()),
       };
-      // commitProjectGroupsV1 owns classIds once the run exists.
       if (stored) delete payload.classIds;
       if (!project.rubric && stored?.rubric) payload.rubric = deleteField();
       if (
@@ -187,7 +179,6 @@ export function useProjectRun(
         payload.dueAt = deleteField();
       }
       await setDoc(doc(db, RUNS_COLLECTION, id), payload, { merge: true });
-      // Standards fill an empty column only, so tags set since in the Gradebook stay.
       if (saveStandards && project.targets?.length) {
         const tags = project.targets;
         void loadColumnTargets(id)
@@ -237,7 +228,6 @@ export function useProjectRun(
         ...updates,
         updatedAt: Date.now(),
       };
-      // clearFields lets a caller explicitly deleteField() a key that's simply absent from `updates` — same "merge/update can't clear an omitted key" idiom as ensureRun.
       for (const field of clearFields ?? []) payload[field] = deleteField();
       await updateDoc(doc(db, RUNS_COLLECTION, runId), payload);
     },

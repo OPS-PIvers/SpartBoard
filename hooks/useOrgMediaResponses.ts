@@ -2,11 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 
-// Wire shapes mirrored from `functions/src/deleteQuizMediaForOrgAdmin.ts`.
-// Quiz responses carry no `orgId`, so both the listing and the delete run
-// through Admin-SDK callables rather than a client Firestore query.
-
-/** One file of a take: the audio, or a whiteboard take's picture or drawing log. */
 export interface MediaFileRow {
   artifactId: string;
   kind: string;
@@ -18,7 +13,6 @@ export interface MediaFileRow {
 
 export interface MediaTakeRow {
   artifactId: string;
-  /** Absent from a server that predates per-take rows. */
   takeIndex?: number;
   kind?: string;
   archiveStatus: string;
@@ -27,7 +21,6 @@ export interface MediaTakeRow {
   deletedAt?: number;
   archiveError?: string;
   hasStorageObject: boolean;
-  /** A whiteboard take has up to three; absent from a server that predates per-take rows. */
   files?: MediaFileRow[];
 }
 
@@ -35,7 +28,6 @@ export interface MediaResponseRow {
   sessionId: string;
   responseKey: string;
   questionId: string;
-  /** Truncated prompt text; absent when the session no longer lists the question. */
   questionText?: string;
   quizTitle: string;
   teacherUid: string;
@@ -59,7 +51,6 @@ export interface MediaDeleteResult {
   error?: string;
 }
 
-/** Mirrors `MAX_DELETE_TARGETS` in the callable; pinned by a test. */
 export const MAX_DELETE_TARGETS = 100;
 
 export interface DeleteProgress {
@@ -69,7 +60,6 @@ export interface DeleteProgress {
 
 export interface MediaReviewFilters {
   teacherUid: string;
-  /** `YYYY-MM-DD`, inclusive; empty means unbounded. */
   afterDate: string;
   beforeDate: string;
 }
@@ -80,7 +70,6 @@ export const EMPTY_MEDIA_FILTERS: MediaReviewFilters = {
   beforeDate: '',
 };
 
-/** Local midnight; `endOfDay` pushes the bound to the last ms of that date. */
 export function parseFilterDate(
   value: string,
   endOfDay: boolean
@@ -91,7 +80,6 @@ export function parseFilterDate(
   return Number.isFinite(ms) ? ms : undefined;
 }
 
-/** Stable identity for a (response, question) media set. */
 export function mediaRowKey(row: {
   sessionId: string;
   responseKey: string;
@@ -206,8 +194,6 @@ export function useOrgMediaResponses(
           { orgId: string; targets: typeof targets },
           { results: MediaDeleteResult[] }
         >(functions, 'deleteQuizMediaForOrgAdmin');
-        // The callable caps one request, so a larger selection goes out as
-        // sequential batches instead of failing whole.
         const merged: MediaDeleteResult[] = [];
         for (let i = 0; i < targets.length; i += MAX_DELETE_TARGETS) {
           const batch = targets.slice(i, i + MAX_DELETE_TARGETS);

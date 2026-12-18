@@ -1,18 +1,3 @@
-// Firestore security-rules tests for `/student_assignments/{studentUid}/items`
-// (M17 §5 A3). Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-//
-// Contract: the pointer collection is the per-student fan-out written
-// EXCLUSIVELY by setAssignmentTargetsV1 / the assignment-deletion triggers
-// (Admin SDK). Reads (get AND list) are gated purely on the {studentUid} path
-// segment plus the studentRole claim, so a student's own listener works and
-// nobody — student, teacher, or admin — can enumerate another student's items.
-// No client write path exists at all.
-//
-// Also pins the recorded non-goal: `collectionGroup('items')` must stay denied,
-// because a cross-assignment per-student view is exactly what the pseudonym
-// design exists to prevent.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -77,8 +62,6 @@ const asAdmin = () =>
     })
     .firestore();
 
-// A non-studentRole custom-token holder whose uid happens to equal the pointer
-// path segment — proves the studentRole claim is load-bearing, not decorative.
 const asNonStudentWithStudentUid = () =>
   testEnv
     .authenticatedContext(STUDENT_A_UID, {
@@ -237,9 +220,6 @@ describe('student_assignments — self-read only', () => {
   });
 });
 
-// Recorded non-goal: nothing may read /student_assignments grouped per-student
-// across assignments. No wildcard rule matches the `items` collection group, so
-// the query is denied for every caller.
 describe('student_assignments — collectionGroup access is denied', () => {
   it('student cannot run collectionGroup("items")', async () => {
     await assertFails(

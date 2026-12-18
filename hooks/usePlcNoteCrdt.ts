@@ -35,31 +35,6 @@ import {
   type PlcNoteCrdtContent,
 } from '@/utils/plcNoteCrdt';
 
-/**
- * Firestore transport for a note's CRDT document.
- *
- * There is no Realtime Database in this project, so Yjs updates ride in a
- * subcollection: `plcs/{plcId}/notes/{noteId}/yUpdates/{updateId}`, each doc one
- * base64 update, streamed to every member by `onSnapshot`. Local edits are
- * batched for ~400ms and merged into a single update doc, so a burst of typing
- * costs one small write rather than one per keystroke.
- *
- * Two derived writes land back on the note doc itself:
- *
- *   - `yState`, a compacted snapshot, so a new reader replays one document
- *     instead of the whole update log. Compaction deletes only the update ids it
- *     actually merged, so an update written mid-compaction survives.
- *   - `title` / `body` / `actionItems`, a plain-text mirror, so search snippets,
- *     action-item rollups, markdown preview, trash/restore and the OLF converter
- *     keep reading the fields they always read.
- *
- * Every note-doc write still bumps `version`, because the security rule requires
- * `new == old + 1`. Losing that race used to mean losing an edit; now the CRDT
- * has already merged the content, so both writers are trying to write the same
- * thing and the loser simply retries against the fresh version. That is why this
- * hook retries where the old editor raised a conflict toast.
- */
-
 const PLCS_COLLECTION = 'plcs';
 const NOTES_SUBCOLLECTION = 'notes';
 const UPDATES_SUBCOLLECTION = 'yUpdates';
@@ -69,9 +44,7 @@ const LOCAL_ORIGIN = 'plc-note-local';
 
 const PUBLISH_DEBOUNCE_MS = 400;
 const MIRROR_DEBOUNCE_MS = 2000;
-/** Replay cost past this many update docs outweighs a compaction write. */
 const COMPACT_THRESHOLD = 150;
-/** Firestore caps a document at 1 MiB; leave room for the mirrored fields. */
 const MAX_SNAPSHOT_BYTES = 700_000;
 
 export type PlcNoteCrdtStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -80,15 +53,12 @@ export interface UsePlcNoteCrdtOptions {
   plcId: string | null;
   noteId: string | null;
   enabled: boolean;
-  /** Runs immediately before a remote update is applied — capture the caret. */
   onBeforeRemoteApply?: (doc: Y.Doc) => void;
-  /** Runs immediately after — restore it. */
   onAfterRemoteApply?: (doc: Y.Doc) => void;
 }
 
 export interface UsePlcNoteCrdtResult {
   status: PlcNoteCrdtStatus;
-  /** The live doc, for resolving caret positions after a remote update renders. */
   doc: Y.Doc | null;
   content: PlcNoteCrdtContent;
   setTitle: (next: string) => void;
@@ -115,14 +85,6 @@ const updatesRefFor = (plcId: string, noteId: string) =>
     UPDATES_SUBCOLLECTION
   );
 
-/**
- * Write note fields under the rule's `new == old + 1` version precondition,
- * re-reading and retrying when a teammate's write lands first.
- *
- * Safe to retry only because every caller here writes content the CRDT has
- * already converged on — the retry rewrites the same bytes, it doesn't resurrect
- * a stale draft.
- */
 export async function writeVersionedNoteFields(
   plcId: string,
   noteId: string,
@@ -136,8 +98,6 @@ export async function writeVersionedNoteFields(
       lastEditedBy: uid,
       lastEditedAt: serverTimestamp(),
     };
-    // A legacy note that never carried `version` must not gain one — the rule
-    // rejects introducing the field.
     if (typeof current.version === 'number') {
       fields.version = current.version + 1;
     }
@@ -165,8 +125,6 @@ export function usePlcNoteCrdt({
   const appliedUpdateIdsRef = useRef<Set<string>>(new Set());
   const compactingRef = useRef(false);
 
-  // Latest-refs so the long-lived subscription effect doesn't re-run when a
-  // caller passes fresh callback identities (house rule: assign in render).
   const beforeApplyRef = useRef(onBeforeRemoteApply);
   const afterApplyRef = useRef(onAfterRemoteApply);
 
@@ -177,7 +135,6 @@ export function usePlcNoteCrdt({
 
   const active = enabled && !!plcId && !!noteId && !!uid;
 
-  /** Push buffered local updates as one merged update doc. */
   const publishPending = useCallback(() => {
     if (publishTimerRef.current) {
       clearTimeout(publishTimerRef.current);
@@ -191,12 +148,6 @@ export function usePlcNoteCrdt({
       buffered.length === 1 ? buffered[0] : Y.mergeUpdates(buffered);
     const mergedPayload = encodeUpdate(merged);
 
-    // Merging the burst into one doc is the cheap path, but a big paste can
-    // push it past the payload ceiling — and the rule rejects the write after
-    // the buffer has already been drained, so the edit would never reach a
-    // teammate while the local doc and the mirrored `body` both kept it.
-    // Fall back to publishing the buffered updates individually, which
-    // `applyTextEdit` keeps individually small by chunking long inserts.
     const payloads =
       mergedPayload.length <= MAX_UPDATE_PAYLOAD_CHARS
         ? [mergedPayload]
@@ -224,7 +175,6 @@ export function usePlcNoteCrdt({
     }
   }, [plcId, noteId, uid]);
 
-  /** Mirror the converged text back onto the note doc's plain fields. */
   const mirrorPending = useCallback(() => {
     if (mirrorTimerRef.current) {
       clearTimeout(mirrorTimerRef.current);
@@ -247,7 +197,6 @@ export function usePlcNoteCrdt({
     mirrorTimerRef.current = setTimeout(mirrorPending, MIRROR_DEBOUNCE_MS);
   }, [mirrorPending]);
 
-  /** Fold the update log into a `yState` snapshot and drop the merged docs. */
   const compact = useCallback(
     async (mergedIds: string[]) => {
       const yDoc = docRef.current;
@@ -266,8 +215,6 @@ export function usePlcNoteCrdt({
         await writeVersionedNoteFields(plcId, noteId, uid, () => ({
           yState: encoded,
         }));
-        // Only ids folded into the snapshot above — an update written during
-        // compaction is not in this list and survives.
         await Promise.all(
           mergedIds.map((id) =>
             deleteDoc(doc(updatesRefFor(plcId, noteId), id)).catch(() => {
@@ -312,10 +259,6 @@ export function usePlcNoteCrdt({
     let unsubscribe: (() => void) | null = null;
 
     const start = async () => {
-      // Load the compacted snapshot, seeding it from the note's plain fields
-      // the first time this note is opened collaboratively. Seeding runs in a
-      // transaction so two teachers opening at once can't both insert the body
-      // and converge on a doubled note.
       try {
         await plcNotesMutate(plcId, 'notes', noteId, (data) => {
           if (!data) return { write: null, result: undefined };
@@ -338,8 +281,6 @@ export function usePlcNoteCrdt({
           return { write: { op: 'update', fields }, result: undefined };
         });
       } catch (err) {
-        // A lost seeding race is expected and harmless — the winner's snapshot
-        // is read below.
         logError('usePlcNoteCrdt.seed', err, { plcId, noteId });
       }
       if (cancelled) return;
@@ -360,11 +301,6 @@ export function usePlcNoteCrdt({
       if (cancelled) return;
 
       unsubscribe = onSnapshot(
-        // Ordered by write time so the compaction election below can pick the
-        // actual newest author. An unordered collection query comes back in
-        // document-id order, which is random for auto-generated ids — it would
-        // elect whoever happened to sort last, quite possibly someone offline,
-        // and the log would then grow past the threshold forever.
         query(updatesRefFor(plcId, noteId), orderBy('at')),
         (snapshot) => {
           const applied = appliedUpdateIdsRef.current;
@@ -394,7 +330,6 @@ export function usePlcNoteCrdt({
 
           setStatus('ready');
 
-          // Repair a mirror an earlier session never wrote (tab closed mid-debounce).
           if (mirrored) {
             const loaded = readNoteContent(yDoc);
             if (
@@ -406,15 +341,10 @@ export function usePlcNoteCrdt({
             mirrored = null;
           }
 
-          // One client compacts: the author of the newest update, who is by
-          // definition recently active. Everyone else would write an identical
-          // snapshot for nothing.
           if (snapshot.size >= COMPACT_THRESHOLD && !compactingRef.current) {
             const docs = snapshot.docs;
             const newest = docs[docs.length - 1];
             const writtenAt: unknown = newest.data().at;
-            // A serverTimestamp still in flight reads null and sorts first, so
-            // the order is not settled yet — leave it to the next snapshot.
             const author: unknown = newest.data().uid;
             if (writtenAt != null && author === uid) {
               void compact(docs.map((d) => d.id));
@@ -430,7 +360,6 @@ export function usePlcNoteCrdt({
 
     void start();
 
-    // React cleanup never runs when the tab closes, so flush then too.
     const onPageHide = () => {
       publishPending();
       if (mirrorTimerRef.current) mirrorPending();
@@ -440,8 +369,6 @@ export function usePlcNoteCrdt({
     return () => {
       cancelled = true;
       window.removeEventListener('pagehide', onPageHide);
-      // Flush before teardown so closing the tab mid-sentence doesn't drop the
-      // last burst.
       publishPending();
       mirrorPending();
       unsubscribe?.();

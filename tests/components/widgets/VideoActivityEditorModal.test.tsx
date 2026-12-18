@@ -1,9 +1,3 @@
-/**
- * Tests for VideoActivityEditorModal's saved behavior: the editor has no
- * Settings tab, so it hands the seeded behavior (or DEFAULT_VA_BEHAVIOR) back
- * on save and re-seeds it per activity without marking the editor dirty.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -12,10 +6,6 @@ import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidg
 import type { VideoActivityBehaviorSettings, VideoActivityData } from '@/types';
 import { DEFAULT_VA_BEHAVIOR } from '@/utils/videoActivityBehavior';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(() => ({
     user: { uid: 'uid-test', displayName: 'Test Teacher' },
@@ -23,8 +13,6 @@ vi.mock('@/context/useAuth', () => ({
   })),
 }));
 
-// Minimal EditorWorkspace mock: renders both panes + a Save button,
-// exposes isDirty via data attribute for assertions.
 vi.mock('@/components/common/EditorWorkspace', () => ({
   EditorWorkspace: vi.fn(
     ({
@@ -55,7 +43,6 @@ vi.mock('@/components/common/EditorWorkspace', () => ({
   ),
 }));
 
-// Mock the AI overlay — not relevant to this test.
 vi.mock(
   '@/components/widgets/VideoActivityWidget/components/VideoActivityEditor',
   async () => {
@@ -71,14 +58,9 @@ vi.mock(
   }
 );
 
-// The YouTube player can't load in jsdom.
 vi.mock('@/components/widgets/VideoActivityWidget/components/Timeline', () => ({
   Timeline: () => <div data-testid="timeline" />,
 }));
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const fakeActivity: VideoActivityData = {
   id: 'va-1',
@@ -117,10 +99,6 @@ const fakeActivity2: VideoActivityData = {
   createdAt: 3000,
   updatedAt: 4000,
 };
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 const customBehavior: VideoActivityBehaviorSettings = {
   ...DEFAULT_VA_BEHAVIOR,

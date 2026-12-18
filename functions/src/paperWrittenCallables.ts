@@ -1,4 +1,3 @@
-// Handwritten paper answers: crop and kept-page reads, transcript edits, "Use new scan" and "Not blank? Transcribe" (plan D35, D36, D38; K1, K19).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import type {
@@ -49,7 +48,6 @@ import {
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
 
-/** Crops are capped at 2 MB on upload; the slack covers Drive's copy. */
 export const MAX_CROP_BYTES = 3 * 1024 * 1024;
 
 export type CropMimeType = 'image/webp' | 'image/png';
@@ -66,7 +64,6 @@ export type CropResult =
     }
   | { status: 'not-available'; reason: CropUnavailableReason };
 
-/** What a stored crop or kept page resolves to once its path is proven: every reason but a missing record. */
 type StoredImageResult =
   | Extract<CropResult, { status: 'ready' }>
   | {
@@ -78,9 +75,7 @@ export interface Caller {
   uid: string;
   anonymous: boolean;
   studentRole: boolean;
-  /** Lower-cased and verified; read only by the kept-page feature gate. */
   email?: string | null;
-  /** Raw token claims for the student class gate; absent falls back to `studentRole`. */
   claims?: Record<string, unknown>;
 }
 
@@ -92,17 +87,13 @@ export interface StoredObject {
 export interface PaperWrittenDeps {
   db: Firestore;
   now: () => number;
-  /** null when the object does not exist. */
   readObject: (storagePath: string) => Promise<StoredObject | null>;
-  /** null when the object does not exist. */
   statObject: (
     storagePath: string
   ) => Promise<{ contentType?: string; size: number } | null>;
   getAccessToken: (uid: string) => Promise<string>;
   downloadDriveFile: (accessToken: string, fileId: string) => Promise<Buffer>;
-  /** `paper-kept-pages` for this caller; absent fails closed. */
   isKeptPagesGranted?: (caller: Caller) => Promise<boolean>;
-  /** Kept pages and `paper-pages-student-view` both granted to the session's teacher; absent fails closed. */
   isStudentPagesGranted?: (teacherUid: string) => Promise<boolean>;
 }
 
@@ -164,7 +155,6 @@ function requireTeacherCaller(caller: Caller | null): Caller {
   return c;
 }
 
-/** A crop path under this teacher's own prefix: `paper_written_crops/{uid}/{scanId}/{seat}/{file}`. */
 export function isTeacherCropPath(storagePath: string, uid: string): boolean {
   const parts = storagePath.split('/');
   return (
@@ -195,7 +185,6 @@ function isPaperWritten(answer: Rec): boolean {
   );
 }
 
-/** The import-recorded seat; refuses rather than read the student-editable crop path. */
 function seatOf(...candidates: unknown[]): number {
   const seat = serverSeat(...candidates);
   if (seat === null) {
@@ -222,7 +211,6 @@ function jobsOf(db: Firestore, uid: string) {
   return db.collection('users').doc(uid).collection(PAPER_TRANSCRIPTION_JOBS);
 }
 
-/** Only the teacher who owns the session passes. */
 async function requireSessionTeacher(
   db: Firestore,
   sessionId: string,
@@ -243,7 +231,6 @@ export interface SetPaperBubbleResult {
   answer: string;
 }
 
-/** A teacher's fix to a misread bubble: replaces the scanned answer to one bubbled question. */
 export async function handleSetPaperBubbleAnswer(
   deps: PaperWrittenDeps,
   rawCaller: Caller | null,
@@ -299,8 +286,6 @@ export async function handleSetPaperBubbleAnswer(
   });
 }
 
-// ── Crop reads ────────────────────────────────────────────────────────────
-
 async function cropFromStorage(
   deps: PaperWrittenDeps,
   storagePath: string
@@ -323,7 +308,6 @@ const missing: StoredImageResult = {
   reason: 'missing',
 };
 
-/** The Storage copy while it exists, else the teacher's archived Drive copy. */
 async function cropForArtifact(
   deps: PaperWrittenDeps,
   teacherUid: string,
@@ -340,7 +324,6 @@ async function cropForArtifact(
   return storedImage(deps, teacherUid, response, artifact, storagePath);
 }
 
-/** A crop or kept page whose path the caller already proved, from Storage or once archived from Drive. */
 export async function storedImage(
   deps: PaperWrittenDeps,
   teacherUid: string,
@@ -373,7 +356,6 @@ export async function storedImage(
   if (archiveStatus !== 'archived' || typeof entry?.driveFileId !== 'string') {
     return missing;
   }
-  // A Drive copy filed from any other object is never served for this crop.
   if (
     typeof entry.sourcePath === 'string' &&
     entry.sourcePath !== storagePath
@@ -404,7 +386,6 @@ export async function storedImage(
 
 const MAX_PAGE_NUMBER = 63;
 
-/** Mirrors the client's `keptPageRefs`: the page's scan must be the one scan the answers came from. */
 function isGradedScanPage(response: Rec, artifactId: string): boolean {
   const scans = new Set<string>();
   for (const a of Array.isArray(response.answers) ? response.answers : []) {
@@ -415,7 +396,6 @@ function isGradedScanPage(response: Rec, artifactId: string): boolean {
   return scans.size === 1 && !!scan && scans.has(scan);
 }
 
-/** K1, K19: the session's own teacher reads a kept page; the student it belongs to may too once handwriting is returned and the teacher has `paper-pages-student-view`. */
 export async function handleGetPaperPage(
   deps: PaperWrittenDeps,
   rawCaller: Caller | null,
@@ -460,7 +440,6 @@ export async function handleGetPaperPage(
       );
     }
   } else if (
-    // A forged key dies here: the doc's own studentUid is the only ownership fact trusted.
     !teacherUid ||
     !response ||
     typeof response.studentUid !== 'string' ||
@@ -478,7 +457,6 @@ export async function handleGetPaperPage(
   const pages = Array.isArray(response.paperPages)
     ? (response.paperPages as unknown[]).filter(isRec)
     : [];
-  // `paperPages` holds one live page per number, so the id's scan is the only one ever served.
   const artifact = pages.find(
     (a) =>
       a.kind === 'paper-page' &&
@@ -500,7 +478,6 @@ export async function handleGetPaperPage(
   ) {
     return { status: 'not-available', reason: 'no-page' };
   }
-  // A student sees only the scan their graded answers came from, never a rescan held for review.
   if (!isTeacher && !isGradedScanPage(response, artifact.id)) {
     return { status: 'not-available', reason: 'no-page' };
   }
@@ -516,7 +493,6 @@ export async function handleGetPaperWrittenCrop(
   const data = isRec(raw) ? raw : {};
 
   if (typeof data.storagePath === 'string') {
-    // Resuming an import review before any response exists: own prefix only.
     if (caller.anonymous || caller.studentRole) {
       throw new HttpsError('permission-denied', 'Teachers only.');
     }
@@ -544,7 +520,6 @@ export async function handleGetPaperWrittenCrop(
   const isTeacher = !!teacherUid && teacherUid === caller.uid;
 
   if (!isTeacher) {
-    // A forged key dies here: the doc's own studentUid is the only ownership fact trusted.
     if (
       !response ||
       typeof response.studentUid !== 'string' ||
@@ -593,7 +568,6 @@ export async function handleGetPaperWrittenCrop(
 
   const artifact = handwritingArtifactOf(answer);
   if (!artifact) return { status: 'not-available', reason: 'no-crop' };
-  // Students can edit their answers, so the path is rebuilt from server-written fields for teachers too.
   const priv = (
     await privateRefOf(responseRef, target.questionId).get()
   ).data();
@@ -614,14 +588,11 @@ export async function handleGetPaperWrittenCrop(
   return cropForArtifact(deps, teacherUid, response, artifact);
 }
 
-// ── Job queueing shared by "Use new scan" and "Not blank? Transcribe" ─────
-
 interface LatestJob {
   id: string;
   attempt: number;
 }
 
-/** The page's highest-attempt job for this seat, read before the transaction. */
 async function findLatestPageJob(
   db: Firestore,
   uid: string,
@@ -641,7 +612,6 @@ async function findLatestPageJob(
   return latest;
 }
 
-/** The job box that already lists this answer, so a re-queue keeps its page and blank count. */
 async function findBoxJob(
   db: Firestore,
   uid: string,
@@ -661,11 +631,6 @@ async function findBoxJob(
   return null;
 }
 
-/**
- * Creates the page's next-attempt job holding this box, folding in the latest job's boxes
- * when that job has not finished, so the highest attempt stays the only open job and a
- * later retry never collides with this one.
- */
 async function queueBoxJob(
   tx: Transaction,
   db: Firestore,
@@ -744,7 +709,6 @@ async function queueBoxJob(
   };
 }
 
-/** Grades anchored to the old text lose their snapshot and highlights; points, comment and rubric stay. */
 function withoutSnapshot(grade: Rec, snapshot?: string): Rec {
   const next: Rec = { ...grade };
   delete next.annotations;
@@ -753,8 +717,6 @@ function withoutSnapshot(grade: Rec, snapshot?: string): Rec {
   else next.gradingSnapshot = snapshot;
   return next;
 }
-
-// ── updatePaperTranscriptV1 (D36) ─────────────────────────────────────────
 
 export interface UpdateTranscriptResult {
   answer: string;
@@ -783,7 +745,6 @@ export async function handleUpdatePaperTranscript(
   const responseRef = responseRefOf(deps.db, target);
   const privateRef = privateRefOf(responseRef, target.questionId);
   const now = deps.now();
-  // A fill-in-the-blank box stores one line per blank, not paragraphs.
   const storedAnswer = answersOf((await responseRef.get()).data()).find(
     (a) => a.questionId === target.questionId
   );
@@ -803,7 +764,6 @@ export async function handleUpdatePaperTranscript(
           )
         )?.blanks
       : undefined;
-  // Without the job, a stored multi-blank answer still tells how many blanks it has.
   const blanks =
     jobBlanks ??
     (storedText.includes('\u001F')
@@ -875,8 +835,6 @@ export async function handleUpdatePaperTranscript(
   });
 }
 
-// ── applyPaperNewerScanV1 ("Use new scan") ────────────────────────────────
-
 export interface ApplyNewerScanResult {
   scanId: string;
   paperTranscript: 'pending' | 'blank';
@@ -894,7 +852,6 @@ export async function handleApplyPaperNewerScan(
   const responseRef = responseRefOf(deps.db, target);
   const privateRef = privateRefOf(responseRef, target.questionId);
 
-  // Read once outside the transaction for the seat, Storage metadata and job lookup.
   const [responseSnap, privateSnap] = await Promise.all([
     responseRef.get(),
     privateRef.get(),
@@ -916,7 +873,6 @@ export async function handleApplyPaperNewerScan(
   const page = newer.page;
   const state = newer.state;
   const response = responseSnap.data();
-  // Server-written only: the newer scan's own seat, else the latest import's.
   const seat = seatOf(
     newer.seat,
     response?.paperSeat,
@@ -935,7 +891,6 @@ export async function handleApplyPaperNewerScan(
       'The newer scan of this answer is no longer available.'
     );
   }
-  // A fill-in-the-blank box keeps its blank count: the newer scan's, else the old scan's job.
   const oldScanId = answersOf(response).find(
     (a) => a.questionId === target.questionId
   )?.paperScanId;
@@ -1061,8 +1016,6 @@ export async function handleApplyPaperNewerScan(
   });
 }
 
-// ── transcribePaperBlankV1 ("Not blank? Transcribe") ─────────────────────
-
 export async function handleTranscribePaperBlank(
   deps: PaperWrittenDeps,
   rawCaller: Caller | null,
@@ -1091,14 +1044,12 @@ export async function handleTranscribePaperBlank(
       'Only handwritten paper answers can be transcribed.'
     );
   }
-  // The import's own seat for this scan, as the archive core reads it; a re-import can move `paperSeat`.
   const privateSeat: unknown = (await privateRef.get()).data()?.seat;
   const seat = seatOf(
     privateSeat,
     response?.paperSeat,
     response?.paperWrittenSeat
   );
-  // Students can edit their answers, so the crop must be this seat's own.
   if (
     storagePath !==
     paperCropStoragePath(caller.uid, scanId, seat, target.questionId)
@@ -1181,8 +1132,6 @@ export async function handleTranscribePaperBlank(
   });
 }
 
-// ── Deploy targets ────────────────────────────────────────────────────────
-
 export function buildDefaultPaperWrittenDeps(): PaperWrittenDeps {
   const bucket = () => admin.storage().bucket();
   return {
@@ -1223,7 +1172,6 @@ export function buildDefaultPaperWrittenDeps(): PaperWrittenDeps {
         caller.uid
       ),
     isStudentPagesGranted: async (teacherUid) => {
-      // A deleted teacher account fails closed, so students get a refusal rather than an error.
       const email = await admin
         .auth()
         .getUser(teacherUid)

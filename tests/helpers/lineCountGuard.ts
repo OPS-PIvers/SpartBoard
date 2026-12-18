@@ -3,7 +3,6 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 
-// Shared runner for shrink-only guards that count matching lines per file under components/ (App.tsx and context/ are out of scope).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const toRel = (abs: string) => relative(repoRoot, abs).split(sep).join('/');
 
@@ -11,9 +10,7 @@ export interface LineCountGuard {
   name: string;
   baseline: string;
   envVar: string;
-  /** Repo-relative files or folders left out (the shared component itself, dev pages). */
   skip: string[];
-  /** True for each line that counts; `src` is the whole file, `lines` its lines and `index` this line's. */
   matches: (
     line: string,
     src: string,

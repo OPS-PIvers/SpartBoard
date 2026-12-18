@@ -12,14 +12,12 @@ import {
 } from './olfConverter';
 import { parseNotebookFile } from './notebookParser';
 
-// Local-only fixtures; every test that reads them is guarded by existsSync.
 const SAMPLE_PATHS = [
   'C:\\Users\\PAUL~1.IVE\\AppData\\Local\\Temp\\claude\\C--Users-paul-ivers-Desktop-Code-SpartBoard--claude-worktrees-spartboard-realtime-sync-ee34e1\\037b0c15-7e63-4766-a7ef-cb86131dc6cc\\scratchpad\\olf\\sample.olf',
   'C:\\Users\\paul.ivers\\Desktop\\delete later\\Spielmaterialien, Spielaktivitäten, Spielarten.olf',
 ];
 const SAMPLE_PATH = SAMPLE_PATHS.find((p) => fs.existsSync(p)) ?? '';
 
-// Monospace stub: every glyph is exactly half the font size wide.
 const monoMeasure: MeasureText = (text, css) => {
   const size = parseFloat(/(\d+(?:\.\d+)?)px/.exec(css)?.[1] ?? '16');
   return text.length * (size / 2);
@@ -36,7 +34,6 @@ const mul6 = (a: Mat6, b: Mat6): Mat6 => [
   a[1] * b[4] + a[3] * b[5] + a[5],
 ];
 
-/** Collapses an SVG transform list into one matrix. */
 const parseTransform = (value: string): Mat6 => {
   let out: Mat6 = [1, 0, 0, 1, 0, 0];
   for (const m of value.matchAll(/(translate|matrix|scale)\(([^)]*)\)/g)) {
@@ -193,7 +190,6 @@ describe('parseRtf', () => {
   });
 
   it('reads exact line spacing from \\sl', () => {
-    // 585 twips = 29.25pt = 39px at 96dpi.
     expect(parseRtf(RTF).lineHeightPx).toBeCloseTo(39, 5);
   });
 
@@ -278,10 +274,9 @@ describe('convertOlfToBundle', () => {
     });
     const { zip } = await readBundle(result.blob);
     const svg = await pageSvg(zip);
-    // Line height defaults to font-size * 1.3 = 39; baseline = top + 0.8em.
-    expect(svg).toContain('y="224"'); // 200 + 0 + 24
-    expect(svg).toContain('y="302"'); // 200 + 78 + 24
-    expect(svg).not.toContain('y="263"'); // the empty paragraph emits nothing
+    expect(svg).toContain('y="224"');
+    expect(svg).toContain('y="302"');
+    expect(svg).not.toContain('y="263"');
     expect(svg).toContain('xml:space="preserve"');
     expect(svg.match(/<text/g)).toHaveLength(2);
   });
@@ -307,20 +302,17 @@ describe('convertOlfToBundle', () => {
     });
     const { zip } = await readBundle(result.blob);
     const svg = await pageSvg(zip);
-    // "ab" at 30px mono = 30 wide -> next stop 48. "cd" ends at 78 -> 96, then 144.
     const xs = Array.from(svg.matchAll(/<tspan x="([\d.]+)"/g)).map(
       (m) => m[1]
     );
     expect(xs).toEqual(['0', '48', '144']);
     expect(svg).toContain('>ab</tspan>');
     expect(svg).toContain('>ef</tspan>');
-    // Each cell is its own draggable object now.
     expect(svg.match(/<text/g)).toHaveLength(3);
     expect(svg.match(/<text[^>]* x="0"/g)).toHaveLength(1);
     expect(svg.match(/<text[^>]* x="48"/g)).toHaveLength(1);
     expect(svg.match(/<text[^>]* x="144"/g)).toHaveLength(1);
     expect(svg.match(/data-olf-id="ta-tab-p0-c\d+"/g)).toHaveLength(3);
-    // Font attributes repeat on every element — there is no shared parent.
     expect(svg.match(/<text[^>]*font-size="30"/g)).toHaveLength(3);
     expect(svg.match(/<text[^>]*xml:space="preserve"/g)).toHaveLength(3);
   });
@@ -349,7 +341,6 @@ describe('convertOlfToBundle', () => {
     expect(svg.match(/<text/g)).toHaveLength(2);
     expect(svg).toContain('>ab cd</tspan>');
     expect(svg).toContain('>ef</tspan>');
-    // "ab cd" is 5 glyphs = 75px, plus 4 consumed spaces = 60px.
     const xs = Array.from(svg.matchAll(/<tspan x="([\d.]+)"/g)).map(
       (m) => m[1]
     );
@@ -379,7 +370,6 @@ describe('convertOlfToBundle', () => {
     const svg = await pageSvg(zip);
     expect(svg).toContain('>cd</tspan>');
     expect(svg).not.toContain('>  cd  </tspan>');
-    // Tab stop 48 plus the two 15px spaces that were trimmed away.
     const xs = Array.from(svg.matchAll(/<tspan x="([\d.]+)"/g)).map(
       (m) => m[1]
     );
@@ -782,7 +772,6 @@ describe('box element placement', () => {
     expect(scaleOf(m)).toBeCloseTo(1.7, 6);
     const [x, y] = applyTransform(m, 0, Number(attrOf(tag, 'y')));
     expect(x).toBeCloseTo(901.5, 2);
-    // Baseline is local (0.8em), so it scales with the paragraph.
     expect(y).toBeCloseTo(95.2 + 24 * 1.7, 2);
   });
 
@@ -800,7 +789,6 @@ describe('box element placement', () => {
       },
     });
     const m = parseTransform(attrOf(tagOf(svg, /<text [^>]*>/), 'transform'));
-    // A local point one unit right of the origin rotates to one unit up.
     const [x, y] = applyTransform(m, 1, 0);
     expect(x).toBeCloseTo(30, 6);
     expect(y).toBeCloseTo(620 - 1.7, 6);
@@ -836,7 +824,6 @@ describe('box element placement', () => {
   });
 
   it('grows the page using translate(x,y) * matrix, not matrix alone', async () => {
-    // The old rule put this at 100*2+1900 = 2100; the correct one at 1900+200.
     const content = doc([
       page([
         {
@@ -882,16 +869,13 @@ describe('convertOlfToBundle against the real sample', () => {
       ]);
 
       const svg = await pageSvg(zip);
-      // The heading has no column breaks, so it stays one object.
       expect(svg.match(/data-olf-id="9bbae995/g)).toHaveLength(1);
-      // The vocabulary grid's three rows split into 5 + 5 + 4 cells.
       expect(svg.match(/data-olf-id="4bc0c20d/g)).toHaveLength(14);
       expect(svg.match(/data-olf-id="4bc0c20d[^"]*-p0-c\d+"/g)).toHaveLength(5);
       expect(svg.match(/data-olf-id="4bc0c20d[^"]*-p1-c\d+"/g)).toHaveLength(5);
       expect(svg.match(/data-olf-id="4bc0c20d[^"]*-p2-c\d+"/g)).toHaveLength(4);
       expect(svg).toContain('>das Spielbrett</tspan>');
       expect(svg).toContain('>eine Runde aussetzen</tspan>');
-      // The row-label column has one object per non-empty paragraph.
       expect(svg.match(/data-olf-id="dd677dd0/g)).toHaveLength(3);
       expect(svg.match(/<polygon /g)).toHaveLength(1);
       expect(svg).toContain('Ordnen Sie die Ausdrücke ein.');
@@ -941,7 +925,6 @@ describe('paragraph object identity', () => {
     ]);
     expect(svg).toContain('<g data-olf-id="ta-1-p0"><rect');
     expect(svg).toMatch(/<g data-olf-id="ta-1-p0">.*<\/text><\/g>/);
-    // The id lives on the group, not on the text inside it.
     expect(svg.match(/data-olf-id="ta-1-p0"/g)).toHaveLength(1);
   });
 
@@ -980,7 +963,6 @@ describe('paragraph object identity', () => {
 });
 
 describe('convertOlfToBundle images, ink and shapes', () => {
-  // 1x1 transparent PNG, the same fixture the SMART converter tests use.
   const PNG_BASE64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -1115,7 +1097,6 @@ describe('convertOlfToBundle images, ink and shapes', () => {
   });
 
   it('classifies a pen stroke as ink for the editor', async () => {
-    // notebookSvgEdit treats <polyline> as ink, so the eraser tool can hit it.
     expect(await shapeSvg(stroke())).toMatch(
       /<polyline[^>]*data-olf-id="ink-1"/
     );
@@ -1247,7 +1228,6 @@ describe('convertOlfToBundle real .olf samples', () => {
       expect(result.skipped).toEqual({});
       expect(countOf(svg, /<image /g)).toBe(14);
       expect(countOf(svg, /<polyline /g)).toBe(13);
-      // The camera matrix is ignored, so no page carries a foreground transform.
       expect(countOf(svg, /class="foreground" transform/g)).toBe(0);
       const box = (page: number): number[] =>
         (
@@ -1255,11 +1235,9 @@ describe('convertOlfToBundle real .olf samples', () => {
             .exec(svgs[page])
             ?.slice(1) ?? []
         ).map(Number);
-      // Page 1 stays anchored at the page origin but overflows to the right.
       expect(box(1).slice(0, 2)).toEqual([0, 0]);
       expect(box(1)[2]).toBeGreaterThan(1920);
       expect(box(1)[3]).toBe(1080);
-      // Pages 0 and 2 now land inside the declared page; page 3 still overflows.
       expect(box(0)).toEqual([0, 0, 1920, 1080]);
       expect(box(2)).toEqual([0, 0, 1920, 1080]);
       expect(box(3)[0]).toBeLessThan(0);
@@ -1281,8 +1259,6 @@ describe('convertOlfToBundle real .olf samples', () => {
       );
       expect(images).toHaveLength(4);
 
-      // "phone in pocket chart", "smartwatch in backpack", "pencil on desk",
-      // "backpacks in front", in document order.
       const expected: [number, number, number][] = [
         [1391.2, 508.3, 271.1],
         [940.9, 514.2, 242.4],
@@ -1301,20 +1277,17 @@ describe('convertOlfToBundle real .olf samples', () => {
         expect(Math.abs(300 * scaleOf(t) - size)).toBeLessThan(0.5);
       });
 
-      // The "Bleistift auf dem Tisch" label sits at its raw x/y, scaled 1.7x.
       const label = /<g data-olf-id="5a3346b5[^>]*>/.exec(svg)?.[0] ?? '';
       const labelT = parseTransform(attrOf(label, 'transform'));
       const [lx, ly] = applyTransform(labelT, 0, 0);
       expect(Math.abs(lx - 901.5)).toBeLessThan(0.5);
       expect(Math.abs(ly - 95.2)).toBeLessThan(0.5);
       expect(scaleOf(labelT)).toBeCloseTo(1.7, 3);
-      // The baseline stays local, so the label's own y is the 19px baseline.
       const inner = /<text [^>]*y="([\d.]+)"/.exec(
         svg.slice(svg.indexOf(label))
       );
       expect(Number(inner?.[1])).toBeCloseTo(15.2, 3);
 
-      // Strokes keep their absolute page coordinates.
       const points = /<polyline [^>]*points="([^"]*)"/.exec(svg)?.[1] ?? '';
       const pairs = points.split(' ').map((p) => p.split(',').map(Number));
       expect(

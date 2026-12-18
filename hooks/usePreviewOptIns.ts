@@ -18,28 +18,23 @@ import type { GlobalFeature } from '@/types';
 export interface PreviewOptIn {
   featureId: GlobalFeature;
   joined: boolean;
-  /** On the Beta list as last read, before any switch this tab is waiting on. */
   listed: boolean;
   busy: boolean;
   failed: boolean;
 }
 
-/** Previews the signed-in teacher can opt in to, optionally only one widget's, with a switch for each. */
 export const usePreviewOptIns = (widget?: string) => {
-  // Read directly so widget settings still render (with no previews) outside AuthProvider.
   const auth = useContext(AuthContext);
   const email = auth?.user?.email ?? null;
   const globalPermissions = auth?.globalPermissions;
   const selectedBuildings = auth?.selectedBuildings;
   const userTier = auth?.userTier;
-  // What this tab last asked for, shown until the Beta list catches up.
   const [pending, setPending] = useState<
     Map<GlobalFeature, { optIn: boolean; wasListed: boolean }>
   >(new Map());
   const [busy, setBusy] = useState<Set<GlobalFeature>>(new Set());
   const [failed, setFailed] = useState<Set<GlobalFeature>>(new Set());
 
-  // Every row this person may switch, before narrowing to a widget, so one-choice groups see all members.
   const allItems = useMemo<PreviewOptIn[]>(() => {
     const rows = (globalPermissions ?? [])
       .filter((p) =>
@@ -128,7 +123,6 @@ export const usePreviewOptIns = (widget?: string) => {
     []
   );
 
-  // Turning one of a one-choice group on or off also leaves the others, so at most one stays on.
   const setOptIn = useCallback(
     async (featureId: GlobalFeature, optIn: boolean, wasListed: boolean) => {
       const rivals = previewChoiceRivals(featureId);

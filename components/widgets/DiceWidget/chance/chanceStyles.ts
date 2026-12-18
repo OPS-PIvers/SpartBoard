@@ -11,7 +11,6 @@ export const SIDE_STYLE: Record<
   tails: { face: '#d5dbe3', rim: '#97a3b3', ink: '#334155' },
 };
 
-/** Muted section colors, each paired with the label color that reads on it. */
 export const SECTION_COLORS: ReadonlyArray<readonly [string, string]> = [
   ['#3b82f6', '#ffffff'],
   ['#f59e0b', '#1f2937'],

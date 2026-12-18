@@ -2,8 +2,6 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { BOARD_TEMPLATES } from './mcp/boardEngine.gen';
 import { WIDGET_TYPE_LIST } from './mcp/widgetTypeList';
 
-// Magic Board's template mode (docs/plans/shipped/AI_BOARDS.md D12): the AI picks a template and fills its zones.
-
 export interface TemplateLayoutSlot {
   zoneId: string;
   widgetType: string;
@@ -67,7 +65,6 @@ const describeWidgets = (allowed: ReadonlySet<string> | null): string =>
     .map(([type, description]) => `          - ${type}: ${description}`)
     .join('\n');
 
-/** `allowed` limits the widgets offered to the ones the teacher can use; null offers them all. */
 export const templateLayoutSystemPrompt = (
   allowed: ReadonlySet<string> | null = null
 ): string => `
@@ -100,7 +97,6 @@ ${describeWidgets(allowed)}
 
 const KNOWN_WIDGETS = new Set(WIDGET_TYPE_LIST);
 
-// Every widget the prompt can name, in its list or in a zone's suggestions.
 const OFFERED_WIDGETS = new Set<string>([
   ...PROMPT_WIDGETS.map(([type]) => type),
   ...BOARD_TEMPLATES.flatMap((t) => t.slots.flatMap((s) => s.suggestedWidgets)),
@@ -109,10 +105,8 @@ const OFFERED_WIDGETS = new Set<string>([
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
-/** Most widget types a request may list; more than every known type means a bad caller. */
 const MAX_ALLOWED_WIDGETS = 200;
 
-/** Reads the teacher's allowed widget types; null when not sent. Unknown types are dropped. */
 export const readAllowedWidgets = (raw: unknown): Set<string> | null => {
   if (raw === undefined || raw === null) return null;
   if (!Array.isArray(raw) || raw.length > MAX_ALLOWED_WIDGETS) {
@@ -131,7 +125,6 @@ export const readAllowedWidgets = (raw: unknown): Set<string> | null => {
   return allowed;
 };
 
-/** Keeps the AI's answer to a known template, its zones (once each) and known, allowed widget types; null when unusable. */
 export const normalizeTemplateLayout = (
   parsed: Record<string, unknown>,
   allowed: ReadonlySet<string> | null = null

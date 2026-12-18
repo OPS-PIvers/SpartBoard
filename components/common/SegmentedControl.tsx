@@ -3,23 +3,6 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from './radioGroupKeyNav';
 import { pieceMarker } from '@/utils/pieceMarker';
 
-/**
- * Shared segmented (pill) control. A row of mutually-exclusive options
- * rendered as a tablist, with the active option raised on a white surface.
- *
- * Promoted verbatim from `components/admin/Organization/components/primitives.tsx`
- * to `components/common/` so widget settings panels and admin config panels can
- * share a single accessible implementation instead of hand-rolling the
- * `flex bg-slate-100 p-1 rounded-*` pattern per file.
- *
- * Implements the tablist keyboard pattern (select-follows-focus, roving
- * tabIndex) — see `sessionViews/SegmentedTabs.tsx` for the reference
- * implementation this mirrors. Role/tabpanel wiring is a separate, unfinished
- * concern (no consumer here actually navigates into a panel).
- *
- * `role="radiogroup"` renders the same pill as radio buttons for a setting
- * that switches nothing into view; arrow keys still move the selection.
- */
 export const SegmentedControl: <T extends string>(props: {
   value: T;
   onChange: (v: T) => void;
@@ -29,28 +12,19 @@ export const SegmentedControl: <T extends string>(props: {
     badge?: React.ReactNode;
     icon?: React.ElementType;
     anchor?: TourAnchorAttrs;
-    /** Shown but not selectable; `title` says why on hover. */
     disabled?: boolean;
     title?: string;
   }[];
   ariaLabel?: string;
-  /** Id of a visible label, when there is no ariaLabel. */
   ariaLabelledBy?: string;
   role?: 'tablist' | 'radiogroup';
-  /** Stretches to the container with equal-width, taller options. */
   fullWidth?: boolean;
   anchor?: TourAnchorAttrs;
-  /** `xxs` is the small uppercase look for dense panels; `sm` is smaller text for narrow panels; `touch` is a 44px tap target. */
   size?: 'default' | 'sm' | 'xxs' | 'touch';
-  /** `onDark` for a brand-blue header, `dark` for a slate-800 student theme. */
   tone?: 'light' | 'onDark' | 'dark';
-  /** One row that scrolls sideways when the options don't fit. */
   scrollable?: boolean;
-  /** DOM id for each tab (tablist only), so its panel can name it. */
   tabId?: (value: T) => string;
-  /** DOM id of the panel each tab controls (tablist only). */
   panelId?: (value: T) => string;
-  /** Layout only: margins, alignment. */
   className?: string;
 }) => React.ReactElement = ({
   value,
@@ -71,7 +45,6 @@ export const SegmentedControl: <T extends string>(props: {
   const itemRole = role === 'radiogroup' ? 'radio' : 'tab';
   const dark = tone === 'onDark';
   const slate = tone === 'dark';
-  // With no option selected, the first open one takes keyboard focus.
   const focusValue = options.some((o) => o.value === value)
     ? value
     : options.find((o) => !o.disabled)?.value;

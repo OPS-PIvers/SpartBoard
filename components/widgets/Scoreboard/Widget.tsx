@@ -1,4 +1,5 @@
 import React, {
+  useContext,
   useEffect,
   useEffectEvent,
   useRef,
@@ -11,7 +12,10 @@ import {
   useGlobalStyle,
   useDashboardActions,
   useDashboardCanvasSelector,
+  useDashboardCanvasStateGetter,
 } from '@/context/dashboardCanvasStore';
+import { AuthContext } from '@/context/AuthContextValue';
+import { renameTeam } from './renameTeam';
 import {
   WidgetData,
   ScoreboardConfig,
@@ -56,7 +60,7 @@ const DEFAULT_TEAMS: ScoreboardTeam[] = [
 export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { updateWidget } = useDashboardActions();
+  const { updateWidget, updateDashboard } = useDashboardActions();
   const globalStyle = useGlobalStyle();
   const config = widget.config as ScoreboardConfig;
   const { t } = useTranslation();
@@ -68,7 +72,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Auto-migration: If no teams array, convert legacy A/B to teams
   useEffect(() => {
     if (!Array.isArray(config.teams)) {
       const newTeams: ScoreboardTeam[] = [
@@ -91,7 +94,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [config, widget.id, updateWidget]);
 
-  // Teams follow a connected Randomizer's groups; the key changes only when the groups or their names do.
   const connectionsOn = useConnectionsEnabled();
   const leaderGroupsKey = useDashboardCanvasSelector((s) => {
     const board = s.activeDashboard;
@@ -138,7 +140,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
       (i) => defaultGroupLook(i).color
     );
     if (!sameTeams(next, current)) {
-      // Not an undo step: Undo would only restore stale teams that this sync puts back.
       updateWidget(
         widget.id,
         { config: { teams: next } },
@@ -172,11 +173,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   );
   const leaders = useMemo(() => scoreboardLeaders(teams), [teams]);
 
-  // Keep a ref to the latest config to ensure handleUpdateScore is stable.
-  // Assigned inline in the render body (not in a useEffect) so the ref is
-  // always current by the time any click handler fires in the same frame —
-  // a useEffect sync would leave a stale window between render and paint
-  // where rapid clicks or live-quiz score pushes could build off old data.
   const configRef = useRef(config);
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync
   configRef.current = config;
@@ -229,7 +225,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
         }
       }
 
-      // Update ref synchronously to prevent stale state on rapid clicks
       configRef.current = nextConfig;
 
       updateWidget(widget.id, {
@@ -256,7 +251,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     updateWidget(widget.id, { config: nextConfig });
   }, [widget.id, updateWidget]);
 
-  // Capture phase so the board-level Ctrl+Z listener sees defaultPrevented and stands down.
   const onUndoKey = useEffectEvent((e: KeyboardEvent) => {
     if (!canUndo || widget.flipped) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
@@ -278,6 +272,31 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     (teamId: string, sign: 1 | -1) => setKeypad({ teamId, sign }),
     []
   );
+
+  const faceEditOn = !!useContext(AuthContext)?.canAccessFeature(
+    'scoreboard-face-edit'
+  );
+  const getCanvasState = useDashboardCanvasStateGetter();
+  const handleRename = useCallback(
+    (teamId: string, name: string) => {
+      const current = configRef.current;
+      if (!Array.isArray(current.teams)) return;
+      const renamed = renameTeam(
+        current.teams,
+        getCanvasState().activeDashboard?.sharedGroups,
+        teamId,
+        name
+      );
+      if (renamed.sharedGroups) {
+        updateDashboard({ sharedGroups: renamed.sharedGroups });
+      }
+      const nextConfig = { ...current, teams: renamed.teams };
+      configRef.current = nextConfig;
+      updateWidget(widget.id, { config: nextConfig });
+    },
+    [widget.id, updateWidget, updateDashboard, getCanvasState]
+  );
+  const onRename = faceEditOn && !isLive ? handleRename : undefined;
   const keypadTeam = keypad
     ? teams.find((team) => team.id === keypad.teamId)
     : undefined;
@@ -400,7 +419,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
               style={{
                 gap: 'min(16px, 3.5cqmin)',
                 padding: 'min(16px, 3.5cqmin)',
-                // Keeps the top-right team clear of the connection tab.
                 ...(showsConnectionTab && { paddingTop: 28 }),
               }}
             >
@@ -416,6 +434,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   leader={leaders.get(team.id) ?? null}
                   showLeader={teams.length > 1}
                   onOpenKeypad={onOpenKeypad}
+                  onRename={onRename}
                 />
               ))}
             </div>
@@ -440,6 +459,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   quickAmounts={quickAmounts}
                   leader={leaders.get(team.id) ?? null}
                   onOpenKeypad={onOpenKeypad}
+                  onRename={onRename}
                 />
               ))}
             </div>

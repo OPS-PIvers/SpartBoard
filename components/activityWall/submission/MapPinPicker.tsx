@@ -33,7 +33,6 @@ const pinIcon = divIcon({
 const inputClass =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
-/** react-leaflet ignores center/zoom prop changes after mount; this keeps the view synced to the draft. */
 const MapViewSync: React.FC<{ lat: number; lng: number; zoom: number }> = ({
   lat,
   lng,
@@ -55,7 +54,6 @@ const PinDropper: React.FC<{ onPick: (pin: MapPin) => void }> = ({
   return null;
 };
 
-/** Keyboard-operable alternative to tapping the map. */
 const CoordinateEntry: React.FC<{ onPick: (pin: MapPin) => void }> = ({
   onPick,
 }) => {
@@ -139,7 +137,6 @@ const CoordinateEntry: React.FC<{ onPick: (pin: MapPin) => void }> = ({
   );
 };
 
-/** Leaflet + OpenStreetMap pin picker. Lazy-loaded so Leaflet stays out of the main bundle. */
 const MapPinPicker: React.FC<MapPinPickerProps> = ({ center, pin, onPick }) => (
   <div>
     <div className="overflow-hidden rounded-xl border border-slate-300">

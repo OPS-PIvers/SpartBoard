@@ -6,7 +6,6 @@ import {
   type InputFindingId,
 } from '@/utils/inputSignals';
 
-/** A sign an admin can show or hide on its own; the managed-profile sign has its own flag. */
 export type InputSignId =
   Exclude<InputFindingId, 'unmanaged-profile'> | 'writing-playback';
 
@@ -16,7 +15,6 @@ export interface InputSignDef {
   group: string;
 }
 
-/** Every sign in the order the admin panel lists them. */
 export const INPUT_SIGNS: readonly InputSignDef[] = [
   { id: 'jump-clicks', label: 'Clicks with no mouse movement', group: 'Mouse' },
   {
@@ -53,7 +51,6 @@ export const INPUT_SIGNS: readonly InputSignDef[] = [
 
 export const OTHER_CAUSES_MAX = 200;
 
-/** One sign's admin choices; a missing entry is on with the default wording. */
 export interface InputSignSetting {
   off?: boolean;
   otherCauses?: string;
@@ -66,7 +63,6 @@ const SIGN_IDS = new Set<string>(INPUT_SIGNS.map((s) => s.id));
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** The `signs` map under the input-signals permission's config, with anything malformed dropped. */
 export function readInputSignSettings(
   permissions: readonly GlobalFeaturePermission[] | undefined
 ): InputSignSettings {
@@ -90,7 +86,6 @@ export const isSignShown = (
   id: InputSignId
 ): boolean => settings[id]?.off !== true;
 
-/** Finding ids hidden from this viewer; empty for admins, who see every sign. */
 export function hiddenFindings(
   settings: InputSignSettings,
   isAdmin: boolean
@@ -103,7 +98,6 @@ export function hiddenFindings(
 }
 
 export interface ShownFinding extends InputFinding {
-  /** Off in admin settings; only admins still see it. */
   hidden: boolean;
 }
 
@@ -114,7 +108,6 @@ export interface ShownAttemptFindings extends Omit<
   findings: ShownFinding[];
 }
 
-/** Applies admin wording and drops signs switched off; admins keep them, marked hidden. */
 export function applyInputSignSettings(
   attempts: AttemptFindings[],
   settings: InputSignSettings,

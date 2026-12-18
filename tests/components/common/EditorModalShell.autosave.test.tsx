@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
 
-/** The header X, the only Close under autosave. */
 const closeButton = () => screen.getByRole('button', { name: 'Close' });
 
 const showConfirm = vi.fn().mockResolvedValue(true);
@@ -54,8 +53,6 @@ describe('EditorModalShell autosave', () => {
     ).toBeNull();
   });
 
-  // The submit-mode Save is enabled even when incomplete, so without the
-  // notice a click just silently no-ops. The notice is the only feedback.
   it('shows what is missing in submit mode too', () => {
     render(
       <EditorModalShell
@@ -73,8 +70,6 @@ describe('EditorModalShell autosave', () => {
     ).toBeInTheDocument();
   });
 
-  // Autosave is driven by the draft moving, so a test that wants a write has
-  // to edit: mounting an editor on a record must never write it straight back.
   const renderShell = (props: {
     onSave: () => void | Promise<void>;
     onClose?: () => void;
@@ -117,8 +112,6 @@ describe('EditorModalShell autosave', () => {
     expect(document.querySelector('[data-modal-footer]')).toBeNull();
   });
 
-  // Nothing is waiting to be discarded once the editor saves as you go, so
-  // closing should not stop to ask.
   it('closes without a discard prompt', async () => {
     const onClose = vi.fn();
     const onSave = vi.fn((): Promise<void> => Promise.resolve());
@@ -128,7 +121,6 @@ describe('EditorModalShell autosave', () => {
     await userEvent.click(closeButton());
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(showConfirm).not.toHaveBeenCalled();
-    // Closing flushes the write the quiet period had not reached yet.
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 

@@ -12,7 +12,6 @@ interface TestQuestionNavProps {
   onJump: (index: number) => void;
 }
 
-// Sticky "Question N of M" bar with prev/next, an answered progress line and a jump grid.
 export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
   total,
   current,

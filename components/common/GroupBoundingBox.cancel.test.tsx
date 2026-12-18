@@ -52,7 +52,6 @@ describe('GroupBoundingBox cancelled resize', () => {
     fireEvent.pointerMove(window, { clientX: 360, clientY: 170, pointerId: 1 });
     expect(getWidgetOverride('w1')).toBeDefined();
 
-    // Browsers report 0,0 on pointercancel.
     act(() => {
       fireEvent.pointerCancel(window, { clientX: 0, clientY: 0, pointerId: 1 });
     });

@@ -1,5 +1,3 @@
-// CSV import/export for M12 written-response rubrics (see docs/plans/shipped/specs/M12-written-response-rubrics-spec.md §7).
-
 import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
 import { parseCsvLines } from '@/utils/csv';
 
@@ -14,7 +12,6 @@ const MIN_LEVELS = 2;
 
 const trimmed = (cells: string[]) => cells.map((c) => c.trim());
 
-/** Quote a cell if it has a comma, quote or newline; defuse formula-leading text with a `'`. */
 function quoteCell(value: string): string {
   const safe = /^'*[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   if (/[",\n\r]/.test(safe)) {
@@ -23,13 +20,8 @@ function quoteCell(value: string): string {
   return safe;
 }
 
-/** Inverse of the formula guard in `quoteCell`. */
 const unguardCell = (value: string | undefined): string =>
   (value ?? '').replace(/^'(?='*[=+\-@\t\r])/, '');
-
-// ---------------------------------------------------------------------------
-// Parser
-// ---------------------------------------------------------------------------
 
 interface LevelColumnGroup {
   n: number;
@@ -38,7 +30,6 @@ interface LevelColumnGroup {
   descriptionIdx?: number;
 }
 
-/** Locate `Criterion`, `Description`, and `Level N ...` columns by header name. */
 function buildColumnIndex(headerCells: string[]): {
   criterionIdx: number | undefined;
   descriptionIdx: number | undefined;
@@ -193,11 +184,6 @@ export function parseRubricCsv(text: string): ParseRubricResult {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Serializer
-// ---------------------------------------------------------------------------
-
-/** Inverse of `parseRubricCsv`. Pads shorter criteria with empty cells. */
 export function rubricToCsv(rubric: Rubric): string {
   const maxLevels = Math.min(
     MAX_LEVELS,

@@ -76,8 +76,6 @@ describe('SeatingChartSidebar', () => {
       render(<SeatingChartSidebar {...defaultProps} template="rows" />);
       const input = screen.getByRole('spinbutton');
 
-      // user.clear doesn't always trigger change properly on number inputs in JSDOM,
-      // so we select all text first or use fireEvent.
       fireEvent.change(input, {
         target: { value: String(TEST_COLUMN_COUNT_VALID) },
       });
@@ -103,7 +101,7 @@ describe('SeatingChartSidebar', () => {
       const user = userEvent.setup();
       const input = screen.getByRole('spinbutton');
       await user.click(input);
-      await user.tab(); // Blur
+      await user.tab();
       expect(defaultProps.setLocalTemplateColumns).toHaveBeenCalledWith(
         String(DEFAULT_TEMPLATE_COLUMNS)
       );

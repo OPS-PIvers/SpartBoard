@@ -1,4 +1,3 @@
-// Idempotent mirror backfill, also run by the deploy workflows: node scripts/backfill-permission-mirrors.mjs --project <dev|prod> [--dry-run]
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -58,12 +57,16 @@ for (const [src, dst, field, exField] of [
     'features',
     'excludedFeatures',
   ],
-  ['global_permissions', 'global_permissions_public', 'global', 'excludedGlobal'],
+  [
+    'global_permissions',
+    'global_permissions_public',
+    'global',
+    'excludedGlobal',
+  ],
 ]) {
   const snap = await db.collection(src).get();
   for (const d of snap.docs) {
     const data = d.data();
-    // Same stripping as publicView in functions/src/permissionMirrors.ts.
     const { excludedUsers, ...rest } = data;
     if (!dryRun)
       await db

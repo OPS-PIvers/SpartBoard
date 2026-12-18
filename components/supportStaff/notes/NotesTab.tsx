@@ -54,9 +54,7 @@ export interface NotesAnchors {
   replyText: TourAnchorAttrs;
   replySave: TourAnchorAttrs;
   replyCancel: TourAnchorAttrs;
-  /** Opens or closes a thread; keyed by the thread's row. */
   thread: (index: number) => TourAnchorAttrs;
-  /** Keyed by the thread's row, then the reply's. */
   edit: (key: string) => TourAnchorAttrs;
   remove: (key: string) => TourAnchorAttrs;
   editText: TourAnchorAttrs;
@@ -67,7 +65,6 @@ export interface NotesAnchors {
 const nameOf = (row: SupportNoteRow) =>
   row.writerName || staffLastFirst('', row.writerEmail);
 
-/** Threads with something unread start open; with nothing unread, the newest one does. */
 const startOpen = (threads: SupportNoteThread[]): Set<string> => {
   const unread = threads.filter((t) => threadUnread(t) > 0);
   return new Set(
@@ -75,13 +72,10 @@ const startOpen = (threads: SupportNoteThread[]): Set<string> => {
   );
 };
 
-/** One student's Support notes as threads, the same for Support staff and the student's teachers (CASELOAD_REDESIGN.md C13 to C17). */
 export const NotesTab: React.FC<{
   studentSourcedId: string;
   anchors: NotesAnchors;
-  /** Fixtures on the dev harness; absent means the live callables and the writer's own Drive. */
   source?: SupportNotesSource;
-  /** Called after a note is saved, changed or deleted, so a host can refresh its summary. */
   onChange?: () => void;
 }> = ({ studentSourcedId, anchors, source, onChange }) => {
   const live = useLiveSupportNotesSource();
@@ -103,13 +97,10 @@ export const NotesTab: React.FC<{
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(
     null
   );
-  // Set on the first load: threads with unread messages start open.
   const [open, setOpen] = useState<Set<string> | null>(null);
-  // The first unread message as the notes first loaded; it keeps its highlight after the server marks it read.
   const [firstUnread, setFirstUnread] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Set when a save shows the stored Drive access is gone.
   const [driveLost, setDriveLost] = useState(false);
   const firstUnreadRef = useRef<HTMLDivElement | null>(null);
   const scrolled = useRef(false);
@@ -128,7 +119,6 @@ export const NotesTab: React.FC<{
             for (const m of [t.note, ...t.replies]) if (m.unread) return m.id;
           return null;
         });
-        // Opening the notes cleared this student's marker.
         refreshSupportNotesUnread();
       },
       (err: unknown) => {
@@ -141,7 +131,6 @@ export const NotesTab: React.FC<{
     };
   }, [load, studentSourcedId, key]);
 
-  // Brings the first unread message into view once, after it renders.
   useEffect(() => {
     const el = firstUnreadRef.current;
     if (!firstUnread || scrolled.current || !el) return;

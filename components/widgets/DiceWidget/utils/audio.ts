@@ -1,6 +1,5 @@
 import { getAudioCtx } from '@/utils/timeToolAudio';
 
-// Delegates to the app-wide shared AudioContext singleton (avoids per-widget-type contexts).
 export const getDiceAudioCtx = getAudioCtx;
 
 export const playRollSound = () => {

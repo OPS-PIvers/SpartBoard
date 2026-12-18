@@ -1,5 +1,3 @@
-// The team page (T1, T2, T4 to T10, T35), mounted by PlcDashboard.
-
 import React, {
   useCallback,
   useEffect,
@@ -132,7 +130,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
   const role = uid ? getPlcRole(plc, uid) : null;
   const isLead = role === 'lead' || role === 'coLead';
 
-  // Meeting Mode is retired (T11): a bare meeting link lands on Notes & Docs; a saved record keeps its URL.
   const section: PlcSectionId =
     requestedSection === 'meeting' && !meetingId ? 'docs' : requestedSection;
   const features = getPlcFeatures(plc);
@@ -154,7 +151,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     requestedSection === 'home'
   );
 
-  // Escape closes the open panel first, then the team page; never from a text field or editor.
   useEffect(() => {
     if (editorOpen) return;
     const handler = (event: KeyboardEvent) => {
@@ -167,7 +163,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     return () => document.removeEventListener('keydown', handler);
   }, [editorOpen, overlay, onClose]);
 
-  // A click outside the open popover or drawer closes it.
   useEffect(() => {
     if (!overlay) return;
     const handler = (event: MouseEvent) => {
@@ -181,7 +176,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     return () => document.removeEventListener('mousedown', handler);
   }, [overlay]);
 
-  // Header data: activity cursor, my action items, members and presence.
   const activity = usePlcActivity();
   const { lastSeenAt, unreadCount, markSeen } = usePlcUnread(plc.id, {
     activity,
@@ -226,7 +220,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
   const openLayoutEditor = () => {
     if (!isLead) return;
     setOverlay(null);
-    // Unreadable admin defaults: freezing or saving now would pin the built-in presets.
     if (!plc.layout && defaultsFailed) {
       addToast(
         t('teams.layout.defaultsFailed', {
@@ -239,7 +232,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     setEditorOpen(true);
   };
 
-  // The Department Hub asks for the layout editor through a window event.
   const onLayoutEditorRequest = useEffectEvent((event: Event) => {
     const detail = (event as CustomEvent<{ plcId?: string }>).detail;
     if (detail?.plcId === plc.id) openLayoutEditor();
@@ -279,7 +271,6 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
       icon: Home,
     });
   }
-  // Learning Targets sits after Assessments (or the data page), as on the legacy rail.
   if (hasTargets) {
     const after = railPages.findIndex((p) => p.id === 'assessments');
     const anchor =

@@ -172,7 +172,6 @@ describe('test paper copies inside the response sheet document', () => {
     expect(copies).toHaveLength(2);
     expect(copies[1]).toContain('Version B');
     expect(copies.every((c) => c.startsWith('<div class="tp">'))).toBe(true);
-    // Every rule is scoped, so the sheets' own classes are left alone.
     const rules = PAPER_TEST_PACKET_STYLES.split('\n')
       .map((l) => l.trim())
       .filter((l) => l.includes('{'));

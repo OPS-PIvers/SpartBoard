@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { QuizConfig } from '@/types';
 
-/** The monitor's Grade button: results open straight into the grader, and closing it returns to the monitor. */
 export function useGradeFromMonitor(
   view: QuizConfig['view'],
   isReview: boolean,

@@ -20,7 +20,6 @@ const lines = (svg: string): Array<Record<string, number>> =>
     return attrs;
   });
 
-/** Every drawn coordinate, so a template can be proved to stay in its box. */
 const coords = (svg: string): { xs: number[]; ys: number[] } => {
   const xs: number[] = [];
   const ys: number[] = [];
@@ -80,11 +79,9 @@ describe('renderTemplateSvg', () => {
       W,
       26
     );
-    // Six ticks for 0, 2, 4, 6, 8, 10, plus the axis itself.
     expect(verticals(svg)).toHaveLength(6);
     const labels = [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]);
     expect(labels).toEqual(['0', '2', '4', '6', '8', '10']);
-    // Arrowheads, so the line reads as going on past what is shown.
     expect([...svg.matchAll(/<path /g)]).toHaveLength(2);
   });
 
@@ -113,7 +110,6 @@ describe('renderTemplateSvg', () => {
       W,
       W
     );
-    // The heavier pair is the axes; where they cross is the origin.
     const axisOf = (svg: string) => {
       const axes = lines(svg).filter((l) => l['stroke-width'] > 0.3);
       const horizontal = axes.find((l) => l.y1 === l.y2);
@@ -144,7 +140,6 @@ describe('renderTemplateSvg', () => {
     const labels = [...numbered.matchAll(/<text[^>]*>([^<]*)</g)].map(
       (m) => m[1]
     );
-    // -2, -1, 1, 2 on each axis; zero is left to the axes themselves.
     expect(labels.filter((l) => l === '0')).toHaveLength(0);
     expect(labels).toHaveLength(8);
   });

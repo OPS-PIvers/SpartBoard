@@ -1,4 +1,3 @@
-// Runs only under the emulator: firebase emulators:exec --project demo-spartboard --only firestore "pnpm -C functions exec vitest run src/pinLoginBudget.emulator.test.ts"
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as admin from './firebaseAdmin';
 import {
@@ -10,7 +9,6 @@ import { pinIndexKey } from './classlinkShared';
 
 const RUN = !!process.env.FIRESTORE_EMULATOR_HOST;
 
-// A transaction that aborts under contention fails closed, exactly as pinLoginV1 treats it.
 const attemptOn =
   (sessionId: string, roster: admin.firestore.DocumentReference) =>
   (pin: string, uid: string) => {
@@ -59,7 +57,6 @@ describe.skipIf(!RUN)('pinLoginV1 session budget against the emulator', () => {
     const stored = (
       await db.doc(`pin_login_attempts/session__${sessionId}`).get()
     ).data();
-    // Every probe that committed is counted, and the burst can't lock out a correct PIN.
     expect(stored?.failures).toBe(
       PIN_LOGIN_SESSION_MAX_FAILURES - 1 + committed.length
     );

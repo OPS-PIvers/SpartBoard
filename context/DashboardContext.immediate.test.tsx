@@ -5,13 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — see firestoreMock note. Returning a fresh object/fns each
-// render churns identity-sensitive deps (driveService memo, load effect) and
-// keeps `loading` pinned true.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -45,16 +38,8 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
-// Latest dashboards pushed via the snapshot. Replayed synchronously on every
-// (re)subscribe, mirroring real Firestore — without this the load effect's
-// re-subscriptions leave `loading` stuck true (no snapshot to clear it).
 const saveDashboardMock = vi.fn().mockResolvedValue(Date.now());
 
-// IMPORTANT: the mock returns a STABLE singleton object. The DashboardProvider
-// load effect depends on `subscribeToDashboards`, so returning fresh function
-// identities each render (as a naive `() => ({...})` mock does) would make that
-// effect re-run every render, re-calling `setLoading(true)` forever and
-// trapping the auto-save effect behind its `loading` guard.
 const firestoreMock = {
   saveDashboard: saveDashboardMock,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -143,10 +128,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -217,8 +198,6 @@ async function pushSnapshot(dashboards: Dashboard[]): Promise<void> {
   });
 }
 
-// Deliver the snapshot and let effects flush so `loading` lands on false and
-// an active dashboard is selected before the auto-save assertions run.
 async function settleSnapshot(
   stateRef: { current: ContextSnapshot | null },
   dashboards: Dashboard[]
@@ -251,13 +230,11 @@ describe('DashboardContext immediate-write fast-path', () => {
     await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
     saveDashboardMock.mockClear();
 
-    // Normal config write: should NOT have persisted within ~20ms.
     act(() => {
       stateRef.current?.updateWidget('w1', {
         config: { text: 'normal' },
       });
     });
-    // Sanity: the write mutated context state.
     expect(
       stateRef.current?.activeDashboard?.widgets[0].config as { text: string }
     ).toMatchObject({ text: 'normal' });
@@ -266,15 +243,12 @@ describe('DashboardContext immediate-write fast-path', () => {
     });
     expect(saveDashboardMock).not.toHaveBeenCalled();
 
-    // Let the 800ms config debounce flush so we start clean for the
-    // immediate-write assertion.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
-    expect(saveDashboardMock).toHaveBeenCalled(); // normal write did eventually flush
+    expect(saveDashboardMock).toHaveBeenCalled();
     saveDashboardMock.mockClear();
 
-    // Immediate config write: should persist within ~20ms.
     act(() => {
       stateRef.current?.updateWidget(
         'w1',
@@ -293,7 +267,6 @@ describe('DashboardContext immediate-write fast-path', () => {
     await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
     saveDashboardMock.mockClear();
 
-    // 1) Immediate write — schedules a 0ms flush.
     act(() => {
       stateRef.current?.updateWidget(
         'w1',
@@ -302,10 +275,6 @@ describe('DashboardContext immediate-write fast-path', () => {
       );
     });
 
-    // 2) Normal write lands BEFORE the 0ms timer fires. This re-runs the
-    //    auto-save effect, clearing the immediate write's pending timer. If the
-    //    immediate flag were still set at this point, the normal write would
-    //    inherit the 0ms fast-path and flush immediately, defeating its debounce.
     act(() => {
       stateRef.current?.updateWidget('w1', {
         config: { text: 'normal' },
@@ -315,14 +284,11 @@ describe('DashboardContext immediate-write fast-path', () => {
       stateRef.current?.activeDashboard?.widgets[0].config as { text: string }
     ).toMatchObject({ text: 'normal' });
 
-    // 3) After ~20ms the normal write must NOT have persisted (still in its
-    //    800ms debounce). No leak means saveDashboard is untouched here.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(20);
     });
     expect(saveDashboardMock).not.toHaveBeenCalled();
 
-    // 4) Only after the full 800ms config debounce does it persist.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(800);
     });

@@ -1,17 +1,3 @@
-/**
- * PersonalSpotifyNowPlayingTab — presentation-only "Now Playing" surface.
- *
- * The Spotify Web Playback SDK is NOT owned here. It lives in
- * useSpotifyWebPlayback (owned by PersonalSpotifyBrowser) so the playback
- * device survives tab switches. This component just renders the current
- * playback state it's handed and forwards play/pause to the hook.
- *
- * Render branches:
- *  - url null → empty state with "Open library" button.
- *  - Free tier OR sdkFailed → Spotify embed iframe (30-second previews).
- *  - else → SDK player surface (album art + track name + artist + play/pause).
- */
-
 import React from 'react';
 import { Music2 } from 'lucide-react';
 import { spotifyOpenUrlFromInput } from '@/utils/spotifyAuth';
@@ -26,13 +12,10 @@ export interface PersonalSpotifyNowPlayingProps {
   label?: string;
   isPremium: boolean;
   sdkFailed: boolean;
-  /** Device-connected signal from the hook (ready event fired). */
   isReady: boolean;
   currentTrack: SpotifyPlaybackTrack | null;
   isPlaying: boolean;
-  /** Current repeat mode: 0 = off, 1 = repeat-context, 2 = repeat-track. */
   repeatMode: number;
-  /** Native Spotify shuffle on/off. */
   shuffle: boolean;
   onTogglePlay: () => void;
   onNext: () => void;
@@ -62,7 +45,6 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
   onToggleShuffle,
   onSwitchToLibrary,
 }) => {
-  // ── 1. Empty state ──────────────────────────────────────────────────────────
   if (!url) {
     return (
       <div
@@ -91,7 +73,6 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
     );
   }
 
-  // ── 2. Free tier OR SDK failure → embed iframe ──────────────────────────────
   if (!isPremium || sdkFailed) {
     const openUrlForEmbed = spotifyOpenUrlFromInput(url);
     const embedUrl = openUrlForEmbed
@@ -100,7 +81,6 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
     return embedUrl ? <EmbedFallback url={embedUrl} title={label} /> : null;
   }
 
-  // ── 3. Premium + SDK OK → player surface ────────────────────────────────────
   const displayImage = currentTrack?.image ?? thumbnail;
   const displayName = currentTrack?.name ?? label ?? 'Spotify';
   const displayArtist = currentTrack?.artist ?? '';
@@ -189,10 +169,6 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------
-// Free-tier / SDK-failure embed fallback
-// ---------------------------------------------------------------------------
 
 const EmbedFallback: React.FC<{ url: string; title?: string }> = ({
   url,

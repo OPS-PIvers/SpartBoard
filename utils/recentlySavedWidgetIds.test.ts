@@ -52,10 +52,8 @@ describe('restore after a removal from elsewhere', () => {
     ids.begin('b1', ['a', 'w'])();
     ids.forgetRemovedElsewhere('b1', [w('a'), w('w')], [w('a'), w('w')]);
     now = 1_000;
-    // Another device removes w; this tab still had it and accepts the snapshot.
     ids.forgetRemovedElsewhere('b1', [w('a')], [w('a'), w('w')]);
     now = 2_000;
-    // A restore brings w back with the same id.
     const out = withRecentlyDeletedWidgets(
       [w('a')],
       [w('a'), w('w')],

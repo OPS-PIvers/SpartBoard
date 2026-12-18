@@ -1,5 +1,3 @@
-// The Schoology rubric reader (docs/plans/IMPORT.md D22): one rubric grid on the page, read exactly with no AI.
-
 import {
   IMPORT_MAX_RUBRIC_CRITERIA,
   IMPORT_MAX_RUBRIC_LEVELS,
@@ -26,7 +24,6 @@ const clean = (text: string) =>
     .replace(/\n{2,}/g, '\n')
     .trim();
 
-/** Visible text with block boundaries as line breaks; form controls are never read. */
 function lines(el: Element): string[] {
   const out: string[] = [];
   let line = '';
@@ -45,7 +42,6 @@ function lines(el: Element): string[] {
       (child as HTMLElement).hidden
     )
       return;
-    // A labelled part (title, points, description) is its own line even when it is inline.
     const block =
       /^(BR|DIV|P|LI|H[1-6])$/.test(tag) ||
       PART.test(child.getAttribute('class') ?? '');
@@ -73,10 +69,8 @@ const classed = (el: Element, re: RegExp): Element | null =>
 
 const POINTS = /(\d+(?:\.\d+)?)\s*(?:pts?|points?)\b\.?/i;
 const BARE_NUMBER = /^\d+(?:\.\d+)?$/;
-// A grading cell's "/ 4" or "__ / 4", where a score would be typed.
 const SCORE_ENTRY = /^[-_\s]*\/\s*\d+(?:\.\d+)?\s*(?:pts?|points?)?$/i;
 
-/** A rating cell: its points, a label and the description; null for a cell that holds no rating. */
 function readLevel(cell: Element): ImportRubricLevel | null {
   if (cell.querySelector('input, select, textarea')) return null;
   const all = lines(cell);
@@ -116,7 +110,6 @@ function readLevel(cell: Element): ImportRubricLevel | null {
   };
 }
 
-/** A criterion row: name and description from its first cell, a rating per later cell. */
 function readRow(row: Element): ImportRubric['criteria'][number] | null {
   const cells = Array.from(row.children).filter((c) =>
     /^(TD|TH)$/i.test(c.tagName)
@@ -135,7 +128,6 @@ function readRow(row: Element): ImportRubric['criteria'][number] | null {
     .map(readLevel)
     .filter((l): l is ImportRubricLevel => l !== null)
     .slice(0, IMPORT_MAX_RUBRIC_LEVELS);
-  // A total or header row has no ratings with points.
   if (!levels.some((l) => l.points !== null)) return null;
   return {
     name: clip(name),
@@ -154,14 +146,12 @@ const rubricMarked = (el: Element): boolean => {
   return false;
 };
 
-/** Rubric grids on the page: tables marked as a rubric, not nested in another. */
 export function rubricTables(doc: Document): HTMLTableElement[] {
   return Array.from(doc.querySelectorAll('table')).filter(
     (t) => rubricMarked(t) && !t.parentElement?.closest('table')
   );
 }
 
-/** True on a Schoology page that shows a rubric grid, where the rubric reader runs. */
 export function isSchoologyRubricPage(doc: Document, url: string): boolean {
   try {
     const u = new URL(url);
@@ -175,7 +165,6 @@ export function isSchoologyRubricPage(doc: Document, url: string): boolean {
   }
 }
 
-/** The rubric's own title, else the nearest heading above the grid, else the page title. */
 function rubricTitle(table: Element, doc: Document): string {
   const caption = table.querySelector('caption')?.textContent?.trim();
   if (caption) return clean(caption);
@@ -196,7 +185,6 @@ function rubricTitle(table: Element, doc: Document): string {
   return pageTitle(doc);
 }
 
-/** The one rubric on the page; a page with several, or a grid that has no scored rows, fails. */
 export function readSchoologyRubric(doc: Document): RubricRead {
   const tables = rubricTables(doc);
   if (tables.length === 0)
@@ -218,7 +206,6 @@ export function readSchoologyRubric(doc: Document): RubricRead {
   return { ok: true, title, rubric: { criteria } };
 }
 
-/** The page text the Send carries beside the rubric, for a teacher who imports it another way. */
 export function rubricBlocks(
   title: string,
   rubric: ImportRubric

@@ -8,7 +8,6 @@ import type { WidgetType } from '@/types';
 
 const TABS: readonly SettingsTab[] = ['settings', 'style'];
 
-/** The drawer tab that renders a schema field or group; a list row (`list.2.key`) resolves by its list. */
 export function settingsTabOf(
   schema: WidgetSettingsSchema,
   fieldKey: string
@@ -35,7 +34,6 @@ export function settingsTabOf(
 const loaded = new Map<string, WidgetSettingsSchema | null>();
 const loading = new Set<string>();
 
-/** Sync once the widget's schema module has loaded; undefined while it loads, null if unknown. */
 export function fieldSettingsTab(
   widgetType: string,
   fieldKey: string

@@ -1,4 +1,3 @@
-// Partner comments and suggested edits on one student's writing, with who wrote each and what the writer did.
 import React from 'react';
 import type { WritingPeerMark } from '@/types';
 import { useWritingPeerNotes } from '@/hooks/useWritingPeerReview';
@@ -9,7 +8,6 @@ export const PeerCommentsForTeacher: React.FC<{
   sessionId: string;
   studentUid: string;
   nameOf: (uid: string) => string;
-  /** Dev harness only: notes built in memory instead of read from Firestore. */
   fixture?: WritingPeerMark[];
 }> = ({ sessionId, studentUid, nameOf, fixture }) => {
   const live = useWritingPeerNotes(sessionId, fixture ? null : studentUid);

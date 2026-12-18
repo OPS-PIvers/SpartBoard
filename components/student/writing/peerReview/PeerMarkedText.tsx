@@ -1,4 +1,3 @@
-// A piece's plain text with a partner's comments and suggested edits drawn in, each tied to who made it.
 import React, { forwardRef } from 'react';
 import type { WritingPeerMark } from '@/types';
 import {
@@ -8,9 +7,7 @@ import {
 } from '@/utils/writingPeerText';
 
 export interface PeerMarkedTextProps {
-  /** Plain text; newlines are kept as they are. */
   text: string;
-  /** Notes already placed on `text` (`placeMarks`). */
   marks: PlacedMark[];
   nameOf: (uid: string) => string;
   activeId?: string | null;
@@ -19,7 +16,6 @@ export interface PeerMarkedTextProps {
 
 const skip = { [PEER_SKIP_ATTR]: '' };
 
-/** Open notes drawn inline, left to right; a note overlapping an earlier one is listed but not drawn. */
 function drawn(marks: PlacedMark[]): WritingPeerMark[] {
   const out: WritingPeerMark[] = [];
   let end = -1;

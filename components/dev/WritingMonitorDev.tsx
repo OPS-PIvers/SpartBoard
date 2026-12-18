@@ -1,4 +1,3 @@
-// `/writing-dev?view=monitor`: the Writing monitor on fake responses, sized like the widget; needs VITE_AUTH_BYPASS.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useState } from 'react';
 import type {
@@ -109,7 +108,6 @@ const gate = (label: string, state: 'open' | 'paused') => ({
   label,
 });
 
-// ?classes=manual shows the per-class Start and Pause bar.
 const PERIOD_BAR = {
   periodAccess: {
     p1: gate('Period 1', 'open'),
@@ -122,7 +120,6 @@ const PERIOD_BAR = {
   dueAt: null,
 };
 
-/** The Writing monitor on fake responses, filling its parent. */
 export const WritingMonitorScene: React.FC = () => {
   const [classId, setClassId] = useState('');
   const [words, setWords] = useState(false);

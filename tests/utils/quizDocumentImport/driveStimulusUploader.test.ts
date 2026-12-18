@@ -1,9 +1,3 @@
-/**
- * Storing one imported picture in Drive. The interesting case is the gap
- * between the two calls it takes: a file that uploaded but could not be
- * shared is a picture no student can open, and its id never reaches
- * `attachDocumentImages`, so nothing else can clean it up.
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   STIMULUS_FOLDER,
@@ -40,8 +34,6 @@ describe('driveStimulusUploader', () => {
       expect.stringContaining('stimulus-'),
       STIMULUS_FOLDER
     );
-    // undefined domain is what forces type:'anyone'; a domain grant would
-    // lock out anonymous students.
     expect(d.makePublic).toHaveBeenCalledWith('drive-1', undefined);
     expect(result).toEqual({
       driveFileId: 'drive-1',
@@ -98,8 +90,6 @@ describe('driveStimulusUploader', () => {
       'Quota exceeded.'
     );
 
-    // Its id never reaches the caller, so nothing else could remove it — an
-    // unshared file no student could open would sit in the teacher's Drive.
     expect(d.deleteFile).toHaveBeenCalledWith('drive-1');
   });
 

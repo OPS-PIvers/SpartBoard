@@ -49,7 +49,7 @@ import {
 import { findEmulatorJar } from './rulesAst/emulatorJar.mjs';
 import { stripRulesComments } from './stripRulesComments.mjs';
 
-const MAX_BYTES = 262144; // 256 KiB, enforced by the Firebase Rules API
+const MAX_BYTES = 262144;
 const WARN_RATIO = 0.9;
 
 /**
@@ -86,9 +86,14 @@ const RULES_PATH = fileURLToPath(
 function measureCompiled(text, mode = 'size') {
   const jar = findEmulatorJar();
   if (!jar) return null;
-  const file = path.join(mkdtempSync(path.join(tmpdir(), 'rules-size-')), 'firestore.rules');
+  const file = path.join(
+    mkdtempSync(path.join(tmpdir(), 'rules-size-')),
+    'firestore.rules'
+  );
   writeFileSync(file, text);
-  const tool = fileURLToPath(new URL('./rulesAst/RulesAst.java', import.meta.url));
+  const tool = fileURLToPath(
+    new URL('./rulesAst/RulesAst.java', import.meta.url)
+  );
   try {
     const out = execFileSync('java', ['-cp', jar, tool, mode, file], {
       encoding: 'utf8',
@@ -102,7 +107,9 @@ function measureCompiled(text, mode = 'size') {
     return Number(last);
   } catch (err) {
     if (err.code === 'ENOENT') return null;
-    console.error(`\nfirestore.rules failed to compile:\n${err.stderr ?? err}\n`);
+    console.error(
+      `\nfirestore.rules failed to compile:\n${err.stderr ?? err}\n`
+    );
     process.exit(1);
   }
 }
@@ -135,12 +142,17 @@ if (bytes > MAX_BYTES) {
 const stripped = stripRulesComments(source);
 const minified = minifyRules(stripped);
 const sourceCompiled = measureCompiled(stripped);
-const compiled = sourceCompiled === null ? null : measureCompiled(minified.text);
+const compiled =
+  sourceCompiled === null ? null : measureCompiled(minified.text);
 if (compiled !== null) {
   try {
-    console.log(`minified rules: ${proveRenamed(stripped, minified.text, minified.map)}`);
+    console.log(
+      `minified rules: ${proveRenamed(stripped, minified.text, minified.map)}`
+    );
   } catch (err) {
-    console.error(`\n${err.message}\nFix scripts/minifyRules.mjs; the release refuses rules it cannot prove.\n`);
+    console.error(
+      `\n${err.message}\nFix scripts/minifyRules.mjs; the release refuses rules it cannot prove.\n`
+    );
     process.exit(1);
   }
 }
@@ -195,13 +207,18 @@ if (cost !== null) {
     );
     process.exit(1);
   }
-  console.log(`firestore.rules compile work: ${cost} units (${est}; target ${COMPILE_COST_TARGET})`);
+  console.log(
+    `firestore.rules compile work: ${cost} units (${est}; target ${COMPILE_COST_TARGET})`
+  );
 }
 
 const baseRef = process.env.RULES_BASE_REF;
 if (baseRef && cost !== null) {
   const baseText = baseRulesText(baseRef);
-  const baseCost = baseText === null ? null : measureCompiled(minifyRules(stripRulesComments(baseText)).text, 'cost');
+  const baseCost =
+    baseText === null
+      ? null
+      : measureCompiled(minifyRules(stripRulesComments(baseText)).text, 'cost');
   if (baseCost !== null) {
     const verdict = budgetVerdict({
       compiled: cost,
@@ -218,10 +235,14 @@ if (baseRef && cost !== null) {
       );
       process.exitCode = 1;
     } else {
-      console.log(`rules compile budget: ${change}${verdict.overridden ? ` (allowed by the ${COST_OVERRIDE_LABEL} label)` : ''}`);
+      console.log(
+        `rules compile budget: ${change}${verdict.overridden ? ` (allowed by the ${COST_OVERRIDE_LABEL} label)` : ''}`
+      );
     }
   } else {
-    console.error(`\nCould not measure compile work on origin/${baseRef} for the per-PR budget.\n`);
+    console.error(
+      `\nCould not measure compile work on origin/${baseRef} for the per-PR budget.\n`
+    );
     process.exitCode = 1;
   }
 }
@@ -229,10 +250,14 @@ if (baseRef && cost !== null) {
 if (baseRef && compiled !== null) {
   const baseText = baseRulesText(baseRef);
   if (baseText === null) {
-    console.error(`\nCould not read firestore.rules from origin/${baseRef} to check the per-PR size budget.\n`);
+    console.error(
+      `\nCould not read firestore.rules from origin/${baseRef} to check the per-PR size budget.\n`
+    );
     process.exit(1);
   }
-  const baseCompiled = measureCompiled(minifyRules(stripRulesComments(baseText)).text);
+  const baseCompiled = measureCompiled(
+    minifyRules(stripRulesComments(baseText)).text
+  );
   const verdict = budgetVerdict({
     compiled,
     baseCompiled,
@@ -247,7 +272,9 @@ if (baseRef && compiled !== null) {
     );
     process.exit(1);
   }
-  console.log(`rules size budget: ${change}${verdict.overridden ? ` (over budget, allowed by the ${OVERRIDE_LABEL} label)` : ''}`);
+  console.log(
+    `rules size budget: ${change}${verdict.overridden ? ` (over budget, allowed by the ${OVERRIDE_LABEL} label)` : ''}`
+  );
 }
 
 if (bytes > MAX_BYTES * WARN_RATIO) {

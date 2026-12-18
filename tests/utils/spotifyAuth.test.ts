@@ -1,28 +1,10 @@
 /* eslint-disable @typescript-eslint/require-await -- the mock callable is
    declared async so a throwing handler surfaces as a rejected promise (the
    real httpsCallable contract); several handlers return synchronously. */
-/**
- * Tests for `utils/spotifyAuth.ts` — the client-side glue for the Spotify
- * Authorization-Code-with-PKCE flow.
- *
- * Coverage focus (Priority 1 of the "utils/ files with complex logic have no
- * test coverage" item): the PKCE authorize-URL construction + popup messaging
- * protocol (`runSpotifyAuthPopup`), the in-memory access-token cache with its
- * 60s skew / inflight-dedup / cache-generation guard (`getValidAccessToken`),
- * and the three callable wrappers (`exchangeSpotifyCode`, `disconnectSpotify`,
- * and the refresh path). The pure URL/parse helpers are locked down too.
- *
- * `firebase/functions` is partially mocked: `httpsCallable` is swapped for a
- * per-function-name handler registry, but the REAL `FunctionsError` is kept so
- * the production `err instanceof FunctionsError` / `err.details` branches are
- * exercised faithfully. `@/config/firebase` is mocked with a live-getter
- * `isAuthBypass` so both branches can be driven per-test.
- */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FunctionsError } from 'firebase/functions';
 
-// --- logError capture -------------------------------------------------------
 const loggedErrors: { scope: string; error: unknown }[] = [];
 vi.mock('@/utils/logError', () => ({
   logError: (scope: string, error: unknown) => {
@@ -30,7 +12,6 @@ vi.mock('@/utils/logError', () => ({
   },
 }));
 
-// --- callable handler registry ---------------------------------------------
 type CallableHandler = (data: unknown) => unknown;
 const handlers: Record<string, CallableHandler> = {};
 const callCounts: Record<string, number> = {};
@@ -55,7 +36,6 @@ vi.mock('firebase/functions', async (importOriginal) => {
   };
 });
 
-// --- config/firebase mock with a controllable isAuthBypass -----------------
 let authBypass = false;
 vi.mock('@/config/firebase', () => ({
   functions: {},
@@ -96,10 +76,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.useRealTimers();
 });
-
-// ---------------------------------------------------------------------------
-// Pure helpers
-// ---------------------------------------------------------------------------
 
 describe('constants', () => {
   it('exposes the required OAuth scopes and authorize endpoint', () => {
@@ -231,10 +207,6 @@ describe('spotifyUriFromInput / spotifyOpenUrlFromInput', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Access-token cache + refresh
-// ---------------------------------------------------------------------------
-
 describe('getValidAccessToken — cache + refresh', () => {
   it('returns a cached token without calling refresh when far from expiry', async () => {
     cacheAccessToken('cached-token', 3600);
@@ -247,7 +219,7 @@ describe('getValidAccessToken — cache + refresh', () => {
   });
 
   it('refreshes when the cached token is inside the 60s skew window', async () => {
-    cacheAccessToken('near-expiry', 30); // expires in 30s < 60s skew
+    cacheAccessToken('near-expiry', 30);
     setCallable('refreshSpotifyAccessToken', () => ({
       data: { accessToken: 'fresh', expiresIn: 3600 },
     }));
@@ -282,7 +254,6 @@ describe('getValidAccessToken — cache + refresh', () => {
     expect(loggedErrors.some((e) => e.scope === 'spotifyAuth.refresh')).toBe(
       true
     );
-    // Cache was cleared, so a subsequent successful refresh takes over.
     setCallable('refreshSpotifyAccessToken', () => ({
       data: { accessToken: 'recovered', expiresIn: 3600 },
     }));
@@ -332,11 +303,10 @@ describe('getValidAccessToken — cache + refresh', () => {
         })
     );
     const pending = getValidAccessToken();
-    clearAccessTokenCache(); // bump generation + null inflight before it resolves
+    clearAccessTokenCache();
     resolveRefresh?.();
     expect(await pending).toEqual({ status: 'no-cache-bump' });
 
-    // The stale token must NOT have populated the cache: a fresh call refreshes.
     setCallable('refreshSpotifyAccessToken', () => ({
       data: { accessToken: 'proper', expiresIn: 3600 },
     }));
@@ -359,14 +329,10 @@ describe('getValidAccessTokenOrNull', () => {
     expect(await getValidAccessTokenOrNull()).toBe('tok');
 
     clearAccessTokenCache();
-    authBypass = true; // forces needs-consent
+    authBypass = true;
     expect(await getValidAccessTokenOrNull()).toBeNull();
   });
 });
-
-// ---------------------------------------------------------------------------
-// exchangeSpotifyCode
-// ---------------------------------------------------------------------------
 
 describe('exchangeSpotifyCode', () => {
   const args = { code: 'c', codeVerifier: 'v', redirectUri: 'r' };
@@ -408,17 +374,12 @@ describe('exchangeSpotifyCode', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// disconnectSpotify
-// ---------------------------------------------------------------------------
-
 describe('disconnectSpotify', () => {
   it('clears the local cache and returns ok when revoke succeeds', async () => {
     cacheAccessToken('doomed', 3600);
     setCallable('revokeSpotifyAuth', () => ({ data: { revoked: true } }));
     expect(await disconnectSpotify()).toEqual({ ok: true });
 
-    // Local cache is gone: getValidAccessToken must go back to the backend.
     setCallable('refreshSpotifyAccessToken', () => ({
       data: { accessToken: 'after-disconnect', expiresIn: 3600 },
     }));
@@ -452,10 +413,6 @@ describe('disconnectSpotify', () => {
     expect(callCounts['revokeSpotifyAuth'] ?? 0).toBe(0);
   });
 });
-
-// ---------------------------------------------------------------------------
-// runSpotifyAuthPopup — PKCE authorize URL + popup messaging protocol
-// ---------------------------------------------------------------------------
 
 interface FakePopup {
   closed: boolean;
@@ -563,11 +520,8 @@ describe('runSpotifyAuthPopup', () => {
     await vi.waitFor(() => expect(spy).toHaveBeenCalled());
     const state = new URL(lastUrl()).searchParams.get('state') as string;
 
-    // Wrong origin — ignored.
     postCallback({ code: 'evil', state }, 'https://attacker.example');
-    // Right origin, wrong state — ignored.
     postCallback({ code: 'stale', state: 'not-the-state' });
-    // The genuine callback finally arrives.
     postCallback({ code: 'real-code', state });
 
     const outcome = await pending;
@@ -616,13 +570,6 @@ describe('runSpotifyAuthPopup', () => {
     const { spy } = stubOpen(popup);
     const pending = runSpotifyAuthPopup();
 
-    // Wait for the async S256 digest + executor so window.open runs and the
-    // 500ms closed-check interval is registered. This must be a waitFor, not
-    // a fixed `advanceTimersByTimeAsync(0)`: the digest is a real
-    // SubtleCrypto call that settles on Node's threadpool rather than the
-    // timer queue, so a single micro-flush races it — it wins on an idle
-    // machine and loses under CI load. vi.waitFor advances fake timers on
-    // each poll, so it works while timers are mocked.
     await vi.waitFor(() => expect(spy).toHaveBeenCalled());
 
     popup.closed = true;

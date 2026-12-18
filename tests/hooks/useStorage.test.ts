@@ -14,7 +14,6 @@ import {
   setDriveAuthErrorHandler,
 } from '@/utils/driveAuthErrors';
 
-// Mock dependencies
 vi.mock('firebase/storage', () => ({
   ref: vi.fn(),
   uploadBytes: vi.fn(),
@@ -28,7 +27,6 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: vi.fn(),
 }));
 
-// URL.createObjectURL / revokeObjectURL — needed only for the blob URL deleteFile test
 const mockRevokeObjectURL = vi.fn();
 Object.defineProperty(URL, 'revokeObjectURL', {
   value: mockRevokeObjectURL,
@@ -56,7 +54,6 @@ describe('useStorage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDriveService.isInAppFolder.mockResolvedValue(true);
-    // Default: Drive not connected
     mockUseGoogleDrive.mockReturnValue({ driveService: null });
     __resetDriveAuthErrorsForTests();
 
@@ -134,7 +131,6 @@ describe('useStorage', () => {
     });
 
     it('should upload to Google Drive when Drive is connected (admin user)', async () => {
-      // Admins no longer bypass Drive — they use Drive the same as non-admins
       mockUseGoogleDrive.mockReturnValue({
         driveService: mockDriveService,
         userDomain: 'school.edu',

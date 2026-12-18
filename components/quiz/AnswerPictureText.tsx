@@ -5,13 +5,10 @@ import {
   type AnswerPicture,
 } from '@/utils/quizAnswerImages';
 
-/** Answer text with each picture-only label drawn as its picture; teachers also see the label. */
 export const AnswerPictureText: React.FC<{
   text: string;
   pictures: ReadonlyMap<string, AnswerPicture>;
-  /** Teacher views keep the label beside the picture so it matches exports. */
   showLabel?: boolean;
-  /** CSS height of each picture. */
   size?: string;
 }> = ({ text, pictures, showLabel = false, size = '2.5rem' }) => {
   if (pictures.size === 0) return <MathText text={text} />;

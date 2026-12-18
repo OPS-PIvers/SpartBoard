@@ -8,16 +8,13 @@ import { Checkbox } from '@/components/common/Checkbox';
 export interface BellReminderCardProps {
   card: BellCard;
   busy?: boolean;
-  /** Close or Schedule, with the ticked entries. */
   onPrimary: (entries: BellEntry[]) => void;
-  /** Keep open or Dismiss: every entry on the card. */
   onSecondary: () => void;
 }
 
 const BUTTON =
   'px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed';
 
-/** B1 to B4: one corner card on the board for work still open after class. */
 export const BellReminderCard: React.FC<BellReminderCardProps> = ({
   card,
   busy,

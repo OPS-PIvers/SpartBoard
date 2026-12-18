@@ -25,11 +25,9 @@ const toolLabel = (type: string): string =>
 interface BoardImportReviewProps {
   plan: BoardPlan;
   onClose: () => void;
-  /** Runs once the board is made and filled. */
   onCreated?: () => void;
 }
 
-/** Review step for a Board Conversion: a sketch of where each widget lands, then a new board. */
 export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
   plan,
   onClose,
@@ -40,12 +38,10 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
   const nameId = useId();
   const [name, setName] = useState(plan.title);
   const [creating, setCreating] = useState(false);
-  // addWidgets targets the active board, so the handler reads the latest context after the switch.
   const latest = useRef(dashboard);
   useLayoutEffect(() => {
     latest.current = dashboard;
   });
-  // A retry reopens the board already made, so a slow switch never leaves an empty duplicate.
   const createdId = useRef<string | undefined>(undefined);
 
   const handleCreate = async () => {
@@ -66,7 +62,6 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
     }
     if (!id || latest.current.activeDashboard?.id !== id) {
       setCreating(false);
-      // createNewDashboard already reported a failed save.
       if (id) {
         latest.current.addToast(
           'The board could not be opened. Try again.',

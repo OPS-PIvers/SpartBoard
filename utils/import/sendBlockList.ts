@@ -1,10 +1,8 @@
-// Send block list matching (docs/plans/IMPORT.md D16); copied into functions/src/import/shared.gen.ts.
 import {
   IMPORT_MAX_BLOCK_PATTERNS,
   IMPORT_MAX_BLOCK_PATTERN_CHARS,
 } from './contract';
 
-/** D16 starting list: the student information system and Schoology's student-data pages. */
 export const DEFAULT_SEND_BLOCK_PATTERNS: readonly string[] = [
   '*.infinitecampus.org',
   '*.schoology.com/course/*/gradebook*',
@@ -23,7 +21,6 @@ export const DEFAULT_SEND_BLOCK_PATTERNS: readonly string[] = [
 const HOST = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const PATH = /^\/[a-z0-9\-._~%!$&'()*+,;=:@/]*$/;
 
-/** Stored as `host` or `host/path`, lower case; `*.` covers subdomains, `*` globs the whole path, query and hash never match. */
 export function normalizeBlockPattern(raw: string): string | null {
   const p = raw
     .trim()
@@ -41,7 +38,6 @@ export function normalizeBlockPattern(raw: string): string | null {
 export const isValidBlockPattern = (raw: string): boolean =>
   normalizeBlockPattern(raw) !== null;
 
-/** Linear-time glob match (`*` = any run), so no saved pattern can stall a check. */
 function globMatch(glob: string, text: string): boolean {
   let g = 0;
   let t = 0;
@@ -75,7 +71,6 @@ function matchesPattern(pattern: string, host: string, path: string): boolean {
   return hostOk && (!pPath || globMatch(pPath, path));
 }
 
-/** The raw path plus how a server may read it: percent-decoded, `;params` dropped, repeated slashes merged. */
 function pathForms(raw: string): string[] {
   let decoded = raw;
   for (let i = 0; i < 3; i++) {
@@ -102,7 +97,6 @@ function pathForms(raw: string): string[] {
   return [...forms];
 }
 
-/** True when Send is refused on `url`; a URL that isn't http(s) is never sent, so it counts as blocked. */
 export function isUrlBlocked(
   url: string,
   patterns: readonly string[]
@@ -121,7 +115,6 @@ export function isUrlBlocked(
   );
 }
 
-/** The admin's saved list; the defaults when nothing is saved or nothing saved is valid. `[]` means block nothing. */
 export function resolveBlockPatterns(raw: unknown): string[] {
   const saved =
     raw && typeof raw === 'object'

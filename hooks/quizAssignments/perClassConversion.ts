@@ -21,7 +21,6 @@ import { QUIZ_ASSIGNMENTS_COLLECTION } from './writers';
 
 const RESPONSE_BATCH = 400;
 
-/** Moves a whole-quiz session onto per-class rows; returns the rows, or null when it can't move. */
 export async function convertQuizToPerClass(
   teacherUid: string,
   assignmentId: string,
@@ -77,13 +76,11 @@ export async function convertQuizToPerClass(
   if (!result) return null;
   if (result.resumed && result.plcId)
     void mirrorPlcAssignmentStatus(result.plcId, assignmentId, 'active');
-  // A response joined without a class gets one, so its class row lets it in.
   const responses = await getDocs(collection(sessionRef, 'responses'));
   const fixes = responses.docs.flatMap((d) => {
     const classId = backfillClassId(result.rows, d.data());
     return classId ? [{ ref: d.ref, classId }] : [];
   });
-  // One by one, so a response the rules refuse can't hold back the rest.
   for (let i = 0; i < fixes.length; i += RESPONSE_BATCH) {
     await Promise.allSettled(
       fixes

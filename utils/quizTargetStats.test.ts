@@ -108,8 +108,6 @@ describe('computeTargetStats', () => {
       attempted: 4,
       correctPercent: 50,
     });
-    // q1 reaches the standard three ways (directly and through two child
-    // targets), but the union rollup still counts that question once.
     expect(standardRollup).toMatchObject({
       questionIds: ['q1', 'q2'],
       servedCount: 4,
@@ -227,8 +225,6 @@ describe('target mastery helpers', () => {
     expect(csv).toBe('Student\r\n"\'=HYPERLINK(""https://example.com"")"');
   });
 
-  // A leading '-' reads like a negative number, so it is the trigger most
-  // likely to be dropped from the guard later.
   it('neutralizes the non-= formula triggers too', () => {
     const csv = buildTargetGridCsv(
       [],
@@ -327,7 +323,6 @@ describe('standard-level rollup', () => {
       (row) => row.target.id === benchmark.id
     );
     expect(benchRow?.questionIds).toEqual(['q1', 'q3']);
-    // Direct tags stay separate rows in the target list.
     expect(stats.targets.map((row) => row.target.id).sort()).toEqual(
       [benchmark.id, parent.id].sort()
     );

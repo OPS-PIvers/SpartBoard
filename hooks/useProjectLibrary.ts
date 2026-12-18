@@ -1,5 +1,3 @@
-/** Teacher-owned project library at `/users/{uid}/projects/{projectId}` (D12). */
-
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
@@ -39,7 +37,6 @@ const normalize = (project: ProjectDefinition): ProjectDefinition => {
     folderId: project.folderId ?? null,
     updatedAt: Date.now(),
   };
-  // setDoc rejects an explicit undefined, and `order` stays unset until a drag.
   if (next.order === undefined) delete next.order;
   if (!next.targets?.length) delete next.targets;
   return next;
@@ -121,7 +118,6 @@ export function useProjectLibrary(
     async (project: ProjectDefinition): Promise<ProjectDefinition> => {
       if (!userId) throw new Error('Sign in to duplicate a project.');
       const now = Date.now();
-      // Fresh step ids: a copy's progress must never key against the original's.
       const copy: ProjectDefinition = {
         ...project,
         id: crypto.randomUUID(),
@@ -146,7 +142,6 @@ export function useProjectLibrary(
   const reorderProjects = useCallback(
     async (orderedIds: string[]) => {
       if (!userId) throw new Error('Sign in to reorder projects.');
-      // No updatedAt bump: reordering is a display choice, not an edit.
       const batch = writeBatch(db);
       orderedIds.forEach((projectId, index) => {
         batch.update(doc(db, 'users', userId, PROJECTS_COLLECTION, projectId), {

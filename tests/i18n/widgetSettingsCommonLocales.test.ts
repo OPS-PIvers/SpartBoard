@@ -1,18 +1,3 @@
-/**
- * Regression test: widgetSettings.common namespace missing from DE, ES, FR.
- *
- * `widgetSettings.common` is the fallback tier resolveLabel() (components/settings/renderer/resolveLabel.ts)
- * checks for every widget's settings-drawer field label that isn't in that widget's own
- * `widgetSettings.<type>` namespace — SettingsDrawer.tsx, PartnerCard.tsx, RosterPicker.tsx,
- * StyleDefaultsFooter.tsx and windowStyle.tsx all read directly from it too. It was entirely
- * absent from DE, ES and FR, so every one of those labels (close, find-a-setting, style-tier
- * labels, roster/partner/defaults copy, ...) rendered as its raw camelCase key instead of a
- * translated string for non-English teachers.
- *
- * Loads the locale JSON directly, since the runtime i18next fallback-to-defaultValue only
- * triggers when a key is absent — it would mask nothing here, but a value that merely copies
- * the English source text would still read as a bug this test also has to catch.
- */
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -45,8 +30,6 @@ const enCommon = commonOf(en);
 const enFlat = flatten(enCommon);
 const REQUIRED_KEYS = Object.keys(enFlat);
 
-// Leaves that are genuine cognates/loanwords in that locale — kept verbatim on purpose,
-// following the same precedent as the `openWeather` brand exception in the weather test.
 const COGNATES: Record<string, Set<string>> = {
   de: new Set(['style.layout']), // "Layout" is used as-is throughout de.json
   es: new Set(),

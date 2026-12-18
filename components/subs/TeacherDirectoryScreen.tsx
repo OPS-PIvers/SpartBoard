@@ -16,7 +16,6 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 interface TeacherDirectoryScreenProps {
   buildingId: string;
   onPickBoard: (shareId: string) => void;
-  /** Open a Board nested inside a shared Collection (shareId + boardId). */
   onPickCollectionBoard: (shareId: string, boardId: string) => void;
   onChangeBuilding: () => void;
 }

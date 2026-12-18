@@ -1,9 +1,3 @@
-// Firestore security-rules coverage for the Wave-2 soft-delete / restore flips
-// (Decision 3.1, §3.10) on PLC notes + to-dos. Proves the client can no longer
-// flip `deletedAt` on either: plcNotesWriteV1 and plcTeamItemsV1 do it now.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -55,10 +49,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const validNote = (overrides: Record<string, unknown> = {}) => ({
   id: NOTE_ID,
   title: 'Meeting agenda',
@@ -101,10 +91,6 @@ beforeEach(async () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Notes — soft-delete / restore are server-only (plcNotesWriteV1)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/notes — soft-delete / restore refused', () => {
   const noteRef = (db: ReturnType<typeof asMember>) =>
@@ -157,10 +143,6 @@ describe('plcs/{plcId}/notes — soft-delete / restore refused', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// To-dos — soft-delete / restore are server-only (plcTeamItemsV1)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/todos — soft-delete / restore refused (legacy)', () => {
   const todoRef = (db: ReturnType<typeof asMember>) =>

@@ -42,24 +42,15 @@ const TONE: Record<
 export interface StatusBadgeProps {
   tone: BadgeTone;
   children: React.ReactNode;
-  /** Text size: 10px or 12px. */
   size?: 'xxs' | 'xs';
-  /** Rounded pill, or a squarer tag for a type label. */
   shape?: 'pill' | 'tag';
-  /** Capital letters with wide tracking. Off gives sentence case. */
   uppercase?: boolean;
   icon?: LucideIcon;
-  /** Leading status dot (success dots pulse). */
   dot?: boolean;
-  /** Filled colour, for a count that needs attention. */
   solid?: boolean;
-  /** Round number badge with tabular digits. */
   count?: boolean;
-  /** Reserve a fixed min-width so badges align in a column. */
   fixedWidth?: boolean;
-  /** Size from the widget container instead of fixed pixels. */
   scaled?: boolean;
-  /** Layout only: margin, position, flex. Never colour or size. */
   className?: string;
   title?: string;
   role?: string;
@@ -69,7 +60,6 @@ export interface StatusBadgeProps {
 
 const SIZE = { xxs: 'text-xxs', xs: 'text-xs' } as const;
 
-/** Tone-based status badge: pill or tag, fixed size or container scaled. */
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   tone,
   children,

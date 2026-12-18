@@ -4,7 +4,6 @@ import {
   type BuildingBellPeriodOption,
 } from '@/utils/bellSchedule';
 
-/** OneRoster `periods` is a string array by spec; some tenants send one comma-separated string. */
 export const readClassPeriods = (cls: ClassLinkClass): string[] => {
   const raw: unknown = cls.periods;
   const list = Array.isArray(raw)
@@ -18,7 +17,6 @@ export const readClassPeriods = (cls: ClassLinkClass): string[] => {
     .filter(Boolean);
 };
 
-/** Metadata to refresh on an already-imported roster: new OneRoster periods, and a bell tag when it has none. */
 export const classLinkBackfillPatch = (
   roster: Pick<ClassRoster, 'classlinkPeriods' | 'bellPeriod'>,
   cls: ClassLinkClass,
@@ -38,7 +36,6 @@ export const classLinkBackfillPatch = (
   return Object.keys(patch).length > 0 ? patch : null;
 };
 
-/** Refreshes periods and bell tags on rosters already imported from these classes, while per-period access is on. */
 export const backfillRosters = async (
   classes: readonly ClassLinkClass[],
   {

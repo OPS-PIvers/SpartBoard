@@ -29,7 +29,6 @@ const SHARED: SubstituteShareRoster[] = [
   { id: 'r1', name: 'Period 1', driveFileId: 'file-1' },
 ];
 
-// jsdom's Blob has no text(); the hook only calls text().
 function rosterBlob(): Pick<Blob, 'text'> {
   const body = JSON.stringify({
     version: 2,
@@ -144,7 +143,6 @@ describe('useSubstituteRosters', () => {
     expect(result.current.status).toBe('partial');
     expect(result.current.rosters.map((r) => r.id)).toEqual(['r1']);
 
-    // Second pass: the sub ticks the rest, and the first class list never blinks out.
     downloadFile.mockResolvedValue(rosterBlob());
     await act(() => result.current.loadRosters());
     expect(result.current.status).toBe('ready');
@@ -179,8 +177,6 @@ describe('useSubstituteRosters', () => {
     expect(result.current.rosters).toEqual([]);
   });
 
-  // The student names scrubbed out of the board snapshots ride the same
-  // unlock as the class lists (plan §3.4).
   describe('the names file', () => {
     function namesBlob(): Pick<Blob, 'text'> {
       const body = JSON.stringify({
@@ -226,8 +222,6 @@ describe('useSubstituteRosters', () => {
       });
     });
 
-    // A names file the sub did not tick must not cost them the class lists,
-    // and the button has to stay so they can go back for it.
     it('hands over the class lists and stays unlockable when the names file is unread', async () => {
       serve(() => Promise.reject(new Error('404')));
       const { result } = renderHook(() =>
@@ -257,7 +251,6 @@ describe('useSubstituteRosters', () => {
     });
   });
 
-  // A named sub gets the files read from the teacher's Drive by the server.
   describe('the server read', () => {
     const students = [{ id: 's1', firstName: 'Ada', lastName: 'Lovelace' }];
     const namesBody = {

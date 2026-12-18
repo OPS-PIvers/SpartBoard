@@ -1,4 +1,3 @@
-// Draws one Piece and its children with their real token classes (D18 to D21).
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import { join, pieceLook, textContent } from './pieceStyle';
@@ -26,7 +25,6 @@ const JUSTIFY_CLASS = {
 interface Props {
   piece: SketchPiece;
   childrenOf: (parentId: string) => SketchPiece[];
-  /** True when the parent lays this Piece out in a row or column. */
   inFlow: boolean;
   parentAlign?: 'start' | 'center' | 'end' | 'stretch';
   parentRow?: boolean;
@@ -37,9 +35,7 @@ interface Props {
     id: string,
     props: Record<string, PiecePropValue>
   ) => void;
-  /** In a Packed Frame's preview, so canvas tools never mistake it for the Piece on its own Frame. */
   preview?: boolean;
-  /** A top Piece's Frame, so one inside it keeps the Frame's rounded corners. */
   frameBox?: FrameBox;
 }
 
@@ -131,7 +127,6 @@ export const PieceView: React.FC<Props> = ({
           )}
         >
           {piece.picture && (
-            // An <img> shows the copied picture without running anything in it.
             <img
               src={piece.picture}
               style={{ borderRadius: 'inherit' }}
@@ -186,7 +181,6 @@ export const PieceView: React.FC<Props> = ({
       const icon = (icons as Record<string, LucideIcon | undefined>)[
         piece.icon
       ];
-      // Lucide sets fill and stroke width on the <svg> itself, so they go in as props.
       const { fill, strokeWidth, ...wrapper } = look.style;
       return (
         <div

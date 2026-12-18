@@ -192,7 +192,6 @@ describe('SubmissionCard', () => {
   });
 
   it('caps photo dimensions in every layout mode, not just widget', () => {
-    // jsdom drops CSS min(), so the widget's cqmin caps are asserted on the helper.
     expect(wallImageDimensions('medium', true).maxHeight).toContain('cqmin');
     for (const mode of ['gallery', 'teacher'] as const) {
       const { unmount } = render(

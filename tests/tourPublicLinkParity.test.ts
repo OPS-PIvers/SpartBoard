@@ -1,4 +1,3 @@
-// The public-link function and the app judge pictures and draw steps the same way, so what an admin confirms is what the public sees.
 import { describe, expect, it } from 'vitest';
 import type { GuidedLearningSet } from '@/types';
 import {

@@ -1,6 +1,3 @@
-// The costliest ordinary student writes to a quiz response keep about 25 expressions spare under Firestore's 1,000-expression limit.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

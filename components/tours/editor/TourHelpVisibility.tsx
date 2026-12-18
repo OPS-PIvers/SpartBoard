@@ -12,7 +12,6 @@ import {
 } from '@/types/helpCenter';
 import { secondaryBtn } from '@/components/tours/tourButtons';
 
-/** Whether teachers can find this Help Center tour in Help, with a one-click Show in Help. */
 export const TourHelpVisibility: React.FC<{
   setId: string;
   published: boolean;
@@ -40,7 +39,6 @@ export const TourHelpVisibility: React.FC<{
     setRefused(null);
     try {
       if (!user) return;
-      // Same Publish as the Help Center, so an Unfiled item or failing step is refused here too.
       const results = await Promise.all(
         hidden.map((item) => publishHelpItem(item, user.uid))
       );

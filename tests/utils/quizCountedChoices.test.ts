@@ -102,7 +102,6 @@ describe('choose-N teacher picks', () => {
     expect(
       overAnsweredResponseSections(passed, [section]).map((o) => o.answeredIds)
     ).toEqual([['a', 'b', 'c']]);
-    // The passed one doesn't count by default.
     expect(notChosenQuestionIds(passed, [section])).toEqual(['b']);
   });
 

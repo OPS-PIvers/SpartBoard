@@ -25,9 +25,6 @@ describe('detectWidgetType (Smart Paste)', () => {
     }
   });
 
-  // Every shape a teacher can realistically copy for one presentation has to
-  // land on a URL that actually frames — a widget with a dead src reads to her
-  // as "nothing showed up".
   it.each([
     [
       'address bar',
@@ -452,12 +449,10 @@ describe('detectWidgetType (Smart Paste)', () => {
 
   describe('error path handling', () => {
     it('handles invalid URL strings in quiz import parser by falling through', () => {
-      // This string matches the domain regex but has an invalid port, causing URL constructor to throw
       const input = 'example.com:999999/share/quiz/abc123';
       const result = detectWidgetType(input);
 
       expect(result).not.toBeNull();
-      // It falls through quiz import and eventually gets caught by URL detection as a generic URL
       if (result?.action === 'prompt-url-or-qr') {
         expect(result.url).toBe('https://' + input);
       } else {

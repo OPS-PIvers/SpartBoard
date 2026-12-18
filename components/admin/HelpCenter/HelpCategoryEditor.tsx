@@ -12,12 +12,10 @@ interface HelpCategoriesDialogProps {
   categories: HelpCategory[];
   items: HelpResourceItem[];
   onSave: (next: HelpCategory[]) => Promise<void>;
-  /** Removes the category and makes its items Unfiled. */
   onDelete: (category: HelpCategory, rest: HelpCategory[]) => Promise<void>;
   onClose: () => void;
 }
 
-/** Add, rename, reorder and delete Help Center categories (super admins). */
 export const HelpCategoriesDialog: React.FC<HelpCategoriesDialogProps> = ({
   categories,
   items,

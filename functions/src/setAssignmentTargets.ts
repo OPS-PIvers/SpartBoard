@@ -17,7 +17,6 @@ import {
   type TargetAuthorizationContext,
 } from './studentAssignmentTargets';
 
-// The callable lives apart from the helpers so their many importers don't depend on quiz read aloud.
 export const setAssignmentTargetsV1 = onCall(
   {
     memory: '256MiB',
@@ -37,11 +36,9 @@ export const setAssignmentTargetsV1 = onCall(
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
     const teacherEmail = request.auth.token.email;
-    // Students share the staff domain; the ClassLink staff-role lookup below is what keeps them out.
     if (!teacherEmail || request.auth.token.studentRole === true) {
       throw new HttpsError('permission-denied', 'Teacher account required.');
     }
-    // teacherEmail drives org/test-class resolution below, so it must be verified (same rail as isAdmin()).
     if (request.auth.token.email_verified !== true) {
       throw new HttpsError(
         'permission-denied',
@@ -91,7 +88,6 @@ export const setAssignmentTargetsV1 = onCall(
       input,
       loadContext,
       skipped,
-      // Lazy so the TTS client loads only on the quiz read-aloud path.
       async (sessionId, translationLocales) => {
         const { prepareReadAloudAfterTargets } =
           await import('./quizReadAloud');

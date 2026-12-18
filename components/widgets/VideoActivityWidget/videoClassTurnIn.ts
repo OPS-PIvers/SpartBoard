@@ -18,18 +18,15 @@ const RESPONSES = 'responses';
 
 type Gate = (s: VideoActivitySession | undefined) => boolean;
 
-/** A blank join stays Not started: turning it in would spend an attempt on nothing. */
 const isBlank = (r: VideoActivityResponse): boolean =>
   !Array.isArray(r.answers) || r.answers.length === 0;
 
-/** Turns in one closed class's unfinished video attempts (ASSIGNED_TAB D6); `closedAt` is the Close that scheduled it. */
 export async function finalizeClassVideoResponses(
   sessionId: string,
   classKey: string,
   closedAt: number,
   now: number = Date.now()
 ): Promise<void> {
-  // A Reopen, or a later Close with its own timer, makes this one stale.
   const gate: Gate = (s) => {
     const row = s?.periodAccess?.[classKey];
     return row?.state === 'closed' && row.closedAt === closedAt;
@@ -55,7 +52,6 @@ export async function finalizeClassVideoResponses(
   const results = await Promise.allSettled(
     picked.map((d) =>
       runTransaction(db, async (tx) => {
-        // A Reopen that lands while these run wins.
         const parent = await tx.get(sessionRef);
         if (!gate(parent.data() as VideoActivitySession | undefined)) return;
         const fresh = await tx.get(d.ref);
@@ -75,7 +71,6 @@ export async function finalizeClassVideoResponses(
   if (failed) throw failed.reason;
 }
 
-/** Turns in a closed single-line run's unfinished attempts; `closedAt` is the assignment's close mark, so a Reopen or Undo voids it. */
 export async function finalizeRunVideoResponses(
   sessionId: string,
   teacherUid: string,
@@ -106,7 +101,6 @@ export async function finalizeRunVideoResponses(
   const results = await Promise.allSettled(
     picked.map((d) =>
       runTransaction(db, async (tx) => {
-        // A Reopen or Undo that lands while these run wins.
         const a = await tx.get(assignmentRef);
         if (!marked(a.data())) return;
         const fresh = await tx.get(d.ref);

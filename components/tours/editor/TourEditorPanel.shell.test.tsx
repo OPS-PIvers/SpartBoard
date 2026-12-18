@@ -150,7 +150,6 @@ describe('Live tour editor step rows', () => {
     expect(screen.getByTestId('tour-shell-notice')).toHaveTextContent(
       'Step 2 deleted.'
     );
-    // The step before it is deleted too before Undo is pressed.
     const later = sessionFor(tourOf([c]));
     rerender(tree(later));
     fireEvent.click(

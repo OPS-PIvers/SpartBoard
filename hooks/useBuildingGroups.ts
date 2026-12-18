@@ -10,7 +10,6 @@ export interface CreateBuildingGroupRequest {
   autoRoster: boolean;
 }
 
-/** Admin-only: create a building group and backfill it when auto-roster is on. */
 export async function callCreateBuildingGroup(
   req: CreateBuildingGroupRequest
 ): Promise<{ plcId: string; added: number }> {
@@ -21,7 +20,6 @@ export async function callCreateBuildingGroup(
   return (await fn(req)).data;
 }
 
-/** Admin-only: rename, switch auto-roster, and add everyone whose building matches. */
 export async function callSyncBuildingGroup(req: {
   plcId: string;
   autoRoster?: boolean;

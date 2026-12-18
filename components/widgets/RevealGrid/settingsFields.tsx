@@ -105,7 +105,6 @@ export const RevealGridCardsField: React.FC<{
         setName: fileName,
       });
       let fileId = config.activeDriveFileId;
-      // A file id that came with an imported widget is never overwritten; save a new set instead.
       if (fileId && !(await driveService.isInAppFolder(fileId, SET_FOLDERS)))
         fileId = undefined;
       if (fileId) {

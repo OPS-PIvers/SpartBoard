@@ -1,12 +1,10 @@
 import React from 'react';
 
-// Roving-tabindex arrow-key nav for a `role="radiogroup"`/`role="tablist"` of `radio`/`tab` buttons — the one tablist key handler, shared by SegmentedControl, SegmentedTabs, EditorTabs and the widget settings primitives, generalized over the option list.
 export function handleRadioGroupKeyDown<O>(
   e: React.KeyboardEvent<HTMLElement>,
   options: readonly O[],
   onSelect: (option: O) => void
 ): void {
-  // WAI-ARIA's radiogroup pattern treats Down/Up as equivalent to Right/Left, which matters for grid-laid-out groups.
   const key =
     e.key === 'ArrowDown'
       ? 'ArrowRight'
@@ -21,7 +19,6 @@ export function handleRadioGroupKeyDown<O>(
   )
     return;
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  // Keys typed in a text field inside the group (e.g. a hex input) belong to that field.
   if (
     e.target instanceof Element &&
     e.target.closest('input, textarea, select, [contenteditable]')
@@ -32,7 +29,6 @@ export function handleRadioGroupKeyDown<O>(
       '[role="radio"], [role="tab"]'
     )
   );
-  // Disabled options are skipped; `options` stays index-aligned with `all`.
   const nodes = all.filter(
     (n) => n.getAttribute('aria-disabled') !== 'true' && !n.disabled
   );

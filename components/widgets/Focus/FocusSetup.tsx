@@ -44,7 +44,6 @@ export const FocusSetup: React.FC<{
   onChange: (patch: Partial<FocusConfig>) => void;
   onStart: () => void;
   starting: boolean;
-  /** Still checking for a running session: Start waits. */
   checking: boolean;
   error: string | null;
   pastCount: number;
@@ -316,7 +315,6 @@ export const FocusSetup: React.FC<{
   );
 };
 
-/** Per-teacher site lists, saved to the profile so they work on any board. */
 const SavedLists: React.FC<{
   widgetId: string;
   sites: FocusSite[];

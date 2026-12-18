@@ -3,9 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 
-// Options list containing falsy values (null, 0) — the exact shape that
-// exposed the "if (!nextOption) return" bug (a bounds check on nextIdx was
-// needed instead of a truthiness check on the option value itself).
 const OPTIONS: readonly (number | null)[] = [null, 0, 1, 2];
 
 const TestGroup: React.FC<{ onSelect: (o: number | null) => void }> = ({

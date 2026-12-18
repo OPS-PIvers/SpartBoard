@@ -6,7 +6,6 @@ import { TargetPicker } from './TargetPicker';
 
 interface TargetsFieldProps {
   targets: QuestionTargetTag[] | undefined;
-  /** Receives undefined when the last tag is removed, so untagged items stay free of the key. */
   onChange: (targets: QuestionTargetTag[] | undefined) => void;
   labelClassName: string;
   label?: string;
@@ -15,7 +14,6 @@ interface TargetsFieldProps {
 const targetsSummary = (targets: readonly QuestionTargetTag[]): string =>
   targets.map((t) => t.code ?? t.label).join(', ');
 
-/** Learning-target tags for one question: a select-style button that opens the shared picker. */
 export const TargetsField: React.FC<TargetsFieldProps> = ({
   targets,
   onChange,

@@ -1,4 +1,3 @@
-// Assignments made before the resultsVersion mirror take it from their session.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { doc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';

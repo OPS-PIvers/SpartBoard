@@ -34,7 +34,6 @@ describe('measureStyle', () => {
     );
     probe.dispose();
     expect(out.bg).toBe('bg-white');
-    // The probe cleans up after itself.
     expect(document.body.children).toHaveLength(1);
   });
 

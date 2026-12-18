@@ -1,4 +1,3 @@
-// Drive folder and upload mechanics for archiving into a teacher's own Drive under `SpartBoard/`.
 import { DRIVE_APP_FOLDER } from './devDriveWriteGuard';
 
 export const APP_DRIVE_FOLDER = DRIVE_APP_FOLDER;
@@ -17,7 +16,6 @@ interface DriveMeta {
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface DriveUploader {
-  /** `ownerKey` (the teacher uid) dedupes concurrent lookups; tokens rotate per call. */
   getOrCreateFolder: (
     accessToken: string,
     folderName: string,
@@ -38,7 +36,6 @@ export interface DriveUploader {
     ownerKey?: string
   ) => Promise<{ id: string }>;
   deleteFile: (accessToken: string, fileId: string) => Promise<void>;
-  /** Deletes only a file filed at most `levels` folders inside `SpartBoard/{folderName}` (default 2); throws for any other file. */
   deleteFileInAppFolder: (
     accessToken: string,
     fileId: string,
@@ -105,7 +102,6 @@ export function createDriveUploader(
       throw new Error(`Failed to create Drive folder ${folderName}`);
     }
     const created = ((await response.json()) as { id: string }).id;
-    // Another instance may have raced this create; everyone adopts the oldest. The loser is never deleted, since a racer may already have filed into it.
     const after = await listFolders(accessToken, folderName, parentId).catch(
       () => [] as string[]
     );
@@ -180,7 +176,6 @@ export function createDriveUploader(
     return driveFile;
   };
 
-  /** Permanent delete, not a trash move — this is a compliance delete. */
   const deleteFile: DriveUploader['deleteFile'] = async (
     accessToken,
     fileId
@@ -189,7 +184,6 @@ export function createDriveUploader(
       `${DRIVE_API_URL}/files/${encodeURIComponent(fileId)}`,
       { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }
     );
-    // 404/410 means the file is already gone; the obligation is satisfied.
     if (response.ok || response.status === 404 || response.status === 410) {
       return;
     }
@@ -228,7 +222,6 @@ export function createDriveUploader(
     levels = 2
   ) => {
     const file = await getMetadata(accessToken, fileId);
-    // Already gone: the obligation is satisfied.
     if (!file) return;
     const isArchive = async (id: string): Promise<boolean> => {
       const archive = await isFolderNamed(accessToken, id, folderName);
@@ -240,7 +233,6 @@ export function createDriveUploader(
       return false;
     };
     let filed = false;
-    // Walks up one folder level at a time; older uploads with an empty sanitized title sit loose in the archive folder.
     let ancestors = file.mimeType === FOLDER_MIME ? [] : (file.parents ?? []);
     for (let depth = 0; depth < levels && !filed; depth++) {
       const next: string[] = [];

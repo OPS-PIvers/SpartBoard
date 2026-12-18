@@ -1,5 +1,3 @@
-// Help Center categories as help_center/config stores them, shared by the connector and Generate with AI.
-// Mirrors DEFAULT_HELP_CATEGORIES in types/helpCenter.ts, which the app shows until help_center/config is saved.
 const DEFAULT_CATEGORIES = [
   { id: 'getting-started', name: 'Getting started', order: 0 },
   { id: 'boards-widgets', name: 'Boards & widgets', order: 1 },

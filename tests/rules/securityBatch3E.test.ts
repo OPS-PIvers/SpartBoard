@@ -1,9 +1,3 @@
-// Security batch 3E: a wall post or comment from a student whose token carries a first name must
-// show that name or 'Student'; guests, teachers and tokens minted before the claim existed are unaffected.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -223,7 +217,6 @@ describe('activity wall — student name on comments', () => {
     );
   });
 
-  // A guest on the student page comments under the name they post with, as the wall shows names.
   it('lets a guest comment under the label their posts carry', async () => {
     await assertSucceeds(
       setDoc(
@@ -311,7 +304,6 @@ describe('shared activity wall gallery — student name on comments', () => {
   });
 });
 
-// A wall that hides names stores only a placeholder label from students and guests.
 describe('activity wall — name-hidden wall stores no student name', () => {
   const asTeacher = () =>
     testEnv

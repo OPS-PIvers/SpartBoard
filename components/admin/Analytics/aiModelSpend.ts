@@ -6,7 +6,6 @@ export interface AiModelSpendRow {
   calls: number;
   inputTokens: number;
   outputTokens: number;
-  /** Gemini calls that answered after a Claude attempt failed. */
   fallbacks: number;
   errors: number;
   cost: number;
@@ -14,7 +13,6 @@ export interface AiModelSpendRow {
 
 export interface AiSpendDay {
   date: string;
-  /** Estimated USD per model id that day. */
   byModel: Record<string, number>;
   total: number;
 }
@@ -29,7 +27,6 @@ export interface AiModelSpendSummary {
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
 
-/** Adds `ai_call_log` rows up by model and by day, pricing each row at its own date. */
 export const summarizeModelSpend = (
   rows: Record<string, unknown>[]
 ): AiModelSpendSummary => {
@@ -94,7 +91,6 @@ export const summarizeModelSpend = (
   };
 };
 
-/** Every date from `since` through `until` (YYYY-MM-DD), filling gaps so the chart has no holes. */
 export const fillSpendDays = (
   days: AiSpendDay[],
   since: string,

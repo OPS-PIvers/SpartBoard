@@ -2,7 +2,6 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
-/** A labelled select styled like the app's other menu buttons; the list itself is the app's own (utils/selectMenu.ts). */
 export const PageSelect: React.FC<{
   label: string;
   value: string;

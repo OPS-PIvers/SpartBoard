@@ -140,8 +140,6 @@ describe('WallLibraryModal empty state', () => {
     expect(
       screen.getByText('Create your first Activity Wall to get started.')
     ).toBeInTheDocument();
-    // One "New wall" button from the empty state's own action, plus the
-    // toolbar's persistent primary action — both must be present.
     expect(screen.getAllByRole('button', { name: 'New wall' })).toHaveLength(2);
   });
 
@@ -156,8 +154,6 @@ describe('WallLibraryModal empty state', () => {
 
     expect(screen.getByText('No walls match your search.')).toBeInTheDocument();
     expect(screen.queryByText('No Walls Yet')).not.toBeInTheDocument();
-    // Only the toolbar's persistent primary action remains — the empty
-    // state itself renders no action button for a filtered-no-match result.
     expect(screen.getAllByRole('button', { name: 'New wall' })).toHaveLength(1);
   });
 });

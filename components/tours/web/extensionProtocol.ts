@@ -1,6 +1,3 @@
-// Messages between a SpartBoard page and the Chrome extension (docs/plans/CHROME_EXTENSION.md D3, D6).
-// Pure data and validators: imported by both the page and `extension/`, so no DOM or chrome APIs here.
-
 import {
   WEB_TOUR_ATTR_KEYS,
   type WebTourAction,
@@ -12,92 +9,64 @@ import {
   type TourMarkupShape,
 } from '@/types';
 
-/** Bumped additively when a message type is added; the page checks it before using a feature. */
 export const EXTENSION_PROTOCOL_VERSION = 22;
 
-/** Protocol 4: locators may carry `heading`, `pageTitle` and `attrs`, and steps report `score` matches. */
 export const SCORED_MATCH_PROTOCOL = 4;
 
-/** Protocol 5: recorded steps may carry a note for Claude, and a new intake draft a goal. */
 export const CLAUDE_NOTES_PROTOCOL = 5;
 
-/** Protocol 6: `web-tour/check` plays a draft in check mode and reports `web-tour/check-*` on the port (C12). */
 export const CHECK_PROTOCOL = 6;
 
-/** Protocol 7: `web-tour/suggest` carries a better candidate's clues for a step that missed or played weak (C14). */
 export const SUGGEST_PROTOCOL = 7;
 
-/** Protocol 8: `web-tour/open` sends only a set id; the extension loads the tour, waits through sign-in and records the run (WEB_TOURS_HELP_PANEL.md H4). */
 export const OPEN_PROTOCOL = 8;
 
-/** Protocol 9: student profiles pull focus sessions (CHROME_EXTENSION.md F3); `focusStatusV1` and `focusReportV1` carry it, and pages see no new messages. */
 export const FOCUS_PROTOCOL = 9;
 
-/** Protocol 10: the extension enforces Redirect and Lock (F2) and parks tabs (F10); a lower protocol only monitors. */
 export const FOCUS_ENFORCE_PROTOCOL = 10;
 
-/** Protocol 11: `schoology/signed-in` and `schoology/connect` let a page get the extension signed in, so its Schoology button can check the flag. */
 export const SCHOOLOGY_CONNECT_PROTOCOL = 11;
 
-/** Protocol 12: a tour may carry step conditions (`conditions`, TOURS_10X.md E6); older extensions get none and play every step. */
 export const CONDITIONS_PROTOCOL = 12;
 
-/** Protocol 12 too: a tour may carry the markup drawn on its step pictures (`markup`), shown with Show me where; older extensions get none. */
 export const MARKUP_PROTOCOL = 12;
 
-/** Protocol 12 too: playback keeps pace (TOURS_10X.md P1-P5). Nothing the page sends changes, so no page gates on it. */
 export const PACING_PROTOCOL = 12;
 
-/** Protocol 13: the ping reply says how the extension was installed, so a quiz page can tell a school-managed profile. */
 export const INSTALL_PROTOCOL = 13;
 
-/** Protocol 14: a tour may carry Message steps and cross sites; below it such a tour is not sent (WEB_TOURS_CROSS_SITE.md X13). */
 export const CROSS_SITE_PROTOCOL = 14;
 
-/** Protocol 15: a tour may carry the page an admin set on a step (`openUrls`), which Go and a start there open; older extensions get none. */
 export const OPEN_URL_PROTOCOL = 15;
 
-/** Protocol 16: a tour may name steps that light every control like their target (`pickAny`); older extensions get none and light one. */
 export const PICK_ANY_PROTOCOL = 16;
 
-/** Protocol 17: `recorder/fix` opens the step's site in the tour's one tab with the Page bar; older extensions need the side panel. */
 export const PAGE_BAR_PROTOCOL = 17;
 
-/** Protocol 18: `recorder/record` records into an open tour from the Page bar, each click landing as it is made; older extensions need the side panel. */
 export const RECORD_BAR_PROTOCOL = 18;
 
-/** Protocol 19: a check may name the steps it does itself (`press`); older extensions get none and the author drives every step. */
 export const AUTO_CHECK_PROTOCOL = 19;
 
-/** Protocol 20: a check plays in the tour's one site tab, says why it stopped, and offers Pick the right control, after which `recorder/recheck` asks the editor to check again. */
 export const PICK_IN_CHECK_PROTOCOL = 20;
 
-/** Protocol 21: a check may hurry through its first steps (`fastTo`) or stop at one and hand the tab to a fix or recording (`stopAt`, with `play` on `recorder/fix` and `recorder/record`). */
 export const PLAY_TO_PROTOCOL = 21;
 
-/** Protocol 22: a run that plays up to a step may resume in the tour's site tab from the step it is already at (`resume`), and the Page bar offers Start over (`recorder/restart`). */
 export const RESUME_PROTOCOL = 22;
 
-/** The longest text a check types or chooses on a step. */
 export const MAX_CHECK_VALUE = 200;
 
-/** How Chrome got the extension: pushed by an admin policy, added by the user, or loaded unpacked. */
 export type ExtensionInstall = 'policy' | 'user' | 'dev';
 
-/** The district Google domain; students share it, so the server checks a staff member doc too. */
 export const STAFF_EMAIL_DOMAIN = 'orono.k12.mn.us';
 
-/** Which Chrome profile the extension runs under; `none` is a browser with no signed-in profile. */
 export type ExtensionProfile = 'staff' | 'other' | 'none';
 
 export interface PingMessage {
   type: 'ping';
 }
 
-/** A step picture as bytes, since the extension can't read Storage (T9). */
 export interface WebTourPictureBytes {
   mime: 'image/png' | 'image/jpeg' | 'image/webp';
-  /** Base64 without a `data:` prefix. */
   data: string;
   w: number;
   h: number;
@@ -112,7 +81,6 @@ export interface WebTourStartTargetStep {
   message?: never;
 }
 
-/** A Message step (X9): words only, played on whatever page the learner is on; CROSS_SITE_PROTOCOL only. */
 export interface WebTourStartMessageStep {
   id: string;
   label?: string;
@@ -128,7 +96,6 @@ export const isStartMessageStep = (
   s: WebTourStartStep
 ): s is WebTourStartMessageStep => s.message === true;
 
-/** A step's conditions (E6): when it plays and when it is done. */
 export interface WebStepConditions {
   showWhen?: WebTourCondition;
   doneWhen?: WebTourCondition;
@@ -136,31 +103,20 @@ export interface WebStepConditions {
 
 export interface WebTourStartTour {
   setId: string;
-  /** The snapshot's publishedAt. */
   version: number;
   title: string;
   steps: WebTourStartStep[];
-  /** By step id; sent only to an extension at CONDITIONS_PROTOCOL or later. */
   conditions?: Record<string, WebStepConditions>;
-  /** Picture markup by step id; sent only to an extension at MARKUP_PROTOCOL or later. */
   markup?: Record<string, TourMarkupShape[]>;
-  /** Where each step's control sits in its picture, 0-1, by step id; sent with markup, for Show me where's ring. */
   targets?: Record<string, PictureTarget>;
-  /** The page an admin set on a step, by step id; sent only to an extension at OPEN_URL_PROTOCOL or later. */
   openUrls?: Record<string, string>;
-  /** Steps that light every control like their target, by id; sent only to an extension at PICK_ANY_PROTOCOL or later. */
   pickAny?: string[];
-  /** Check runs only (AUTO_CHECK_PROTOCOL): the steps the check does itself, by id, with what it types or chooses ('' for a click or a look). A step left out waits for the author. */
   press?: Record<string, string>;
-  /** Check runs only (PLAY_TO_PROTOCOL): steps before this index are done without the pause that shows them. */
   fastTo?: number;
-  /** Check runs only (PLAY_TO_PROTOCOL): the run ends on reaching this step's page and hands its tab to the fix or recording waiting for it. */
   stopAt?: number;
-  /** Check runs only (RESUME_PROTOCOL): start at the message's `stepIndex` in the tour's site tab as it stands, when that tab is on that step's page; otherwise from the start. */
   resume?: true;
 }
 
-/** A control's place in its step picture, as 0-1 of the picture. */
 export interface PictureTarget {
   x: number;
   y: number;
@@ -168,7 +124,6 @@ export interface PictureTarget {
   h: number;
 }
 
-/** Protocol 2, staff only: open `startUrl` in a new tab and play the tour from `stepIndex`. */
 export interface WebTourStartMessage {
   type: 'web-tour/start';
   startUrl: string;
@@ -176,23 +131,19 @@ export interface WebTourStartMessage {
   tour: WebTourStartTour;
 }
 
-/** Protocol 6, staff only: the same tour played in check mode, reported only as check results. */
 export interface WebTourCheckStartMessage {
   type: 'web-tour/check';
   startUrl: string;
   stepIndex: number;
   tour: WebTourStartTour;
-  /** A nonce the page picks; every result of this run echoes it. */
   runId: string;
 }
 
-/** Protocol 8, staff only: the extension loads the published tour itself and opens it. */
 export interface WebTourOpenMessage {
   type: 'web-tour/open';
   setId: string;
 }
 
-/** Protocol 11, staff only: whether the extension holds a Google sign-in; `connect` asks Google for one. */
 export interface SchoologySignInMessage {
   type: 'schoology/signed-in' | 'schoology/connect';
 }
@@ -202,12 +153,10 @@ export interface SchoologySignInReply {
   signedIn: boolean;
 }
 
-/** Protocol 14, staff only: Chrome checks the store for a newer extension and reloads into it (WEB_TOURS_CROSS_SITE.md X15). */
 export interface ExtensionUpdateMessage {
   type: 'extension/update';
 }
 
-/** `available` means the extension is about to reload into the new version. */
 export type ExtensionUpdateStatus = 'available' | 'none' | 'throttled';
 
 export interface ExtensionUpdateReply {
@@ -220,18 +169,14 @@ export interface WebTourStartReply {
   tabId: number;
 }
 
-/** Name of the port a page opens to follow a tour's progress (protocol 2). */
 export const WEB_TOUR_PORT = 'web-tour';
 
-/** Page to extension on the `web-tour` port. */
 export interface WebTourWatchMessage {
   type: 'web-tour/watch';
   setId: string;
-  /** The protocol the page reads; sent only to an extension at protocol 4 or later, which rejects nothing else. */
   protocol?: number;
 }
 
-/** Extension to page on the `web-tour` port: `role` found clearly (or by role and name, before protocol 4), `text`/`css` found only by that clue (before protocol 4), `score` a weak scored match, `none` the picture fallback. */
 export type WebTourProgressMessage =
   | {
       type: 'web-tour/step';
@@ -244,7 +189,6 @@ export type WebTourProgressMessage =
   | { type: 'web-tour/exit'; setId: string; stepIndex: number }
   | { type: 'web-tour/closed'; setId: string; stepIndex: number };
 
-/** Extension to page on the `web-tour` port during a check run (protocol 6); `done` false means it stopped early. */
 export type WebTourCheckProgress =
   | {
       type: 'web-tour/check-step';
@@ -262,7 +206,6 @@ export type WebTourCheckProgress =
       done: boolean;
     };
 
-/** Extension to page on the `web-tour` port (protocol 7): scrubbed clues of the best candidate for a missed or weak step; `runId` marks a check run. */
 export interface WebTourSuggestPost {
   type: 'web-tour/suggest';
   setId: string;
@@ -289,11 +232,9 @@ export interface PingReply {
   protocol: number;
   version: string;
   profile: ExtensionProfile;
-  /** Protocol 13; absent when Chrome wouldn't say. */
   install?: ExtensionInstall;
 }
 
-/** `unavailable`: the extension couldn't load the tour for `web-tour/open`, so the page falls back to handing it over. */
 export type ExtensionErrorCode =
   'unsupported' | 'invalid' | 'refused' | 'unavailable';
 
@@ -310,9 +251,7 @@ export type ExtensionReply =
   | ExtensionErrorReply;
 
 interface MessageSpec {
-  /** Refused unless the Chrome profile is a staff account (D3). */
   staffOnly: boolean;
-  /** Exact keys besides `type`, each with its validator. */
   fields: Record<string, (value: unknown) => boolean>;
 }
 
@@ -325,11 +264,9 @@ const START_SPEC: MessageSpec = {
   },
 };
 
-/** A published tour's id, as the `/tour/{setId}` link carries it. */
 export const isTourSetId = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 
-/** A check run's id: short, plain characters only. */
 export const isCheckRunId = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(v);
 
@@ -361,7 +298,6 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 const hasSpec = (type: string): type is ExtensionMessageType =>
   Object.prototype.hasOwnProperty.call(MESSAGE_SPECS, type);
 
-/** Checks a message against its schema: known type, exact keys, valid fields. */
 export function parseExtensionMessage(raw: unknown): ParsedMessage {
   if (!isPlainObject(raw) || typeof raw.type !== 'string') {
     return { kind: 'invalid' };
@@ -378,7 +314,6 @@ export function parseExtensionMessage(raw: unknown): ParsedMessage {
       : undefined;
     if (!check?.(raw[key])) return { kind: 'invalid' };
   }
-  // Every key was checked against the spec for this type above.
   return {
     kind: 'ok',
     message: raw as unknown as ExtensionMessage,
@@ -386,7 +321,6 @@ export function parseExtensionMessage(raw: unknown): ParsedMessage {
   };
 }
 
-/** The only URLs the extension will open: absolute `https:` with no credentials (D3). */
 export function isOpenableUrl(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 2048) return false;
   let url: URL;
@@ -403,7 +337,6 @@ export function isOpenableUrl(value: unknown): value is string {
   );
 }
 
-/** Classifies a Chrome profile email; empty means no signed-in profile. */
 export function profileFromEmail(email: string | undefined): ExtensionProfile {
   const trimmed = (email ?? '').trim().toLowerCase();
   if (trimmed === '') return 'none';
@@ -416,9 +349,7 @@ export function profileFromEmail(email: string | undefined): ExtensionProfile {
 const MAX_STEPS = 200;
 const MAX_TEXT = 4000;
 const MAX_CLUE = 500;
-/** The 5 MB upload cap (WEB_TOUR_PICTURE_MAX_BYTES) as base64, so any stored picture fits. */
 export const MAX_PICTURE_CHARS = Math.ceil((5 * 1024 * 1024) / 3) * 4;
-/** Pictures past this many base64 characters in one tour are dropped (the extension's 10 MB session store). */
 export const MAX_PICTURE_TOTAL_CHARS = 8 * 1024 * 1024;
 const PICTURE_MIMES: readonly WebTourPictureBytes['mime'][] = [
   'image/png',
@@ -454,7 +385,6 @@ function parseFrames(v: unknown): WebTourFrame[] | null {
   return out;
 }
 
-/** A locator checked key by key, or null; the same validator the start message uses. */
 export const parseWebTourLocator = (v: unknown): WebTourLocator | null =>
   parseLocator(v);
 
@@ -527,7 +457,6 @@ function parsePicture(v: unknown): WebTourPictureBytes | null {
   return { mime, data: v.data, w, h };
 }
 
-/** The tour in a `web-tour/start` message, checked field by field; null if anything is off. */
 export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   if (
     !isPlainObject(raw) ||
@@ -601,7 +530,6 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     ids.add(s.id);
     out.push(step);
   }
-  // A tour needs a step with a target to open on (X8).
   if (ids.size === 0) return null;
   const conditions =
     raw.conditions === undefined
@@ -625,7 +553,6 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   const press =
     raw.press === undefined ? undefined : parseStepPress(raw.press, ids);
   if (press === null) return null;
-  // `stopAt` may be one past the last step: the run plays the whole tour, then hands over.
   const stepIndex = (v: unknown, max: number): v is number =>
     Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
   if (raw.fastTo !== undefined && !stepIndex(raw.fastTo, steps.length - 1))
@@ -650,7 +577,6 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   };
 }
 
-/** What a check does itself by targeted step id; null when anything is off. */
 function parseStepPress(
   v: unknown,
   stepIds: ReadonlySet<string>
@@ -664,7 +590,6 @@ function parseStepPress(
   return out;
 }
 
-/** Ids of targeted steps the tour has, each once; null when anything is off. */
 function parseStepIds(
   v: unknown,
   stepIds: ReadonlySet<string>
@@ -678,7 +603,6 @@ function parseStepIds(
   return [...out];
 }
 
-/** Set step pages by id, each an openable page without a wildcard for a targeted step; null when anything is off. */
 function parseStepOpenUrls(
   v: unknown,
   stepIds: ReadonlySet<string>
@@ -693,7 +617,6 @@ function parseStepOpenUrls(
   return out;
 }
 
-/** A control's place in a picture, or null when it isn't one. */
 export function parsePictureTarget(v: unknown): PictureTarget | null {
   if (!isPlainObject(v) || !onlyKeys(v, ['x', 'y', 'w', 'h'])) return null;
   const { x, y, w, h } = v;
@@ -704,7 +627,6 @@ export function parsePictureTarget(v: unknown): PictureTarget | null {
   return { x, y, w, h };
 }
 
-/** Picture targets by step id, each for a step the tour has; null when anything is off. */
 function parseStepTargets(
   v: unknown,
   stepIds: ReadonlySet<string>
@@ -719,12 +641,10 @@ function parseStepTargets(
   return out;
 }
 
-/** Most shapes one step picture carries. */
 export const MAX_MARKUP_SHAPES = 40;
 const inPicture = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= -1 && v <= 2;
 
-/** Markup shapes as a picture draws them, or null when any is malformed. */
 export function parseMarkupShapes(v: unknown): TourMarkupShape[] | null {
   if (!Array.isArray(v) || v.length > MAX_MARKUP_SHAPES) return null;
   const out: TourMarkupShape[] = [];
@@ -765,7 +685,6 @@ export function parseMarkupShapes(v: unknown): TourMarkupShape[] | null {
   return out;
 }
 
-/** A tour's picture markup by step id, each for a step the tour has; null when anything is off. */
 export function parseStepMarkup(
   v: unknown,
   stepIds: ReadonlySet<string>
@@ -781,7 +700,6 @@ export function parseStepMarkup(
   return out;
 }
 
-/** One web step condition, or null when it is malformed. */
 export function parseWebTourCondition(v: unknown): WebTourCondition | null {
   if (!isPlainObject(v)) return null;
   if (v.kind === 'target' && onlyKeys(v, ['kind'])) return { kind: 'target' };
@@ -795,7 +713,6 @@ export function parseWebTourCondition(v: unknown): WebTourCondition | null {
   return null;
 }
 
-/** A tour's conditions by step id, each for a step the tour has; null when anything is off. */
 export function parseStepConditions(
   v: unknown,
   stepIds: ReadonlySet<string>
@@ -817,7 +734,6 @@ export function parseStepConditions(
   return out;
 }
 
-/** A message a page sends on the `web-tour` port, or null. */
 export function parseWebTourPortMessage(
   raw: unknown
 ): WebTourWatchMessage | null {
@@ -839,7 +755,6 @@ export function parseWebTourPortMessage(
 const isCheckProgress = (msg: WebTourPortPost): msg is WebTourCheckProgress =>
   msg.type === 'web-tour/check-step' || msg.type === 'web-tour/check-end';
 
-/** A port message as a page at `protocol` reads it: older pages get a weak match as `text`, and no check results or suggestions (null). */
 export function progressForPage(
   msg: WebTourPortPost,
   protocol: number

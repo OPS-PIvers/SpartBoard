@@ -1,5 +1,3 @@
-/** Project uploads → Drive (D20, §5.3): the project-shaped wrapper around `activityWallArchive`. */
-
 import * as admin from './firebaseAdmin';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
@@ -40,9 +38,6 @@ export interface ProjectArchiveResult {
   driveFileId?: string;
 }
 
-// ── Pure helpers (exported for tests) ──────────────────────────────────────
-
-/** The runId prefix is the only uid a Drive token is minted for, never the writable field. */
 export function teacherUidFromRunId(runId: string): string {
   const index = runId.indexOf('_');
   return index <= 0 ? '' : runId.slice(0, index);
@@ -53,7 +48,6 @@ export function projectIdFromRunId(runId: string): string {
   return index < 0 ? '' : runId.slice(index + 1);
 }
 
-/** The exact path `storage.rules` allows for this upload, and nothing else. */
 export function hasProjectUploadStoragePrefix(
   storagePath: string,
   runId: string,
@@ -66,7 +60,6 @@ export function hasProjectUploadStoragePrefix(
   return tail.length > 0 && !tail.includes('/');
 }
 
-/** `Projects/{run title} ({shortId})/{group name}` under the app's Drive folder. */
 export function buildProjectFolderPath(
   runTitle: string,
   runId: string,
@@ -78,14 +71,12 @@ export function buildProjectFolderPath(
   return `${PROJECTS_DRIVE_FOLDER}/${title} (${shortId})/${group}`;
 }
 
-/** Drive's preview URL shape depends on the kind of file, not on the widget. */
 export function archivableTypeForMime(mimeType: string): ArchivableType {
   if (mimeType.startsWith('image/')) return 'photo';
   if (mimeType.startsWith('video/')) return 'video';
   return 'file';
 }
 
-/** True when a written upload doc is one this pipeline owns. */
 export function shouldArchiveProjectUpload(
   data: Record<string, unknown> | undefined
 ): boolean {
@@ -95,7 +86,6 @@ export function shouldArchiveProjectUpload(
   return effectiveArchiveStatus(data) === 'firebase';
 }
 
-/** Queues a failed transit delete for the hourly wall sweeper; a no-op if already queued. */
 export async function enqueueProjectStorageCleanup(
   db: WallArchiveDeps['db'],
   input: ArchiveProjectUploadRequest
@@ -108,9 +98,6 @@ export async function enqueueProjectStorageCleanup(
     .catch(() => undefined);
 }
 
-// ── Archive core ───────────────────────────────────────────────────────────
-
-/** One upload, start to finish; the trigger catches rather than rethrowing into a retry loop. */
 export async function archiveProjectUploadCore(
   deps: WallArchiveDeps,
   input: ArchiveProjectUploadRequest
@@ -148,8 +135,6 @@ export async function archiveProjectUploadCore(
   const upload = (uploadSnap.data() ?? {}) as Record<string, unknown>;
   const storagePath =
     typeof upload.storagePath === 'string' ? upload.storagePath : '';
-  // A doc whose path points anywhere else is not this pipeline's to move, and
-  // following it would hand an arbitrary bucket object to the teacher's Drive.
   if (!hasProjectUploadStoragePrefix(storagePath, runId, groupId, uploadId)) {
     throw new HttpsError('failed-precondition', 'Upload path is not its own.');
   }
@@ -169,7 +154,6 @@ export async function archiveProjectUploadCore(
   let drivePermissionValue: DrivePermissionValue = 'domain';
   let accessToken = '';
 
-  /** Resolves true when this attempt settled the upload at 'lost'. */
   const writeFailure = async (error: unknown): Promise<boolean> => {
     const message =
       error instanceof Error ? error.message : 'Drive archive failed';
@@ -184,7 +168,6 @@ export async function archiveProjectUploadCore(
       const data = (fresh.data() ?? {}) as Record<string, unknown>;
       const previous =
         typeof data.attemptCount === 'number' ? data.attemptCount : 0;
-      // A teacher who never connected Drive must not exhaust the attempts.
       const attemptCount = needsConsent ? previous : previous + 1;
       const status = resolveFailedArchiveStatus(attemptCount, false);
       tx.set(
@@ -192,14 +175,12 @@ export async function archiveProjectUploadCore(
         {
           archiveStatus: status,
           archiveError: message.slice(0, 300),
-          // Lets the sweep back a teacher-side consent failure off for a day.
           archiveErrorReason: needsConsent
             ? 'needs-consent'
             : admin.firestore.FieldValue.delete(),
           attemptCount,
           lastAttemptAt: deps.now(),
           archiveStartedAt: admin.firestore.FieldValue.delete(),
-          // Kept so a resumed claim reuses the Drive copy instead of uploading again.
           ...(driveFileId ? { driveFileId } : {}),
         },
         { merge: true }
@@ -207,7 +188,6 @@ export async function archiveProjectUploadCore(
       return status === 'lost';
     });
     if (gone && driveFileId && accessToken) {
-      // The upload was deleted mid-archive, so its Drive copy is orphaned.
       await deps
         .deleteDriveFile(accessToken, driveFileId)
         .catch(() => undefined);
@@ -227,8 +207,6 @@ export async function archiveProjectUploadCore(
       'application/octet-stream';
 
     const teacherEmail = await deps.getUserEmail(teacherUid);
-    // A run carries no per-project visibility setting, so an upload always
-    // takes the domain-restricted share: the group has to be able to open it.
     const resolved = resolveDrivePermission('domain', teacherEmail);
     drivePermissionValue = resolved.value;
     accessToken = await deps.getAccessToken(teacherUid);
@@ -272,7 +250,6 @@ export async function archiveProjectUploadCore(
           folderPath
         );
       }
-      // An unrecorded copy could never be resumed, so remove it rather than orphan it.
       await deps.recordDriveUpload(uploadKey, driveFile.id).catch(async (e) => {
         await deps
           .deleteDriveFile(accessToken, driveFile.id)
@@ -282,8 +259,6 @@ export async function archiveProjectUploadCore(
       driveFileId = driveFile.id;
     }
 
-    // Re-applied even when resuming: a prior attempt may have uploaded the
-    // file and then failed to share it, so the permission was never set.
     if (resolved.permission) {
       await deps.setDrivePermission(
         accessToken,
@@ -306,7 +281,6 @@ export async function archiveProjectUploadCore(
   try {
     const written = await db.runTransaction(async (tx) => {
       const snap = await tx.get(uploadRef);
-      // An upload deleted mid-archive must not be recreated by the merge.
       if (!snap.exists) return false;
       tx.set(
         uploadRef,
@@ -325,7 +299,6 @@ export async function archiveProjectUploadCore(
       );
       return true;
     });
-    // Separate step: the Drive copy is durable, the transit delete is retryable.
     try {
       await deps.deleteObject(storagePath);
     } catch {
@@ -337,7 +310,6 @@ export async function archiveProjectUploadCore(
       }
     }
     if (!written) {
-      // The Drive copy is now unreferenced, so remove it (best effort).
       await deps
         .deleteDriveFile(accessToken, uploadedId)
         .catch(() => undefined);
@@ -362,8 +334,6 @@ function toProjectArchiveFailure(error: unknown, lost: boolean): HttpsError {
   return new HttpsError(code, message, { uploadLost: true });
 }
 
-// ── Trigger ────────────────────────────────────────────────────────────────
-
 async function runTriggerArchive(
   runId: string,
   groupId: string,
@@ -376,8 +346,6 @@ async function runTriggerArchive(
       uploadId,
     });
   } catch (error) {
-    // A trigger throw would only re-run the same failure; the attempt count on
-    // the doc is what stops it, and at MAX_ARCHIVE_ATTEMPTS it settles 'lost'.
     console.error(
       '[projectUploadArchive] archive failed',
       runId,

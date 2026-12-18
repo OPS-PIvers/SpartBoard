@@ -35,7 +35,6 @@ export default defineSettings<NeedDoPutThenConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: tileListEditor
         {
           key: 'needItems',
           type: 'custom',
@@ -45,7 +44,6 @@ export default defineSettings<NeedDoPutThenConfig>({
           searchTerms: ['whatYouNeed'],
           render: renderNeedItems,
         },
-        // schema-gap: textListEditor
         {
           key: 'doItems',
           type: 'custom',
@@ -55,7 +53,6 @@ export default defineSettings<NeedDoPutThenConfig>({
           searchTerms: ['whatYouDo'],
           render: renderDoItems,
         },
-        // schema-gap: tileListEditor
         {
           key: 'putItems',
           type: 'custom',
@@ -65,7 +62,6 @@ export default defineSettings<NeedDoPutThenConfig>({
           searchTerms: ['whereItGoes'],
           render: renderPutItems,
         },
-        // schema-gap: tileListEditor
         {
           key: 'thenItems',
           type: 'custom',
@@ -80,7 +76,6 @@ export default defineSettings<NeedDoPutThenConfig>({
     {
       id: 'behavior',
       fields: [
-        // Own button saves these.
         {
           key: 'doItems',
           type: 'custom',

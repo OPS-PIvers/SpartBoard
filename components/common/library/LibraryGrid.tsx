@@ -1,24 +1,3 @@
-/**
- * LibraryGrid — dnd-kit `SortableContext` wrapper for the library surface.
- *
- * Presentational only: it does not own item state. Consumers pass their
- * (already-ordered) items and a `renderCard` callback, and the grid wires
- * up the `DndContext` + `SortableContext` + `DragOverlay` around them.
- *
- * Drag is auto-disabled when `dragDisabled === true`. When `reorderLocked`
- * is set (but drag isn't fully disabled), drag handles are rendered at
- * reduced opacity with an explanatory tooltip from `reorderLockedReason`
- * — this is surfaced to cards via `LibraryGridLockContext`.
- *
- * The grid renders `emptyState` in place of the list when `items.length === 0`.
- *
- * Wave 3-B-3 adds an opt-in `useExternalDndContext` mode. When true, the grid
- * renders only the `SortableContext` and defers `DndContext` + `DragOverlay`
- * ownership to the parent (typically `LibraryDndContext`). This is what the
- * folder-drag-drop flow uses to share a single DndContext across both the
- * grid and the `FolderSidebar` so that cards can be dropped on folders.
- */
-
 import { createPortal } from 'react-dom';
 import { Z_INDEX } from '@/config/zIndex';
 import React, { useMemo, useState } from 'react';
@@ -47,13 +26,7 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { FolderRowButton } from './FolderViewHeader';
 
 interface LibraryGridExtraProps {
-  /**
-   * When true, the grid skips creating its own `DndContext` + `DragOverlay`
-   * and relies on a parent `DndContext` (e.g. `LibraryDndContext`). In this
-   * mode `onReorder` is ignored — the parent owns drag-end routing.
-   */
   useExternalDndContext?: boolean;
-  /** Static rows drawn after the items, e.g. teammates' banks filed in this folder. */
   trailingRows?: React.ReactNode[];
 }
 
@@ -171,7 +144,6 @@ export function LibraryGrid<TItem>(
     ? verticalListSortingStrategy
     : rectSortingStrategy;
 
-  // List rows share hairline dividers, matching Admin Settings lists.
   const containerClass = isListLayout
     ? 'flex flex-col divide-y divide-slate-200 border-y border-slate-200'
     : 'gap-3';

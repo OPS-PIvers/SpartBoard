@@ -1,4 +1,3 @@
-// "Hear it" for a teacher's typed IPA: a Cloud TTS voice reads the term with that pronunciation.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { SpeakDialect } from '@/types';
@@ -25,7 +24,6 @@ const cache = new Map<string, Promise<string>>();
 let player: HTMLAudioElement | null = null;
 let latest = 0;
 
-// A short silent WAV, played inside the click so Safari lets the later play() through.
 const SILENT =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 
@@ -37,7 +35,6 @@ const toUrl = (base64: string): string => {
 const isAbort = (err: unknown): boolean =>
   err instanceof DOMException && err.name === 'AbortError';
 
-/** Plays the term read with `ipa`; resolves false when no audio could be made. Call it from the click itself. */
 export async function hearIpa(
   input: HearIpaInput,
   call: HearIpaCall = callHearIpa
@@ -63,7 +60,6 @@ export async function hearIpa(
     logError('hearIpa', err, { dialect: input.dialect });
     return false;
   }
-  // A newer press took over the player.
   if (press !== latest) return true;
   try {
     audio.src = src;

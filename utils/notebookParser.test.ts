@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { parseNotebookFile, NotebookTooLargeError } from './notebookParser';
 
-// 1x1 transparent PNG.
 const PNG_1PX_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const pngBytes = (): Uint8Array =>
@@ -20,7 +19,6 @@ const pageSvg = (height: number, imageHrefs: string[] = []): string => {
   );
 };
 
-// Manifest with two lesson groups whose page order differs from filename order.
 const MANIFEST = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <manifest identifier="id1" xmlns="http://www.imsglobal.org/xsd/imscp_v1p1">
   <organizations>
@@ -61,7 +59,7 @@ describe('parseNotebookFile — raw .notebook', () => {
     const zip = new JSZip();
     zip.file('imsmanifest.xml', MANIFEST);
     zip.file('images/photo.png', pngBytes());
-    zip.file('images/nickle front #1.jpg', pngBytes()); // literal '#'
+    zip.file('images/nickle front #1.jpg', pngBytes());
     zip.file(
       'page2.svg',
       pageSvg(600, ['images/photo.png', 'images/nickle front #1.jpg'])
@@ -76,7 +74,6 @@ describe('parseNotebookFile — raw .notebook', () => {
     const result = await parseNotebookFile(file);
 
     expect(result.pages).toHaveLength(3);
-    // Manifest order: page2 (h600), page0 (h720), page1 (h600).
     const first = await blobText(result.pages[0].blob);
     const second = await blobText(result.pages[1].blob);
     expect(first).toContain('height="600"');
@@ -99,7 +96,6 @@ describe('parseNotebookFile — raw .notebook', () => {
       const svg = await blobText(page.blob);
       expect(svg).not.toContain('href="images/');
     }
-    // The image-bearing pages must contain data URIs.
     const page0 = await blobText(result.pages[0].blob);
     expect(page0).toContain('data:image/');
   });
@@ -107,13 +103,11 @@ describe('parseNotebookFile — raw .notebook', () => {
   it('resolves filenames containing a literal "#"', async () => {
     const file = await toFile(buildRawNotebook(), 'Sample.notebook');
     const result = await parseNotebookFile(file);
-    const page0 = await blobText(result.pages[0].blob); // page2 has both images
-    // Both images inlined -> two data URIs, zero leftover image refs.
+    const page0 = await blobText(result.pages[0].blob);
     expect((page0.match(/data:image\//g) ?? []).length).toBe(2);
   });
 
   it('injects the SVG namespace so pages render via <img>', async () => {
-    // SMART page SVGs omit xmlns; without it the page is a broken <img>.
     const file = await toFile(buildRawNotebook(), 'Sample.notebook');
     const result = await parseNotebookFile(file);
     const svg = await blobText(result.pages[0].blob);
@@ -210,9 +204,6 @@ describe('parseNotebookFile — .spartnb bundle', () => {
   });
 
   it('returns page blobs tagged image/svg+xml so they render via <img>', async () => {
-    // Without this MIME tag the blob inherits JSZip's application/octet-stream
-    // default, the upload to Storage is served back as octet-stream, and every
-    // imported page shows a broken-image icon.
     const zip = new JSZip();
     zip.file(
       'manifest.json',
@@ -236,7 +227,6 @@ describe('parseNotebookFile — size cap', () => {
     const zip = new JSZip();
     zip.file('page0.svg', pageSvg(600));
     const blob = await zip.generateAsync({ type: 'blob' });
-    // Force an over-cap reported size (>20MB) without allocating 20MB.
     const file = new File([blob], 'Huge.notebook');
     Object.defineProperty(file, 'size', { value: 21 * 1024 * 1024 });
 

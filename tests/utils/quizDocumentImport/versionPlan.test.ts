@@ -199,7 +199,6 @@ describe('buildVersionImport', () => {
       bankIds[3],
     ]);
 
-    // V10: two written questions in two sections, and no Stop between them.
     expect(split.quiz.sections?.map((s) => s.title)).toEqual([
       'Version Split Pt 1',
       'Version Split Pt 2',
@@ -311,7 +310,6 @@ describe('buildVersionImport', () => {
         })),
       });
     });
-    // A's two maps, plus B's unlinked first map.
     expect(uploads.sort()).toEqual(
       [...set.versions[0].questions[0].imageIds, b1].sort()
     );

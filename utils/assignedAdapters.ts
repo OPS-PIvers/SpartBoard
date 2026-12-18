@@ -20,19 +20,16 @@ import {
   type AssignedResponse,
 } from '@/utils/assignedStatus';
 
-/** A whole-number percent of points, or null without a score out of something. */
 const pctOf = (score?: number | null, max?: number | null) =>
   typeof score === 'number' && typeof max === 'number' && max > 0
     ? Math.round((score / max) * 100)
     : null;
 
-/** Assigned tab marks a kind's doc may carry once its Close and Move to Finished write them (D24, D5). */
 interface Marks {
   closedAt?: number | null;
   doneAt?: number | null;
 }
 
-/** A Video Activity response as the row counts it; a joined student is watching, so started. */
 export const videoActivityAssignedResponse = (
   r: Pick<VideoActivityResponse, 'classId' | 'classPeriod' | 'completedAt'>
 ): AssignedResponse => ({
@@ -42,7 +39,6 @@ export const videoActivityAssignedResponse = (
   submitted: r.completedAt != null,
 });
 
-/** Normalizes a Video Activity assignment; a view-only share has no scores (D16). */
 export function videoActivityAssignedInput(
   a: VideoActivityAssignment & Marks,
   extras: AssignedExtras
@@ -61,7 +57,6 @@ export function videoActivityAssignedInput(
   );
 }
 
-/** A Guided Learning response as the row counts it; a response doc exists only once a student starts. */
 export const guidedLearningAssignedResponse = (
   r: Pick<GuidedLearningResponse, 'classId' | 'classPeriod' | 'completedAt'>
 ): AssignedResponse => ({
@@ -71,7 +66,6 @@ export const guidedLearningAssignedResponse = (
   submitted: r.completedAt != null,
 });
 
-/** Normalizes a Guided Learning assignment; `archived` reads as ended (D20). */
 export function guidedLearningAssignedInput(
   a: GuidedLearningAssignment & Marks,
   extras: AssignedExtras
@@ -90,7 +84,6 @@ export function guidedLearningAssignedInput(
   );
 }
 
-/** A Mini App submission as the row counts it; submissions carry no class, so the caller names it. */
 export const miniAppAssignedResponse = (
   classId?: string,
   classPeriod?: string,
@@ -103,7 +96,6 @@ export const miniAppAssignedResponse = (
   scorePct: pctOf(best?.score, best?.maxScore),
 });
 
-/** Normalizes a Mini App assignment; only results-version 2 runs publish scores. */
 export function miniAppAssignedInput(
   a: MiniAppAssignment & Marks,
   extras: AssignedExtras
@@ -122,7 +114,6 @@ export function miniAppAssignedInput(
   );
 }
 
-/** A Flashcards progress doc as the row counts it; only a Check is submitted. */
 export const flashcardAssignedResponse = (
   r: Pick<FlashcardProgress, 'classId' | 'submittedAt' | 'score' | 'total'>
 ): AssignedResponse => ({
@@ -132,7 +123,6 @@ export const flashcardAssignedResponse = (
   scorePct: pctOf(r.score, r.total),
 });
 
-/** Normalizes a Flashcards assignment; a Study resource never publishes scores. */
 export function flashcardAssignedInput(
   a: FlashcardAssignment & Marks,
   extras: AssignedExtras
@@ -150,7 +140,6 @@ export function flashcardAssignedInput(
   );
 }
 
-/** A Writing response as the row counts it; a piece out for revising is not turned in. */
 export const writingAssignedResponse = (
   r: Pick<WritingResponse, 'classId' | 'status'>
 ): AssignedResponse => ({
@@ -159,7 +148,6 @@ export const writingAssignedResponse = (
   submitted: r.status === 'turned-in' || r.status === 'returned',
 });
 
-/** Normalizes a Writing record; grading and publishing live on its session, null while it loads. */
 export function writingAssignedInput(
   record: WritingAssignmentRecord & Marks,
   session: Pick<
@@ -182,13 +170,11 @@ export function writingAssignedInput(
   );
 }
 
-/** One student's Activity Wall posts as the row counts them: a post is submitted work. */
 export const activityWallAssignedResponse = (): AssignedResponse => ({
   started: true,
   submitted: true,
 });
 
-/** Normalizes an Activity Wall assignment; a wall publishes no scores. */
 export function activityWallAssignedInput(
   a: ActivityWallAssignment,
   extras: AssignedExtras

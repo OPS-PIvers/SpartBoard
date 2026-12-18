@@ -5,13 +5,6 @@ import {
   __resetGlobalPermissionsErrorsForTests,
 } from '@/utils/globalPermissionsErrors';
 
-/**
- * Module-level dispatch that surfaces a "feature availability may be stale"
- * toast ONCE per session when the `global_permissions` snapshot fails. The
- * latch prevents a retrying snapshot from fanning out five toasts. The
- * `__resetForTests` export resets the module-level singleton per case.
- */
-
 describe('globalPermissionsErrors', () => {
   beforeEach(() => {
     __resetGlobalPermissionsErrorsForTests();
@@ -28,15 +21,12 @@ describe('globalPermissionsErrors', () => {
     const handler = vi.fn();
     setGlobalPermissionsErrorHandler(handler);
     expect(reportGlobalPermissionsError()).toBe(true);
-    // Subsequent reports are latched no-ops.
     expect(reportGlobalPermissionsError()).toBe(false);
     expect(reportGlobalPermissionsError()).toBe(false);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it('returns false and does not latch when no handler is registered', () => {
-    // A report before any handler exists must NOT consume the latch — a
-    // later report, once a handler is registered, still needs to surface.
     expect(reportGlobalPermissionsError()).toBe(false);
 
     const handler = vi.fn();
@@ -61,10 +51,8 @@ describe('globalPermissionsErrors', () => {
 
     __resetGlobalPermissionsErrorsForTests();
 
-    // Latch is cleared, but so is the handler — a bare report is a no-op.
     expect(reportGlobalPermissionsError()).toBe(false);
 
-    // Re-registering surfaces again in the fresh session.
     const second = vi.fn();
     setGlobalPermissionsErrorHandler(second);
     expect(reportGlobalPermissionsError()).toBe(true);

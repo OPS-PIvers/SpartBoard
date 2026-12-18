@@ -135,16 +135,13 @@ describe('TargetPicker', () => {
     expect(
       screen.getByRole('option', { name: 'Grades 9-12' })
     ).toBeInTheDocument();
-    // Strands start collapsed.
     expect(screen.queryByText('R9')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Reading/ }));
     fireEvent.click(screen.getByRole('button', { name: /Writing/ }));
-    // Standards collapsed: R9 and W1 visible, benchmarks hidden.
     expect(screen.getByText('R9')).toBeInTheDocument();
     expect(screen.getByText('W1')).toBeInTheDocument();
     expect(screen.queryByText('Analyze ads')).toBeNull();
     expect(screen.queryByText('Evaluate sources')).toBeNull();
-    // Social Studies is filtered out by subject.
     expect(screen.queryByText('Public Policy')).toBeNull();
   });
 
@@ -192,7 +189,6 @@ describe('TargetPicker', () => {
     fireEvent.change(screen.getByPlaceholderText('Search by code or text'), {
       target: { value: 'analyze' },
     });
-    // Matching benchmark shown under its auto-expanded standard; others gone.
     expect(screen.getByText('Analyze ads')).toBeInTheDocument();
     expect(screen.getByText('Reading')).toBeInTheDocument();
     expect(screen.queryByText('W1')).toBeNull();

@@ -34,11 +34,6 @@ export const BackgroundsUploadsPanel: React.FC<
     recordRecentBackground,
   } = useAuth();
 
-  /**
-   * Apply an upload and record it as a recent. Fire-and-forget on the
-   * record — a failed Firestore write should not block the visual change
-   * the user already saw on screen.
-   */
   const applyUpload = (url: string) => {
     setBackground(url);
     recordRecentBackground(url).catch((err) => {
@@ -77,7 +72,6 @@ export const BackgroundsUploadsPanel: React.FC<
 
   useDriveReconnected(() => setHasFetchedDrive(false));
 
-  // The picker shows its own errors; a saved file also joins the uploads grid.
   const uploadToDrive = async (file: File): Promise<string> => {
     const url = await uploadBackgroundToDrive(file);
     setUserUploads((prev) => [url, ...prev]);
@@ -97,8 +91,6 @@ export const BackgroundsUploadsPanel: React.FC<
     });
   };
 
-  // Build BackgroundItem shapes from the raw URL list so the shared
-  // BackgroundThumbnail component can render them with the favorite affordance.
   const uploadItems: BackgroundItem[] = userUploads.map((url) => ({
     id: url,
     label: t('backgrounds.uploadedImage', { defaultValue: 'Uploaded image' }),

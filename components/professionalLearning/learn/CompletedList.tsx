@@ -24,7 +24,6 @@ interface Props {
   onOpenPath: (pathId: string) => void;
 }
 
-/** One completion record with its certificate and Keep Certified copy (L24, L25). */
 const RecordRow: React.FC<{
   record: LearningRecord;
   onOpen: (() => void) | null;
@@ -35,7 +34,6 @@ const RecordRow: React.FC<{
   const print = () => {
     setError('');
     try {
-      // A beforePrint hook makes the print wait for the certificate's web fonts.
       printHtmlDocument({
         ...certificateDocument(record, window.location.origin),
         awaitImages: true,
@@ -147,7 +145,6 @@ const RecordRow: React.FC<{
   );
 };
 
-/** Modules and paths the signed-in person completed, newest first, from their records. */
 export const CompletedList: React.FC<Props> = ({
   data,
   onOpen,

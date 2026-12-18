@@ -94,7 +94,6 @@ describe('landingRowState', () => {
     expect(landingRowState(closed, checked(closed, 'turned-in'), NOW)).toBe(
       'turned-in'
     );
-    // A device attempt left unsubmitted still shows as closed.
     expect(landingRowState(closed, checked(closed, 'in-progress'), NOW)).toBe(
       'closed'
     );

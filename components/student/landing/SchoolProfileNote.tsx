@@ -7,12 +7,10 @@ import { browserName, type SchoolProfileState } from '@/utils/schoolProfile';
 
 interface SchoolProfileNoteProps {
   state: Exclude<SchoolProfileState, 'ok'>;
-  /** Assignments on the page that need a school Chrome profile. */
   count: number;
   onRecheck: () => void;
 }
 
-/** Tells a student which assignments won't open in this browser, with the steps to open them. */
 export const SchoolProfileNote: React.FC<SchoolProfileNoteProps> = ({
   state,
   count,

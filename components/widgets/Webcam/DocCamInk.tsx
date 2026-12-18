@@ -21,7 +21,6 @@ interface LayerProps {
   onStroke: (stroke: PathObject) => void;
 }
 
-/** Canvas over the Camera feed that shows ink and, in draw mode, takes pen input. */
 export const DocCamInkLayer: React.FC<LayerProps> = ({
   strokes,
   frame,
@@ -33,7 +32,6 @@ export const DocCamInkLayer: React.FC<LayerProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [draft, setDraft] = useState<PathObject | null>(null);
   const pointerId = useRef<number | null>(null);
-  // Points live in a ref too so a fast flick's last moves aren't lost before a re-render.
   const draftRef = useRef<PathObject | null>(null);
 
   const finishStroke = () => {

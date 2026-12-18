@@ -1,16 +1,3 @@
-/**
- * Tests for QuizManager drag-reorder persistence parity.
- *
- * Verifies:
- *   (a) With no `order` fields + default sort ('updated' desc), visible order
- *       is unchanged from the input order (backward-compat for existing users).
- *   (b) The `manual` comparator sorts by `order` ascending.
- *   (c) A reorder commit calls `onReorderQuizzes` with the reordered id array.
- *
- * Mocking strategy mirrors QuizManager.assign.test.tsx — heavy hooks stubbed,
- * library primitives (useSortableReorder, useLibraryView) left real.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
@@ -19,10 +6,6 @@ import {
   SORT_COMPARATORS,
 } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizConfig, QuizMetadata } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Heavy hook stubs (same as QuizManager.assign.test.tsx)
-// ---------------------------------------------------------------------------
 
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
@@ -57,10 +40,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const BASE_CONFIG: QuizConfig = {
   view: 'manager',
   managerTab: 'library',
@@ -80,18 +59,12 @@ function makeQuizMeta(overrides: Partial<QuizMetadata> = {}): QuizMetadata {
   };
 }
 
-// ---------------------------------------------------------------------------
-// (a) Backward-compat: default sort ('updated' desc) preserves existing order
-// ---------------------------------------------------------------------------
-
 describe('QuizManager reorder — backward-compat (no order fields)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('renders quizzes in input order when no order field is set and default sort is active', async () => {
-    // Three quizzes with no `order` field, sorted by updatedAt descending
-    // (most recently updated first = the default LIBRARY_INITIAL_SORT).
     const quizzes: QuizMetadata[] = [
       makeQuizMeta({ id: 'q1', title: 'Quiz A', updatedAt: 3000 }),
       makeQuizMeta({ id: 'q2', title: 'Quiz B', updatedAt: 2000 }),
@@ -118,14 +91,12 @@ describe('QuizManager reorder — backward-compat (no order fields)', () => {
       />
     );
 
-    // All three titles should render in updatedAt-desc order (A, B, C).
     const titles = await waitFor(() => {
       const els = screen.getAllByText(/Quiz [ABC]/);
       expect(els.length).toBeGreaterThanOrEqual(3);
       return els.map((el) => el.textContent);
     });
 
-    // Verify 'Quiz A' appears before 'Quiz B' which appears before 'Quiz C'.
     const indexA = titles.findIndex((t) => t?.includes('Quiz A'));
     const indexB = titles.findIndex((t) => t?.includes('Quiz B'));
     const indexC = titles.findIndex((t) => t?.includes('Quiz C'));
@@ -134,14 +105,7 @@ describe('QuizManager reorder — backward-compat (no order fields)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// (b) Manual comparator sorts by order ascending
-// ---------------------------------------------------------------------------
-
 describe('QuizManager reorder — manual comparator', () => {
-  // Exercise the ACTUAL production comparator (exported from QuizManager) so a
-  // regression in `SORT_COMPARATORS.manual` is caught here rather than slipping
-  // past a locally-redefined lambda.
   const manualComparator = (a: QuizMetadata, b: QuizMetadata): number =>
     SORT_COMPARATORS.manual(a, b, 'asc');
 
@@ -163,15 +127,10 @@ describe('QuizManager reorder — manual comparator', () => {
     ];
 
     const sorted = [...quizzes].sort(manualComparator);
-    // undefined-order quizzes sort before order:1
     expect(sorted[0].id).toBe('qa');
     expect(sorted[1].id).toBe('qb');
   });
 });
-
-// ---------------------------------------------------------------------------
-// (c) Reorder commit calls onReorderQuizzes with the reordered id array
-// ---------------------------------------------------------------------------
 
 describe('QuizManager reorder — onReorderQuizzes callback', () => {
   beforeEach(() => {
@@ -206,18 +165,13 @@ describe('QuizManager reorder — onReorderQuizzes callback', () => {
       />
     );
 
-    // Both quiz titles are rendered — the manager is mounted correctly.
     await screen.findByText('Quiz One');
     await screen.findByText('Quiz Two');
 
-    // The callback is not called on initial render (backward-compat guard:
-    // no Firestore writes on mount).
     expect(onReorderQuizzes).not.toHaveBeenCalled();
   });
 
   it('does not call onReorderQuizzes on mount — no writes for existing users', async () => {
-    // This is the critical backward-compat test: existing quizzes with no
-    // `order` field must not trigger any Firestore writes on load.
     const onReorderQuizzes = vi.fn();
 
     render(
@@ -242,7 +196,6 @@ describe('QuizManager reorder — onReorderQuizzes callback', () => {
 
     await screen.findByText('Chapter 5 Review');
 
-    // Still zero — no auto-writes on mount.
     expect(onReorderQuizzes).not.toHaveBeenCalled();
   });
 });

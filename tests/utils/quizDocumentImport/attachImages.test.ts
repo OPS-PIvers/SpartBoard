@@ -1,9 +1,3 @@
-/**
- * Pictures from a Word test becoming quiz stimuli
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D13, D14). The ids a question carries
- * between the read and the save are the reader's own, so the thing under test
- * is that every one of them is either swapped for a real stimulus or dropped.
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   attachDocumentImages,
@@ -44,7 +38,6 @@ function quiz(questions: QuizQuestion[], stimuli?: QuizData['stimuli']) {
   } satisfies QuizData;
 }
 
-/** An uploader that hands back a predictable Drive id per picture. */
 function uploader(over: Partial<StimulusUploader> = {}): StimulusUploader {
   return {
     upload: vi.fn((img: ExtractedImage) =>
@@ -74,7 +67,6 @@ describe('attachDocumentImages', () => {
     expect(stimulus.driveFileId).toBe('drive-img-1');
     expect(stimulus.url).toContain('drive-img-1');
     expect(stimulus.label).toBe('img-1.png');
-    // The reader's id must not survive into a saved quiz.
     expect(result.questions[0].stimulusIds).toEqual([stimulus.id]);
   });
 
@@ -89,7 +81,6 @@ describe('attachDocumentImages', () => {
       up
     );
 
-    // D14 — one stimulus, two pointers, not two copies in the teacher's Drive.
     expect(up.upload).toHaveBeenCalledTimes(1);
     expect(result.stimuli).toHaveLength(1);
     const stimulusId = result.stimuli?.[0].id;
@@ -99,7 +90,6 @@ describe('attachDocumentImages', () => {
 
   it('never uploads a picture whose question the teacher unticked', async () => {
     const up = uploader();
-    // The review table already removed q2, so img-2 has nothing pointing at it.
     const result = await attachDocumentImages(
       quiz([question({ stimulusIds: ['img-1'] })]),
       [image('img-1'), image('img-2')],
@@ -122,7 +112,6 @@ describe('attachDocumentImages', () => {
     );
 
     expect(result.questions[0].stimulusIds).toHaveLength(1);
-    // A dangling pointer would render as a broken stimulus for a student.
     expect(result.questions[1].stimulusIds).toBeUndefined();
   });
 
@@ -186,8 +175,6 @@ describe('attachDocumentImages', () => {
       )
     ).rejects.toThrow('Drive is full.');
 
-    // Half a quiz's pictures left in Drive with nothing pointing at them is
-    // litter the teacher would have to find and delete by hand.
     expect(remove).toHaveBeenCalledWith('drive-img-1');
   });
 

@@ -1,4 +1,3 @@
-// Thread B owns this file: the Agenda deck, its sharing, pinned links and the Class page link (D6 to D12, D18, D24).
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Presentation } from 'lucide-react';
@@ -66,7 +65,6 @@ function shareErrorText(t: TFn, err: unknown): string | null {
       defaultValue: "Only the deck's owner can change its sharing.",
     });
   }
-  // The sign-in toast already fired for this one.
   if (isDriveAuthError(err)) return null;
   if (err instanceof Error && err.name.startsWith('Dev')) return err.message;
   return t('course.agenda.shareFailed', {
@@ -77,7 +75,6 @@ function shareErrorText(t: TFn, err: unknown): string | null {
 export const AgendaSetup: React.FC<
   CourseGroupProps & {
     courses?: readonly Course[];
-    /** Edit Class page: no row spacing and a full-size, clearly visible button. */
     onPage?: boolean;
   }
 > = ({ group, saveCourse, courses = [], onPage = false }) => {
@@ -92,7 +89,6 @@ export const AgendaSetup: React.FC<
   const setError = (next: string | null) => setStatus({ error: next });
 
   const course = group.course;
-  // Stays busy until the saved Course arrives, so the next save sends its new updatedAt.
   const busy =
     status.busy ||
     (status.creating && !course) ||
@@ -128,7 +124,6 @@ export const AgendaSetup: React.FC<
         action: 'save',
         course: courseSaveInput(group, patch),
       });
-      // A new Course keeps the controls busy until it arrives, so a second save can't create another.
       setStatus({ savedFrom: course?.updatedAt ?? null, creating: !course });
       return true;
     } catch (err) {
@@ -181,10 +176,8 @@ export const AgendaSetup: React.FC<
     }
   };
 
-  // Default plan: a replaced public deck gets the D23 offer to go back to Orono only.
   const offerStopSharing = async (old: CourseAgenda) => {
     if (!drive || !domain) return;
-    // Another Course's families still need the deck public.
     if (
       courses.some(
         (c) =>
@@ -233,7 +226,6 @@ export const AgendaSetup: React.FC<
     }
   };
 
-  // Saves the chosen deck, offers the sharing it needs, then offers to un-share the one it replaced.
   const applyDeck = async (next: CourseAgenda) => {
     if (next.fileId === agenda?.fileId) return true;
     const old = agenda;
@@ -270,7 +262,6 @@ export const AgendaSetup: React.FC<
     return done;
   };
 
-  // A pasted link this app hasn't opened yet needs one Picker click, since Drive only lets it see files picked there.
   const pasteDeck = async (text: string) => {
     let done = false;
     await run(async () => {

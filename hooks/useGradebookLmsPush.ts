@@ -47,16 +47,12 @@ export interface GradebookPushOutcome {
 }
 
 export interface GradebookLmsPush {
-  /** Undefined while the session is read; null when the assignment has no LMS link. */
   link: GradebookLmsLink | undefined;
-  /** What a push would send right now, or null when there is no usable scale. */
   plan: GradebookPushPlan | null;
   push: () => Promise<GradebookPushOutcome | null>;
-  /** The tool-column confirmation dialog, when one is open. */
   dialog: React.ReactNode;
 }
 
-/** D22 Push from the column header: final scores to the assignment's Classroom or Schoology link. */
 export function useGradebookLmsPush(
   column: GradebookColumnRef,
   cells: GradebookCellData[],
@@ -69,9 +65,7 @@ export function useGradebookLmsPush(
     [rosters]
   );
   const pushable = isGradebookPushKind(column.kind);
-  // AB-389: the server builds the grades from the same final scores this column shows.
   const pushKind = column.kind === 'video-activity' ? 'va' : 'quiz';
-  // The grid shows one class, so the server pushes only its students.
   const scopeUids = cells.map((c) => c.student.uid);
   const [loaded, setLoaded] = useState<{
     sessionId: string;
@@ -168,7 +162,6 @@ export function useGradebookLmsPush(
       };
     }
     if (link.lms === 'schoology' && link.mode === 'tool-column') {
-      // The hook reports through onToolColumnDone, after any confirmation.
       await toolColumn.start();
       return null;
     }

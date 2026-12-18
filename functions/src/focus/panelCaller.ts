@@ -1,4 +1,3 @@
-// Who a Focus side panel request comes from: the Chrome token's district email, mapped to a trusted SpartBoard account.
 import { trustedUserForEmail } from '../trustedSignIn';
 import {
   DISTRICT_DOMAIN,
@@ -25,7 +24,6 @@ const liveDeps = (): PanelCallerDeps => ({
   userForEmail: trustedUserForEmail,
 });
 
-/** The staff member a side panel token belongs to, as the callables see a signed-in teacher (H7). */
 export async function panelCaller(
   token: string,
   deps: PanelCallerDeps = liveDeps()
@@ -33,7 +31,6 @@ export async function panelCaller(
   if (!deps.clientId)
     throw new ExtensionCallError(503, 'Focus is not set up yet.');
   const email = await verifiedTokenEmail(token, deps, DISTRICT_DOMAIN, SIGN_IN);
-  // Any Auth error other than a missing account is a 500, which the panel treats as offline and retries.
   const user = await deps.userForEmail(email);
   if (!user)
     throw new ExtensionCallError(

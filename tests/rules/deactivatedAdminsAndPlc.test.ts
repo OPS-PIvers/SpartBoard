@@ -1,9 +1,3 @@
-// A deactivated operator-org member loses /admins grants (AB-141) and PLC access (AB-146);
-// active members and an /admins doc with no operator-org member doc keep theirs.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

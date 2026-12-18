@@ -35,7 +35,6 @@ interface ViewerProps {
   hasAssets: boolean | undefined;
   showAssets: boolean;
   setShowAssets: (show: boolean) => void;
-  /** Omitted in a sub share, where the notebook is all there is to show. */
   handleClose?: () => void;
   onShare?: (e: React.MouseEvent) => void;
   currentPage: number;
@@ -54,10 +53,8 @@ interface ViewerProps {
   onMovePage?: (dir: -1 | 1) => void;
   canMoveEarlier?: boolean;
   canMoveLater?: boolean;
-  /** Hide/unhide the current page from presenting. */
   onToggleHiddenPage?: () => void;
   pageOpBusy?: boolean;
-  /** Dev-harness only: open the page-jump menu on mount for screenshots. */
   initialJumpMenuOpen?: boolean;
 }
 
@@ -86,7 +83,6 @@ export const Viewer: React.FC<ViewerProps> = ({
   initialJumpMenuOpen = false,
 }) => {
   const [jumpMenuOpen, setJumpMenuOpen] = useState(initialJumpMenuOpen);
-  // Fit resets whenever the page or the notebook changes.
   const zoom = useNotebookZoom(`${activeNotebook.id}:${currentPage}`);
   const jumpTriggerRef = useRef<HTMLButtonElement>(null);
   const iconStyle = {
@@ -96,19 +92,11 @@ export const Viewer: React.FC<ViewerProps> = ({
   const toolBtnClass =
     'rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all shadow-xs disabled:opacity-40';
   const toolBtnStyle = { padding: 'min(8px, 2cqmin)' };
-  // Optional lesson grouping (derived from the notebook's manifest at import,
-  // for both raw .notebook and converted .spartnb files). Find which lesson
-  // the current page falls in.
-  // Hidden pages (answer keys) are skipped by prev/next and excluded from the
-  // page counter/progress, but stay reachable from the jump menu.
   const totalPages = activeNotebook.pageUrls.length;
   const hiddenPages = effectiveHiddenPages(
     activeNotebook.hiddenPages,
     totalPages
   );
-  // Raw (non-effective) hidden state drives the badge/toggle so an
-  // all-hidden notebook still shows the page as hidden instead of unhiding
-  // it on click; prev/next/counter/progress use the effective set above.
   const isCurrentHidden = normalizeHiddenPages(
     activeNotebook.hiddenPages,
     totalPages

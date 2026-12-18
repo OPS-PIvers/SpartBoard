@@ -1,4 +1,3 @@
-/** The Assigned tab's class status words (ASSIGNED_TAB.md D2), shown in place of Live, Paused or Ended. */
 export type MonitorClassStatus =
   'open' | 'paused' | 'ready' | 'scheduled' | 'closed';
 

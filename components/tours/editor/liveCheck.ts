@@ -1,7 +1,6 @@
 import type { GuidedLearningStep, TourReview } from '@/types';
 import { tourPlaytestKey } from '@/components/tours/tourPlaytest';
 
-/** Newest note left on the tour or one of its current steps; null when none are open. */
 export const newestOpenNote = (
   review: TourReview | null | undefined,
   steps: readonly Pick<GuidedLearningStep, 'id'>[]
@@ -17,7 +16,6 @@ export const newestOpenNote = (
   return times.length > 0 ? Math.max(...times) : null;
 };
 
-/** A Live tour needs a check only while playtest notes are open and it hasn't been played through since. */
 export const liveCheckNeeded = (
   review: TourReview | null | undefined,
   steps: readonly Pick<GuidedLearningStep, 'id' | 'tour'>[]

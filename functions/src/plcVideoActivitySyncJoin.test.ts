@@ -1,12 +1,3 @@
-// Cloud Function unit tests for `handleJoinPlcVideoActivitySyncGroup`
-// (Phase 4). Mirrors `plcQuizSyncJoin.test.ts` exactly except the
-// expected synced collection is `synced_video_activities` and the
-// per-PLC subcollection is `video_activities` rather than `quizzes`.
-//
-// The membership gate is the security-critical invariant — anyone who
-// knows a plcVideoActivityId could otherwise sneak into the participants
-// map of the canonical synced group and start publishing edits.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -28,10 +19,6 @@ vi.mock('firebase-functions/v2/https', () => ({
 
 import { handleJoinPlcVideoActivitySyncGroup } from './plcVideoActivitySyncJoin';
 
-// ---------------------------------------------------------------------------
-// Stub Firestore — minimal surface for the transaction handler.
-// ---------------------------------------------------------------------------
-
 interface DocSnap {
   exists: boolean;
   data: () => Record<string, unknown> | undefined;
@@ -41,12 +28,10 @@ interface DocSnap {
 const at = (ms: number) => ({ toMillis: () => ms });
 
 interface StubState {
-  /** Server createTime millis per doc; the root defaults to 100, the header and group to 200. */
   createTimes?: { plc?: number; header?: number; group?: number };
   plc: Record<string, unknown> | null;
   entry: Record<string, unknown> | null;
   group: Record<string, unknown> | null;
-  /** Captured tx.update() calls — `[ref, patch]` per call. */
   updates: Array<{ path: string; patch: Record<string, unknown> }>;
   markers?: Record<string, Record<string, unknown>>;
   deletes?: string[];
@@ -118,10 +103,6 @@ function makeDb(state: StubState) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 const PLC_ID = 'plc-rules-test';
 const ENTRY_ID = 'pva-1';
 const SYNC_GROUP_ID = 'sync-group-1';
@@ -147,9 +128,6 @@ describe('handleJoinPlcVideoActivitySyncGroup - membership gate', () => {
     await expect(
       handleJoinPlcVideoActivitySyncGroup(db, NON_MEMBER_UID, PLC_ID, ENTRY_ID)
     ).rejects.toMatchObject({ code: 'permission-denied' });
-    // Critical invariant: a rejected caller must NOT have caused any
-    // participant writes. If this ever flips the security model has
-    // collapsed.
     expect(state.updates).toHaveLength(0);
   });
 
@@ -164,7 +142,7 @@ describe('handleJoinPlcVideoActivitySyncGroup - membership gate', () => {
   });
 
   it('rejects when memberUids is missing or non-array (treated as empty)', async () => {
-    state.plc = {}; // no memberUids field
+    state.plc = {};
     const db = makeDb(state) as unknown as Parameters<
       typeof handleJoinPlcVideoActivitySyncGroup
     >[0];
@@ -186,7 +164,7 @@ describe('handleJoinPlcVideoActivitySyncGroup - data shape gates', () => {
   });
 
   it('rejects when syncGroupId is missing (failed-precondition)', async () => {
-    state.entry = {}; // exists but no syncGroupId
+    state.entry = {};
     const db = makeDb(state) as unknown as Parameters<
       typeof handleJoinPlcVideoActivitySyncGroup
     >[0];
@@ -294,7 +272,7 @@ describe('handleJoinPlcVideoActivitySyncGroup - join semantics', () => {
     state.group = {
       plcId: PLC_ID,
       participants: { 'member-b': { joinedAt: 1000 } },
-    }; // no version field
+    };
     const db = makeDb(state) as unknown as Parameters<
       typeof handleJoinPlcVideoActivitySyncGroup
     >[0];

@@ -7,7 +7,6 @@ import { buildPhotoSticker, type ReferenceWidget } from './referenceLanding';
 
 const OCR_MAX_EDGE = 2000;
 
-// Phone photos are far bigger than OCR needs and can pass the callable's payload cap.
 async function downscaledDataUrl(file: Blob): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(
@@ -22,7 +21,6 @@ async function downscaledDataUrl(file: Blob): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-/** Photo landings for Import: the whole photo as a sticker, or its text for a Flashcards Conversion (D13). */
 export function usePhotoReference() {
   const { processAndUploadImage, uploading } = useImageUpload();
 
@@ -43,7 +41,6 @@ export function usePhotoReference() {
     [processAndUploadImage]
   );
 
-  // Quiz reads photos itself; this OCR is the bridge for targets that take text.
   const readText = useCallback(async (file: File): Promise<string> => {
     const photo = await decodeIfHeic(file);
     return (await extractTextWithGemini(await downscaledDataUrl(photo))).trim();

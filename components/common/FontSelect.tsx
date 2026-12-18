@@ -12,7 +12,6 @@ const OPTIONS = FONTS.map((f) => ({
 }));
 
 interface FontSelectProps {
-  /** A `FONTS` id; `'global'` (or unknown) shows "Default". */
   value: string | undefined;
   onChange: (id: FontId) => void;
   labelId?: string;
@@ -20,7 +19,6 @@ interface FontSelectProps {
   disabled?: boolean;
 }
 
-// Dropdown font picker; each option previews in its own typeface.
 export const FontSelect: React.FC<FontSelectProps> = ({
   value,
   onChange,
@@ -86,7 +84,6 @@ export const FontSelect: React.FC<FontSelectProps> = ({
     const action = keys[e.key];
     if (!action) return;
     if (e.key !== 'Tab') e.preventDefault();
-    // Escape must not also close the surrounding drawer.
     e.stopPropagation();
     action();
   };

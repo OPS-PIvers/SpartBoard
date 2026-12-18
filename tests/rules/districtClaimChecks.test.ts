@@ -1,5 +1,3 @@
-// Rules tests for district checks that follow the orgId claim: staff, deactivation and org membership use the caller's own
-// district, a token without the claim falls back to the Orono check it always had, and Orono behaves exactly as before.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -182,7 +180,6 @@ describe('own user docs follow the district that deactivated the member', () => 
     await assertSucceeds(deleteDoc(doc(db, 'users/d2-t/rosters/r1')));
   });
 
-  // Another district's deactivation reaches rules as the uid `deactivated` claim organizationMembersSync sets (and refresh tokens end).
   it('a teacher their own district deactivated is shut out of reads and writes', async () => {
     const db = as('d2-gone', D2_GONE, { ...claim(D2), deactivated: true });
     await assertFails(getDoc(doc(db, 'users/d2-gone/rosters/r1')));
@@ -439,7 +436,6 @@ describe('admins keep district-wide docs in their own district', () => {
       })
     );
     await assertSucceeds(deleteDoc(doc(d2, 'building_guided_learning/d2-new')));
-    // Orono's docs and Orono-stamped (or unstamped) creates stay out of reach.
     await assertFails(getDoc(doc(d2, 'building_guided_learning/orono-high')));
     await assertFails(
       setDoc(doc(d2, 'building_guided_learning/orono-high'), {
@@ -463,7 +459,6 @@ describe('admins keep district-wide docs in their own district', () => {
 
   it("SECURITY: a second district's admin lists only its own district's tours, and Orono still lists unfiltered (AB-526)", async () => {
     const D2_SYNCED_ADMIN = 'da@district2.example.org';
-    // An Orono-claim admin off the Orono domain fails isDistrictStaff(), so it lists through adminDistrictDoc({}).
     const ORONO_NON_STAFF_ADMIN = 'oronoadmin@partner.example.org';
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
@@ -541,7 +536,6 @@ describe('admins keep district-wide docs in their own district', () => {
 
 describe('an admin with no orgId claim yet counts as Orono only on an Orono address (AB-524)', () => {
   const ORONO_DOMAIN_ADMIN = 'da@orono.k12.mn.us';
-  // A district-2 address the sync mirrored, before resolveOrgForUser mints its claim or its token refreshes.
   const D2_SYNCED_ADMIN = 'da@district2.example.org';
   const D2_ORONO_ROLE_ADMIN = 'oronorole@district2.example.org';
   const HAND_MADE = 'paul@district2.example.org';
@@ -614,7 +608,6 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
       getDoc(doc(db, 'building_guided_learning/orono-high/review/notes'))
     );
     await assertSucceeds(getDoc(doc(db, 'district_library/orono-item')));
-    // isSiteAdmin() on a single doc, and docSiteAdmin() on an Orono teacher's quiz session.
     await assertSucceeds(getDoc(doc(db, 'district_library_index/audiences')));
     await assertSucceeds(
       getDoc(doc(db, 'quiz_sessions/orono-qs/responses/kid-1'))
@@ -674,7 +667,6 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
       await assertFails(
         deleteDoc(doc(db, 'building_guided_learning/orono-high'))
       );
-      // Their own district's docs wait for the claim too.
       await assertFails(getDoc(doc(db, 'building_guided_learning/d2-high')));
     });
   }

@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseInvitesCsv, type CsvParseOptions } from './csvImport';
 
-// Fixture roles/buildings mirror the shape of the Orono seed data used in
-// hooks/useOrgRoles + hooks/useOrgBuildings so tests exercise realistic
-// name/id matching (e.g. `teacher` id vs. `Teacher` display name, or
-// `intermediate` id vs. `Intermediate School` display name).
 const ROLES: CsvParseOptions['roles'] = [
   { id: 'super_admin', name: 'Super Admin' },
   { id: 'domain_admin', name: 'Domain Admin' },
@@ -96,7 +92,6 @@ describe('parseInvitesCsv', () => {
     expect(result.valid).toHaveLength(2);
     expect(result.valid[0]?.name).toBe('Ivers, Paul');
     expect(result.valid[0]?.buildingIds).toEqual(['high']);
-    // Comma-separated tokens inside a quoted cell resolve to multiple buildings.
     expect(result.valid[1]?.name).toBe("O'Neil, Jane");
     expect(result.valid[1]?.buildingIds).toEqual(['schumann', 'intermediate']);
   });
@@ -164,14 +159,13 @@ describe('parseInvitesCsv', () => {
     ].join('\n');
     const result = parseInvitesCsv(csv, baseOptions);
     expect(result.errors).toEqual([]);
-    expect(result.valid[0]?.roleId).toBe('teacher'); // default
+    expect(result.valid[0]?.roleId).toBe('teacher');
     expect(result.valid[1]?.roleId).toBe('teacher');
   });
 
   it('rejects rows when any building token fails to resolve (no partial)', () => {
     const csv = [
       'name,email,role,building',
-      // Two tokens, one unknown: row must be rejected with a clear reason.
       'Alice,alice@orono.k12.mn.us,Teacher,"Schumann Elementary, Ghost Campus"',
       'Bob,bob@orono.k12.mn.us,Teacher,Middle School',
     ].join('\n');
@@ -215,14 +209,12 @@ describe('parseInvitesCsv', () => {
       'Alice V2,ALICE@orono.k12.mn.us,Domain Admin',
     ].join('\n');
     const result = parseInvitesCsv(csv, baseOptions);
-    // `valid` has the later Alice and Carol; the earlier Alice is dropped.
     expect(result.valid).toHaveLength(2);
     const aliceEntry = result.valid.find(
       (i) => i.email === 'alice@orono.k12.mn.us'
     );
     expect(aliceEntry?.name).toBe('Alice V2');
     expect(aliceEntry?.roleId).toBe('domain_admin');
-    // Error attached to the earlier row's line number.
     expect(result.errors).toEqual([
       {
         line: 2,

@@ -1,5 +1,3 @@
-// Sample libraries and open assignments for the Quiz and Video Activity fixtures, so Typical never shows an empty library.
-
 import type {
   QuizAssignment,
   QuizMetadata,
@@ -62,7 +60,6 @@ const quizAssignment = (q: QuizMetadata, i: number): QuizAssignment => ({
 
 const QUIZZES = QUIZ_TITLES.map(([title, count], i) => quiz(title, count, i));
 
-/** Seven quizzes, four of them assigned. */
 export const QUIZ_TYPICAL_DOCS: Docs = {
   ...docs('quizzes', QUIZZES),
   ...docs('quiz_assignments', QUIZZES.slice(0, 4).map(quizAssignment)),
@@ -126,7 +123,6 @@ const ACTIVITIES = VIDEO_TITLES.map(([title, count], i) =>
   activity(title, count, i)
 );
 
-/** Six video activities, three of them assigned. */
 export const VIDEO_TYPICAL_DOCS: Docs = {
   ...docs('video_activities', ACTIVITIES),
   ...docs(

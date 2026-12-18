@@ -1,10 +1,3 @@
-// Loop guards: the no-regression check (R20), supervised start (R32) and the weekly spot check (R33, R34).
-// node scripts/widget-grader/loop.ts compare --before <card.json> --after <card.json> [--auto]
-// node scripts/widget-grader/loop.ts supervision
-// node scripts/widget-grader/loop.ts new-widget --type <widgetType>
-// node scripts/widget-grader/loop.ts spot-sample [--n 8] [--days 14]
-// node scripts/widget-grader/loop.ts spot-record --deck <deckId>
-
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +22,6 @@ export interface Comparison {
   ok: boolean;
   drops: Regression[];
   gateFailures: GateId[];
-  /** Criteria that rose, for the PR body. */
   gains: { criterionId: CriterionId; before: Level | null; after: Level }[];
   before: { weighted: number | null; letter: string | null };
   after: { weighted: number | null; letter: string | null };
@@ -58,7 +50,6 @@ const fillByRender = (records: MeasuredRender[]): Map<string, number> => {
   return out;
 };
 
-// Wasted space: a base render whose content fills clearly less of the card than before.
 export function compareFill(
   before: MeasuredRender[],
   after: MeasuredRender[]
@@ -73,7 +64,6 @@ export function compareFill(
   return drops;
 }
 
-// A Paul grade with no automatic level is unknown here, not a level to compare against.
 const autoLevel = (s: CriterionScore | undefined): Level | null | undefined =>
   s
     ? (s.candidates?.script ??
@@ -81,7 +71,6 @@ const autoLevel = (s: CriterionScore | undefined): Level | null | undefined =>
       (s.source === 'paul' ? undefined : s.score))
     : undefined;
 
-/** R20: the whole widget is re-graded; any criterion drop or any gate failure rejects the loop. `auto` compares script/judge levels so Paul's grades don't hide a gain. */
 export function compareScorecards(
   rubric: Rubric,
   before: Scorecard,
@@ -115,7 +104,6 @@ export function compareScorecards(
   };
 }
 
-/** R24: a new widget's PR needs every dimension graded, no gate failure, and B or better. */
 export function newWidgetGate(
   rubric: Rubric,
   card: Scorecard | null
@@ -149,23 +137,19 @@ export interface SupervisedLoop {
   dimension: DimensionId;
   openedAt: string;
   outcome: LoopOutcome;
-  /** Paul's reason when he skipped the fix on the weekly page. */
   note?: string;
-  /** Automatic levels the loop changed, so a spot check can tell a real rise from a gamed one. */
   changes?: Partial<
     Record<CriterionId, { before: Level | null; after: Level }>
   >;
 }
 
 export interface SupervisionFile {
-  /** Loops before this time don't count toward light review; set when a spot check fails. */
   resetAt: string | null;
   loops: SupervisedLoop[];
 }
 
 export const SUPERVISION = { window: 10, acceptedNeeded: 8 } as const;
 
-/** R32: full review until 8 of the first 10 loops since the last reset were accepted unchanged. */
 export function reviewMode(file: SupervisionFile): {
   mode: 'full' | 'light';
   decided: number;
@@ -191,11 +175,8 @@ export function reviewMode(file: SupervisionFile): {
 export interface SpotCard {
   widgetType: string;
   criterionId: CriterionId;
-  /** Script or judge level before the loop that touched it, if any. */
   autoBefore: Level | null;
-  /** Script or judge level the loop left in the scorecard. */
   auto: Level;
-  /** Paul's blind level. */
   paul: Level;
 }
 
@@ -214,7 +195,6 @@ export interface SpotCheckFile {
 
 export const SPOT = { cards: 8, driftGap: 2, driftMean: 1 } as const;
 
-/** R33: a criterion drifts when one card is 2+ levels off Paul, or its mean gap is over 1. */
 export function findDrift(cards: SpotCard[]): CriterionId[] {
   const by = new Map<CriterionId, number[]>();
   for (const c of cards)
@@ -232,7 +212,6 @@ export function findDrift(cards: SpotCard[]): CriterionId[] {
     .sort();
 }
 
-/** R34: across spot checks, a criterion whose automatic score rose on most cards where Paul's did not. */
 export function findGaming(history: SpotCard[]): CriterionId[] {
   const by = new Map<CriterionId, { rose: number; hollow: number }>();
   for (const c of history) {
@@ -248,7 +227,6 @@ export function findGaming(history: SpotCard[]): CriterionId[] {
     .sort();
 }
 
-/** Records a spot check, pauses drifting or gamed criteria, and resets supervision when anything failed. */
 export function recordSpotCheck(
   file: SpotCheckFile,
   supervision: SupervisionFile,
@@ -282,7 +260,6 @@ const hash = (s: string): number => {
   return h >>> 0;
 };
 
-/** R33: n cards from recent automatic scores, seeded so a re-run picks the same ones. */
 export function sampleSpotCards(
   cards: Scorecard[],
   opts: { n?: number; since: string; seed: string }
@@ -315,7 +292,6 @@ export interface ExampleLine {
   deckId: string;
 }
 
-/** Spot cards from a graded deck: the automatic level is the judge's, else the script's. */
 export function spotCardsFromExamples(
   examples: ExampleLine[],
   deckId: string,

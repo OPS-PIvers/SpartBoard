@@ -12,7 +12,6 @@ export interface ListFilter {
   disabled?: boolean;
 }
 
-/** The search box and filters above every Professional Learning list, as on the Catalog. */
 export const ListFilterBar: React.FC<{
   search: string;
   onSearch: (search: string) => void;

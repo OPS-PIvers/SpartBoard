@@ -1,6 +1,3 @@
-/**
- * Case studies and passages found by their shape.
- */
 import { describe, it, expect } from 'vitest';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import { extractedToQuizData } from '@/utils/quizDocumentImport/toQuizData';

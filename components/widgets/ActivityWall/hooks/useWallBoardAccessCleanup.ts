@@ -1,5 +1,3 @@
-// Closes the signed-in teacher's walls to a Synced or View-Only board once the board stops showing them.
-
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { useEffect, useRef } from 'react';
 import {
@@ -11,10 +9,8 @@ import { closeWallsToBoard } from '@/utils/activityWallBoardAccess';
 
 const SETTLE_MS = 3000;
 
-/** Runs `closeWallsToBoard` for the active board whenever the walls it shows change. */
 export function useWallBoardAccessCleanup(uid: string | null): void {
   const boardShareId = useActiveBoardLinkedShareId();
-  // A sorted id list as a string, so unrelated widget edits don't re-run it.
   const shownWallsKey = useDashboardCanvasSelector((s) =>
     (uid ? (s.activeDashboard?.widgets ?? []) : [])
       .filter((w) => w.type === 'activity-wall')
@@ -24,13 +20,11 @@ export function useWallBoardAccessCleanup(uid: string | null): void {
       .join('|')
   );
 
-  // A close still waiting when the teacher moves to another board runs at once.
   const pending = useRef<{ shareId: string; run: () => void } | null>(null);
 
   useEffect(() => {
     const waiting = pending.current;
     if (waiting && waiting.shareId !== boardShareId) waiting.run();
-    // View as stages board edits (D11), so it never closes a wall on the real share.
     if (!uid || !boardShareId || viewAsSuppressesBackgroundWrites()) {
       return undefined;
     }

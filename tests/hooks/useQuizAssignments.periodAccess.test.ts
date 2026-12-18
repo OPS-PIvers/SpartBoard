@@ -1,5 +1,3 @@
-/** Per-period sessions keep their questions in content/questions (PER_PERIOD_ASSIGNMENT_ACCESS.md). */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -14,7 +12,6 @@ import {
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import type { PeriodAccess, QuizQuestion } from '@/types';
 
-// Every candidate code is unclaimed and unused, so allocateJoinCode takes the first one.
 vi.mock('@/utils/quizJoinCodes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/quizJoinCodes')>()),
   readJoinCodeOwner: vi.fn(() => Promise.resolve(null)),

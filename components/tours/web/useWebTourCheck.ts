@@ -19,30 +19,23 @@ import { needsCrossSite, webTourSequenceOf } from './tourSequence';
 import { buildHandoff, hubStepsOf, startUrlOf } from './webTourHub';
 import { targetsSignature } from './webStepReview';
 
-/** Reconnects in a row that may fail before the editor gives up on a check run. */
 export const CHECK_RECONNECTS = 5;
 export const CHECK_RECONNECT_MS = 2000;
-// Only ever read from port callbacks, never during render.
 const clock = () => Date.now();
 
 export interface WebTourCheckHandlers {
-  /** A run began playing these targets. */
   onStart: (sig: string) => void;
   onResult: (sig: string, stepId: string, result: WebTourCheckResult) => void;
-  /** A better candidate's clues for a step this run missed or found weakly (C14). */
   onSuggest?: (sig: string, stepId: string, locator: WebTourLocator) => void;
   onStatus: (message: string) => void;
-  /** What to say when a run finishes, e.g. how many steps it found; "Check finished." when absent. */
   summary?: () => string;
 }
 
-/** Plays a draft in check mode (C12) and hands back only this run's results, reconnecting while the extension's worker restarts. */
 export function useWebTourCheck(handlers: WebTourCheckHandlers) {
   const [checking, setChecking] = useState(false);
   const latest = useRef(handlers);
   const stop = useRef<(() => void) | null>(null);
   const timer = useRef<number | null>(null);
-  // The run whose results count; any other run's messages are dropped.
   const runRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
@@ -81,7 +74,6 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
       setId,
       (event) => {
         if (event.runId !== runId || runRef.current !== runId) return;
-        // A port that delivers counts as a working reconnect.
         budget = CHECK_RECONNECTS;
         if (event.type === 'web-tour/check-step') {
           latest.current.onResult(sig, event.stepId, event.result);
@@ -113,7 +105,6 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     );
   };
 
-  /** The tour as a check takes it, with the steps it does itself when this extension can. */
   const tourFor = (
     set: GuidedLearningSet,
     hub: ReturnType<typeof hubStepsOf>,
@@ -130,21 +121,15 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
       protocol >= OPEN_URL_PROTOCOL,
       protocol >= PICK_ANY_PROTOCOL
     );
-    // A newer extension does the steps it safely can itself and stops for the author on the rest.
     return protocol >= AUTO_CHECK_PROTOCOL
       ? { ...handoff, press: handoffPress(hub) }
       : handoff;
   };
 
-  /**
-   * Plays the tour on the site up to `stepId` (or to its end with 'end') and leaves the tab there for a fix or a recording.
-   * Nothing is recorded as a check. False when this extension or tour can't, so the caller opens the page itself.
-   */
   const playTo = async (
     set: GuidedLearningSet,
     protocol: number,
     stepId: string,
-    /** The step the site tab is already at: the run resumes there when the extension finds the tab on its page. */
     resumeAt?: string
   ): Promise<boolean> => {
     if (protocol < PLAY_TO_PROTOCOL) return false;
@@ -170,7 +155,6 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     return result.ok;
   };
 
-  /** `protocol`: the extension's, which decides whether it gets step conditions and set pages. `fromStepId`: the steps before it are hurried through. */
   const start = async (
     set: GuidedLearningSet,
     protocol = 0,
@@ -198,11 +182,9 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     const runId = crypto.randomUUID();
     runRef.current = runId;
     latest.current.onStart(sig);
-    // Watching first, so the first step's result is never missed.
     watch(set.id, sig, runId, CHECK_RECONNECTS);
     setChecking(true);
     latest.current.onStatus('');
-    // A Message step isn't in the hub, so a check from it starts at the next step on the site.
     const at = fromStepId
       ? set.steps.findIndex((s) => s.id === fromStepId)
       : -1;

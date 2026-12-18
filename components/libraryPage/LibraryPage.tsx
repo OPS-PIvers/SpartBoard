@@ -1,4 +1,3 @@
-// The sidebar Library page (docs/plans/LIBRARY_PAGE.md); every item opened here opens as a page.
 import React, {
   Suspense,
   lazy,
@@ -98,7 +97,6 @@ const LIBRARY_TYPES: SectionEntry[] = [
   { id: 'projects', label: 'Projects', icon: FolderKanban },
 ];
 
-/** Assignments sits apart, above the library types in alphabetical order. */
 const SECTIONS: SectionEntry[] = [
   { id: 'assigned', label: 'Assignments', icon: ListChecks },
   ...[...LIBRARY_TYPES].sort((a, b) => a.label.localeCompare(b.label)),
@@ -111,7 +109,6 @@ const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
 
 const sectionLoading = <PageSkeleton layout="list" />;
 
-/** `/library?section=assigned` opens that section. */
 const sectionFromUrl = (
   sections: readonly { id: LibrarySection }[]
 ): LibrarySection => {
@@ -121,32 +118,20 @@ const sectionFromUrl = (
 
 export const LibraryPage: React.FC<{
   onClose: () => void;
-  /** Fixture rubrics for the dev page. */
   rubricsSource?: UseRubricsResult;
-  /** Fixture video activities for the dev page. */
   videoActivitiesSource?: UseVideoActivityResult;
-  /** Fixture mini apps for the dev page. */
   miniAppsSource?: MiniAppsFixture;
-  /** Fixture Guided Learning sets for the dev page. */
   guidedLearningSource?: GuidedLearningSectionSource;
-  /** Fixture Quiz library for the dev page, in place of the live one. */
   renderQuizzes?: (
     tab: QuizLibraryTab,
     onTabChange: (tab: QuizLibraryTab) => void
   ) => React.ReactNode;
-  /** Fixture walls and folders for the dev page. */
   activityWallsSource?: ActivityWallsSource;
-  /** Fixture Writing library for the dev page. */
   writingSources?: WritingLibrarySources;
-  /** Fixture Projects library for the dev page. */
   projectsSources?: ProjectsLibrarySources;
-  /** Fixture flashcard sets for the dev page. */
   flashcardsSource?: FlashcardsSectionSource;
-  /** Fixture Comment bank for the dev page; also shows the section without the flag. */
   commentBankSource?: CommentBankApi;
-  /** The section it opens on; the dev page uses it. */
   initialSection?: LibrarySection;
-  /** Fixture assignment pages for the dev page. */
   assignmentPageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
 }> = ({
   onClose,
@@ -196,7 +181,6 @@ export const LibraryPage: React.FC<{
     if (id === section) rootHandler.current?.();
     else setSection(id);
   };
-  // Phones show the sections as one scrolling row: keep the open one in view.
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     navRef.current

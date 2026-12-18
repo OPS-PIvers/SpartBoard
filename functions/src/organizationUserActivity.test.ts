@@ -4,12 +4,6 @@
    real signatures even when a particular stub body is synchronous. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ---- firebase-admin mock ------------------------------------------------
-//
-// We need fine-grained control over both `firestore()` (for the member-doc
-// existence + role check) and `auth().getUsers()` (for the batch-failure path).
-// Each test resets these via `setMemberDoc` / `setGetUsersImpl` below.
-
 type MemberDocData = { roleId: string; status?: string } | undefined;
 let memberDocFactory: (callerEmail: string) => MemberDocData = () => undefined;
 let memberEmails: string[] = [];
@@ -24,15 +18,9 @@ let getUsersImpl: (identifiers: { email: string }[]) => Promise<{
   notFound: unknown[];
 }> = async () => ({ users: [], notFound: [] });
 
-// Spy we assert against in the role-gate tests.
 const getUsersSpy = vi.fn();
 
 vi.mock('./firebaseAdmin', () => {
-  // The handler builds queries like
-  //   db.collection('organizations').doc(orgId).collection('members').doc(email).get()
-  // and
-  //   db.collection('organizations').doc(orgId).collection('members').select().get()
-  // — we model just enough of the chain to satisfy both call sites.
   const buildMembersCollection = () => ({
     doc: (email: string) => ({
       get: async () => {
@@ -134,13 +122,11 @@ function setSingleAdmin(email: string, roleId: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Default: caller is unknown, no members in org, getUsers returns empty.
   memberDocFactory = () => undefined;
   memberEmails = [];
   memberUids = {};
   exclusiveDomains = new Set(['@orono.k12.mn.us']);
   getUsersImpl = async () => ({ users: [], notFound: [] });
-  // Silence the structured error log emitted on partial responses.
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -184,10 +170,6 @@ describe('getOrgUserActivity — input validation', () => {
     ).rejects.toMatchObject({ code: 'invalid-argument' });
   });
 
-  // Regression: an unverified caller self-reporting a real admin's address
-  // must never reach the role check, let alone leak org-wide last-sign-in
-  // timestamps. Sibling fix to resolveOrgForUser.ts (#2884) and
-  // firestore.rules isAdmin() (#2915).
   it('rejects an unverified caller impersonating an admin email', async () => {
     setSingleAdmin(ADMIN_EMAIL, 'super_admin');
     memberEmails = [ADMIN_EMAIL];
@@ -203,10 +185,6 @@ describe('getOrgUserActivity — input validation', () => {
 });
 
 describe('getOrgUserActivity — role-gate', () => {
-  // The callable must reject anyone outside ACTIVITY_ROLE_IDS. If a future
-  // refactor accidentally appends `teacher` to that set, full-org sign-in
-  // metadata leaks — these tests exist to fail loudly when that happens.
-
   it.each(['super_admin', 'domain_admin', 'building_admin'])(
     'allows %s callers',
     async (roleId) => {
@@ -254,7 +232,6 @@ describe('getOrgUserActivity — role-gate', () => {
   );
 
   it('rejects callers who are not members of the requested org', async () => {
-    // memberDocFactory returns undefined for everyone → snap.exists === false
     memberDocFactory = () => undefined;
 
     await expect(
@@ -269,9 +246,6 @@ describe('getOrgUserActivity — partial Auth-API failures', () => {
   it('returns partial: true when one batch throws, preserving data from succeeding batches', async () => {
     setSingleAdmin(ADMIN_EMAIL, 'super_admin');
 
-    // Two full batches of 100 + a third batch with one row → 201 emails total.
-    // We mock the second batch to throw so we can assert that the data from
-    // batches 1 and 3 still shows up in the response.
     const batch1 = Array.from(
       { length: 100 },
       (_, i) => `b1-${i}@orono.k12.mn.us`
@@ -293,8 +267,6 @@ describe('getOrgUserActivity — partial Auth-API failures', () => {
         err.code = 'auth/internal-error';
         throw err;
       }
-      // Return one matching user per identifier so we can verify the data
-      // from the surviving batches actually lands in `activity`.
       return {
         users: ids.map(({ email }) => ({
           email,
@@ -314,28 +286,18 @@ describe('getOrgUserActivity — partial Auth-API failures', () => {
     expect(res.activity).toHaveLength(201);
 
     const byEmail = new Map(res.activity.map((e) => [e.email, e.lastActiveMs]));
-    // Batches 1 and 3 succeeded → real timestamps populated.
     expect(byEmail.get('b1-0@orono.k12.mn.us')).toBe(
       Date.parse('Mon, 14 Apr 2026 12:00:00 GMT')
     );
     expect(byEmail.get('b3-0@orono.k12.mn.us')).toBe(
       Date.parse('Mon, 14 Apr 2026 12:00:00 GMT')
     );
-    // Batch 2 failed → emails present but lastActiveMs is null (NOT silently
-    // indistinguishable from "never signed in" — caller sees `partial: true`).
     expect(byEmail.get('b2-0@orono.k12.mn.us')).toBeNull();
   });
 
   it('returns partial: true with failedBatchCount === batches.length when every batch fails', async () => {
-    // A full Auth outage must NOT look like "every member is idle." If all
-    // batches reject, every `lastActiveMs` stays null — the exact same wire
-    // shape as a healthy roster of never-signed-in invitees. The `partial`
-    // flag is the ONLY signal that separates the two. Pins that invariant:
-    // any regression that short-circuits on `outcomes.every(o => !o.ok)` or
-    // resets `failedBatchCount` on a total-failure path would fail this case.
     setSingleAdmin(ADMIN_EMAIL, 'super_admin');
 
-    // 250 emails → three batches (100 + 100 + 50).
     const emails = Array.from(
       { length: 250 },
       (_, i) => `user-${i}@orono.k12.mn.us`
@@ -360,8 +322,6 @@ describe('getOrgUserActivity — partial Auth-API failures', () => {
     expect(res.failedBatchCount).toBe(expectedBatches);
     expect(res.activity).toHaveLength(emails.length);
     expect(res.activity.every((e) => e.lastActiveMs === null)).toBe(true);
-    // failedBatchCount MUST NOT exceed the number of batches — guards against
-    // a future double-count regression in the outcomes loop.
     expect(res.failedBatchCount).toBeLessThanOrEqual(expectedBatches);
   });
 

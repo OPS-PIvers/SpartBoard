@@ -32,7 +32,6 @@ export const RemoteChecklistControl: React.FC<RemoteChecklistControlProps> = ({
     updateWidget(widget.id, { config: { ...config, items: updated } });
   };
 
-  // ⚡ Bolt Optimization: Use reduce instead of filter().length to prevent generating intermediate array objects
   const completedCount = useMemo(
     () =>
       (config.items ?? []).reduce((acc, i) => acc + (i.completed ? 1 : 0), 0),

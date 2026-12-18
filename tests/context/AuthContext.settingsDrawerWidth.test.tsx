@@ -9,19 +9,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-/**
- * Widget settings drawer width (§4.6), on `/users/{uid}/userProfile/profile`:
- *
- *   - settingsDrawerWidth: number, clamped to 360-560, default 400.
- *
- * Covers: default, hydration-with-clamp, write path (merged field via
- * `updateUserPreference`), and in-memory-only behavior under auth bypass.
- */
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('firebase/auth', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/auth')>('firebase/auth');
@@ -45,10 +32,6 @@ vi.mock('firebase/firestore', () => ({
   setDoc: vi.fn().mockResolvedValue(undefined),
   onSnapshot: vi.fn(() => () => undefined),
 }));
-
-// ---------------------------------------------------------------------------
-// Probe + harness
-// ---------------------------------------------------------------------------
 
 interface DocRef {
   __path: string;
@@ -165,20 +148,12 @@ async function mountWithProfile(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
-
 beforeEach(() => {
   vi.clearAllMocks();
   ctxHolder.current = null;
   window.localStorage.clear();
   vi.mocked(firestore.setDoc).mockResolvedValue(undefined);
 });
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('AuthContext — settingsDrawerWidth', () => {
   describe('hydration', () => {

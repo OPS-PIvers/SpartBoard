@@ -47,7 +47,6 @@ import { LibraryKindIcon } from './LibraryKindIcon';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Banks filed in the Quiz library's folders, listed flat beside the Quiz sidebar. */
 export interface BankLibraryFolders {
   state: UseFoldersResult;
   folderOf: (bank: QuestionBankMetadata) => string | null;
@@ -59,12 +58,9 @@ export interface QuizBanksTabProps {
   userId?: string;
   banks: QuestionBankMetadata[];
   loading: boolean;
-  /** Teammates' shared banks (kind 'plc'); own banks are excluded upstream. */
   sharedBankSources: BankSource[];
-  /** District library banks the teacher added (kind 'district'); read-only. */
   districtBankSources?: BankSource[];
   onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
-  /** Set when district banks live in the library's District library folder: they list as that one folder. */
   onOpenDistrictFolder?: () => void;
   plcs: readonly Plc[];
   shell: Pick<
@@ -80,31 +76,22 @@ export interface QuizBanksTabProps {
     | 'pageTitle'
   >;
   onNewBank: () => void;
-  /** Replaces the New bank and Import buttons when banks share the Quiz library header. */
   headerAction?: LibraryShellProps['primaryAction'];
-  /** Opens the CSV / Google Sheet import wizard for a new bank. */
   onImportBank?: () => void;
   onEditBank: (meta: QuestionBankMetadata) => void;
   onDuplicateBank: (meta: QuestionBankMetadata) => void | Promise<void>;
-  /** Confirms and deletes one bank. */
   onDeleteBank: (meta: QuestionBankMetadata) => unknown;
-  /** Confirms and deletes the selection; resolves true when a delete was attempted. */
   onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
   onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  /** Opens the widget's PLC picker for this bank. */
   onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
-  /** Opens the widget's PLC picker for every selected bank. */
   onBulkShareBanksWithPlc?: (banks: QuestionBankMetadata[]) => void;
   onUnshareBankFromPlc?: (
     meta: QuestionBankMetadata,
     plcId: string
   ) => void | Promise<void>;
   onPreviewBank?: (source: BankSource) => void;
-  /** Surfaces a failed folder move (drag or bulk) as a toast. */
   onError?: (message: string) => void;
-  /** Set when banks share the Quiz library's folders. */
   libraryFolders?: BankLibraryFolders;
 }
 
@@ -190,7 +177,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     onUnshareBankFromPlc,
   });
 
-  // ─── Folders ─────────────────────────────────────────────────────────────
   const bankFolderState = useFolders(
     libraryFolders ? undefined : userId,
     'question_bank'
@@ -200,7 +186,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     useState<QuestionBankMetadata | null>(null);
   const folderItemCounts = useMemo(() => countItemsByFolder(banks), [banks]);
 
-  // Teammates' banks live in "From your PLCs" until filed (D21-D24).
   const folderViewEnabled = !libraryFolders;
   const teammateBanks = useMemo(
     () =>
@@ -257,7 +242,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     ...folderDeleteActions,
   });
 
-  // ─── Selection / view / reorder ───────────────────────────────────────────
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -347,7 +331,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     }
   }, [banks, selection, onBulkDeleteBanks]);
 
-  // ─── Card content ─────────────────────────────────────────────────────────
   const renderSubtitle = (bank: QuestionBankMetadata): React.ReactNode => (
     <span>
       {plural(bank.questionCount, 'question')} ·{' '}
@@ -523,7 +506,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     Boolean(userId) && (!selectionMode || libraryView.folderView != null);
   const orderedIds = reorder.orderedItems.map(GET_ID);
 
-  // ─── Shell slots ──────────────────────────────────────────────────────────
   const folderSidebarSlot = libraryFolders ? (
     libraryFolders.sidebar
   ) : userId ? (
@@ -615,7 +597,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
       </div>
     );
 
-  // Without the folder view (hosted in the quiz library), teammates' banks list below the library.
   const showSharedBanks = !libraryView.folderView;
   const sharedRows = visibleTeammateBanks(
     teammateBanks.map((t) => ({ ...t, title: t.source.title })),
@@ -623,7 +604,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     libraryView.state.search,
     folderIdOf
   ).map(({ source, key }) => renderSharedRow(source, key));
-  // District library banks list on the top level and in search, never inside a folder.
   const districtQuery = libraryView.state.search.trim().toLowerCase();
   const districtRows = districtBankSources
     .filter((s) =>

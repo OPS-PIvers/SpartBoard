@@ -45,36 +45,23 @@ export interface RoomCanvasProps {
   room: RoomSize;
   furniture: FurnitureItem[];
   mode: CanvasMode;
-  /** Side of the room the board is on. */
   frontSide?: RoomFrontSide;
   occupantsBySeat: Map<string, SeatOccupant[]>;
   showPhotos: boolean;
-  /** Room mode: the selected pieces. */
   selectedIds: ReadonlySet<string>;
   onSelect: (ids: Set<string>) => void;
-  /** Room mode: a finished move, resize or rotate. */
   onFurnitureChange: (next: FurnitureItem[]) => void;
-  /** Room mode: buttons that float beside the selected pieces. */
   selectionToolbar?: React.ReactNode;
-  /** Room mode: the room's walls dragged to a new size. */
   onRoomResize?: (next: RoomSize) => void;
-  /** Widget id, for the live tour anchors on the room's resize handles. */
   widgetId?: string;
   highlightSeatId?: string | null;
-  /** The student Pick random landed on; at a shared seat only they light up. */
   pickedStudentId?: string | null;
-  /** Seats mode: the student picked up, by tapping a name or a seat. */
   activeStudentId?: string | null;
   onPickStudent?: (studentId: string | null) => void;
-  /** Seats mode: put a student on a seat, or off every seat with `null`. */
   onPlaceStudent?: (studentId: string, seatId: string | null) => void;
-  /** Seats mode: an image file dropped on a seated student. */
   onPhotoDrop?: (studentId: string, file: File) => void;
-  /** Space around the room inside the canvas, in screen px. */
   padding?: number;
-  /** Extra classes for the canvas frame. */
   className?: string;
-  /** Rendered over the room, in screen space (for floating toolbars). */
   overlay?: (frame: {
     toScreen: (x: number, y: number) => { x: number; y: number };
     scale: number;
@@ -148,7 +135,6 @@ const GROUP_CORNERS: { h: 'nw' | 'ne' | 'se' | 'sw'; x: number; y: number }[] =
     { h: 'sw', x: 0, y: 1 },
   ];
 
-/** Turn for a group from its centre to the pointer; the handle starts below, so straight down is 0. */
 const groupAngle = (box: GroupBox, px: number, py: number, free: boolean) => {
   const deg =
     (Math.atan2(py - (box.y + box.h / 2), px - (box.x + box.w / 2)) * 180) /
@@ -163,7 +149,6 @@ const isImageDrag = (e: React.DragEvent) =>
     (i) => i.kind === 'file' && i.type.startsWith('image/')
   );
 
-/** The room, scaled to fit its frame, with every gesture the editor needs. */
 export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   room: savedRoom,
   furniture,
@@ -189,11 +174,9 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   ariaLabel,
 }) => {
   const frameRef = useRef<HTMLDivElement | null>(null);
-  // Ctrl + scroll, a trackpad pinch or a two-finger pinch zoom the chart, not the page; in View a zoomed chart pans by dragging.
   const { zoom, scrollerRef, zoomIn, zoomOut, resetZoom } = useStimulusZoom({
     dragPan: mode === 'view',
   });
-  // At 100% or less nothing scrolls; a scrollbar there would refit the chart and shake it.
   useLayoutEffect(() => {
     const el = frameRef.current;
     if (!el || zoom > 1) return;
@@ -236,7 +219,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // Outside the room editor the chart is cropped to the furniture and stretched to fill the frame.
   const chart = useMemo(() => {
     if (mode === 'room')
       return {
@@ -253,7 +235,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   }, [mode, draft, furniture, room, frontSide, frame, padding]);
   const shown = chart.furniture;
   const box = chart.box;
-  // Zoomed in, the chart grows past the frame and the frame scrolls; zoomed out, it sits centred.
   const zoomed = { w: frame.w * zoom, h: frame.h * zoom };
   const content = {
     w: Math.max(frame.w, zoomed.w),
@@ -271,7 +252,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     [shown, occupantsBySeat, showPhotos]
   );
 
-  // Pointer position in room units, through any scaling of the widget itself.
   const toRoom = (clientX: number, clientY: number) => {
     const el = roomRef.current;
     if (!el) return { x: 0, y: 0 };
@@ -300,7 +280,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const onPointerMove = (e: React.PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
-    // The button came up somewhere we didn't hear about: end the gesture there.
     if (e.buttons === 0) {
       onPointerUp(e);
       return;
@@ -521,7 +500,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
       };
       frameRef.current?.setPointerCapture(e.pointerId);
     } else if (mode === 'seats') {
-      // Tapping a seat while holding a student puts them there.
       const seat = seatAt(e.clientX, e.clientY);
       if (seat && activeStudentId) {
         onPlaceStudent?.(activeStudentId, seat);
@@ -532,7 +510,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
 
   const onOccupantPointerDown = (e: React.PointerEvent, studentId: string) => {
     if (mode !== 'seats') return;
-    // A held student tapped onto another student's seat swaps them.
     if (activeStudentId && activeStudentId !== studentId) return;
     e.stopPropagation();
     onPickStudent?.(activeStudentId === studentId ? null : studentId);
@@ -853,7 +830,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   );
 };
 
-/** Sits centred above the selection, or below it (clear of the rotate handle) when that would leave the room. */
 const SelectionToolbar: React.FC<{
   pieces: FurnitureItem[];
   inv: number;
@@ -886,7 +862,6 @@ const SelectionToolbar: React.FC<{
   );
 };
 
-/** − / % / + in the chart's corner; the % puts the whole chart back in view. */
 const ZoomControls: React.FC<{
   zoom: number;
   onZoomIn: () => void;
@@ -970,7 +945,6 @@ const FrontMarker: React.FC<{
         top: side === 'top' ? box.y + 16 : box.y + box.h - 32,
       }
     : {
-        // Turned to read along the wall.
         left: side === 'left' ? box.x + 16 : box.x + box.w - 32,
         top: box.y,
         height: box.h,
@@ -995,7 +969,6 @@ const FrontMarker: React.FC<{
   );
 };
 
-/** Grips on the room's right wall, back wall and corner that drag it to a new size. */
 const RoomHandles: React.FC<{
   room: RoomSize;
   inv: number;

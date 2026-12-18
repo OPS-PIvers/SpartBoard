@@ -1,4 +1,3 @@
-// Source folders and private filing (LIBRARY_FOLDERS D21-D24).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { LibraryFolder } from '@/types';
@@ -55,7 +54,6 @@ describe('useSourceFolders', () => {
     const sf = run();
     expect(sf.folders.map((f) => f.id)).toEqual(['source:building', 'unit']);
     expect(sf.folderIdOf('building:a')).toBe('unit');
-    // A placement in a deleted folder falls back to the source folder (D19).
     expect(sf.folderIdOf('building:b')).toBe('source:building');
     expect(sf.folderIdOf('building:c')).toBe('source:building');
     expect(sf.placedChip('building:a')).toBe('Building');
@@ -86,7 +84,6 @@ describe('useSourceFolders', () => {
     expect(unplace).not.toHaveBeenCalled();
     expect(place).not.toHaveBeenCalled();
     expect(sf.placed).toEqual([]);
-    // Once the full list loads again, the filing is still there.
     expect(run().folderIdOf('building:a')).toBe('unit');
   });
 

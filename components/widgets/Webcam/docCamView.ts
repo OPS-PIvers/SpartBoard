@@ -35,14 +35,12 @@ export const normalizeRotation = (r: unknown): DocCamRotation => {
 export const nextRotation = (r: DocCamRotation): DocCamRotation =>
   normalizeRotation(r + 90);
 
-/** Next preset step above (dir 1) or below (dir -1) a possibly off-step zoom. */
 export function stepZoom(zoom: number, dir: 1 | -1): number {
   const eps = 0.001;
   if (dir === 1) return ZOOM_STEPS.find((s) => s > zoom + eps) ?? MAX_ZOOM;
   return [...ZOOM_STEPS].reverse().find((s) => s < zoom - eps) ?? MIN_ZOOM;
 }
 
-/** Keeps the zoomed image covering the whole feed so no empty edge shows. */
 export function clampPan(view: DocCamView, size: Size): DocCamView {
   const maxX = ((view.zoom - 1) * size.width) / 2;
   const maxY = ((view.zoom - 1) * size.height) / 2;
@@ -53,7 +51,6 @@ export function clampPan(view: DocCamView, size: Size): DocCamView {
   };
 }
 
-/** Zooms to `zoom`, keeping the point `focal` (relative to the feed centre) still. */
 export function zoomAt(
   view: DocCamView,
   zoom: number,
@@ -78,7 +75,6 @@ export const isDefaultView = (view: DocCamView): boolean =>
 
 export const isSideways = (r: DocCamRotation): boolean => r === 90 || r === 270;
 
-/** Box the media element occupies before its transform, so a 90° turn still fills the feed. */
 export function mediaBox(
   rotation: DocCamRotation,
   size: Size
@@ -97,7 +93,6 @@ export function mediaBox(
 export const mediaTransform = (view: DocCamView, mirrored: boolean): string =>
   `translate(${view.panX}px, ${view.panY}px) scale(${view.zoom}) rotate(${view.rotation}deg)${mirrored ? ' scaleX(-1)' : ''}`;
 
-/** Whole frame, turned and mirrored; once zoomed in, only the part the feed shows. */
 export function renderView(
   source: CanvasImageSource,
   sourceSize: Size,
@@ -147,7 +142,6 @@ export function renderView(
   );
   ctx.restore();
   if (overlay && feedSize.width > 0 && feedSize.height > 0) {
-    // Overlay is drawn in feed pixels on its own layer so an eraser can't cut into the photo.
     const layer = document.createElement('canvas');
     layer.width = canvas.width;
     layer.height = canvas.height;
@@ -161,7 +155,6 @@ export function renderView(
   return canvas;
 }
 
-/** Sets `ctx` so feed pixel coordinates land where renderView put that part of the image. */
 function mapFeedToOutput(
   ctx: CanvasRenderingContext2D,
   view: DocCamView,
@@ -183,7 +176,6 @@ function mapFeedToOutput(
   ctx.translate(-feedSize.width / 2, -feedSize.height / 2);
 }
 
-// The OCR callable takes at most 5MB; a 2048px JPEG stays well under it for any camera or photo.
 export const OCR_MAX_SIDE = 2048;
 
 export function toOcrDataUrl(canvas: HTMLCanvasElement): string {

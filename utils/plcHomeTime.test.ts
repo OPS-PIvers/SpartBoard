@@ -23,7 +23,6 @@ describe('plcHomeTime', () => {
         minute: 15,
       });
     }
-    // CST is UTC-6, CDT is UTC-5.
     expect(new Date(zonedTimeToEpoch(2026, 1, 15, 12)).getUTCHours()).toBe(18);
     expect(new Date(zonedTimeToEpoch(2026, 7, 15, 12)).getUTCHours()).toBe(17);
   });

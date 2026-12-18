@@ -1,5 +1,3 @@
-// The real PlcDashboard shell (gradient header, meta sub-header, rail) with the redesign's header controls.
-
 import React from 'react';
 import {
   Bell,
@@ -36,13 +34,9 @@ export const TeamShell: React.FC<{
   onOverlay: (next: ShellOverlay) => void;
   onPage?: (id: string) => void;
   isLead: boolean;
-  /** Rendered under the header, e.g. the meeting banner. */
   banner?: React.ReactNode;
-  /** Popovers anchored in the header. */
   headerPopover?: React.ReactNode;
-  /** Popovers anchored in the sub-header. */
   subHeaderPopover?: React.ReactNode;
-  /** Pages with their own scroll regions, like Notes. */
   fullBleed?: boolean;
   children: React.ReactNode;
 }> = ({

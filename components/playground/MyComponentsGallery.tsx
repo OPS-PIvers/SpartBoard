@@ -1,4 +1,3 @@
-// My components: saved groups of layers, each added on click or dragged onto a Frame like any gallery tile.
 import { Button } from '@/components/common/Button';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -15,13 +14,11 @@ const PAD = 16;
 const MIN_H = 64;
 const MAX_H = 180;
 
-/** The saved layers drawn small, as they look on a Frame. */
 export const ComponentPreview: React.FC<{
   component: Pick<SavedComponent, 'w' | 'h' | 'pieces'>;
   maxW: number;
   maxH: number;
 }> = ({ component, maxW, maxH }) => {
-  // Self-sizing pieces can draw past the saved size, so fit what actually renders.
   const innerRef = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState({
     x: 0,
@@ -232,7 +229,6 @@ const ComponentTile: React.FC<{
 export const MyComponentsGallery: React.FC<{
   components: ComponentList;
   canAdd: boolean;
-  /** Width of the panel's content. */
   width: number;
   onAdd: (c: SavedComponent) => void;
   onRemove: (id: string) => Promise<void>;

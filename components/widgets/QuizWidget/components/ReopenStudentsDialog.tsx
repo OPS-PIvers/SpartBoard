@@ -37,7 +37,6 @@ const STATUS_LABEL: Record<ReopenStudentStatus, string> = {
 const byName = (a: ReopenStudentOption, b: ReopenStudentOption) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
-/** Picks students to reopen an ended quiz for, missing students first. */
 export const ReopenStudentsDialog: React.FC<ReopenStudentsDialogProps> = ({
   isOpen,
   title,

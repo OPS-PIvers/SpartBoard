@@ -23,20 +23,16 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResultItem {
   id: string;
-  /** Short label above the text, e.g. "Q1". */
   label: string;
   text: string;
   answered: number;
-  /** Replaces "N answered", e.g. "80% · 4 of 5 correct". */
   detail?: string;
 }
 
-/** Tappable per-item rows with an answered count (Quiz questions, Flashcards cards). */
 export const ItemResultsList: React.FC<{
   items: ResultItem[];
   onOpen: (index: number) => void;
   anchor?: (id: string) => TourAnchorAttrs;
-  /** Wraps long item text instead of cutting it off. */
   wrapText?: boolean;
 }> = ({
   items,
@@ -133,18 +129,14 @@ export const QuestionResults: React.FC<QuestionResultsProps> = ({
   />
 );
 
-/** One item's answers as bars; correct answers stay unmarked until the session ends. */
 export const ItemDetailView: React.FC<{
-  /** e.g. "Question 1". */
   heading: string;
   text: string;
   totalAnswered: number;
   rows: readonly DistributionBarRow[];
   live: boolean;
-  /** Replaces the bars, e.g. for written responses. */
   noDistribution?: React.ReactNode;
   renderLabel?: (label: string) => React.ReactNode;
-  /** Words beside each correct answer's bar, e.g. "Correct". */
   correctLabel?: string;
 }> = ({
   heading,
@@ -226,7 +218,6 @@ interface QuestionDetailProps {
   question: QuizQuestion;
   index: number;
   responses: QuizResponse[];
-  /** Translated FIB answer keys + served-locale overrides; absent = English only. */
   fibGrading?: FibGradingContext | null;
 }
 
@@ -238,9 +229,6 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
   fibGrading,
 }) => {
   const live = session.status !== 'ended';
-  // A distribution row aggregates one answer string across students, so it is
-  // marked correct when it matches English or a locale actually served to a
-  // student who typed it.
   const localesByAnswer = new Map<string, Set<string>>();
   for (const r of responses) {
     const ans = r.answers.find((a) => a.questionId === question.id);

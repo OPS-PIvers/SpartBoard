@@ -1,15 +1,3 @@
-/**
- * Regression tests for the cloud dock hydration effect in DashboardProvider.
- *
- * On sign-in, AuthContext's profile loader flips `profileLoaded` true → false
- * → true *after* DashboardProvider has already mounted (the loader effect runs
- * in the parent, after the child's effects). That cancels the in-flight
- * `getDoc` for the dock, and the per-uid guard then refused to retry, so
- * `dockHydrated` never flipped true: the init and empty-dock recovery effects
- * stayed gated forever and users with no localStorage cache sat on
- * "Restoring defaults…" indefinitely. Mocks mirror context/toolVisibility.test.tsx.
- */
-
 import React, { useEffect } from 'react';
 import { render, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -191,7 +179,6 @@ describe('dock hydration survives the sign-in profileLoaded flip', () => {
     await flush();
     expect(getDocMock).toHaveBeenCalledTimes(1);
 
-    // AuthContext's profile loader resets profileLoaded, then completes.
     authValue.profileLoaded = false;
     rerender(
       <DashboardProvider>

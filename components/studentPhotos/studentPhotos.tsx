@@ -25,16 +25,13 @@ interface PhotoEntry {
   url?: string;
 }
 
-// Blob URLs live for the page so switching boards doesn't download again.
 const loaded = new Map<string, { blob: Blob; url: string }>();
 
-/** Frees a replaced or removed photo's blob URL. */
 const forget = (entry: PhotoEntry) => {
   loaded.delete(entry.fileId);
   if (entry.url) URL.revokeObjectURL(entry.url);
 };
 
-/** Loads and saves the teacher's student photos, kept private in their Drive. */
 export const DriveStudentPhotosProvider: React.FC<{
   enabled: boolean;
   children: React.ReactNode;
@@ -42,7 +39,6 @@ export const DriveStudentPhotosProvider: React.FC<{
   const { driveService } = useGoogleDrive();
   const [entries, setEntries] = useState<Map<string, PhotoEntry> | null>(null);
   const [status, setStatus] = useState<PhotoStatus>('off');
-  // Read by save and remove, so two quick saves never both miss the older file.
   const entriesRef = useRef(entries);
   useLayoutEffect(() => {
     entriesRef.current = entries;
@@ -57,7 +53,6 @@ export const DriveStudentPhotosProvider: React.FC<{
         const files =
           await driveService.listAppFolderFiles(STUDENT_PHOTO_FOLDER);
         const next = new Map<string, PhotoEntry>();
-        // Newest first, so a stale duplicate never wins.
         for (const f of files) {
           const key = f.appProperties?.[PHOTO_PROP];
           if (key && !next.has(key)) next.set(key, { fileId: f.id });
@@ -83,7 +78,6 @@ export const DriveStudentPhotosProvider: React.FC<{
           })
         );
         if (cancelled) return;
-        // A photo saved while this list loaded is newer than what Drive listed.
         setEntries((prev) => {
           const merged = new Map(next);
           for (const [k, v] of prev ?? []) merged.set(k, v);
@@ -100,7 +94,6 @@ export const DriveStudentPhotosProvider: React.FC<{
     };
   }, [enabled, driveService]);
 
-  // Saves for one photo key run one after another, so each sees the previous file.
   const saveChains = useRef(new Map<string, Promise<unknown>>());
 
   const saveNow = useCallback(
@@ -186,7 +179,6 @@ export const DriveStudentPhotosProvider: React.FC<{
   );
 };
 
-/** In-memory photos for harness pages and tests. */
 export const MemoryStudentPhotosProvider: React.FC<{
   initial?: Record<string, string>;
   children: React.ReactNode;
@@ -228,12 +220,10 @@ export const MemoryStudentPhotosProvider: React.FC<{
 
 declare global {
   interface Window {
-    /** Dev harness only: photo URLs by photo key. */
     __seatingDemoPhotos?: Record<string, string>;
   }
 }
 
-/** The teacher's student photos for any surface; harness pages get in-memory demo photos. */
 export const StudentPhotosProvider: React.FC<{
   enabled: boolean;
   children: React.ReactNode;

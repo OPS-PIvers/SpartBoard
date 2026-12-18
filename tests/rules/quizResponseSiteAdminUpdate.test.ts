@@ -1,6 +1,3 @@
-// Rules tests: a site admin with no org member doc can update a quiz response without hitting the expression limit.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -65,7 +62,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // A plain /admins doc, and no organizations/*/members doc for this email.
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
     await setDoc(doc(db, `quiz_sessions/${SESSION_ID}`), {
       teacherUid: TEACHER_UID,

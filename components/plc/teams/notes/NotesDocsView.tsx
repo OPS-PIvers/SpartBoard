@@ -1,5 +1,3 @@
-// Notes & Docs page layout: the notes list with earlier meeting records, and the open note (TEAMS_REDESIGN T11, T15).
-
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileText, Plus } from 'lucide-react';
@@ -15,7 +13,6 @@ export interface NotesListEntry {
   title: string;
   meta: string;
   active: boolean;
-  /** Docs and old meeting records show a file glyph. */
   icon?: boolean;
   onSelect: () => void;
 }
@@ -188,7 +185,6 @@ export interface MeetingNoteArticleProps {
   footer?: React.ReactNode;
 }
 
-/** The open note: title row, meeting line, then each template section with its blocks. */
 export const MeetingNoteArticle: React.FC<MeetingNoteArticleProps> = ({
   title,
   actions,

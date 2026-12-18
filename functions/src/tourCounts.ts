@@ -1,17 +1,14 @@
-// Tour play counts (web tour list): plays and finishes from each run doc, public link views from the public endpoint.
 import './functionsInit';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { GL_TOURS_COLLECTION } from './glTours';
 
-/** building_guided_learning_tours/{setId}/stats/counts: written only here, admins read. */
 export const TOUR_COUNTS_PATH = (setId: string) =>
   `${GL_TOURS_COLLECTION}/${setId}/stats/counts`;
 
 type RunLike = { startedAt?: unknown; done?: unknown } | undefined;
 
-/** What one write to a teacher's run doc adds: a new startedAt is a play, the first done of that run is a finish. */
 export function runCountDelta(
   before: RunLike,
   after: RunLike
@@ -19,7 +16,6 @@ export function runCountDelta(
   if (!after || !Number.isInteger(after.startedAt))
     return { plays: 0, finished: 0 };
   const sameRun = !!before && before.startedAt === after.startedAt;
-  // A run started before the stored one is a stale or replayed write, not a new play.
   const older =
     !!before &&
     Number.isInteger(before.startedAt) &&
@@ -61,7 +57,6 @@ export const tourRunCounter = onDocumentWritten(
   }
 );
 
-/** Counts one view of a tour's public link page; never fails the request. */
 export async function countPublicView(
   db: admin.firestore.Firestore,
   setId: string
@@ -71,7 +66,6 @@ export async function countPublicView(
       .doc(TOUR_COUNTS_PATH(setId))
       .set({ linkViews: inc(1) }, { merge: true });
     write.catch(() => undefined);
-    // A slow write never holds the public page back by more than this.
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([

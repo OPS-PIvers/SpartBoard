@@ -1,6 +1,5 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 
-// A run of underscores becomes one clean blank to write on.
 export const withBlanks = (text: string): React.ReactNode[] =>
   text
     .split(/(_{2,})/)
@@ -31,7 +30,6 @@ export const useSize = () => {
   return [setEl, size] as const;
 };
 
-/** The largest text size, in px, at which the list fits its box with no scrolling. */
 const fitFontPx = (box: HTMLElement, list: HTMLElement) => {
   const original = list.style.fontSize;
   const fits = (n: number) => {

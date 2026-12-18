@@ -1,5 +1,3 @@
-// Screen 4: Department Hub (T23, T24).
-
 import React from 'react';
 import {
   ClipboardList,
@@ -49,7 +47,6 @@ const MAP = [
   ],
 ];
 
-/** Stand-in for the Google Docs embed the hero renders. */
 export const DocEmbed: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (

@@ -6,10 +6,8 @@ export const QUIZ_TIME_LIMIT_FEATURE = 'quiz-time-limit';
 export const QUIZ_TIME_LIMIT_MIN_MINUTES = 1;
 export const QUIZ_TIME_LIMIT_MAX_MINUTES = 240;
 export const DEFAULT_QUIZ_TIME_LIMIT_MINUTES = 30;
-/** Under this much time left the clock switches to its warning look. */
 export const QUIZ_TIME_LIMIT_WARN_MS = 60_000;
 
-/** Whole minutes in range, or null when the value is not a usable limit. */
 export function clampQuizTimeLimitMinutes(raw: unknown): number | null {
   const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw), 10);
   if (!Number.isFinite(n) || n <= 0) return null;
@@ -21,7 +19,6 @@ export function clampQuizTimeLimitMinutes(raw: unknown): number | null {
 
 export const MAX_PAUSE_SPANS = 100;
 
-/** Pause time that fell inside the attempt, so the limit does not run through it. */
 export function pausedMsSince(
   startedAtMs: number,
   spans: readonly PauseSpan[] | undefined
@@ -34,7 +31,6 @@ export function pausedMsSince(
   return total;
 }
 
-/** True when pausedAt starts a pause no Resume has closed yet. */
 export function hasOpenPause(
   spans: readonly PauseSpan[] | undefined,
   pausedAt: number | undefined
@@ -43,14 +39,12 @@ export function hasOpenPause(
   return typeof pausedAt === 'number' && pausedAt > lastTo;
 }
 
-/** The span list with this Resume added; null when the session was not paused. */
 export function appendPauseSpan(
   spans: readonly PauseSpan[] | undefined,
   pausedAt: number | undefined,
   now: number
 ): PauseSpan[] | null {
   if (typeof pausedAt !== 'number' || !(now > pausedAt)) return null;
-  // A pause already closed by an earlier Resume (a reopened run keeps its old pausedAt).
   const lastTo = spans?.length ? spans[spans.length - 1].to : 0;
   if (pausedAt <= lastTo) return null;
   return [...(spans ?? []), { from: pausedAt, to: now }].slice(
@@ -58,18 +52,15 @@ export function appendPauseSpan(
   );
 }
 
-/** Epoch ms when this attempt runs out; null when there is no limit for this student. */
 export function resolveAttemptDeadline(
   startedAtMs: number | null | undefined,
   limitMinutes: number | null | undefined,
   multiplier: StudentOverride['timeMultiplier'],
   pauseSpans?: readonly PauseSpan[],
-  /** Support staff's pause and added time for this student. */
   support?: SupportRunState | null
 ): number | null {
   const minutes = clampQuizTimeLimitMinutes(limitMinutes);
   if (minutes == null || typeof startedAtMs !== 'number') return null;
-  // A held attempt has no deadline until it resumes.
   if (typeof support?.pausedAt === 'number') return null;
   const allowed = applyTimeMultiplier(minutes * 60_000, multiplier);
   const extra =
@@ -81,7 +72,6 @@ export function resolveAttemptDeadline(
     : null;
 }
 
-/** True when an attempt's base time limit has run out, so an unlock should restart its clock. */
 export function attemptClockRanOut(
   timeUp: boolean | undefined,
   startedAtMs: number | null,
@@ -99,7 +89,6 @@ export function attemptClockRanOut(
   );
 }
 
-/** `m:ss`, or `h:mm:ss` from an hour up. */
 export function formatTimeLeft(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -108,7 +97,6 @@ export function formatTimeLeft(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-/** Reads a Firestore Timestamp-like value (or epoch ms) as epoch ms. */
 export function timestampMillis(value: unknown): number | null {
   if (typeof value === 'number') return value;
   if (
@@ -133,7 +121,6 @@ interface PauseSource {
   studentLetIn?: Record<string, { at?: unknown; until?: unknown }>;
 }
 
-/** This student's pass as a span: a Schedule pass from its start, a Let in from when it was given; null when unknown. Mirrors functions/src/quizTurnIn.ts. */
 export function studentPassWindow(
   session: PauseSource,
   uid: unknown
@@ -143,7 +130,6 @@ export function studentPassWindow(
   if (typeof until !== 'number') return null;
   const from = session.studentAccessFrom?.[uid];
   const letIn = session.studentLetIn?.[uid];
-  // A Let in record counts only for the pass it was written with, so an older tab's Let in falls back to holding.
   const start =
     typeof from === 'number'
       ? from
@@ -153,7 +139,6 @@ export function studentPassWindow(
   return start !== null && until > start ? { from: start, to: until } : null;
 }
 
-/** Spans with the pass window cut out, since the student worked through it. */
 function minusWindow(
   spans: readonly PauseSpan[],
   w: PauseSpan | null
@@ -167,7 +152,6 @@ function minusWindow(
   );
 }
 
-/** Overlapping spans joined into one, oldest first. */
 function unionSpans(spans: readonly PauseSpan[]): PauseSpan[] {
   const out: PauseSpan[] = [];
   for (const s of [...spans]
@@ -180,7 +164,6 @@ function unionSpans(spans: readonly PauseSpan[]): PauseSpan[] {
   return out;
 }
 
-/** The pauses one student's clock skips: the whole quiz's and their class's less their pass, and whether either holds it now (functions/src/quizTurnIn.ts withClassPauses). */
 export function classPauses(
   session: PauseSource,
   classId: unknown,
@@ -201,7 +184,6 @@ export function classPauses(
     typeof rowOpenAt === 'number' &&
     w.to > rowOpenAt
   ) {
-    // The class's pause stops at the pass's start and holds again once it ends.
     rowSpans.push({ from: rowOpenAt, to: w.from });
     rowOpenAt = w.to <= pass.now ? w.to : undefined;
   }

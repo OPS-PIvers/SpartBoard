@@ -100,7 +100,6 @@ const renderStepper = ({
   rosterIds?: string[];
   periodAccess?: AssignPeriodAccessContext;
   canSpeak?: boolean;
-  /** Stay on Study resource, where the stepper opens; otherwise switch to Students submit work. */
   resource?: boolean;
   set?: FlashcardSet;
   plcs?: Plc[];

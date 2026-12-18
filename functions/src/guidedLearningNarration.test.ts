@@ -1,4 +1,3 @@
-// Unit tests for Guided Learning narration (docs/plans/shipped/GUIDED_LEARNING_STUDIO.md P2-4).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -67,7 +66,6 @@ const adminToken = {
   email_verified: true,
 };
 
-/** MPEG-2 Layer III, 32 kbps, 24 kHz: 96-byte frames of 24 ms, as Cloud TTS emits. */
 function fakeMp3(frames: number): Buffer {
   const frame = Buffer.alloc(96);
   frame[0] = 0xff;

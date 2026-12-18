@@ -1,10 +1,8 @@
-// A quiet text switch for an editor tool, like "Σ Math" or "á Accents": gray when off, brand blue when on.
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 export const ToolToggleLink: React.FC<{
-  /** Omitted for one-shot inserts, which aren't toggles. */
   on?: boolean;
   onClick: () => void;
   anchor: TourAnchorAttrs;

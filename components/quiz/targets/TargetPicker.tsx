@@ -54,7 +54,6 @@ const writeLastSource = (key: string) => {
   }
 };
 
-// "Grades 9-12" for a contiguous run, otherwise "Grades 6, 8".
 const gradesLabel = (grades: string[]): string => {
   const idx = grades
     .map((g) => ALL_GRADES.indexOf(g))
@@ -69,17 +68,12 @@ const gradesLabel = (grades: string[]): string => {
 
 export interface TargetPickerProps {
   open: boolean;
-  /** Tags already on the question(s); pre-checked. */
   initial: QuestionTargetTag[];
-  /** `add` merges into existing tags; `replace` overwrites (bulk only). */
   onApply: (tags: QuestionTargetTag[], mode: 'add' | 'replace') => void;
   onClose: () => void;
   title?: string;
-  /** Offer a Replace action alongside Add (bulk tagging). */
   allowReplace?: boolean;
-  /** Preselect a single grade instead of the profile's grades. */
   defaultGrade?: string;
-  /** Standards only, benchmarks only (for linking standards to a learning target). */
   benchmarksOnly?: boolean;
 }
 
@@ -105,7 +99,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
   const { byId: subjectById } = useSubjects();
 
   const [query, setQuery] = useState('');
-  // Profile-seeded filters; changes last for this open only.
   const [gradeChoice, setGradeChoice] = useState<string>(() => {
     if (defaultGrade) return defaultGrade;
     if (profileGrades.length > 1) return MY_GRADES_CHOICE;
@@ -125,7 +118,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
     () => new Map(benchmarks.map((b) => [b.id, b])),
     [benchmarks]
   );
-  // Open on the teacher's only catalog subject; otherwise show every content area.
   const defaultSubject = useMemo(() => {
     const taught = subjectsTaught.filter((s) => catalogSubjects.includes(s));
     return taught.length === 1 ? taught[0] : ALL_SUBJECTS;
@@ -141,7 +133,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
     [gradeChoice, profileGrades]
   );
   const targetSources = benchmarksOnly ? [] : sources;
-  // A remembered PLC the teacher has since left falls back to Standards.
   const activeTargetSource = targetSources.find(
     (s) => sourceKey(s) === sourceChoice
   );

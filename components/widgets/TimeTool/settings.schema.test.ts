@@ -8,7 +8,6 @@ import { migrateWidget, targetConfigVersion } from '@/utils/migration';
 import { mergeWidgetConfig } from '@/utils/widgetConfigPersistence';
 import schema from './settings.schema';
 
-// Captured from the legacy Settings.tsx (inventory §time-tool).
 const PRE_MIGRATION_FIXTURE: TimeToolConfig = {
   mode: 'timer',
   visualType: 'digital',
@@ -29,7 +28,6 @@ const PRE_MIGRATION_FIXTURE: TimeToolConfig = {
   clockStyle: 'modern',
 };
 
-// Every config key TimeToolWidget.tsx / useTimeTool.ts reads.
 const FRONT_FACE_KEYS: ReadonlyArray<keyof TimeToolConfig> = [
   'mode',
   'visualType',

@@ -11,7 +11,6 @@ interface TabAwayClockProps {
 const RING_RADIUS = 44;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-/** Screen readers hear the countdown only at 30, 10 and 5 seconds left. */
 function announcementFor(remainingMs: number): string {
   if (remainingMs <= 0) return '';
   if (remainingMs <= 5_000) return '5 seconds left';
@@ -20,10 +19,6 @@ function announcementFor(remainingMs: number): string {
   return '';
 }
 
-/**
- * The clock inside the tab-switch overlay: counts down to auto-submit when the
- * teacher turned it on, otherwise counts up how long the student was away.
- */
 export const TabAwayClock: React.FC<TabAwayClockProps> = ({
   away,
   limitMs,

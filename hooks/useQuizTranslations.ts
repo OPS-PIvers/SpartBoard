@@ -1,9 +1,3 @@
-/**
- * Languages-tab state for one quiz (docs/plans/QUIZ_TRANSLATION.md §8).
- * Review ticks save immediately; text edits save with "Save translation" or the
- * editor's main Save (`saveAll`). Only reviewed + fresh questions ever publish.
- */
-
 import {
   useCallback,
   useContext,
@@ -34,7 +28,6 @@ import { hashQuestionForTranslation } from '@/utils/quizTranslationHash';
 import { buildTranslationIndexEntry } from '@/utils/quizTranslationIndex';
 
 const QUIZZES_COLLECTION = 'quizzes';
-/** Matches `translateQuizV1` timeoutSeconds; a full quiz plus its repair retry can pass the 70s default. */
 const TRANSLATE_CALL_TIMEOUT_MS = 300_000;
 
 interface TranslateQuizResponse {
@@ -47,7 +40,6 @@ interface TranslateQuizResponse {
 }
 
 export interface UseQuizTranslations {
-  /** Question ids eligible for translation. */
   translatableIds: string[];
   byLocale: Record<string, QuizTranslation | undefined>;
   loading: Record<string, boolean>;
@@ -58,23 +50,18 @@ export interface UseQuizTranslations {
     questionId: string,
     patch: Partial<QuestionTranslation>
   ): void;
-  /** Also saves the locale immediately; a failure surfaces in `error`. */
   setReviewed(locale: string, questionId: string, reviewed: boolean): void;
   save(locale: string): Promise<void>;
-  /** Saves every locale with unsaved changes; rejects if any save fails. */
   saveAll(): Promise<void>;
   hasUnsavedChanges: boolean;
   staleIds(locale: string): string[];
   cap: { remaining: number; total: number } | null;
   error: string | null;
-  /** Sidecar load failed for this locale; the caller may retry. */
   loadFailed: Record<string, boolean>;
-  /** True when the locale has a saved sidecar that is not loaded yet. */
   needsLoad(locale: string): boolean;
 }
 
 export interface UseQuizTranslationsOptions {
-  /** Defaults to the caller's `quiz-translation` access; false skips all hashing. */
   enabled?: boolean;
 }
 
@@ -83,9 +70,7 @@ export function useQuizTranslations(
   metadata: QuizMetadata | null,
   options: UseQuizTranslationsOptions = {}
 ): UseQuizTranslations {
-  // Read via context so a provider-less host denies instead of throwing.
   const authContext = useContext(AuthContext);
-  // No context method to ask means no gate to apply, so behavior is unchanged.
   const enabled =
     options.enabled ??
     authContext?.canAccessFeature?.(QUIZ_TRANSLATION_FEATURE) ??
@@ -104,9 +89,7 @@ export function useQuizTranslations(
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState<Record<string, boolean>>({});
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
-  // Mirrors `byLocale` synchronously so a queued save always writes the newest payload.
   const byLocaleRef = useRef(byLocale);
-  // The index row lags a first save, so a follow-up save must reuse this id, not create a file.
   const fileIdRef = useRef<Record<string, string>>({});
   const saveChainRef = useRef<Record<string, Promise<void>>>({});
 
@@ -130,7 +113,6 @@ export function useQuizTranslations(
   }, [googleAccessToken, refreshGoogleToken, userId]);
 
   const questions = useMemo(() => quiz?.questions ?? [], [quiz]);
-  // The translatable subset drives requests, hashing and counts.
   const translatable = useMemo(
     () => questions.filter((q) => isTranslatableQuestionType(q.type)),
     [questions]
@@ -149,8 +131,6 @@ export function useQuizTranslations(
     return next;
   }, [enabled, translatable]);
 
-  // Hashing is async (crypto.subtle), so staleness can only be recomputed in an
-  // effect; without this, an edit made after load never shows as stale.
   useEffect(() => {
     if (!quiz || !enabled) return;
     let cancelled = false;
@@ -179,7 +159,6 @@ export function useQuizTranslations(
         await refreshHashes();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Load failed');
-        // Re-arm the caller's one-shot guard so re-selecting the chip retries.
         setLoadFailed((f) => ({ ...f, [locale]: true }));
       } finally {
         setLoading((l) => ({ ...l, [locale]: false }));
@@ -207,7 +186,6 @@ export function useQuizTranslations(
       const existingId =
         fileIdRef.current[locale] ??
         metadata?.translations?.[locale]?.driveFileId;
-      // Sidecar first, index second (§3.3): an orphan file beats a dangling row.
       const fileId = await drive.saveTranslation(
         quiz.id,
         quiz.title,
@@ -233,7 +211,6 @@ export function useQuizTranslations(
     [getDrive, metadata, questions, quiz, writeIndex]
   );
 
-  // Saves run one at a time per locale, so an older payload can never land after a newer one.
   const enqueueSave = useCallback(
     (locale: string): Promise<void> => {
       const run = async () => {
@@ -255,7 +232,6 @@ export function useQuizTranslations(
   const generate = useCallback(
     async (locale: string, questionIds?: string[]) => {
       if (!quiz) return;
-      // An unloaded sidecar would make the merge drop every reviewed id (data loss).
       if (metadata?.translations?.[locale] && !byLocale[locale]) {
         setError('quizTranslation.editor.error.unloadedLocale');
         return;
@@ -293,7 +269,6 @@ export function useQuizTranslations(
             ...(previous?.sourceHashes ?? {}),
             ...data.sourceHashes,
           },
-          // Regenerated strings are machine output again: un-review them.
           reviewedQuestionIds: (previous?.reviewedQuestionIds ?? []).filter(
             (id) => !Object.keys(data.questions).includes(id)
           ),
@@ -337,7 +312,6 @@ export function useQuizTranslations(
           ...current.questions,
           [questionId]: { ...existing, ...patch },
         },
-        // An edited string is no longer the string the teacher approved.
         reviewedQuestionIds: current.reviewedQuestionIds.filter(
           (id) => id !== questionId
         ),
@@ -369,8 +343,6 @@ export function useQuizTranslations(
     [commit, enqueueSave]
   );
 
-  // A FIB stem whose blank runs no longer match English would render a
-  // question the student cannot answer; refuse the save rather than persist it.
   const fibBlankMismatch = useCallback(
     (locale: string): boolean => {
       const payload = byLocaleRef.current[locale];

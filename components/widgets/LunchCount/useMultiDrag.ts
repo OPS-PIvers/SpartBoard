@@ -19,7 +19,6 @@ interface PendingDrag {
   started: boolean;
 }
 
-// Movement before a press turns into a drag; shorter presses are taps.
 const DRAG_THRESHOLD_PX = 8;
 
 const zoneAt = (x: number, y: number): string | null => {
@@ -33,14 +32,12 @@ const chipOf = (e: React.SyntheticEvent<HTMLElement>) => ({
   name: e.currentTarget.dataset.studentName ?? '',
 });
 
-// One drag per pointer, so several fingers can each carry a chip at once. Chips carry data-student-id/-name.
 export function useMultiDrag(
   onDrop: (id: string, zone: string | null) => void,
   onTap: (id: string) => void
 ) {
   const [drags, setDrags] = useState<ActiveDrag[]>([]);
   const pendingRef = useRef(new Map<number, PendingDrag>());
-  // A drag ends in a click on the captured chip; swallow it so the drop isn't undone.
   const justDroppedRef = useRef(new Set<string>());
   const callbacksRef = useRef({ onDrop, onTap });
   useLayoutEffect(() => {
@@ -106,7 +103,6 @@ export function useMultiDrag(
       onPointerCancel: (e: React.PointerEvent<HTMLElement>) => {
         finish(e.pointerId);
       },
-      // A chip that unmounts mid-drag loses capture with no pointerup.
       onLostPointerCapture: (e: React.PointerEvent<HTMLElement>) => {
         if (pendingRef.current.has(e.pointerId)) finish(e.pointerId);
       },

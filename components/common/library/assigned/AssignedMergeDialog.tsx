@@ -7,9 +7,7 @@ import { Spinner } from '@/components/common/Spinner';
 
 export interface MergeColumn {
   id: string;
-  /** When it was assigned, e.g. "Dec 3, 9:10 AM". */
   label: string;
-  /** e.g. "27 students". */
   sub: string;
 }
 
@@ -20,7 +18,6 @@ export interface MergeCellView {
 
 export interface MergeRow {
   key: string;
-  /** Last, First. */
   name: string;
   cells: Record<string, MergeCellView | null>;
   picked: string;
@@ -32,7 +29,6 @@ export type AssignedMergeState =
   | {
       kind: 'ready';
       count: number;
-      /** The assignment the results move into, e.g. "Dec 3, 9:10 AM". */
       targetLabel: string;
       columns: MergeColumn[];
       rows: MergeRow[];
@@ -51,7 +47,6 @@ export interface AssignedMergeDialogProps {
 
 const TEXT = 'text-sm text-slate-700 [overflow-wrap:anywhere]';
 
-/** Merge finished assignments of one item: who moves where, and which result each repeated student keeps. */
 export const AssignedMergeDialog: React.FC<AssignedMergeDialogProps> = ({
   title,
   state,
@@ -150,7 +145,6 @@ const PickButton: React.FC<{
   cell: MergeCellView;
   accent?: string;
   busy: boolean;
-  /** Phones show which assignment the result is from inside the button. */
   showColumn?: boolean;
   onPick: (rowKey: string, columnId: string) => void;
 }> = ({ row, column, cell, accent, busy, showColumn, onPick }) => {

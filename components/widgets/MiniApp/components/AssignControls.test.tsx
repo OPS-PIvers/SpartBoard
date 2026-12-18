@@ -82,7 +82,6 @@ describe('MiniAppManager assign controls', () => {
       />
     );
 
-    // LibraryItemCard renders the primary action as a button with the label.
     expect(
       screen.getAllByRole('button', { name: /assign/i }).length
     ).toBeGreaterThan(0);
@@ -99,21 +98,15 @@ describe('MiniAppManager assign controls', () => {
       />
     );
 
-    // Open the district folder so only the global card is visible.
     await user.click(screen.getAllByText('From the district')[0]);
 
-    // Global-only view: the personal mini-app should no longer be in the DOM.
-    expect(screen.queryByText('Class Poll')).toBeInTheDocument(); // global + personal share the same title
+    expect(screen.queryByText('Class Poll')).toBeInTheDocument();
     const cards = screen.getAllByText('Class Poll');
-    // Exactly one card renders (the global one) now that personal is filtered.
     expect(cards).toHaveLength(1);
 
-    // Assign is still the primary action on the global card.
     const assignButtons = screen.getAllByRole('button', { name: /assign/i });
     expect(assignButtons.length).toBeGreaterThan(0);
 
-    // Edit / Delete must NOT appear anywhere for global cards — including
-    // inside the overflow menu once it's opened.
     const moreButton = screen.getByRole('button', { name: 'More actions' });
     await user.click(moreButton);
 
@@ -124,7 +117,6 @@ describe('MiniAppManager assign controls', () => {
     expect(
       within(menu).queryByRole('menuitem', { name: /delete/i })
     ).not.toBeInTheDocument();
-    // Save-to-library is the global-specific affordance.
     expect(
       within(menu).getByRole('menuitem', { name: /save to my library/i })
     ).toBeInTheDocument();

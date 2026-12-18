@@ -25,13 +25,11 @@ target.getBoundingClientRect = () => new DOMRect(40, 40, 120, 32);
 target.scrollIntoView = () => undefined;
 globalThis.__sbWebTourFrame = { target: { token: 't', el: target } };
 
-// The one utility the stylesheet probe reads.
 const STYLED = '.hidden{display:none}';
 
 let handle: OverlayHandle | null = null;
 let shadow: ShadowRoot | null = null;
 
-// The overlay's shadow root is closed, so capture it as it is attached.
 const captureShadow = () => {
   // eslint-disable-next-line @typescript-eslint/unbound-method -- re-called with the element as `this`
   const attach = Element.prototype.attachShadow;
@@ -232,7 +230,6 @@ describe('web tour states', () => {
     expect(q('web-tour-find-it')).toBeNull();
     expect(q('tour-callout')).toBeNull();
     expect(q('tour-spotlight')).toBeNull();
-    // No address to go back to: only Show me where.
     expect(q('tour-take-me-back')).toBeNull();
     expect(q('web-tour-picture')).toBeNull();
     act(() => (q('tour-show-me-where') as HTMLButtonElement).click());

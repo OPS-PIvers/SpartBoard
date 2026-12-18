@@ -1,5 +1,3 @@
-// Newer-data check for the team's pinned hero, from the provider's assessment slices.
-
 import {
   usePlcAggregatesData,
   usePlcAssessmentsData,

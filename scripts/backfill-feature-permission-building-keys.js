@@ -75,8 +75,6 @@ const __dirname = dirname(__filename);
 
 const PROJECT_ID = 'spartboard';
 
-// Keep in sync with BUILDING_ID_ALIASES in config/buildings.ts. Duplicated
-// here (vs. imported) so this Node script doesn't need a TS build step.
 const BUILDING_ID_LEGACY_TO_CANONICAL = {
   'orono-high-school': 'high',
   'orono-middle-school': 'middle',
@@ -105,20 +103,15 @@ function canonicalizeBuildingKeyedRecord(record) {
   if (!record || typeof record !== 'object') {
     return { canonical: record, changed: false, collisions: [] };
   }
-  // Object.create(null) so a stored key like "__proto__" (however
-  // unlikely) doesn't walk the prototype chain or trigger the setter.
   const out = Object.create(null);
   const collisions = [];
 
-  // First pass: collect canonical-origin entries so they win collisions.
   for (const [rawKey, value] of Object.entries(record)) {
     const canonical = canonicalBuildingId(rawKey);
     if (rawKey === canonical) {
       out[canonical] = value;
     }
   }
-  // Second pass: fill in from legacy-origin entries where no canonical
-  // entry already won.
   for (const [rawKey, value] of Object.entries(record)) {
     const canonical = canonicalBuildingId(rawKey);
     if (rawKey === canonical) continue;
@@ -265,7 +258,6 @@ async function main() {
 
     const updatePayload = {};
 
-    // dockDefaults — { [buildingId]: boolean }
     if (config.dockDefaults && typeof config.dockDefaults === 'object') {
       const { canonical, changed, collisions } =
         canonicalizeBuildingKeyedRecord(config.dockDefaults);
@@ -286,7 +278,6 @@ async function main() {
       }
     }
 
-    // buildingDefaults — { [buildingId]: { …widgetConfigOverrides } }
     if (
       config.buildingDefaults &&
       typeof config.buildingDefaults === 'object'
@@ -311,9 +302,6 @@ async function main() {
     }
 
     if (Object.keys(updatePayload).length > 0 && !args.dryRun) {
-      // Using update() with dot-paths lets us rewrite only the two nested
-      // keys; other config fields (accessLevel, enabled, admin-specific
-      // overrides, etc.) stay intact.
       await doc.ref.update(updatePayload);
     } else if (Object.keys(updatePayload).length === 0 && args.verbose) {
       console.log(

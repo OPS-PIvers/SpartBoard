@@ -25,14 +25,8 @@ import type {
   PeriodAccess,
 } from '@/types';
 
-// `deleteField()` and `serverTimestamp()` return Firestore sentinels; the
-// production code stores the sentinel in the patch object and Firestore SDK
-// interprets it on the wire. For tests we use unique branded markers so
-// assertions can verify the sentinel landed in the right field without
-// depending on the real SDK.
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 const SERVER_TIMESTAMP_SENTINEL = Symbol('test:serverTimestamp()');
-// Every candidate code is unclaimed and unused, so allocateJoinCode takes the first one.
 vi.mock('@/utils/quizJoinCodes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/quizJoinCodes')>()),
   readJoinCodeOwner: vi.fn(() => Promise.resolve(null)),
@@ -69,10 +63,6 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
   orderBy: vi.fn(),
   serverTimestamp: vi.fn(() => SERVER_TIMESTAMP_SENTINEL),
-  // Timestamp.fromMillis is used by resumeAssignment to compute the
-  // idle-refresh cutoff filter. Return a branded object so tests can
-  // verify the value flowed through to the query() args without pulling
-  // in the real SDK Timestamp class.
   Timestamp: {
     fromMillis: vi.fn((ms: number) => ({ __testTimestamp: ms })),
   },
@@ -81,10 +71,6 @@ vi.mock('firebase/firestore', () => ({
   writeBatch: vi.fn(),
 }));
 
-// Mock the synced-quiz integration so the hook tests don't pull a real
-// Firestore listener or Cloud Function callable into scope. The mocks
-// expose `vi.fn()` shims so individual tests can override per-call
-// behavior (e.g. canonical content for syncAssignmentToLatest).
 vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   callJoinSyncedQuizGroup: vi.fn(),
   callLeaveSyncedQuizGroup: vi.fn(),
@@ -98,10 +84,6 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   SyncedQuizVersionConflictError: class extends Error {},
 }));
 
-// `useQuizAssignments.createAssignment` reads `auth.currentUser` to
-// snapshot the owner's display name + email into the PLC assignment
-// index when the new assignment opts into PLC mode. Hold the user object
-// in a mutable cell so individual PLC-side-effect tests can swap it.
 const authMock: {
   currentUser: { displayName?: string; email?: string } | null;
 } = {
@@ -115,11 +97,6 @@ vi.mock('@/config/firebase', () => ({
   },
 }));
 
-// PLC dashboard index — `createAssignment` calls this best-effort when
-// `settings.plc` is set. Mocked so tests can assert the canonical payload
-// (assignmentId, ownerUid/Name/Email, title, sheetUrl, createdAt) lands
-// without exercising the helper's own setDoc path. Resolves to a Promise
-// so the production code's `void` discard is safe.
 const writePlcAssignmentIndexEntryMock = vi
   .fn<(plcId: string, entry: Record<string, unknown>) => Promise<void>>()
   .mockResolvedValue(undefined);
@@ -182,8 +159,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // Address docs as path strings so assertions can inspect which
-    // collection+doc the batch.update targeted.
     mockDoc.mockImplementation((_db: unknown, ...segs: string[]) =>
       segs.join('/')
     );
@@ -195,14 +170,7 @@ describe('useQuizAssignments - reopenAssignment', () => {
       update: batchUpdate,
       commit: batchCommit,
     });
-    // `resumeAssignment` now batch-refreshes `lastWriteAt` on every
-    // joined/in-progress response so the idle-finalize cron doesn't
-    // force-finalize students on the next tick after resume. The
-    // reopen + resume tests don't seed any live responses, so an
-    // empty snapshot is the right default; tests that exercise the
-    // refresh behavior override this with their own mock.
     mockGetDocs.mockResolvedValue({ empty: true, docs: [] });
-    // Lifecycle writes run in a transaction that reads the session through getDoc's mock.
     (runTransaction as Mock).mockImplementation(
       async (_db: unknown, fn: (tx: unknown) => Promise<unknown>) =>
         fn({
@@ -214,9 +182,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
   });
 
   function findSessionPatch(): Record<string, unknown> {
-    // The session doc path is `quiz_sessions/<id>` (see
-    // QUIZ_SESSIONS_COLLECTION). Locate that call among the two
-    // batch.update invocations (assignment doc + session doc).
     const sessionCall = batchUpdate.mock.calls.find(
       ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
     );
@@ -244,7 +209,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       id: ASSIGNMENT_ID,
       sessionMode: 'teacher',
       status: 'ended',
-      // Natural auto-end: advanceQuestion set index to totalQuestions.
       currentQuestionIndex: totalQuestions,
       totalQuestions,
       publicQuestions: makePublicQuestions(totalQuestions),
@@ -270,7 +234,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
 
     const assignmentPatch = findAssignmentPatch();
     expect(assignmentPatch).toMatchObject({ status: 'paused' });
-    // A reopened quiz is no longer closed or moved to Finished (ASSIGNED_TAB D24).
     expect(assignmentPatch).toMatchObject({
       closedAt: DELETE_FIELD_SENTINEL,
       doneAt: DELETE_FIELD_SENTINEL,
@@ -285,9 +248,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       id: ASSIGNMENT_ID,
       sessionMode: 'student',
       status: 'ended',
-      // Even though student-paced sessions don't call advanceQuestion in
-      // practice, be defensive: any session that somehow ended with an
-      // out-of-bounds index should resume at the start.
       currentQuestionIndex: totalQuestions,
       totalQuestions,
       publicQuestions: makePublicQuestions(totalQuestions),
@@ -313,8 +273,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
   });
 
   it('does NOT touch currentQuestionIndex when the session was manually stopped mid-quiz', async () => {
-    // deactivateAssignment sets status='ended' but leaves currentQuestionIndex alone.
-    // Re-opening should leave the teacher on the same question they stopped on.
     const session: Partial<QuizSession> = {
       id: ASSIGNMENT_ID,
       sessionMode: 'teacher',
@@ -442,7 +400,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       startedAt: 1,
       currentQuestionIndex: 0,
     };
-    // getDoc is the stale copy; only the transaction sees the reopen.
     mockGetDoc.mockResolvedValue({
       data: () => ({ ...fresh, status: 'ended' }),
     });
@@ -461,15 +418,8 @@ describe('useQuizAssignments - reopenAssignment', () => {
   });
 
   it('leaves the session usable: after reopen+resume, student-side polling at index 0 returns a real question', async () => {
-    // End-to-end coverage for the bug: a teacher-paced session that
-    // auto-ended used to leave currentQuestionIndex = totalQuestions, so
-    // any subsequent resume flipped to 'active' and students looked up
-    // publicQuestions[totalQuestions] === undefined → stalled loading UI.
-    // After the fix, reopen resets to -1 so resumeAssignment routes to
-    // 'waiting'; once the teacher advances, students land on question 0.
     const totalQuestions = 4;
     const publicQuestions = makePublicQuestions(totalQuestions);
-    // Mutable shared state so resumeAssignment reads what reopenAssignment wrote.
     const sessionState: Partial<QuizSession> = {
       id: ASSIGNMENT_ID,
       sessionMode: 'teacher',
@@ -485,8 +435,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       Promise.resolve({ data: () => sessionState })
     );
 
-    // Stitch the batch through sessionState so the second call (resume)
-    // sees the state written by the first (reopen).
     batchUpdate.mockImplementation(
       (ref: string, patch: Record<string, unknown>) => {
         if (ref.startsWith('quiz_sessions/')) {
@@ -501,15 +449,10 @@ describe('useQuizAssignments - reopenAssignment', () => {
       await result.current.reopenAssignment(ASSIGNMENT_ID);
     });
 
-    // After reopen: index is back in a sane resume point and publicQuestions[0]
-    // is the real first question — the session is no longer stalled.
     expect(sessionState.currentQuestionIndex).toBe(-1);
     expect(sessionState.questionPhase).toBe('answering');
     expect(sessionState.status).toBe('paused');
     expect(sessionState.endedAt).toBeNull();
-    // The bug was `publicQuestions[currentQuestionIndex]` being undefined;
-    // question 0 must still be there and available for students to see once
-    // the teacher advances.
     expect(publicQuestions[0]).toBeDefined();
     expect(publicQuestions[0].id).toBe('q0');
 
@@ -520,10 +463,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       await result.current.resumeAssignment(ASSIGNMENT_ID);
     });
 
-    // resumeAssignment sees `currentQuestionIndex < 0` and routes to
-    // 'waiting' rather than 'active'. That means a student polling the
-    // session sees the waiting room instead of a missing question — and
-    // publicQuestions[0] is still intact for the teacher's first advance.
     const resumeSessionCall = batchUpdate.mock.calls.find(([ref]) =>
       (ref as string).startsWith('quiz_sessions/')
     );
@@ -533,7 +472,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
   });
 
   it('resumeAssignment refreshes responses idle only a few minutes, not just those past 80 minutes', async () => {
-    // A response idle 30-80 min at resume would otherwise hit the 90-minute idle sweep soon after.
     mockGetDoc.mockResolvedValueOnce({
       data: () =>
         ({
@@ -559,20 +497,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
   });
 
   it('resumeAssignment refreshes lastWriteAt on every joined/in-progress response BEFORE flipping session status, so a concurrent cron tick still sees paused and skips', async () => {
-    // Regression shield for PR #1736 review finding: the cron
-    // (functions/src/finalizeIdleQuizAttempts.ts) skips parent-status
-    // 'paused' / 'waiting', but if a teacher pauses on Friday and
-    // resumes Monday, `session.status` flips to 'active' while every
-    // response's `lastWriteAt` is still 48h+ stale. The refresh stamps
-    // `lastWriteAt: serverTimestamp()` on each joined/in-progress
-    // response so the cron's idle threshold restarts from now.
-    //
-    // Critically, the refresh MUST commit before the status flip so a
-    // cron tick landing between the two operations still reads
-    // status='paused' and skips. This test pins both the field value
-    // (sentinel identity), the commit call (mock.commit invoked at
-    // least once for the response batch), and the ORDER (response
-    // batches before the session-flip batch).
     const session: Partial<QuizSession> = {
       id: ASSIGNMENT_ID,
       sessionMode: 'teacher',
@@ -583,12 +507,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
     };
     mockGetDoc.mockResolvedValueOnce({ data: () => session });
 
-    // Three live responses (2 joined, 1 in-progress) and one already-
-    // completed response that should NOT be touched. Snapshot `ref` is
-    // a DocumentReference in production; we mock it as an object with
-    // a `path` getter so assertions can inspect the path while still
-    // exercising the same shape the production code passes through to
-    // `batch.update(respSnap.ref, ...)`.
     const respRefs = {
       r1: { path: 'quiz_sessions/asg-1/responses/r1' },
       r2: { path: 'quiz_sessions/asg-1/responses/r2' },
@@ -605,12 +523,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       await result.current.resumeAssignment(ASSIGNMENT_ID);
     });
 
-    // Every live response got a lastWriteAt: serverTimestamp() update.
-    // Asserting on the sentinel identity AND that serverTimestamp() was
-    // actually called proves the production code didn't substitute a
-    // client-side Date.now() or hard-code the sentinel literal — the
-    // firestore.rules predicate `lastWriteAt == request.time` would
-    // reject anything that's not the server-resolved timestamp.
     const responseUpdates = batchUpdate.mock.calls.filter(
       ([ref]) =>
         ref &&
@@ -624,13 +536,9 @@ describe('useQuizAssignments - reopenAssignment', () => {
     }
     expect(serverTimestamp).toHaveBeenCalled();
 
-    // Order invariant: every response-doc batch.update must precede
-    // the session-doc batch.update. If a refactor reverses the order,
-    // a cron tick between the flip and the refresh would force-
-    // finalize the very students the refresh is meant to protect.
     const callIndex = batchUpdate.mock.calls.findIndex(([ref]) => {
       const refObj = ref as { path?: string } | string;
-      if (typeof refObj === 'object' && refObj?.path) return false; // response ref
+      if (typeof refObj === 'object' && refObj?.path) return false;
       return (
         typeof refObj === 'string' &&
         refObj.startsWith('quiz_sessions/') &&
@@ -655,12 +563,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
     expect(lastResponseIndex).toBeGreaterThan(-1);
     expect(lastResponseIndex).toBeLessThan(callIndex);
 
-    // The response batch must commit (not just stage) — a refactor
-    // that forgets the trailing `if (opsInBatch > 0) await
-    // batch.commit()` would leave staged writes uncommitted and the
-    // next cron tick would force-finalize the unrefreshed responses.
-    // With 3 responses < BATCH_LIMIT=450, the tail commit is the only
-    // commit path that fires for the response batch.
     expect(batchCommit).toHaveBeenCalled();
   });
 
@@ -738,7 +640,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
       });
 
       expect(findSessionPatch()).toMatchObject({ status: 'ended' });
-      // Waits out the students' write grace before the turn-in.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(124_000);
       });
@@ -747,7 +648,6 @@ describe('useQuizAssignments - reopenAssignment', () => {
         await vi.advanceTimersByTimeAsync(1_000);
       });
       expect(finalizeOpenQuizResponsesMock).toHaveBeenCalledWith(ASSIGNMENT_ID);
-      // A failed turn-in is logged, never thrown at the already-ended End.
       expect(errSpy).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
@@ -791,8 +691,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     );
     mockCollection.mockReturnValue('coll-ref');
     mockOnSnapshot.mockReturnValue(() => undefined);
-    // allocateJoinCode probes for code collisions; return empty so the
-    // first generated code wins.
     mockGetDocs.mockResolvedValue({ docs: [], empty: true });
     batchSet.mockReset();
     batchUpdate.mockReset();
@@ -815,9 +713,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
   }
 
   it('clears the originator-scoped PLC linkage (plc sub-object) so the importer is not bound to the originator’s PLC', async () => {
-    // Pre-PlcLinkage docs were flat; the migration mapper folds them into
-    // `plc` on read. Use the LEGACY shape here to exercise the mapper
-    // path inside importSharedAssignment.
     const sharedDoc = {
       title: 'Quiz Title',
       questions: [],
@@ -855,18 +750,13 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     });
 
     const assignment = findAssignmentSet();
-    // After refactor: a single `plc` sub-object replaces the flat fields.
-    // For a non-member importer the linkage is stripped entirely, AND
-    // the legacy fields must not leak through onto the imported doc.
     expect(assignment.plc).toBeUndefined();
     expect(assignment.plcMode).toBeUndefined();
     expect(assignment.plcSheetUrl).toBeUndefined();
     expect(assignment.plcMemberEmails).toBeUndefined();
-    // className / teacherName / periodNames are also originator-scoped:
     expect(assignment.className).toBeUndefined();
     expect(assignment.teacherName).toBeUndefined();
     expect(assignment.periodNames).toBeUndefined();
-    // The teacherUid on the assignment must be the importer, not the originator:
     expect(assignment.teacherUid).toBe(TEACHER_UID);
   });
 
@@ -916,7 +806,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
       );
     });
 
-    // Security #16: the linkage comes from the importer's live PLC, never the share's sheet or roster.
     const assignment = findAssignmentSet();
     expect(assignment.plc).toEqual({
       id: 'plc-shared',
@@ -924,7 +813,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
       sheetUrl: 'https://docs.google.com/spreadsheets/d/live-sheet',
       memberEmails: ['me@example.com'],
     });
-    // Member path: the non-member nudge must NOT fire.
     expect(onNonMember).not.toHaveBeenCalled();
   });
 
@@ -995,7 +883,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
         saveQuiz.mock.calls[0][0] as { bankSlots: Record<string, unknown>[] }
       ).bankSlots;
       const slot = slots[0];
-      // District library slots stay linked for everyone; only a member keeps the sharer's pin.
       expect(slots[1]).toMatchObject({
         syncGroupId: 'lib-group',
         districtItemId: 'lib1',
@@ -1114,10 +1001,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     const assignment = findAssignmentSet();
     expect(assignment.status).toBe('paused');
 
-    // The session doc set in the same batch must also be non-active —
-    // for a teacher-paced session with initialStatus='paused', the
-    // session status maps to 'paused' (see createAssignment session
-    // status branch).
     const sessionCall = batchSet.mock.calls.find(
       ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
     );
@@ -1126,10 +1009,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
   });
 
   it('does not carry classIds/rosterIds onto the importer session even when the shared doc carries them', async () => {
-    // shareAssignment doesn't write these fields today, but a future
-    // bug or migration could. Defend at the import layer so a
-    // regression doesn't silently send the importer's students to the
-    // ORIGINATOR's ClassLink classes.
     const sharedDoc: Record<string, unknown> = {
       title: 'Quiz',
       questions: [],
@@ -1138,7 +1017,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
       assignmentSettings: {
         sessionMode: 'teacher',
         sessionOptions: {},
-        // simulate a defensively-tested polluted shared doc
         classIds: ['originator-cl-class-A'],
         rosterIds: ['originator-roster-1'],
       },
@@ -1161,9 +1039,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     );
     if (!sessionCall) throw new Error('expected batch.set on session doc');
     const session = sessionCall[1] as Record<string, unknown>;
-    // createAssignment only writes classIds/classId when targetClassIds
-    // is non-empty. importSharedAssignment passes neither classIds nor
-    // rosterIds, so these fields must not appear on the session.
     expect(session.classIds).toBeUndefined();
     expect(session.classId).toBeUndefined();
     expect(session.rosterIds).toBeUndefined();
@@ -1183,7 +1058,6 @@ describe('useQuizAssignments - importSharedAssignment', () => {
       exists: () => true,
       data: () => sharedDoc,
     });
-    // Make the batch commit fail to simulate the assignment-create error.
     batchCommit.mockReset().mockRejectedValueOnce(new Error('Firestore down'));
 
     const saveQuiz = vi.fn().mockResolvedValue({
@@ -1487,8 +1361,6 @@ describe('useQuizAssignments - updateAssignmentSettings', () => {
   });
 
   it('never mirrors handRaiseEnabled onto a live session doc', async () => {
-    // The gate is resolved at create time only; a later patch (e.g. a PLC
-    // sync) must not switch raise hand on inside a force-off building.
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
 
     await act(async () => {
@@ -1506,10 +1378,6 @@ describe('useQuizAssignments - updateAssignmentSettings', () => {
   });
 
   it('translates explicit-undefined plc into deleteField() so toggle-OFF actually clears the linkage', async () => {
-    // Firestore is initialized with `ignoreUndefinedProperties: true`, so a
-    // raw `{ plc: undefined }` patch would be silently dropped on the wire
-    // and the existing `plc` field would stay on the doc. The hook must
-    // translate explicit-undefined into the deleteField() sentinel.
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
 
     await act(async () => {
@@ -1520,13 +1388,10 @@ describe('useQuizAssignments - updateAssignmentSettings', () => {
 
     const patch = findAssignmentPatch();
     expect(patch.plc).toBe(DELETE_FIELD_SENTINEL);
-    // 1 for assignment.plc + 3 for the mirrored session plcId/syncGroupId/plcLinkedAt clears.
     expect(mockDeleteField).toHaveBeenCalledTimes(4);
   });
 
   it('clearing plc also drops the session-level plcId/syncGroupId/plcLinkedAt markPlcAssessmentDirty reads', async () => {
-    // stopSharingAssignmentWithPlc clears these 3 session fields; this path
-    // must match it or a "cleared" assignment keeps pooling into the PLC.
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
 
     await act(async () => {
@@ -1563,7 +1428,6 @@ describe('useQuizAssignments - updateAssignmentSettings', () => {
 
     const patch = findAssignmentPatch();
     expect(patch.plc).toEqual(linkage);
-    // No clear-intent, so the deleteField sentinel was never minted.
     expect(mockDeleteField).not.toHaveBeenCalled();
   });
 
@@ -1587,8 +1451,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
   const batchDelete = vi.fn();
   const batchCommit = vi.fn();
   const mockGetDocs = getDocs as Mock;
-  // The sync path reads the assignment doc then the session doc, in that order;
-  // `clearAllMocks` does not drain a once-queue, so every test queues both.
   const NO_SESSION_SNAP = { exists: () => false, data: () => undefined };
 
   beforeEach(() => {
@@ -1635,8 +1497,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       version: 0,
       taggedResponseCount: 0,
     });
-    // No batch should have been opened — the early return precedes any
-    // write activity.
     expect(batchCommit).not.toHaveBeenCalled();
   });
 
@@ -1688,7 +1548,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
               type: 'MC',
               text: 'Q1',
               timeLimit: 30,
-              // The order students are already answering against.
               choices: ['c', 'a', 'd', 'b'],
               localized: {
                 es: { text: 'P1', choices: ['ec', 'ea', 'ed', 'eb'] },
@@ -1711,7 +1570,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       publicQuestions: QuizPublicQuestion[];
       quizTitleLocalized?: Record<string, string>;
     };
-    // Existing permutation reused, so answers already picked stay valid.
     expect(patch.publicQuestions[0].choices).toEqual(['c', 'a', 'd', 'b']);
     expect(patch.publicQuestions[0].localized?.es.choices).toEqual([
       'ec',
@@ -1720,7 +1578,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       'eb',
     ]);
     expect(patch.quizTitleLocalized).toEqual({ es: 'Titulo' });
-    // Score-on-submit flag off: the key can't be refreshed, so it is dropped.
     expect(batchDelete).toHaveBeenCalledWith(
       `users/${TEACHER_UID}/quiz_assignments/${ASSIGNMENT_ID}/key/answers`
     );
@@ -1805,14 +1662,12 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
           id: 'q1',
           text: 'Q1',
           type: 'MC' as const,
-          // 'd' replaced with 'z' — the old order cannot be reused.
           correctAnswer: 'a',
           incorrectAnswers: ['b', 'c', 'z'],
           timeLimit: 30,
         },
       ],
       version: 5,
-      // The canonical still carries the locale the session serves.
       translations: {
         es: {
           locale: 'es',
@@ -1869,7 +1724,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
   });
 
   it('takes the canonical choice order verbatim on an untranslated session', async () => {
-    // Pin the fresh shuffle so the assertion cannot flake on a 1-in-24 identity draw.
     const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
@@ -1905,7 +1759,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
               type: 'MC',
               text: 'Q1',
               timeLimit: 30,
-              // No `localized`: the teacher's reorder must not be re-imposed.
               choices: ['d', 'c', 'b', 'a'],
             },
           ],
@@ -1947,7 +1800,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
         },
       ],
       version: 5,
-      // The canonical still carries the locale the session serves.
       translations: {
         es: {
           locale: 'es',
@@ -2038,7 +1890,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     await expect(
       result.current.syncAssignmentToLatest(ASSIGNMENT_ID)
     ).rejects.toThrow(/no longer has/);
-    // The live session is left exactly as it was.
     expect(
       batchUpdate.mock.calls.filter(
         ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
@@ -2140,7 +1991,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       sessionCall?.[1] as { publicQuestions: QuizPublicQuestion[] }
     ).publicQuestions;
     expect(questions[0].localized?.es).toBeDefined();
-    // q2 is stale, q3 was never reviewed.
     expect(questions[1].localized).toBeUndefined();
     expect(questions[2].localized).toBeUndefined();
     for (const q of questions) {
@@ -2304,8 +2154,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
   });
 
   it('returns updated:false when the canonical version is not ahead of the assignment snapshot', async () => {
-    // Pull the synced-quizzes module so we can override the per-call
-    // mock without touching the global `vi.mock` factory.
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
     (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
@@ -2384,9 +2232,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       }),
     });
     mockGetDoc.mockResolvedValueOnce(NO_SESSION_SNAP);
-    // Two existing responses: one in-progress, one completed. Both should
-    // be tagged with the OLD syncedVersion (3) since neither is at or
-    // beyond the new version.
     const responseRef1 = { id: 'r1' };
     const responseRef2 = { id: 'r2' };
     mockGetDocs.mockResolvedValueOnce({
@@ -2418,8 +2263,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     if (!assignmentCall) {
       throw new Error('expected batch.update on assignment doc');
     }
-    // Title is intentionally NOT overwritten — the teacher's local
-    // quiz title is independent of the canonical synced title.
     expect(assignmentCall[1]).toMatchObject({
       sync: { groupId: 'group-1', syncedVersion: 4 },
     });
@@ -2433,14 +2276,10 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     }
     expect(sessionCall[1]).toMatchObject({ totalQuestions: 2 });
     expect(sessionCall[1]).not.toHaveProperty('quizTitle');
-    // publicQuestions is rebuilt — verify the count and the no-correctAnswer
-    // shape (toPublicQuestion strips the answer key + shuffles MC choices).
     const publicQuestions = (sessionCall[1] as { publicQuestions: unknown[] })
       .publicQuestions;
     expect(publicQuestions).toHaveLength(2);
 
-    // Both response docs must be tagged with the OLD syncedVersion so the
-    // results UI can render the "answered before v4" chip.
     expect(batchUpdate).toHaveBeenCalledWith(responseRef1, {
       preSyncVersion: 3,
     });
@@ -2451,9 +2290,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
   });
 
   it('does not duplicate a question shown to students when the canonical questions contain a duplicate id (dedup guard)', async () => {
-    // Same dedup-fence bug class as createAssignment: a Drive-sync/arrayUnion
-    // race can hand the canonical `questions` array a duplicate id, which
-    // must not resurface as a duplicated question after a re-sync.
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
     const dupQuestion = {
@@ -2657,11 +2493,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     });
     mockGetDoc.mockResolvedValueOnce(NO_SESSION_SNAP);
     const refFresh = { id: 'fresh' };
-    // The server-side `where('preSyncVersion', '==', 0)` query returns
-    // only responses that have never been tagged — already-tagged
-    // docs are filtered out at the Firestore boundary, so they never
-    // reach the client. We simulate that by only including the
-    // untagged fresh response in the mock result.
     mockGetDocs.mockResolvedValueOnce({
       docs: [{ ref: refFresh, data: () => ({ status: 'completed' }) }],
     });
@@ -2675,12 +2506,8 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     });
 
     expect(outcome.taggedResponseCount).toBe(1);
-    // The query was called with the right where-clause: `== 0`.
-    // Verifies the server-side filter shape, not just that the
-    // function returned the right count.
     const { where } = await import('firebase/firestore');
     expect(where).toHaveBeenCalledWith('preSyncVersion', '==', 0);
-    // The fresh untagged doc gets tagged.
     const updatedRefs = batchUpdate.mock.calls.map(
       (call: unknown[]) => call[0]
     );
@@ -2692,7 +2519,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       await import('@/hooks/useSyncedQuizGroups');
     (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
       title: 'T',
-      // Recording block removed upstream — new capture must stop.
       questions: [],
       version: 6,
     });
@@ -2702,7 +2528,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
         id: ASSIGNMENT_ID,
         teacherUid: TEACHER_UID,
         sync: { groupId: 'group-1', syncedVersion: 5 },
-        // The assignment's own marker is what gates the artifact scan now.
         mediaResponseEnabled: true,
       }),
     });
@@ -2726,8 +2551,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
     );
     if (!sessionCall) throw new Error('expected batch.update on session doc');
-    // Deleting the marker here hid the grader, withheld the score and denied
-    // playback for takes the student already committed.
     expect(
       (sessionCall[1] as { mediaResponseEnabled: unknown }).mediaResponseEnabled
     ).toBe(true);
@@ -2798,14 +2621,10 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
     });
 
-    // Only the preSyncVersion==0 tagging query — no all-responses artifact scan.
     expect(mockGetDocs).toHaveBeenCalledTimes(1);
   });
 
   it('strands committed takes on a pre-existing assignment doc with no mirror field', async () => {
-    // The assignment doc predates the mediaResponseEnabled mirror entirely
-    // (undefined, not false) — the session doc is the only place recording
-    // history survives, so it must be consulted before the marker is wiped.
     const { pullSyncedQuizContent } =
       await import('@/hooks/useSyncedQuizGroups');
     (pullSyncedQuizContent as Mock).mockResolvedValueOnce({
@@ -2853,7 +2672,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
     );
     if (!sessionCall) throw new Error('expected batch.update on session doc');
-    // Both writes must keep the marker true — clearing it would strand the committed take.
     expect(
       (assignmentCall[1] as { mediaResponseEnabled: unknown })
         .mediaResponseEnabled
@@ -2869,8 +2687,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
   const batchCommit = vi.fn();
   const mockGetDocs = getDocs as Mock;
 
-  // A small canonical quiz used across the publish tests. Two MC questions,
-  // 1 point each, so the published-score arithmetic is easy to assert.
   const quizData = {
     id: 'quiz-1',
     title: 'Test Quiz',
@@ -2913,7 +2729,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
       update: batchUpdate,
       commit: batchCommit,
     });
-    // Assignment doc read by publishAssignmentScores for `overridesByStudentUid`.
     mockGetDoc.mockResolvedValue({ data: () => ({}) });
   });
 
@@ -2931,7 +2746,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
       await result.current.unpublishAssignmentScores(ASSIGNMENT_ID);
     });
 
-    // One batch; only the response carrying an answer key is touched.
     expect(batchCommit).toHaveBeenCalledTimes(1);
     expect(
       batchUpdate.mock.calls.find(([ref]) => ref === refKeyed)?.[1]
@@ -2985,7 +2799,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
       await expect(
-        // Bypass the `Exclude<…, 'none'>` type guard at runtime.
         (
           result.current.publishAssignmentScores as unknown as (
             id: string,
@@ -2999,7 +2812,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
   });
 
   it('grades responses at score-only without putting right/wrong on the student-readable doc', async () => {
-    // Two responses: a perfect 2/2 and a partial 1/2. Score is the percentage.
     const refPerfect = { id: 'r-perfect' };
     const refPartial = { id: 'r-partial' };
     const refBlank = { id: 'r-blank' };
@@ -3025,8 +2837,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
             ],
           }),
         },
-        // Student who joined but never answered — both questions count
-        // toward the denominator so the score is 0 / 2 = 0%.
         {
           ref: refBlank,
           data: () => ({
@@ -3049,9 +2859,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
 
     expect(batchCommit).toHaveBeenCalledTimes(1);
 
-    // Session should NOT carry revealedAnswers on score-only — the
-    // implementation deleteField()s it for any visibility level below
-    // the highest one.
     const sessionCall = batchUpdate.mock.calls.find(
       ([ref]) => typeof ref === 'string' && ref.startsWith('quiz_sessions/')
     );
@@ -3060,17 +2867,10 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
       scoreVisibility: 'score-only',
       revealedAnswers: DELETE_FIELD_SENTINEL,
     });
-    // `scorePublishedAt` must mirror onto the session doc — the
-    // student's `parsePublicationFields` rule requires BOTH fields,
-    // and the student listener only sees the session doc. Skipping
-    // this mirror leaves every student stuck on "Not graded".
     expect(
       (sessionCall[1] as { scorePublishedAt?: unknown }).scorePublishedAt
     ).toBeTypeOf('number');
 
-    // Per-response patches carry the computed score, but score-only keeps
-    // right/wrong off the doc the student reads. Locate by ref so the
-    // order in mock.calls doesn't matter.
     const perfectCall = batchUpdate.mock.calls.find(
       ([ref]) => ref === refPerfect
     );
@@ -3220,9 +3020,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
   });
 
   it('chunks response writes across multiple batches when there are more than 398 responses', async () => {
-    // 500 responses — exceeds the 400-write batch budget after the
-    // assignment + session writes consume 2 slots, so the remaining
-    // 102 spill into a second batch.
     const responseDocs = Array.from({ length: 500 }, (_, i) => ({
       ref: { id: `r${i}` },
       data: () => ({
@@ -3230,8 +3027,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
         answers: [{ questionId: 'q0', answer: 'a', answeredAt: 1 }],
       }),
     }));
-    // The publish read pages with limit(500): a first full 500-doc page is
-    // followed by a second (empty) page that terminates the cursor loop.
     mockGetDocs
       .mockResolvedValueOnce({ docs: responseDocs })
       .mockResolvedValueOnce({ docs: [] });
@@ -3246,26 +3041,10 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
       expect(outcome).toEqual({ responsesUpdated: 500, paperResponses: 0 });
     });
 
-    // First batch + at least one continuation batch.
     expect(batchCommit.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
   it('does not inflate pointsMax when quizData.questions contains a duplicate question id (dedup guard)', async () => {
-    // Regression test for the unanswered-questions denominator-inflation bug.
-    //
-    // If `quizData.questions` contains a duplicate question id (possible when
-    // a Drive export writes the same question twice via an arrayUnion-style
-    // race), iterating the raw array for unanswered questions adds that
-    // question's points to `pointsMax` twice. This inflates the denominator
-    // and silently deflates the student's published score.
-    //
-    // Fix: iterate `questionsById` (the deduped Map) instead of the raw array,
-    // mirroring the identical fix in useVideoActivityAssignments (#1728, #1787).
-    //
-    // Scenario: 2 distinct questions (q0 = 1pt, q1 = 2pt) but q1 appears
-    // twice in the raw questions array. A student answers q0 correctly (1/1pt)
-    // and skips q1. Correct denominator = 1 + 2 = 3 → score = 33%.
-    // Buggy denominator = 1 + 2 + 2 = 5 → score = 20% (wrong — deflated).
     const dupQuizData = {
       id: 'quiz-dup',
       title: 'Dup Quiz',
@@ -3288,7 +3067,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
           timeLimit: 30,
           points: 2,
         },
-        // Duplicate of q1 — same id, simulates a Drive arrayUnion race.
         {
           id: 'q1',
           text: 'Q1 (dup)',
@@ -3304,7 +3082,6 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
     };
 
     const refStudent = { id: 'r-student' };
-    // Student answers q0 correctly and leaves q1 unanswered.
     mockGetDocs.mockResolvedValueOnce({
       docs: [
         {
@@ -3332,32 +3109,10 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
     if (!studentCall)
       throw new Error('expected update on student response ref');
 
-    // Correct: 1pt earned / 3pt total (q0=1 + q1=2; q1 dup must not be
-    // counted) = 33%. The bug would produce 1/5 = 20%.
     expect((studentCall[1] as { score: number }).score).toBe(33);
   });
 });
 
-// ---------------------------------------------------------------------------
-// createAssignment — PLC dashboard index side effect
-// ---------------------------------------------------------------------------
-//
-// When the new assignment opts into PLC mode (`settings.plc` is present),
-// `createAssignment` writes a snapshot under `plcs/{plcId}/assignment_index`
-// so every PLC member sees the assignment on the PLC Dashboard's
-// Completed Assignments tab. These tests pin the contract:
-//
-//   - The write fires only when `settings.plc` is set (no PLC linkage =
-//     no index churn for solo assignments).
-//   - The payload carries the assignment id (matches the source doc),
-//     the per-assignment Google Sheets URL (which the security rule
-//     validates against the trusted docs.google.com/spreadsheets prefix),
-//     and a snapshot of the owner's identity from `auth.currentUser`.
-//
-// We mock `writePlcAssignmentIndexEntry` rather than hitting Firestore
-// so the assertions describe the integration boundary, not the helper's
-// internals. The helper itself is tested separately in
-// `tests/hooks/usePlcAssignmentIndex.test.ts`.
 describe('useQuizAssignments - createAssignment (PLC index side effect)', () => {
   const batchSet = vi.fn();
   const batchCommit = vi.fn();
@@ -3370,8 +3125,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     );
     mockCollection.mockReturnValue('coll-ref');
     mockOnSnapshot.mockReturnValue(() => undefined);
-    // allocateJoinCode probes for code collisions; return empty so the
-    // first generated code wins.
     mockGetDocs.mockResolvedValue({ docs: [], empty: true });
     batchSet.mockReset();
     batchCommit.mockReset().mockResolvedValue(undefined);
@@ -3479,8 +3232,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     expect(findSessionSet()).not.toHaveProperty('handRaiseEnabled');
   });
 
-  // The admin gate resolves against org membership buildings, so a teacher who
-  // clears their Profile building filter still gets their building's mode.
   function gateWrapper(value: Partial<AuthContextType>) {
     const GateWrapper = ({ children }: { children: ReactNode }) =>
       createElement(
@@ -3793,12 +3544,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
   });
 
   it('does not duplicate a question shown to students when quiz.questions contains a duplicate id (dedup guard)', async () => {
-    // Drive-sync duplication or arrayUnion races can write the same question
-    // id twice into `quiz.questions` (see quizMaxPoints.test.ts). Without a
-    // dedup guard here, the duplicate is shown to the student TWICE and
-    // totalQuestions over-counts it, unlike every other question-consuming
-    // path in this codebase (quizMaxPoints, buildQuizClassroomGradeEntries,
-    // the publish-score path below) which already dedupes by id.
     const dupQuestion = {
       id: 'q-dup',
       type: 'MC' as const,
@@ -3885,7 +3630,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     });
     const session = findSessionSet();
     expect(session.bankSlots).toEqual(BANK_SLOTS);
-    // 2 fixed + 2 drawn, not the 5 questions in the pool.
     expect(session.totalQuestions).toBe(4);
     expect((session.publicQuestions as { id: string }[]).length).toBe(5);
     expect(findAssignmentSet()).toMatchObject({
@@ -3934,8 +3678,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     expect(findAssignmentSet()).not.toHaveProperty('resolvedDriveFileId');
   });
 
-  // The `/quiz` route mounts no AuthProvider, so the media gate is decided
-  // here and travels on the session doc as `mediaResponseEnabled`.
   function mediaWrapper(granted: boolean) {
     const value = {
       canAccessQuizMediaResponse: () => granted,
@@ -4002,9 +3744,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     expect(sessionSet.mediaResponseEnabled).toBe(true);
   });
 
-  // Recorded answers are a self-paced feature: a teacher-paced session has
-  // no per-student submit, so the Tennessen notice's "cannot be submitted"
-  // promise would be false there. Strip the block regardless of the gate.
   it('strips the recording block and writes no marker for a granted teacher whose session is teacher-paced', async () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID), {
       wrapper: mediaWrapper(true),
@@ -4055,8 +3794,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     await act(async () => {
       await result.current.createAssignment(QUIZ, plcSettings());
     });
-    // Quiz pooling now rides `plcId` on the session doc (plan D1/D9); the
-    // per-assignment index is video-activity only.
     expect(writePlcAssignmentIndexEntryMock).not.toHaveBeenCalled();
   });
 
@@ -4070,12 +3807,7 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       });
     });
 
-    // No PLC linkage = no churn on any PLC's assignment_index.
-    // Without this guard, every solo assignment would either crash (no
-    // plcId) or write to a phantom PLC.
     expect(writePlcAssignmentIndexEntryMock).not.toHaveBeenCalled();
-    // Same posture for the Phase 3 template write — solo assignments
-    // never become PLC-authored templates.
     expect(writePlcAssignmentTemplateMock).not.toHaveBeenCalled();
   });
 
@@ -4087,8 +3819,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       });
     });
 
-    // Single template write per PLC-mode assignment authored from
-    // scratch. Teammates pick the template up from the Library sub-tab.
     expect(writePlcAssignmentTemplateMock).toHaveBeenCalledTimes(1);
     const [plcId, uid, input] = writePlcAssignmentTemplateMock.mock.calls[0];
     expect(plcId).toBe('plc-42');
@@ -4101,9 +3831,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       sharedByName: 'Alice Owner',
       sharedByEmail: 'alice@example.com',
     });
-    // Template id must be a fresh uuid, not the source assignment id —
-    // sharing the same quiz to multiple PLCs (or re-sharing after an
-    // unshare) needs a unique id per template doc.
     expect(typeof input.plcAssignmentId).toBe('string');
     expect((input.plcAssignmentId as string).length).toBeGreaterThan(0);
   });
@@ -4117,10 +3844,6 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       });
     });
 
-    // Picking up an existing template from the PLC Library sub-tab must
-    // NOT recursively author another template. The skip flag is the
-    // contract that prevents the Library list from doubling on every
-    // teammate import.
     expect(writePlcAssignmentTemplateMock).not.toHaveBeenCalled();
     expect(writePlcAssignmentIndexEntryMock).not.toHaveBeenCalled();
   });

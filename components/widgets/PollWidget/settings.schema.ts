@@ -21,7 +21,6 @@ export default defineSettings<PollConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: multiQuestionEditor
         {
           key: 'questions',
           type: 'custom',
@@ -40,7 +39,6 @@ export default defineSettings<PollConfig>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: remoteVotingSession
         {
           key: 'activePollSessionId',
           type: 'custom',

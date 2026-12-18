@@ -21,12 +21,10 @@ interface ChoiceGroupProps<T extends string> {
   options: readonly ChoiceOption<T>[];
   onChange: (next: T) => void;
   testId?: string;
-  /** Also show the chosen option's description under the choices. */
   showSelectedDesc?: boolean;
   optionAnchor?: (value: T) => TourAnchorAttrs;
 }
 
-/** A small set of pressable choices; each option's description is its tooltip. */
 export function ChoiceGroup<T extends string>({
   legend,
   value,
@@ -72,7 +70,6 @@ export function ChoiceGroup<T extends string>({
   );
 }
 
-/** Label + control stacked, with an optional hint; the label is tied to the single child control by id. */
 export const Field: React.FC<{
   label: React.ReactNode;
   hint?: string;

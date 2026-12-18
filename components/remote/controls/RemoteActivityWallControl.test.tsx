@@ -109,8 +109,6 @@ beforeEach(() => {
   mockSaveActivity.mockResolvedValue(undefined);
   mockSetDoc.mockResolvedValue(undefined);
   mockCollection.mockReturnValue('submissions-ref');
-  // Each doc() call returns a distinct ref keyed by the submission id segment
-  // so assertions can verify the right submission was targeted.
   mockDoc.mockImplementation((..._args: unknown[]) => ({
     __ref: _args[_args.length - 1],
   }));
@@ -167,7 +165,6 @@ describe('RemoteActivityWallControl', () => {
     expect(await screen.findByText('2 pending')).toBeInTheDocument();
     expect(screen.getByText('Pending idea one')).toBeInTheDocument();
     expect(screen.getByText('Pending idea two')).toBeInTheDocument();
-    // Approved submissions are not part of the moderation queue.
     expect(screen.queryByText('Already approved')).not.toBeInTheDocument();
   });
 
@@ -378,27 +375,20 @@ describe('RemoteActivityWallControl', () => {
 
     renderControl();
 
-    // Panel is hidden until toggled.
     expect(screen.queryByAltText(/join qr/i)).not.toBeInTheDocument();
 
     await userEvent.click(
       await screen.findByRole('button', { name: /show join qr/i })
     );
 
-    // QR image points at the qrserver endpoint and encodes the participant
-    // join URL (which must contain the activity id, a ?data= payload, and the
-    // /activity-wall/ path the student app routes on).
     const qrImg = await screen.findByAltText(/join qr/i);
     const src = qrImg.getAttribute('src') ?? '';
     expect(src).toContain('https://api.qrserver.com/v1/create-qr-code/');
     expect(src).not.toContain('%3Fdata%3D');
     const decoded = decodeURIComponent(src.split('data=')[1] ?? '');
-    // SSO-only wall: the link routes through the student login page and
-    // carries no base64 payload.
     expect(decoded).toContain('/student/login?next=');
     expect(decoded).toContain('%2Factivity-wall%2Fteacher-1_activity-1');
 
-    // The join URL is also rendered as selectable/copyable text.
     const joinUrlText = screen.getByTestId('activity-wall-join-url');
     expect(joinUrlText.textContent ?? '').toContain('/student/login?next=');
   });

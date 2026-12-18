@@ -1,8 +1,3 @@
-// Response creates on Quiz and Video Activity sessions honor the allowAnonymousJoin stamp for PIN keys.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -83,7 +78,6 @@ const ssoResponse = (uid: string) => ({
   completedAttempts: 0,
 });
 
-// Each join carries only its own kind's fields (both create rules allowlist join keys).
 const joinFor = (collection: string, r: Record<string, unknown>) =>
   collection === 'video_activity_sessions'
     ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'status'))
@@ -91,7 +85,6 @@ const joinFor = (collection: string, r: Record<string, unknown>) =>
         Object.entries(r).filter(([k]) => k !== 'completedAt')
       );
 
-// Stamp variants: false blocks PIN joins; true and absent (legacy) allow them.
 const STAMPS: { name: string; stamp: Record<string, boolean> }[] = [
   { name: 'closed', stamp: { allowAnonymousJoin: false } },
   { name: 'open', stamp: { allowAnonymousJoin: true } },

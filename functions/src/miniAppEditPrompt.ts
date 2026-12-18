@@ -1,6 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 
-/** The current code for an Edit with AI request, or null for a fresh draft; the instruction and code share the input limit. */
 export function readMiniAppEditHtml(
   html: unknown,
   instructionLength: number,
@@ -19,7 +18,6 @@ export function readMiniAppEditHtml(
   return html.trim() ? html : null;
 }
 
-/** Turns the draft prompt into a revise-this-app prompt; the code is the teacher's own and kept verbatim. */
 export function buildMiniAppEditPrompt(
   draftSystemPrompt: string,
   currentHtml: string,

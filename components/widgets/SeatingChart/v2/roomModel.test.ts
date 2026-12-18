@@ -171,7 +171,6 @@ describe('room shape', () => {
         Math.max(...fs.map((f) => f.y + f.height)) -
         Math.min(...fs.map((f) => f.y)),
     });
-    // Same gaps between pieces, just moved over.
     expect(ext(next.furniture)).toEqual(ext(rows.furniture));
     for (const f of next.furniture) {
       expect(f.x).toBeGreaterThanOrEqual(0);

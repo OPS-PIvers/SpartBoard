@@ -1,4 +1,3 @@
-/** First name as the student sign-in page derives it from an ID token; 'Student' when absent or over 60 chars. */
 export function studentFirstName(
   givenName: unknown,
   fullName: unknown

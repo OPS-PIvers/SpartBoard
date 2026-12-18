@@ -6,41 +6,21 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 
 interface StudentChipProps {
   name: string;
-  /** Stable id for the drag source. Format: `chip:<zoneId>:<name>`. */
   dragId: string;
-  /** Source zone id passed through dnd-kit `data` to the drop handler. */
   sourceZoneId: string;
   locked: boolean;
   onToggleLock: (name: string) => void;
-  /** When provided, render a check toggle that strikes the name through.
-   *  Used by Shuffle mode for presentation-order check-offs. */
   done?: boolean;
   onToggleDone?: (name: string) => void;
-  /**
-   * Layout variant.
-   * - `'row'`: full-width cell that stretches into a grid row. Used inside
-   *   group cards and the shuffle list. Auto-shrinking font assumed.
-   * - `'pill'`: intrinsic-width pill that flows in a `flex-wrap` row. Used
-   *   in the Unassigned tray where many names share a small footprint.
-   */
   variant?: 'row' | 'pill';
-  /** Optional override for chip font sizing. */
   fontSize?: string;
-  /** When true, chip is rendered as a translucent ghost (drag source). */
   isDragOverlay?: boolean;
-  /** Row variant only: drop the card chrome so the parent's hairlines show. */
   lines?: boolean;
-  /** Row variant only: teacher-picked card background (rgba). */
   cardBackground?: string;
-  /** Teacher-picked name colour. */
   textColor?: string;
-  /** Text shown in place of `name` (the Display name setting). */
   label?: string;
-  /** Row variant only: center the name and let it wrap onto two lines. */
   centered?: boolean;
-  /** With `centered`: balance the lock with an empty space so the name sits in the middle. */
   spacer?: boolean;
-  /** With `centered`: keep the name at the start of the row, as in a numbered list. */
   alignStart?: boolean;
 }
 
@@ -78,9 +58,6 @@ export const StudentChip: React.FC<StudentChipProps> = ({
       (isRow
         ? 'calc(clamp(11px, 5cqmin, 20px) * var(--widget-text-scale, 1))'
         : 'calc(min(13px, 3.2cqmin) * var(--widget-text-scale, 1))'),
-    // em-relative spacing so padding/gap track the font instead of the
-    // widget — keeps chips from ballooning past their grid row when many
-    // names are listed.
     gap: centered ? '0.3em' : isRow ? '0.5em' : 'min(5px, 1.2cqmin)',
     padding: centered
       ? '0.3em 0.4em'
@@ -91,10 +68,6 @@ export const StudentChip: React.FC<StudentChipProps> = ({
       ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
       : undefined,
     touchAction: 'none',
-    // Gives the browser a stable identity for this chip across DOM moves so
-    // a View Transition (triggered by rotate / randomize) can animate it
-    // sliding from its old group to its new one. The property is a no-op
-    // when no transition is active.
     viewTransitionName: chipViewTransitionName(name),
     ...(textColor && (!locked || (isRow && lines)) ? { color: textColor } : {}),
     ...(cardBackground && !locked && !lines
@@ -102,8 +75,6 @@ export const StudentChip: React.FC<StudentChipProps> = ({
       : {}),
   };
 
-  // Locked state uses brand-blue tint; unlocked is plain white-on-card so the
-  // group's background shows through cleanly (per Paul's GIF reference).
   const flat = isRow && lines;
   const baseClasses = locked
     ? flat
@@ -160,8 +131,6 @@ export const StudentChip: React.FC<StudentChipProps> = ({
           onToggleLock(name);
         }}
         onPointerDown={(e) => {
-          // Stop the drag listeners from claiming this pointer down so the
-          // click reliably reaches the lock toggle.
           e.stopPropagation();
         }}
         className={`shrink-0 rounded-full transition-colors flex items-center justify-center ${

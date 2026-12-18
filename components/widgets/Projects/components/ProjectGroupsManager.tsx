@@ -1,5 +1,3 @@
-/** View and edit one class's groups on a project: rename, add, delete, and move students between them. */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
@@ -51,7 +49,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
-/** Matches `commitProjectGroupsV1`'s MAX_GROUPS and MAX_MEMBERS_PER_GROUP. */
 const MAX_GROUPS = 32;
 const MAX_MEMBERS = 40;
 const DRAG_TYPE = 'application/x-spart-project-member';
@@ -59,7 +56,6 @@ const DRAG_TYPE = 'application/x-spart-project-member';
 interface ProjectGroupsManagerProps {
   isOpen: boolean;
   projectTitle: string;
-  /** Absent until the project has run once; names need the run to exist. */
   runId: string | null;
   orgId: string | null | undefined;
   rosters: ClassRoster[];
@@ -117,7 +113,6 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
       <div className="flex min-h-0 flex-1 flex-col gap-3 py-2">
         {roster ? (
           <ClassGroupsEditor
-            // A fresh draft per class; the stored groups seed it once.
             key={classId}
             roster={roster}
             classId={classId}
@@ -189,7 +184,6 @@ interface ClassGroupsEditorProps {
   classGroups: ProjectGroup[];
   runId: string | null;
   orgId: string | null | undefined;
-  /** Rendered here so switching class can be locked while edits are unsaved. */
   classPicker: (locked: boolean) => React.ReactNode;
   onSave: (
     entries: ProjectGroupImportEntry[],
@@ -198,7 +192,6 @@ interface ClassGroupsEditorProps {
   onClose: () => void;
 }
 
-/** D33 — a small palette under the swatch; Escape or an outside tap closes it. */
 const GroupColorPicker: React.FC<{
   name: string;
   color: string;
@@ -282,7 +275,6 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
   const testClass =
     !roster.classlinkClassId?.trim() && Boolean(roster.testClassId?.trim());
   const hasStoredMembers = original.some((g) => g.members.length > 0);
-  // The same HMAC pseudonyms `commitProjectGroupsV1` minted, mapped back to roster rows.
   const { byStudentUid, targetRefKeyByStudentUid } =
     useAssignmentPseudonymsMulti(
       hasSignIn && hasStoredMembers ? runId : null,
@@ -292,7 +284,6 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
 
   const ctx = useMemo<GroupDraftContext>(() => {
     const studentsById = new Map(roster.students.map((s) => [s.id, s]));
-    // Same `classlink:{sourcedId}` / `test:{emailLower}` keys the pseudonym lookup returns.
     const byRefKey = new Map<string, string>();
     for (const s of roster.students) {
       if (s.classLinkSourcedId)

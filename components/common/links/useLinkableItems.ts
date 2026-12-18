@@ -10,13 +10,11 @@ export interface LinkableItem {
   title: string;
 }
 
-/** Test and harness hosts pass their own items instead of reading Firestore. */
 export type LinkableItemsSource = (
   uid: string,
   type: WidgetType
 ) => Promise<LinkableItem[]>;
 
-// Sign-in bypass (local checks only) has no Firestore, so it lists sample titles.
 const BYPASS_ITEMS: LinkableItem[] = [
   { id: 'sample-1', title: 'Fractions warm-up' },
   { id: 'sample-2', title: 'Unit 3 review' },
@@ -41,7 +39,6 @@ export const readLinkableItems: LinkableItemsSource = async (uid, type) => {
     );
 };
 
-/** The teacher's library items for one widget, read once while the link dialog shows it. */
 export function useLinkableItems(
   uid: string | undefined,
   type: WidgetType | null,

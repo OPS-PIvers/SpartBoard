@@ -22,7 +22,6 @@ interface SortableCardRowProps {
   speak: SpeakRowProps | null;
   termLanguage: string;
   definitionLanguage: string;
-  /** Card images; null hides the picker (no Drive connected). */
   uploadImage: CardImageUploader | null;
 }
 

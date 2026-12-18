@@ -1,10 +1,3 @@
-// Two districts on one project: neither district's teachers, admins or students may read or write the other's data.
-// Cases the rules still allow are listed in KNOWN_GAPS and run as it.fails, so closing a gap turns the suite red until its entry is removed.
-// Updates are tried only where the owner can make the same update (so a refusal is the boundary, not the schema); deletes are tried everywhere.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -40,11 +33,8 @@ const DOMAIN: Record<District, string> = {
 };
 const other = (d: District): District => (d === 'orono' ? 'lakeview' : 'orono');
 
-// ClassLink sourcedIds are unique per tenant only, so both districts can hand out the same raw class id.
 const SHARED_CLASS_ID = 'class-101';
 
-// Every other assignment kind's student work: session collection and its per-student subcollection.
-// Session ids start with the teacher's uid, as Activity Wall ids do.
 const ASSIGNMENT_KINDS: readonly [string, string][] = [
   ['video_activity_sessions', 'responses'],
   ['guided_learning_sessions', 'responses'],
@@ -63,7 +53,6 @@ const SUPER_ADMIN_EMAIL = 'super.admin@orono.k12.mn.us';
 
 let testEnv: RulesTestEnvironment;
 
-// Every claim the rules read is spelled out, as the production tokens carry them.
 function tokenFor(d: District, r: Role): Record<string, unknown> {
   if (r === 'student') {
     return {
@@ -98,10 +87,8 @@ const asSuperAdmin = (): Firestore =>
     })
     .firestore() as unknown as Firestore;
 
-/** The orgId a writer stamps: none in Orono. */
 const stampOf = (d: District) => (d === 'orono' ? {} : { orgId: d });
 
-/** One district's data, in the shapes the app writes it; `d` stamps orgId where a doc carries one. */
 function fixtures(d: District): Record<string, Record<string, unknown>> {
   const teacher = uidOf(d, 'teacher');
   const student = uidOf(d, 'student');
@@ -267,7 +254,6 @@ function fixtures(d: District): Record<string, Record<string, unknown>> {
   };
 }
 
-/** Shares and district-wide copies, authored by the district's teacher. */
 function SHARE_FIXTURES(d: District): Record<string, Record<string, unknown>> {
   const teacher = uidOf(d, 'teacher');
   const later = Date.now() + 86_400_000;
@@ -315,7 +301,6 @@ function SHARE_FIXTURES(d: District): Record<string, Record<string, unknown>> {
   };
 }
 
-/** Orono-wide config every signed-in user or any staff account reads today. */
 const ORONO_SHARED_CONFIG = [
   'preset_sub_emails/orono-high-school',
   'admin_settings/gradebook',
@@ -340,7 +325,6 @@ beforeAll(async () => {
         writes.push(setDoc(doc(db, path), data));
       }
     }
-    // Orono's domain admin as organizationMembersSync mirrors it; another district's admin never gets an /admins doc.
     writes.push(
       setDoc(doc(db, `admins/${emailOf('orono', 'admin')}`), {
         source: 'organizationMembersSync',
@@ -385,10 +369,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-/**
- * Cases the rules still allow, keyed by test name, with who closes each.
- * Each runs as it.fails: when the gap closes, the case starts failing until its line is deleted here.
- */
 const CLASS_ID_GAP =
   "AB backlog: an Orono student's list query has no orgId filter, so it still matches another district's session doc by raw class id until class ids carry the district";
 const KNOWN_GAPS: Record<string, string> = {
@@ -407,34 +387,28 @@ const KNOWN_GAPS: Record<string, string> = {
     CLASS_ID_GAP,
 };
 
-/** A denial case; a KNOWN_GAPS entry flips it to it.fails. */
 function denies(name: string, fn: () => Promise<unknown>): void {
   const gap = KNOWN_GAPS[name];
   if (gap) it.fails(`${name} [known gap: ${gap}]`, fn);
   else it(name, fn);
 }
 
-/** Data one district owns, the role that legitimately reads it, and whether a client may write it at all. */
 interface OwnedDoc {
   label: string;
   path: (d: District) => string;
   owner: Role | 'none';
-  /** The owner can make the same update, so a refused one from another district is the boundary, not the schema. */
   ownerWrites?: boolean;
-  /** An update the doc's schema accepts; defaults to one free-form field. */
   patch?: Record<string, unknown>;
 }
 
 const patchOf = (item: OwnedDoc, by: string) =>
   item.patch ?? { hijackedBy: by };
 
-/** Session kinds whose teacher may edit a student's response doc freely. */
 const OWNER_EDITS_RESPONSE = new Set([
   'video_activity_sessions',
   'guided_learning_sessions',
 ]);
 
-/** Deletes a doc as `db`, then puts the fixture back whatever happened, so a gap that lets the delete through can't starve later cases. */
 async function tryDelete(
   db: Firestore,
   path: string,
@@ -449,7 +423,6 @@ async function tryDelete(
   }
 }
 
-/** A quiz join as the student app writes it. */
 const joinPayload = (u: string) => ({
   studentUid: u,
   joinedAt: Date.now(),
@@ -459,7 +432,6 @@ const joinPayload = (u: string) => ({
 });
 
 const OWNED_DOCS: OwnedDoc[] = [
-  // Boards and the teacher's own library.
   {
     ownerWrites: true,
     label: 'user root doc',
@@ -495,7 +467,6 @@ const OWNED_DOCS: OwnedDoc[] = [
     path: (d) => `users/${uidOf(d, 'teacher')}/userProfile/profile`,
     owner: 'teacher',
   },
-  // Student work and grades.
   {
     ownerWrites: true,
     label: 'quiz response',
@@ -541,7 +512,6 @@ const OWNED_DOCS: OwnedDoc[] = [
     path: (d) => `gradebook_district_configs/${d}-config`,
     owner: 'teacher',
   },
-  // PLCs and sharing.
   { label: 'PLC', path: (d) => `plcs/${d}-plc`, owner: 'teacher' },
   {
     label: 'PLC directory entry',
@@ -574,7 +544,6 @@ const OWNED_DOCS: OwnedDoc[] = [
     path: (d) => `announcements/${d}-announcement`,
     owner: 'teacher',
   },
-  // Org settings and the users list.
   { label: 'org doc', path: (d) => `organizations/${d}`, owner: 'teacher' },
   {
     label: 'users list (member doc)',
@@ -596,7 +565,6 @@ const OWNED_DOCS: OwnedDoc[] = [
     path: (d) => `organizations/${d}/analytics/snapshot`,
     owner: 'admin',
   },
-  // Usage.
   {
     label: 'AI usage counter',
     path: (d) => `ai_usage/${uidOf(d, 'teacher')}_2026-12-11`,
@@ -727,7 +695,6 @@ describe('no district reads or writes another district’s data', () => {
   }
 });
 
-/** A second ClassLink student in district `d`, enrolled in the shared raw class id. */
 const asNewStudent = (d: District): Firestore =>
   testEnv
     .authenticatedContext(`${d}-new-student-uid`, tokenFor(d, 'student'))
@@ -972,7 +939,6 @@ describe('Orono-owned global settings stay out of other districts’ reach', () 
   });
 });
 
-/** A super admin's View as tab on district `d`'s teacher (read-only unless `ro` is false). */
 const asViewAs = (d: District, ro = true): Firestore =>
   testEnv
     .authenticatedContext(uidOf(d, 'teacher'), {

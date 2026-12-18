@@ -19,11 +19,9 @@ interface MainFieldProps {
   fieldKey: string;
   onKeyDown?: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   textareaAnchor: Record<string, string>;
-  /** Another button inside the field, left of the fork (the image picker). */
   extraButton?: React.ReactNode;
 }
 
-/** The side's first answer, with a button that adds another accepted answer under it. */
 export const AnswerMainField: React.FC<MainFieldProps> = ({
   answers,
   cardId,
@@ -98,7 +96,6 @@ interface AltFieldsProps {
 
 const rowLetter = (row: number): string => String.fromCharCode(65 + (row % 26));
 
-/** The side's other accepted answers, lettered B, C, D under the first. */
 export const AnswerAltFields: React.FC<AltFieldsProps> = ({
   answers,
   cardId,

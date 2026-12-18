@@ -1,4 +1,3 @@
-// PLC meeting tools: list recorded meetings, read a transcript, write a notes draft for review (MR-D21).
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -35,12 +34,10 @@ const millis = (v: unknown): number | null => {
   return null;
 };
 
-/** Mirrors `plcMember` in firestore.rules. */
 export function canReadPlc(plc: Data | undefined, uid: string): boolean {
   return Array.isArray(plc?.memberUids) && plc.memberUids.includes(uid);
 }
 
-/** Mirrors `plcCanEditContent` in firestore.rules: members except viewers. */
 export function canEditPlc(plc: Data | undefined, uid: string): boolean {
   if (!plc || !canReadPlc(plc, uid)) return false;
   const entry = ((plc.members ?? {}) as Record<string, Data | undefined>)[uid];
@@ -65,7 +62,6 @@ export function draftState(rec: Data): DraftState {
   return rec.draftResolution === 'inserted' ? 'inserted' : 'dismissed';
 }
 
-/** Why Claude can't write a draft for this recording, or null when it can (MR-D21). */
 export function draftBlocker(rec: Data | undefined): string | null {
   if (!rec) return 'That recording no longer exists.';
   if (draftState(rec) === 'waiting_for_review') {
@@ -153,7 +149,6 @@ export interface DraftArgs {
   action_items: { text: string; owner?: string }[];
 }
 
-/** The same draft shape Gemini writes, cleaned by the same parser (plan: "Draft shape"). */
 export function buildClaudeDraft(
   args: DraftArgs,
   plc: Data | undefined,

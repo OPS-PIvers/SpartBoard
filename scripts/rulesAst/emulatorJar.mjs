@@ -1,4 +1,3 @@
-// Finds the Firestore emulator jar, which carries Firebase's own rules compiler.
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';

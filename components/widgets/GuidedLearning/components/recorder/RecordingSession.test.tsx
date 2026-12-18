@@ -104,7 +104,6 @@ const dashboard = {
     },
     { id: 'r2', name: 'Period 2', students: [], loadError: 'Drive failed' },
   ],
-  // A 12-widget board; the recording only touches the Timer.
   activeDashboard: {
     widgets: [
       'clock',
@@ -131,7 +130,6 @@ const readText = (blob: Blob) =>
     reader.readAsText(blob);
   });
 
-// The recording ends and the saved tour opens in the board editor.
 const expectEditorOpened = async (title: string, drafted: number) => {
   await waitFor(() => expect(h.edits).toHaveLength(1));
   const saved = h.save.mock.calls[0][0] as GuidedLearningSet;

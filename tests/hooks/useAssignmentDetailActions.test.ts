@@ -37,7 +37,6 @@ vi.mock('firebase/firestore', () => ({
   },
 }));
 
-/** Override writes from the batch update, keyed by override key. */
 const overridesWritten = (): Record<string, unknown> => {
   const args = (mockUpdate.mock.calls[0] ?? []).slice(1) as unknown[];
   const out: Record<string, unknown> = {};
@@ -110,7 +109,6 @@ describe('useAssignmentDetailActions', () => {
     >;
     expect(call.remove).toEqual([{ kind: 'classlink', sourcedId: 'SID-1' }]);
     expect(call.add).toEqual([]);
-    // The removed student's override is cleared explicitly (null), not omitted.
     expect(
       (call.overridesBySourcedId as Record<string, unknown>)['classlink:SID-1']
     ).toBeNull();
@@ -232,7 +230,6 @@ describe('useAssignmentDetailActions', () => {
     });
 
     expect(mockSetAssignmentTargets).not.toHaveBeenCalled();
-    // Still mirrors the window onto both assignment and session docs.
     expect(mockSet).toHaveBeenCalledTimes(2);
     const assignmentPatch = mockSet.mock.calls[0][1] as Record<string, unknown>;
     const sessionPatch = mockSet.mock.calls[1][1] as Record<string, unknown>;
@@ -293,8 +290,6 @@ describe('useAssignmentDetailActions', () => {
 
     const assignmentPatch = mockSet.mock.calls[0][1] as Record<string, unknown>;
     expect(assignmentPatch.closeAt).toBeGreaterThanOrEqual(before);
-    // targeting/overrides are preserved verbatim, not cleared — written as the
-    // same per-key dot-path field, not a whole-map replace.
     const expectedOverride = row.overridesBySourcedId?.['classlink:SID-1'];
     expect(overridesWritten()['classlink:SID-1']).toEqual(expectedOverride);
   });
@@ -314,7 +309,6 @@ describe('useAssignmentDetailActions', () => {
     expect(overridesWritten()['classlink:SID-1']).toEqual({
       __deleteField: true,
     });
-    // No whole-map replace field is written.
     expect(assignmentPatch.overridesBySourcedId).toBeUndefined();
   });
 
@@ -415,7 +409,6 @@ describe('useAssignmentDetailActions', () => {
               classLinkSourcedId: 'SID-1',
             },
           ],
-          // Added to the roster AFTER this assignment: must not apply now.
           defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
         },
       ] as never,

@@ -52,7 +52,6 @@ const makeSet = (
   id: 'set-1',
   title: 'Set one',
   imageUrls: [SLIDE_A, SLIDE_B],
-  // Slide 0 is revisited late in play order.
   steps: [step('s1', 0), step('s2', 0), step('s3', 1), step('s4', 0)],
   mode: 'structured',
   createdAt: 1,
@@ -145,7 +144,6 @@ describe('duplicate slide', () => {
     const { imageUrls, steps, currentImageIndex } = result.current;
     expect(imageUrls).toEqual([SLIDE_A, SLIDE_A, SLIDE_B]);
     expect(currentImageIndex).toBe(1);
-    // The later slide's steps shift; the copies play right after the original's last step.
     expect(
       steps.map((s) => [s.id.length > 3 ? 'copy' : s.id, s.imageIndex])
     ).toEqual([
@@ -191,12 +189,10 @@ describe('duplicate slide', () => {
         new Blob(['x'], { type: 'image/webp' })
       );
     });
-    // Only the duplicate is redacted; the original keeps the shared image.
     expect(result.current.imageUrls).toEqual([SLIDE_A, REDACTED, SLIDE_B]);
     act(() => result.current.deleteImage(0));
     expect(result.current.imageUrls).toEqual([REDACTED, SLIDE_B]);
     const { deleteFile } = await flush(result.current);
-    // The redaction replaced the last slide using the file, so only now is it owed.
     expect(deleteFile).toHaveBeenCalledTimes(1);
     expect(deleteFile).toHaveBeenCalledWith(
       'users/teacher-1/hotspot_images/a.webp'
@@ -263,7 +259,6 @@ describe('copy and paste steps', () => {
       expect(second.result.current.pasteSteps()).toBe(2);
     });
     const { steps } = second.result.current;
-    // Copied in play order, and inserted after slide 1's last step.
     expect(steps.map((s) => s.text)).toEqual([
       'text t1',
       'text t2',

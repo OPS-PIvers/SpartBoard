@@ -1,4 +1,3 @@
-// Accent keys under a student's answer boxes; each key types into the box last focused in the area.
 import React, { useRef, useState } from 'react';
 import { ArrowBigUp } from 'lucide-react';
 import { accentSet, shiftedKey } from '@/config/studentKeyboards';
@@ -9,7 +8,6 @@ export const AccentKeysArea: React.FC<{
   accents: AccentSetId | undefined;
   disabled?: boolean;
   light?: boolean;
-  /** Shown between the answer boxes and the keys, e.g. a language picker. */
   beforeKeys?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ accents, disabled = false, light = true, beforeKeys, children }) => {
@@ -78,7 +76,6 @@ export const AccentKeysArea: React.FC<{
                 key={key}
                 type="button"
                 aria-label={`Type ${shown}`}
-                // Input signals count a tap here as a key press.
                 data-typing-key=""
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => type(key)}

@@ -20,9 +20,6 @@ export const COLOR_HEX_TO_NAME: Partial<Record<string, string>> = {
   ...Object.fromEntries(
     Object.entries(STANDARD_COLORS).map(([name, hex]) => [hex, name])
   ),
-  // White is intentionally NOT a STANDARD_COLORS member: consumers reference
-  // individual named entries (STANDARD_COLORS.slate, .red, ...) as default
-  // accent colors, and white isn't a comparable "solid accent" option.
   '#ffffff': 'white',
 };
 
@@ -39,7 +36,6 @@ export const WIDGET_PALETTE = [
 export const TRANSPARENT_BG_URL =
   'url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAAXNSR0IArs4c6QAAACVJREFUGF5jYACC/wwMIAYDAwMIAIn///8DAxgDCAKEMDAwgAgABswNCv79YRAAAAAASUVORK5CYII=")';
 
-// For RandomWidget which uses lighter colors for contrast with text
 export const PASTEL_PALETTE = [
   '#f87171', // red-400
   '#fbbf24', // amber-400
@@ -51,7 +47,6 @@ export const PASTEL_PALETTE = [
   '#2DD4BF', // teal-400
 ];
 
-// For TextWidget (Sticky Notes) background colors
 export const STICKY_NOTE_COLORS = {
   yellow: '#fef9c3', // yellow-100
   green: '#dcfce7', // green-100

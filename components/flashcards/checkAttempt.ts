@@ -11,20 +11,17 @@ import { resolveAttemptDeadline } from '@/utils/quizTimeLimit';
 import { isSpeakableCard } from '@/utils/flashcardSchedule';
 import type { FlashcardCheckSubmission } from './FlashcardPlayer';
 
-/** The Quiz-style rules a Check enforces on the student; none on Checks assigned before them. */
 export const checkOptionsOf = (
   session: Pick<FlashcardSession, 'kind' | 'rules'>
 ): FlashcardCheckSessionOptions | null =>
   session.kind === 'check' ? (session.rules?.sessionOptions ?? null) : null;
 
-/** The student's accommodations; only Checks with rules honor them. */
 export const checkOverrideOf = (
   session: Pick<FlashcardSession, 'kind' | 'rules'>,
   override: StudentOverride | undefined
 ): StudentOverride | undefined =>
   checkOptionsOf(session) ? override : undefined;
 
-/** The session with only this student's cards; every card when the subset leaves nothing to do. */
 export const withCardSubset = <
   T extends Pick<FlashcardSession, 'cards' | 'checkMode'>,
 >(
@@ -35,7 +32,6 @@ export const withCardSubset = <
   if (!ids) return session;
   const keep = new Set(ids);
   const cards = session.cards.filter((card) => keep.has(card.id));
-  // Mirrors studentCards in functions/src/flashcardCheck.ts.
   const usable =
     session.checkMode === 'speak'
       ? cards.some(isSpeakableCard)
@@ -43,7 +39,6 @@ export const withCardSubset = <
   return usable ? { ...session, cards } : session;
 };
 
-/** When this attempt's time runs out, or null without a time limit. */
 export const checkDeadline = (
   options: FlashcardCheckSessionOptions | null,
   startedAt: number | undefined,
@@ -54,19 +49,16 @@ export const checkDeadline = (
   return resolveAttemptDeadline(startedAt, minutes, multiplier);
 };
 
-/** Whether the student may start another attempt themselves. */
 export const canTryAgain = (
   session: Pick<FlashcardSession, 'kind' | 'rules'>,
   progress: Pick<FlashcardProgress, 'completedAttempts' | 'forcedSubmit'>
 ): boolean => {
   if (session.kind !== 'check' || !session.rules) return false;
-  // Leaving the tab too often waits for the teacher's Unlock attempt, as in Quiz.
   if (progress.forcedSubmit === 'tab') return false;
   const limit = session.rules.attemptLimit;
   return limit === null || (progress.completedAttempts ?? 1) < limit;
 };
 
-/** What was answered so far, for a submission the time limit or the tab rule forces. */
 export const forcedCheckSubmission = (
   session: Pick<FlashcardSession, 'checkMode' | 'cards' | 'lockedSettings'>,
   checkLog: Record<string, FlashcardCheckWriteEntry>

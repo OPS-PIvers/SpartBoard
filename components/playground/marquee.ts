@@ -1,9 +1,7 @@
-// Drag-to-select on the Playground canvas: which Pieces a selection box picks.
 import type { SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
 import type { Rect } from './sketchOps';
 
-/** The box between two points, whichever way it was dragged. */
 export const rectFromPoints = (
   a: { x: number; y: number },
   b: { x: number; y: number }
@@ -23,7 +21,6 @@ const encloses = (outer: Rect, inner: Rect) =>
   inner.x + inner.w <= outer.x + outer.w &&
   inner.y + inner.h <= outer.y + outer.h;
 
-/** Pieces a box picks in one Frame: a covered container whole, a crossed one opened to its touched children. */
 export function marqueePick(
   pieces: readonly SketchPiece[],
   frameId: string,
@@ -50,7 +47,6 @@ export function marqueePick(
   return out;
 }
 
-/** Frames a box drawn on bare canvas covers whole. */
 export const framesInBox = (
   frames: readonly { id: string; x: number; y: number; w: number; h: number }[],
   box: Rect

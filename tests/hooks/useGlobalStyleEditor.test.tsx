@@ -1,7 +1,3 @@
-/**
- * useGlobalStyleEditor — regression coverage for the board-switch-mid-drag
- * race. See hooks/useGlobalStyleEditor.ts for the full mechanism writeup.
- */
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DEFAULT_GLOBAL_STYLE } from '@/types';
@@ -56,31 +52,23 @@ describe('useGlobalStyleEditor — board switch mid-drag', () => {
   it('does not write a stale dragged value onto a different board switched to before the debounce fires', () => {
     const { result, rerender } = renderHook(() => useGlobalStyleEditor());
 
-    // Drag the windowTransparency slider on board-a. The debounced commit is
-    // now armed to fire in 200ms with value 0.5.
     act(() => {
       result.current.windowTransparency.onChange(0.5);
     });
     expect(result.current.windowTransparency.value).toBe(0.5);
 
-    // Board switches to board-b (e.g. via a keyboard shortcut) before the
-    // debounce fires. board-b's own committed transparency is 0.9.
     mockState.activeDashboard = {
       id: 'board-b',
       globalStyle: { ...DEFAULT_GLOBAL_STYLE, windowTransparency: 0.9 },
     };
     rerender();
 
-    // The slider must reflect board-b's real value, not the stale in-flight
-    // drag value carried over from board-a.
     expect(result.current.windowTransparency.value).toBe(0.9);
 
-    // Let the originally-armed debounce fire.
     act(() => {
       vi.advanceTimersByTime(200);
     });
 
-    // The debounced commit from board-a's drag must NOT land on board-b.
     expect(setGlobalStyle).not.toHaveBeenCalledWith({
       windowTransparency: 0.5,
     });

@@ -1,10 +1,3 @@
-/**
- * BlockRenderer.tsx
- *
- * Renders the appropriate block component based on block.type.
- * All block components use container query units (cqmin) for sizing.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
@@ -36,10 +29,6 @@ import {
 import { BlockState, WidgetAction } from './types';
 import { useWidgetState } from './WidgetStateContext';
 
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
-
 interface BlockProps<T> {
   block: CustomBlockDefinition;
   config: T;
@@ -52,10 +41,6 @@ function formatTime(seconds: number): string {
   const s = seconds % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
-
-// ---------------------------------------------------------------------------
-// Display Blocks
-// ---------------------------------------------------------------------------
 
 function TextBlock({ block, config, blockState }: BlockProps<TextBlockConfig>) {
   const displayText = blockState.text || config.text;
@@ -375,10 +360,6 @@ function DividerBlock() {
 function SpacerBlock() {
   return <div className="w-full h-full" />;
 }
-
-// ---------------------------------------------------------------------------
-// Input & Control Blocks
-// ---------------------------------------------------------------------------
 
 function ButtonBlock({
   block,
@@ -762,10 +743,6 @@ function PollBlock({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Game & Assessment Blocks
-// ---------------------------------------------------------------------------
-
 function MultipleChoiceBlock({
   block,
   config,
@@ -1104,10 +1081,6 @@ function SortBinBlock({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Progress & Measurement Blocks
-// ---------------------------------------------------------------------------
-
 function ProgressBlock({
   block: _block,
   config,
@@ -1384,10 +1357,6 @@ function ChecklistBlock({
   );
 }
 
-// ---------------------------------------------------------------------------
-// BlockRenderer — main switch
-// ---------------------------------------------------------------------------
-
 interface BlockRendererProps {
   block: CustomBlockDefinition;
 }
@@ -1546,5 +1515,4 @@ const BlockRendererInner: React.FC<BlockRendererProps> = ({ block }) => {
   }
 };
 
-// Memoised to avoid re-renders when unrelated blocks change
 export const BlockRenderer = React.memo(BlockRendererInner);

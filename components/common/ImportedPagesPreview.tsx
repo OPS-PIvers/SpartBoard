@@ -2,11 +2,9 @@ import React from 'react';
 
 export interface ImportedPage {
   src: string;
-  /** The page's own text; its first line shows under the picture. */
   text?: string;
 }
 
-/** Every imported page as a numbered picture, so the teacher can check them before saving. */
 export const ImportedPagesPreview: React.FC<{ pages: ImportedPage[] }> = ({
   pages,
 }) => (

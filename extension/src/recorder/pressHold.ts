@@ -1,6 +1,3 @@
-// Holds a recorded press back from the page until its picture is taken, then replays it.
-
-/** The events one press (or a quick double press) sends that the page would react to. */
 export const HELD_EVENTS = [
   'pointerdown',
   'mousedown',
@@ -12,10 +9,8 @@ export const HELD_EVENTS = [
 
 const OWN_HOST = '[data-spart-extension]';
 
-// A pointer that moves this far is a drag, which the page gets at once.
 export const DRAG_PX = 6;
 
-// A press is let through after this even when no picture comes back.
 export const MAX_HOLD_MS = 2500;
 
 interface Held {
@@ -24,7 +19,6 @@ interface Held {
 }
 
 export interface PressHold {
-  /** Starts holding this press; `release` lets it and anything held after it reach the page. */
   hold: (first: MouseEvent) => () => void;
   holding: () => boolean;
   dispose: () => void;
@@ -49,7 +43,6 @@ const mouseInit = (e: MouseEvent): MouseEventInit => ({
   relatedTarget: e.relatedTarget,
 });
 
-/** A copy of a held event the page can still handle; the original was already dispatched. */
 function copyOf(e: MouseEvent): MouseEvent {
   if (typeof PointerEvent === 'function' && e instanceof PointerEvent) {
     const p = e;
@@ -68,7 +61,6 @@ function copyOf(e: MouseEvent): MouseEvent {
   return new MouseEvent(e.type, mouseInit(e));
 }
 
-// Pressing these does its work on the press itself (caret, native menu, drag), so they are never held.
 const PRESS_NATIVE = [
   'input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=image],[type=file],[type=color])',
   'textarea',
@@ -80,10 +72,8 @@ const PRESS_NATIVE = [
 const FOCUSABLE =
   'a[href],area[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]:not([contenteditable=false])';
 
-/** Whether a press on this element can wait for its picture. */
 export const canHold = (el: Element): boolean => !el.closest(PRESS_NATIVE);
 
-/** Moves focus as the browser would have on the held press. */
 function focusFor(target: EventTarget): void {
   if (!(target instanceof Element)) return;
   const el = target.closest(FOCUSABLE);
@@ -96,13 +86,11 @@ function focusFor(target: EventTarget): void {
     active.blur();
 }
 
-/** Holds trusted presses in `win` while a picture is taken, so the picture shows the page before the press. */
 export function createPressHold(
   win: EventTarget,
   isReal: (e: Event) => boolean = (e) => e.isTrusted
 ): PressHold {
   let queue: Held[] | null = null;
-  // A late release from an earlier hold never lets a newer one go.
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -113,7 +101,6 @@ export function createPressHold(
     queue = null;
     generation += 1;
     for (const { target, event } of held) {
-      // A target the page removed meanwhile can't take the press any more.
       if (target instanceof Node && !target.isConnected) continue;
       const copy = copyOf(event);
       target.dispatchEvent(copy);
@@ -125,11 +112,9 @@ export function createPressHold(
     if (!queue || !isReal(e) || !(e instanceof MouseEvent)) return;
     const target = e.composedPath()[0] ?? e.target;
     if (!target || queue.some((h) => h.event === e)) return;
-    // The extension's own overlays always answer at once.
     if (target instanceof Element && target.closest(OWN_HOST)) return;
     queue.push({ target, event: e });
     e.stopImmediatePropagation();
-    // Defaults (focus, following a link, ticking a box) wait for the copy.
     if (e.type !== 'pointerdown' && e.type !== 'pointerup') e.preventDefault();
   };
 

@@ -1,4 +1,3 @@
-// Question text with its ⟦equations⟧ drawn and, for prompts, its **bold**, *italic* and ++underline++ marks applied.
 import React, { useEffect, useState } from 'react';
 import { hasPromptMath, splitPromptMath } from '@/utils/promptMath';
 import {
@@ -49,9 +48,7 @@ const Equation: React.FC<{
   const body = drawn ? (
     <span
       className="relative isolate inline-block max-w-full align-middle"
-      // Clipped so an equation never paints outside its own box.
       style={{ overflow: 'clip', overflowClipMargin: '0.25em' }}
-      // Sanitized MathLive markup: span, svg, path and line, with MathLive's own classes and bounded styles.
       dangerouslySetInnerHTML={{ __html: drawn }}
     />
   ) : (
@@ -82,14 +79,10 @@ const BLANK_RUN = /(_{2,})/;
 
 export const MathText: React.FC<{
   text: string;
-  /** Makes each equation a button, e.g. to edit it in the question editor. */
   onEquationClick?: (index: number) => void;
   equationLabel?: string;
-  /** Equations drawn before this text, so click indexes count across lines. */
   equationOffset?: number;
-  /** Question prompts only: applies **bold**, *italic* and ++underline++ marks. */
   format?: boolean;
-  /** Draws each ___ blank, numbered from 1 across the whole text. */
   renderBlank?: (n: number, raw: string) => React.ReactNode;
 }> = ({
   text,
@@ -107,7 +100,6 @@ export const MathText: React.FC<{
   let blankCount = 0;
   const renderPlain = (run: string, key: string | number): React.ReactNode => {
     if (!renderBlank) return <React.Fragment key={key}>{run}</React.Fragment>;
-    // split() with a capture group puts every blank at an odd index.
     return (
       <React.Fragment key={key}>
         {run

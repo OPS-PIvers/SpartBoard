@@ -21,7 +21,6 @@ const question = (
   question: q,
 });
 
-// The teacher's own copy, keys included.
 const authoredSet = (): GuidedLearningSet => ({
   id: 'set',
   title: 'Keys',
@@ -107,7 +106,6 @@ describe('GuidedLearningPlayer Reveal answer (subs and the teacher board)', () =
 
     next();
     expect(screen.getByText('Order them')).toBeInTheDocument();
-    // A new question starts hidden again.
     expect(keyPanel()).toBeNull();
     const rows = () =>
       screen

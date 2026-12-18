@@ -10,7 +10,6 @@ export interface BloomsStarterLevel {
   keyWords: string[];
 }
 
-// Ordered and worded as in the district's Bloom's Question Starters handout.
 export const BLOOMS_QUESTION_STARTERS: BloomsStarterLevel[] = [
   {
     level: 'remember',

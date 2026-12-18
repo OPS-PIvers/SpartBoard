@@ -1,5 +1,3 @@
-// Recipient side of a Synced / View-Only collection share: `/share/collection/{linkId}` (COLLECTION_SHARING.md slice 3).
-
 import { useCallback } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -45,7 +43,6 @@ export const useLinkedCollectionImport = () => {
   );
   const { joinLinkedCollection } = useLinkedCollection();
 
-  /** This teacher's live local copy of the link, if they already have one (host included). */
   const findLocalCollection = useCallback(
     (linkId: string) =>
       collectionsApi.collections.find(
@@ -60,7 +57,6 @@ export const useLinkedCollectionImport = () => {
     [collectionsApi.collections]
   );
 
-  /** First board to open in a local collection: its default, else its first board by order. */
   const firstBoardIn = useCallback(
     (collectionId: string): string | null => {
       const target = collectionsApi.collections.find(
@@ -88,7 +84,6 @@ export const useLinkedCollectionImport = () => {
       const role = link.mode === 'synced' ? 'collaborator' : 'viewer';
       const displayName = user.displayName ?? user.email ?? undefined;
 
-      // Join the link first: a removed member or a closed link stops here, before any local writes.
       if (!isHost && !(user.uid in link.participants)) {
         try {
           await joinLinkedCollection(link, user.uid, displayName);
@@ -103,8 +98,6 @@ export const useLinkedCollectionImport = () => {
 
       beginLinkedCollectionImport(link.linkId);
       try {
-        // Read and verify every listed share before writing anything locally.
-        // Boards already mirrored locally (e.g. imported one by one before) aren't copied twice.
         const localShares = new Set(
           dashboards
             .filter((d) => d.linkedShareId && !d.linkedShareEnded)
@@ -124,7 +117,6 @@ export const useLinkedCollectionImport = () => {
             batch.map((entry) => loadSharedDashboard(entry.shareId))
           );
           loaded.forEach((r, offset) => {
-            // Trust rule: boards[] is collaborator-written, so the share doc must name this link.
             if (
               r.status === 'fulfilled' &&
               r.value &&

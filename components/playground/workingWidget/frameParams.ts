@@ -1,5 +1,3 @@
-// URL and layout of the isolated page a Playground Frame loads for a working widget (UI_PLAYGROUND.md D24, D25).
-
 import type { GlobalFeature, WidgetType } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import type { SketchFixture } from '@/types/sketch';
@@ -12,13 +10,10 @@ import {
 
 export const WORKING_WIDGET_PATH = '/playground-widget';
 
-/** Room around the window for the board's tool menu when the widget shows its toolbars. */
 export const CHROME_MARGIN = 24;
 export const CHROME_TOOLBAR_ROOM = 56;
-/** Room under the window for a widget's own floating toolbar, such as Mini Apps or Embed. */
 export const WIDGET_TOOLBAR_ROOM = 72;
 const SETTINGS_MIN_HEIGHT = 640;
-// Narrower pages get the phone bottom sheet (DRAWER_SHEET_BREAKPOINT).
 const SETTINGS_MIN_WIDTH = DRAWER_SHEET_BREAKPOINT + 20;
 
 export interface WorkingWidgetParams {
@@ -28,31 +23,24 @@ export interface WorkingWidgetParams {
   h: number;
   showChrome: boolean;
   showSettings: boolean;
-  /** The widget starts selected, so its floating toolbars show. */
   showToolbar: boolean;
-  /** A view from widgetViews.ts; null is the widget itself. */
   view: string | null;
-  /** Page points clicked in order once the widget loads. */
   clicks?: readonly { x: number; y: number }[];
-  /** Preview and feature switches set for this Frame; absent ones keep their default. */
   flags?: FrameFlags;
 }
 
 export type FrameFlags = Readonly<Partial<Record<GlobalFeature, boolean>>>;
 
-/** A feature the widget page checked, with its value before the Frame's own switches. */
 export interface AskedFlag {
   id: GlobalFeature;
   base: boolean;
 }
 
-/** Message the working widget's page posts to its Frame listing the features the widget checked. */
 export const FLAGS_ASKED_MESSAGE = 'playground-flags-asked';
 
 export const isFeatureId = (id: unknown): id is GlobalFeature =>
   typeof id === 'string' && Object.hasOwn(FEATURE_DEFAULTS, id);
 
-/** The features in a message from the widget page, or null when the message isn't one. */
 export const readFlagsAskedMessage = (data: unknown): AskedFlag[] | null => {
   if (typeof data !== 'object' || data === null) return null;
   const d = data as { type?: unknown; flags?: unknown };
@@ -65,7 +53,6 @@ export const readFlagsAskedMessage = (data: unknown): AskedFlag[] | null => {
   });
 };
 
-/** Keeps only real feature ids, so a saved Frame never asks the page for an unknown switch. */
 export const cleanFlags = (
   flags: Readonly<Record<string, boolean>> | undefined
 ): FrameFlags | undefined => {
@@ -76,16 +63,12 @@ export const cleanFlags = (
   return Object.keys(out).length ? out : undefined;
 };
 
-/** Message a Frame posts into its working widget's page to colour the window. */
 export const WINDOW_COLOR_MESSAGE = 'playground-window-color';
 
-/** Message the working widget's page posts to its Frame once it can take a colour. */
 export const WINDOW_COLOR_READY = 'playground-window-color-ready';
 
-/** Message a Frame posts into its working widget's page to click the live widget at a page point. */
 export const CLICK_AT_MESSAGE = 'playground-click-at';
 
-/** The page's answer: whether anything there responded to the click. */
 export const CLICK_AT_RESULT = 'playground-click-at-result';
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -98,7 +81,6 @@ const point = (x: unknown, y: unknown): { x: number; y: number } | null =>
     ? { x, y }
     : null;
 
-/** A click request from the Frame, or null when the message isn't one. */
 export const readClickAtMessage = (
   data: unknown
 ): { n: number; x: number; y: number } | null => {
@@ -109,7 +91,6 @@ export const readClickAtMessage = (
   return { n: d.n, ...p };
 };
 
-/** The page's answer to a click request, or null when the message isn't one. */
 export const readClickAtResult = (
   data: unknown
 ): { n: number; clicked: boolean } | null => {
@@ -119,7 +100,6 @@ export const readClickAtResult = (
   return { n: d.n, clicked: d.clicked === true };
 };
 
-/** The window colour in a message from the Frame, or null when the message isn't one. */
 export const readWindowColorMessage = (
   data: unknown
 ): { color: string | undefined } | null => {
@@ -205,7 +185,6 @@ export const parseWorkingWidgetUrl = (search: string): ParsedWorkingWidget => {
   };
 };
 
-/** Where the window sits inside the page, and the page size a Frame gives its iframe. */
 type LayoutInput = Pick<
   WorkingWidgetParams,
   'w' | 'h' | 'showChrome' | 'showSettings'
@@ -213,7 +192,6 @@ type LayoutInput = Pick<
   Partial<Pick<WorkingWidgetParams, 'showToolbar'>>;
 
 export const workingWidgetLayout = (p: LayoutInput) => {
-  // The Frame is the window itself; only shown toolbars need room outside it.
   const room = !!p.showToolbar;
   const left = room ? CHROME_MARGIN : 0;
   const top = room ? CHROME_TOOLBAR_ROOM : 0;
@@ -227,7 +205,6 @@ export const workingWidgetLayout = (p: LayoutInput) => {
       left + p.w + right + drawer,
       p.showSettings ? SETTINGS_MIN_WIDTH : 0
     ),
-    // The drawer runs the page's full height, so give it room to show its fields.
     pageH: Math.max(
       top + p.h + bottom,
       p.showSettings ? SETTINGS_MIN_HEIGHT : 0
@@ -235,7 +212,6 @@ export const workingWidgetLayout = (p: LayoutInput) => {
   };
 };
 
-/** Page size the iframe needs for a widget of this size, so the canvas can size the Frame. */
 export const workingWidgetFrameSize = (
   p: LayoutInput
 ): { w: number; h: number } => {

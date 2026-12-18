@@ -6,7 +6,6 @@ import {
   stemLinesById,
 } from './paperStemLines';
 
-// Monospace stub: 2 mm per character, so a line holds about 67 characters.
 const mono = (text: string): number => text.length * 2;
 const perLine = Math.floor((QUESTION_STEM_W_MM * 0.94) / 2);
 
@@ -20,7 +19,6 @@ describe('stemLineCount', () => {
     const word = 'x'.repeat(9);
     const words = (n: number) =>
       Array.from({ length: n }, () => word).join(' ');
-    // Ten-character slots: six words fit a line, the seventh wraps.
     expect(perLine).toBeGreaterThanOrEqual(59);
     expect(perLine).toBeLessThan(69);
     expect(stemLineCount(words(6), mono)).toBe(1);
@@ -35,7 +33,6 @@ describe('stemLineCount', () => {
 describe('stemLinesById', () => {
   it('leaves stems unmeasured without a measurer', () => {
     expect(stemLinesById([{ id: 'q1', text: 'Hi' }], null)).toBeUndefined();
-    // jsdom's canvas has no measureText.
     expect(browserStemMeasure()).toBeNull();
   });
 

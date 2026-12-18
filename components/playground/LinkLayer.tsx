@@ -1,4 +1,3 @@
-// Prototype links on the canvas: a connector from each linked Piece to the Frame it opens, and the drag-to-link handle.
 import React from 'react';
 import { Link2 } from 'lucide-react';
 import type { Sketch } from '@/types/sketch';
@@ -10,7 +9,6 @@ import {
   type LinkDrag,
 } from './prototypeLinks';
 
-/** A linked Piece as drawn on the canvas, and the Pieces its connector should steer around. */
 export interface LinkSource {
   rect: Rect;
   obstacles: readonly Rect[];
@@ -18,11 +16,9 @@ export interface LinkSource {
 
 interface Props {
   sketch: Sketch;
-  /** Pieces whose links are drawn. */
   pieceIds: readonly string[];
   zoom: number;
   drag: LinkDrag | null;
-  /** Measured Piece boxes in canvas coordinates; a Piece without one uses its saved layout. */
   sources: ReadonlyMap<string, LinkSource>;
 }
 
@@ -125,7 +121,6 @@ export const LinkLayer: React.FC<Props> = ({
   );
 };
 
-/** The round handle on a selected Piece's right side; drag it onto a Frame to link. */
 export const LinkHandle: React.FC<{
   rect: Rect;
   zoom: number;

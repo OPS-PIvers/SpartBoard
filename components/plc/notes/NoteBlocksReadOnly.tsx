@@ -1,5 +1,3 @@
-// A note's Data, Decision and agenda blocks shown read-only under the legacy note editor.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlcMember, PlcNoteBlock } from '@/types';

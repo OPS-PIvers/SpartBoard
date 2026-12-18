@@ -1,4 +1,3 @@
-// Scaffolds a widget settings schema, en.json stub, schema test and fixture: pnpm run new-widget-settings <type> [--dry-run]
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +13,6 @@ export function toPascalCase(type: string): string {
     .join('');
 }
 
-/** Resolves the `components/widgets/<Widget>` folder for `type` from WidgetRegistry.ts text. */
 export function resolveWidgetFolder(
   registryText: string,
   type: string
@@ -36,11 +34,9 @@ export function resolveWidgetFolder(
   return folder;
 }
 
-// Candidates derive from a CLI argument, so escape them before they reach the RegExp constructor.
 const escapeRegExp = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Resolves the `*Config` type name declared for `type` in types.ts. */
 export function resolveConfigTypeName(
   typesText: string,
   type: string,
@@ -99,7 +95,6 @@ export function generateFixtureContent(type: string): string {
   return `${JSON.stringify({ type, config: {} }, null, 2)}\n`;
 }
 
-/** Splits a JSON object body into top-level entries, tracking absolute offsets in `text`. */
 type JsonEntry = { key: string; start: number; end: number };
 
 export function listObjectEntries(
@@ -119,7 +114,7 @@ export function listObjectEntries(
     i++;
     while (text[i] !== '"' || text[i - 1] === '\\') i++;
     const key = text.slice(entryStart + 1, i);
-    i++; // closing quote
+    i++;
     while (text[i] !== ':') i++;
     i++;
     while (/\s/.test(text[i])) i++;
@@ -144,7 +139,6 @@ export function listObjectEntries(
       else if (c === '}' || c === ']') depth--;
       else if (c === ',' && depth === 0) break;
     }
-    // The last entry runs to bodyEnd and swallows trailing whitespace; trim it back.
     let entryEnd = i;
     if (entryEnd === bodyEnd) {
       while (entryEnd > valueStart && /\s/.test(text[entryEnd - 1])) {
@@ -156,7 +150,6 @@ export function listObjectEntries(
   return entries;
 }
 
-/** Finds the `{ ... }` body bounds of the object whose opening brace is at `openBraceIndex`. */
 export function findObjectBody(
   text: string,
   openBraceIndex: number
@@ -190,7 +183,6 @@ function detectNewline(text: string): string {
   return text.includes('\r\n') ? '\r\n' : '\n';
 }
 
-// Idempotently inserts `"<key>": <valueText>` alphabetically into a JSON object body.
 function insertSortedEntry(
   text: string,
   bodyStart: number,
@@ -216,7 +208,6 @@ function insertSortedEntry(
   }
 
   if (next) {
-    // A non-last entry's `end` is its trailing comma; insert just after it to keep `next` indentation.
     const nextIdx = entries.indexOf(next);
     const insertAt = nextIdx > 0 ? entries[nextIdx - 1].end + 1 : bodyStart;
     const inserted = `${nl}${newLine},`;
@@ -234,7 +225,6 @@ function insertSortedEntry(
   };
 }
 
-/** Idempotently inserts the `widgetSettings.<type>` stub namespace into an en.json string. */
 export function insertLocaleStub(
   text: string,
   type: string
@@ -247,7 +237,6 @@ export function insertLocaleStub(
     return insertSortedEntry(text, bodyStart, bodyEnd, type, indent, '{}');
   }
 
-  // No widgetSettings namespace yet: insert it as a new top-level key.
   const rootOpen = text.indexOf('{');
   const { bodyStart, bodyEnd } = findObjectBody(text, rootOpen);
   const value = `{\n    "${type}": {}\n  }`;

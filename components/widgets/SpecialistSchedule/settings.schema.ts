@@ -17,14 +17,12 @@ export default defineSettings<SpecialistScheduleConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: buildingAwareRotationEditor
         {
           key: 'cycleDays',
           type: 'custom',
           label: 'cycleDays',
           render: renderCycleDays,
         },
-        // schema-gap: recurringScheduleEditor
         {
           key: 'recurringItems',
           type: 'custom',

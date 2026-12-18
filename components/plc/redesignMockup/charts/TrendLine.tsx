@@ -1,5 +1,3 @@
-// Team average across common assessments: one 2px line, crosshair snapping to the nearest point.
-
 import React, { useState } from 'react';
 import type { TeamTrendPoint } from '@/utils/plcDataOverview';
 import { AXIS, AXIS_TEXT, GRID, LABEL_TEXT, useWidth } from './chartTokens';

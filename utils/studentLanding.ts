@@ -21,7 +21,6 @@ import type { ScheduleLookup } from '@/utils/studentClassOrder';
 import type { RosterBellPeriod } from '@/types';
 import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 
-/** Where one row sits on the student landing page (STUDENT_LANDING_V2 D13 to D19). */
 export type LandingRowState =
   | 'live'
   | 'open'
@@ -38,18 +37,14 @@ export type LandingRowState =
 export interface LandingRow {
   assignment: AssignmentSummary;
   state: LandingRowState;
-  /** Set on 'retake' rows. */
   attemptsLeft?: number | 'unlimited';
 }
 
 export interface LandingPartition {
   live: LandingRow[];
-  /** Assignments tab: live, then open, then locked; within each, Missing-still-open, then by due date, then no due date (D15). */
   work: LandingRow[];
   resources: LandingRow[];
-  /** Completed tab: turned in, plus printed copies waiting for their scan; newest first (D18). */
   done: LandingRow[];
-  /** Expired: not turned in and can no longer be turned in; newest first. */
   expired: LandingRow[];
 }
 
@@ -63,7 +58,6 @@ function isClosed(a: AssignmentSummary, nowMs: number): boolean {
   );
 }
 
-/** A Let in or Schedule pass running now lifts the Manual due's class lock, and moves a close it outlasts, for that student. */
 export function withPassWindow(
   a: AssignmentSummary,
   uid: string | null,
@@ -76,7 +70,6 @@ export function withPassWindow(
   return closeAt === a.closeAt ? a : { ...a, closeAt };
 }
 
-/** One row's state, or null when it does not belong on the page (yet). */
 export function landingRowState(
   a: AssignmentSummary,
   checks: TurnInMap,
@@ -94,16 +87,13 @@ export function landingRowState(
       !a.live && !isClosed(a, nowMs) && attemptsLeft(a, check) !== null;
     return canRetake ? 'retake' : 'turned-in';
   }
-  // A printed copy waits for its scan, so it is never Missing; a closed untouched one stays off the page until then.
   const onPaper = a.kind === 'quiz' && a.override?.onPaper === true;
-  // In no group yet, so nothing to submit: never Missing.
   if (a.kind === 'projects' && turnIn === 'not-started')
     return isClosedProjectRun(a) ? 'turned-in' : 'open';
 
   if (isClosed(a, nowMs) || isClosedProjectRun(a)) {
     if (check?.reopened && a.channel !== 'ended' && a.endedAt === undefined)
       return 'in-progress';
-    // Ended rows wait for their check; one the student never opened needs a deadline to count as Missing.
     if (!checkable || !check) return null;
     if (onPaper) return turnIn === 'in-progress' ? 'closed' : null;
     const deadline = a.dueAt ?? a.closeAt;
@@ -112,7 +102,6 @@ export function landingRowState(
   }
   if (a.live && !a.outsideClasses) return 'live';
   if (getWindowState(a, nowMs) === 'upcoming') return 'upcoming';
-  // A paused or not-yet-open quiz can't be done now, so it is never Missing.
   if (
     check &&
     !onPaper &&
@@ -132,7 +121,6 @@ const dueKey = (a: AssignmentSummary): number => a.dueAt ?? Infinity;
 
 const closeKey = (a: AssignmentSummary): number => a.closeAt ?? Infinity;
 
-/** The shared access answer for a row's class gate; null when the row has no class gate. */
 export function landingAccess(
   row: LandingRow,
   nowMs: number,
@@ -149,7 +137,6 @@ export function landingAccess(
   });
 }
 
-/** Whether a work row can be opened now: 'live' when its class has been started, 'locked' when paused, not open yet or upcoming. */
 export function workAvailability(
   row: LandingRow,
   nowMs: number,
@@ -161,7 +148,6 @@ export function workAvailability(
   const gate = a.periodGate;
   if (!gate) return 'open';
   if (landingAccess(row, nowMs, uid)?.door !== 'open') return 'locked';
-  // A Manual start class the teacher has started (not a Let in now pass on a closed class).
   const started =
     gate.accessMode === 'assessment' &&
     (row.state === 'open' || row.state === 'in-progress') &&
@@ -174,7 +160,6 @@ export function workAvailability(
 
 const AVAILABILITY_RANK = { live: 0, open: 1, locked: 2 } as const;
 
-/** Splits the student's assignments into the landing page's sections, sorted. */
 export function partitionLanding(
   assignments: readonly AssignmentSummary[],
   checks: TurnInMap,
@@ -229,17 +214,14 @@ export function partitionLanding(
   return out;
 }
 
-/** One Completed or Gradebook row (D17, D18): a landing row, a grade, or both. */
 export interface DoneItem {
   key: string;
   kind: SessionKind;
   sessionId: string;
   title: string;
-  /** Absent when the session is no longer in the student's list. */
   row?: LandingRow;
   grade?: StudentGradeRow;
   missing: boolean;
-  /** Due date, else when it closed. */
   when?: number;
 }
 
@@ -262,12 +244,10 @@ const sortKeyOf = (item: DoneItem): number =>
     ? doneSortKey(item.row.assignment)
     : (item.grade?.dueAt ?? item.grade?.updatedAt ?? 0);
 
-/** Completed or Expired tab rows, in the partition's order. */
 export function completedItems(rows: readonly LandingRow[]): DoneItem[] {
   return rows.map((row) => itemFromRow(row));
 }
 
-/** D17, D18: done and expired rows joined to their grades, plus grades whose session left the list; open work stays out. */
 export function gradebookItems(
   p: LandingPartition,
   grades: readonly StudentGradeRow[]
@@ -279,7 +259,6 @@ export function gradebookItems(
     )
   );
   const done = [...p.done, ...p.expired];
-  // Submitted work with attempts left sits in Assignments; its grade still shows.
   const retakes = p.work.filter((r) => r.state === 'retake');
   const items = [...done, ...retakes].map((row) =>
     itemFromRow(row, bySession.get(row.assignment.sessionId))
@@ -384,7 +363,6 @@ export function completedWithRetakes(p: LandingPartition): LandingRow[] {
   );
 }
 
-/** The slice of a partition that targets one class. */
 export function partitionForClass(
   p: LandingPartition,
   classId: string
@@ -404,7 +382,6 @@ const sameDay = (a: Date, b: Date): boolean =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-/** D19: Missing-still-open and due today always show; then the next `extra` by due date. */
 export function upNextRows(
   work: readonly LandingRow[],
   nowMs: number,
@@ -423,7 +400,6 @@ export function upNextRows(
   };
 }
 
-/** D21: the one plain line under a class in the class list. */
 export function classListLine(
   work: readonly LandingRow[],
   inSession: boolean,
@@ -444,7 +420,6 @@ export function classListLine(
   return { text: teachers, tone: 'plain' };
 }
 
-/** D5, D21: the period for the class-colour square, else the class name's first letter. */
 export function periodSquare(
   name: string,
   bellPeriod?: RosterBellPeriod
@@ -456,7 +431,6 @@ export function periodSquare(
   return name.trim().charAt(0).toUpperCase() || '?';
 }
 
-/** D20: the schedule's own name for the class's period, e.g. "3rd Period". */
 export function periodLabel(
   bellPeriod: RosterBellPeriod | undefined,
   scheduleFor: ScheduleLookup

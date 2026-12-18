@@ -30,7 +30,6 @@ import { Spinner } from '@/components/common/Spinner';
 export const EmbedConfigEditor: React.FC<{
   config: Partial<EmbedConfig>;
   onChange: (config: Partial<EmbedConfig>) => void;
-  /** Surrounding context (e.g. announcement title) used as the short-link label. */
   label?: string;
 }> = ({ config, onChange, label }) => {
   const [activeTab, setActiveTab] = useState<EmbedTab>(() => {
@@ -40,9 +39,6 @@ export const EmbedConfigEditor: React.FC<{
   const { driveService, userDomain } = useGoogleDrive();
   const { addToast } = useDashboard();
 
-  // Keep raw URL in local state so the input remains editable while typing.
-  // The converted (embeddable) URL is flushed to config on blur (applyUrl)
-  // or when switching tabs (setTab), avoiding a useEffect sync loop.
   const [rawUrl, setRawUrl] = useState(config.url ?? '');
   const [copied, setCopied] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -54,8 +50,6 @@ export const EmbedConfigEditor: React.FC<{
     };
   }, []);
 
-  // Keep rawUrl in sync when config.url changes from the parent (e.g. on edit open)
-  // avoiding useEffect for deriving state to prevent extra re-renders.
   const [prevConfigUrl, setPrevConfigUrl] = useState(config.url);
   if (config.url !== prevConfigUrl) {
     setPrevConfigUrl(config.url);
@@ -101,7 +95,6 @@ export const EmbedConfigEditor: React.FC<{
     const finalUrl = embedUrl || rawUrl.trim();
     if (finalUrl !== config.url) {
       const next: Partial<EmbedConfig> = { ...config, url: finalUrl };
-      // Drop startAtSeconds if the new URL isn't YouTube — only YouTube honors it.
       if (extractYouTubeId(finalUrl) === null) {
         delete next.startAtSeconds;
       }
@@ -109,9 +102,6 @@ export const EmbedConfigEditor: React.FC<{
     }
   };
 
-  // Replace the field with a freshly-created short URL. A `/r/:code` link is
-  // never a YouTube watch URL, so drop any start-at offset to stay consistent
-  // with `applyUrl`.
   const applyShortUrl = (shortUrl: string) => {
     setRawUrl(shortUrl);
     const next: Partial<EmbedConfig> = { ...config, url: shortUrl };
@@ -126,7 +116,6 @@ export const EmbedConfigEditor: React.FC<{
     copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
-  // Screen recording — upload result to Google Drive
   const [recordingUploadState, setRecordingUploadState] = useState<
     'idle' | 'uploading' | 'done' | 'error'
   >('idle');
@@ -160,7 +149,6 @@ export const EmbedConfigEditor: React.FC<{
       },
     });
 
-  // Video file upload via Drive
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -190,7 +178,6 @@ export const EmbedConfigEditor: React.FC<{
   const setTab = (tab: EmbedTab) => {
     setActiveTab(tab);
 
-    // Flush any pending URL edit when switching tabs
     const finalUrl = embedUrl || rawUrl.trim();
     const newConfig: Partial<EmbedConfig> = { ...config };
 
@@ -207,7 +194,6 @@ export const EmbedConfigEditor: React.FC<{
       newConfig.mode = 'url';
     }
 
-    // Start-at only applies to URL-tab YouTube embeds.
     if (tab !== 'url') {
       delete newConfig.startAtSeconds;
     }
@@ -260,10 +246,6 @@ export const EmbedConfigEditor: React.FC<{
               className="flex-1"
             />
             <ShortenUrlButton
-              // Shorten the embeddable form (same as applyUrl/onBlur), not the
-              // raw input — otherwise clicking before blurring would capture a
-              // YouTube watch URL (which YouTube blocks from embedding) and the
-              // /r/code redirect would render a blank iframe.
               url={embedUrl || rawUrl.trim()}
               label={label}
               onShortened={applyShortUrl}

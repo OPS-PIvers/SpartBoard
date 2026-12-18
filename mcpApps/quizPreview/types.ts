@@ -1,4 +1,3 @@
-// The card data the connector's quiz, rubric, flashcard and video tools send (functions/src/mcp/apps.ts).
 import type { QuizBehaviorSettings, QuizData } from '@/types';
 
 export interface RubricLevelView {
@@ -66,7 +65,6 @@ export interface QuizView {
   removed_questions: number;
   open_url: string;
   questions: QuestionView[];
-  /** The saved quiz as the student player reads it. */
   quiz: QuizData;
   behavior: QuizBehaviorSettings | null;
 }

@@ -32,7 +32,6 @@ interface Props {
   onOpenPath: (pathId: string) => void;
 }
 
-/** Published Catalog modules and paths for the signed-in person's position and building level (L13), with search and filters (L10). */
 export const CatalogList: React.FC<Props> = ({
   data,
   now,

@@ -1,14 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await -- mocked getDoc matches
    the production Promise-returning contract; no await needed inside. */
-/**
- * Tests for GuidedLearningResults — fetchSessionClassIds error/legacy paths.
- *
- * Covers the previously-untested classIds discovery side-effect:
- *  - getDoc rejects → toast surfaces + logError fires (no silent degradation)
- *  - data has classIds[] → state captures the array
- *  - data has legacy classId only → state captures [classId]
- *  - data has neither → state stays empty (no false-positive log)
- */
 
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -35,10 +26,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ orgId: 'org-1', canAccessFeature: () => false }),
 }));
 
-// Stub the heavy hook surfaces so the component renders without touching
-// Firestore subscriptions. `mockResponses` is mutable per-test so the
-// scaling test below can exercise the summary-cards/per-question/
-// student-list branches, not just the empty state.
 interface GuidedLearningResponseFixture {
   sessionId: string;
   studentAnonymousId: string;
@@ -76,7 +63,6 @@ vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   formatStudentName: () => '',
 }));
 
-// Firestore getDoc mock controllable per test.
 interface GetDocResult {
   rejects?: boolean;
   resolves?: { exists: boolean; data: unknown };
@@ -154,7 +140,6 @@ describe('GuidedLearningResults.fetchSessionClassIds', () => {
       />
     );
     await waitFor(() => {
-      // The second lookup is the monitor's picked class, empty here.
       const lastCall = pseudonymsHook.mock.calls.at(-2);
       expect(lastCall?.[1]).toEqual(['class-a', 'class-b']);
     });
@@ -174,7 +159,6 @@ describe('GuidedLearningResults.fetchSessionClassIds', () => {
       />
     );
     await waitFor(() => {
-      // The second lookup is the monitor's picked class, empty here.
       const lastCall = pseudonymsHook.mock.calls.at(-2);
       expect(lastCall?.[1]).toEqual(['legacy-class']);
     });
@@ -190,11 +174,9 @@ describe('GuidedLearningResults.fetchSessionClassIds', () => {
         onClose={() => undefined}
       />
     );
-    // Give the effect a tick to complete.
     await waitFor(() => {
       expect(pseudonymsHook).toHaveBeenCalled();
     });
-    // No log, no toast on the "no class fields" case.
     expect(loggedErrors).toHaveLength(0);
     expect(addToast).not.toHaveBeenCalled();
   });
@@ -202,14 +184,6 @@ describe('GuidedLearningResults.fetchSessionClassIds', () => {
 
 describe('GuidedLearningResults front-face scaling', () => {
   it('renders without the hardcoded-size classes the cqmin conversion removed', async () => {
-    // jsdom's CSS parser doesn't recognize the `min()` function used by
-    // every cqmin style here — React never even writes it to the style
-    // attribute in this environment, so it can't be asserted on the
-    // rendered DOM. Guard the regression the conversion actually fixes
-    // instead: none of the removed fixed-size Tailwind classes come back.
-    // Non-empty responses + a question step so the summary cards,
-    // per-question breakdown, and student list all render too, not just
-    // the header and empty state.
     getDocResult = { resolves: { exists: true, data: {} } };
     mockResponses = [
       {
@@ -249,8 +223,6 @@ describe('GuidedLearningResults front-face scaling', () => {
     await waitFor(() => {
       expect(pseudonymsHook).toHaveBeenCalled();
     });
-    // Sanity-check the non-empty branches actually rendered, so this test
-    // can't silently degrade back to only covering the empty state.
     fireEvent.click(screen.getByRole('button', { name: /Question results/ }));
     expect(container.textContent?.includes('What is 2+2?')).toBe(true);
 

@@ -13,42 +13,13 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface PlcAssignmentIndexRowProps {
   entry: PlcAssignmentIndexEntry;
-  /**
-   * When true, render a colored status pill (Active / Paused). Used by
-   * the In-progress sub-tab to disambiguate between live and paused
-   * runs. Completed sub-tab leaves it off — every row there is
-   * `inactive` by definition.
-   */
   showStatusPill?: boolean;
-  /**
-   * Open the live monitor for this assignment (owner only, quiz only).
-   * When undefined the Monitor button is not rendered.
-   */
   onMonitor?: () => void;
-  /**
-   * Open the results view for this assignment (owner only, quiz only).
-   * When undefined the Results button is not rendered.
-   */
   onResults?: () => void;
-  /**
-   * Copy this assignment to the current user's own board (non-owner).
-   * When undefined the "Assign to my classes" button is not rendered.
-   */
   onAssignToMyClasses?: () => void;
-  /**
-   * When true, show a spinner/disabled state on the "Assign to my
-   * classes" button (import in flight).
-   */
   isBusy?: boolean;
 }
 
-/**
- * Defense-in-depth: only render the entry's `sheetUrl` as a link if it
- * parses as an `http:` or `https:` URL. The Firestore rule already pins
- * `sheetUrl` to the trusted Google Sheets domain, but a stale entry
- * (or future schema change) shouldn't be able to smuggle a `javascript:`
- * URL through the dashboard.
- */
 function isSafeHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
@@ -70,12 +41,6 @@ function formatDate(ms: number): string {
   }
 }
 
-/**
- * Single row rendering for a `PlcAssignmentIndexEntry`. Shared between
- * the In-progress and Completed sub-tabs so both views stay visually
- * identical — only the status filter, the optional status pill, and the
- * per-row actions (Monitor / Results / Assign to my classes) differ.
- */
 export const PlcAssignmentIndexRow: React.FC<PlcAssignmentIndexRowProps> = ({
   entry,
   showStatusPill,

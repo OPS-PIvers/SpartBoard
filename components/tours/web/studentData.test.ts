@@ -94,7 +94,6 @@ describe('scrubCapturedText', () => {
       `Grade ${REDACTED}`
     );
     expect(scrubCapturedText('x'.repeat(500))).toHaveLength(MAX_CAPTURED_TEXT);
-    // A cut never leaves part of an email or number.
     const long = `${'x'.repeat(104)} jane.smith@orono.k12.mn.us 1234567`;
     expect(scrubCapturedText(long)).toBe(
       `${'x'.repeat(104)} ${REDACTED} ${REDACTED}`
@@ -169,7 +168,6 @@ describe('toHrefPattern', () => {
     expect(toHrefPattern(path, page)).toBe(path);
     const far = `https://sharepoint.example.com${path}`;
     expect(toHrefPattern(far, page)).toBeNull();
-    // The page-side re-scrub of a stored pattern uses the same cap.
     expect(toHrefPattern(far)).toBeNull();
   });
 });

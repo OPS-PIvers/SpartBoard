@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { gradeVideoActivityAnswer } from '@/utils/videoActivityGrading';
 import type { VideoActivityQuestion, WrittenAnswerGrade } from '@/types';
 
-// Same cases the server grader (functions/src/videoActivityGrade.ts) runs, so the two can't drift.
 interface GradeCase {
   name: string;
   question: Partial<VideoActivityQuestion> & { id: string };

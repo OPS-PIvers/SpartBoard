@@ -57,7 +57,6 @@ describe('createPlacedAsset', () => {
       yFrac: 0.5,
     });
     expect(a.wFrac).toBe(DEFAULT_PLACED_ASSET_WIDTH_FRAC);
-    // Centered: top-left = point - half width.
     expect(a.xFrac).toBeCloseTo(0.5 - DEFAULT_PLACED_ASSET_WIDTH_FRAC / 2);
     expect(a.yFrac).toBeCloseTo(0.5 - DEFAULT_PLACED_ASSET_WIDTH_FRAC / 2);
     expect(a.page).toBe(2);
@@ -81,8 +80,6 @@ describe('updatePlacedAsset / removePlacedAsset', () => {
     const all = [make({ id: 'a' }), make({ id: 'b' })];
     const next = updatePlacedAsset(all, 'a', { xFrac: 2, wFrac: 0 });
     const a = next.find((x) => x.id === 'a');
-    // wFrac floors at the minimum; xFrac is bounded to 1 - wFrac, not 1, so
-    // the whole asset stays on the page.
     expect(a?.wFrac).toBe(MIN_PLACED_ASSET_WIDTH_FRAC);
     expect(a?.xFrac).toBeCloseTo(1 - MIN_PLACED_ASSET_WIDTH_FRAC);
     expect(next.find((x) => x.id === 'b')?.xFrac).toBe(0.5);
@@ -104,8 +101,6 @@ describe('updatePlacedAsset / removePlacedAsset', () => {
 });
 
 describe('remapPlacedAssetPages', () => {
-  // Assets across two notebooks; only nb1 is the "active" one being remapped.
-  // a0..a4 on nb1 pages 0..4, plus one stray asset on nb2 that must never move.
   const all = (): PlacedNotebookAsset[] => [
     make({ id: 'a0', notebookId: 'nb1', page: 0 }),
     make({ id: 'a2', notebookId: 'nb1', page: 2 }),
@@ -117,7 +112,6 @@ describe('remapPlacedAssetPages', () => {
     assets.map((a) => ({ id: a.id, notebookId: a.notebookId, page: a.page }));
 
   it('shifts assets at or after an insert point (insertBlankPage)', () => {
-    // Insert at index 2: pages >= 2 shift right by one.
     const next = remapPlacedAssetPages(all(), 'nb1', (p) =>
       p >= 2 ? p + 1 : p
     );
@@ -130,7 +124,6 @@ describe('remapPlacedAssetPages', () => {
   });
 
   it('drops assets on a deleted page and shifts later ones left (deletePage)', () => {
-    // Delete page 2: assets on page 2 dropped, pages > 2 shift left.
     const next = remapPlacedAssetPages(all(), 'nb1', (p) =>
       p === 2 ? null : p > 2 ? p - 1 : p
     );
@@ -142,7 +135,6 @@ describe('remapPlacedAssetPages', () => {
   });
 
   it('swaps the two pages involved in a move (movePage)', () => {
-    // Move page 2 up to 1: indices 2 and 1 swap.
     const next = remapPlacedAssetPages(all(), 'nb1', (p) =>
       p === 2 ? 1 : p === 1 ? 2 : p
     );
@@ -155,7 +147,6 @@ describe('remapPlacedAssetPages', () => {
   });
 
   it('never touches assets belonging to a different notebook', () => {
-    // A remap that would otherwise drop page 2 must leave nb2's page-2 asset.
     const next = remapPlacedAssetPages(all(), 'nb1', () => null);
     expect(pages(next)).toEqual([{ id: 'other', notebookId: 'nb2', page: 2 }]);
   });

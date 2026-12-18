@@ -9,22 +9,9 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface PlcAssignmentsCompletedSubTabProps {
   plc: Plc;
-  /**
-   * Optional kind filter. When provided, only index entries whose `kind`
-   * matches are shown — used by the Quizzes section's Completed sub-tab to
-   * scope the shared assignment index to quiz rows. Omitted on the
-   * standalone Assignments page, where all kinds are shown.
-   */
   kindFilter?: PlcAssignmentIndexEntry['kind'];
 }
 
-/**
- * Completed sub-tab — read-only history of every PLC-mode assignment
- * any member ever ran (status `'inactive'`). Each row links out to the
- * shared Google Sheet that aggregates results. Replaces the
- * pre-Phase-3 top-level "Completed Assignments" tab; same data, scoped
- * filter, no behavioral change.
- */
 export const PlcAssignmentsCompletedSubTab: React.FC<
   PlcAssignmentsCompletedSubTabProps
 > = ({ plc, kindFilter }) => {

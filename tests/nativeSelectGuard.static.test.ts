@@ -1,6 +1,5 @@
 import { runLineCountGuard } from './helpers/lineCountGuard';
 
-// Fails on a new hand-styled native <select>; use Select from components/common (shared-components-2).
 runLineCountGuard({
   name: 'native select guard',
   baseline: 'tests/fixtures/nativeSelectGuardBaseline.json',

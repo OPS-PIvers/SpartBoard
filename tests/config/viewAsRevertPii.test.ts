@@ -23,7 +23,6 @@ const configs: [string, Record<string, unknown>][] = [
   ['poll', { hiddenResponses: ['q:1', 'q#abc'], title: 'x' }],
 ];
 
-// revertViewAsChangeV1 restores widget configs through stripPii; it must drop what the app keeps out of Firestore.
 describe('revertViewAsChangeV1 PII scrub parity', () => {
   it.each(configs)(
     'drops the same config keys as the app for %s',

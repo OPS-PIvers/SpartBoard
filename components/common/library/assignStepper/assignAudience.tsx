@@ -1,4 +1,3 @@
-// Audience state for the assign dialogs: Students, or Staff with the staff-audience flag.
 import { useContext, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
@@ -16,7 +15,6 @@ export interface AssignAudienceState {
   canAssignToStaff: boolean;
 }
 
-/** The dialog's audience; always Students for a teacher without the flag. */
 export function useAssignAudience(): AssignAudienceState {
   const auth = useContext(AuthContext);
   const canAssignToStaff = !!auth?.canAccessFeature(STAFF_AUDIENCE_FEATURE);
@@ -28,7 +26,6 @@ export function useAssignAudience(): AssignAudienceState {
   };
 }
 
-/** Puts the switch above a Classes step; Staff hides the class pickers, since staff join by sign-in. */
 export function withAudienceSwitch(
   step: AssignStepDef,
   state: AssignAudienceState

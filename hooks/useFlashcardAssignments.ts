@@ -80,41 +80,26 @@ export interface CreateFlashcardAssignmentInput extends AudienceSessionFields {
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
-  /** Per-class due dates by roster id, kept for Edit schedule. */
   dueAtByRosterId?: Record<string, number>;
-  /** The same dates by class id, for students and the gradebook. */
   dueAtByClassId?: Record<string, number>;
-  /** Submissions Enabled or Study Resource; absent keeps the kind default. */
   workKind?: WorkKind;
-  /** Per-period gate; the cards then move to `content/cards` and no shared window is kept. */
   periodGate?: Pick<FlashcardSession, 'accessMode' | 'periodAccess'>;
-  /** Study only: students can't change the stamped Speak settings (§4.3). */
   speakLocked?: boolean;
-  /** Study only: Speak is hidden for this assignment and stays hidden on set saves. */
   speakOff?: boolean;
-  /** Speak rules picked when assigning, used instead of the set's. */
   speakChoice?: FlashcardSpeakChoice;
-  /** Study only: the starting settings, locked or not. */
   studySettings?: FlashcardStudySettings;
-  /** Check only: how `set.cards` was narrowed (already applied to the cards). */
   cardSelection?: FlashcardCardSelection;
-  /** Check only: attempts, time limit, shuffle, integrity, What students see. */
   rules?: FlashcardCheckRules;
-  /** Check only: the PLC its results pool into. */
   plcLink?: { plcId: string; syncGroupId: string };
 }
 
-/** What the Settings modal changes on a launched assignment; absent keys stay as they are. */
 export interface FlashcardAssignmentSettingsPatch {
   classEdit?: AssignmentClassEdit;
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
-  /** Per-class due dates by roster id; undefined clears them. */
   dueAtByRosterId?: Record<string, number>;
-  /** The same dates by class id for the session; undefined clears them. */
   dueAtByClassId?: Record<string, number>;
-  /** Window changes per `periodAccess` row key, written to both docs. */
   periodAccessEdits?: PeriodAccessWindowEdits;
   rules?: FlashcardCheckRules;
   scoreVisibility?: FlashcardPublishedVisibility;
@@ -124,27 +109,20 @@ export interface UseFlashcardAssignmentsResult {
   assignments: FlashcardAssignment[];
   loading: boolean;
   error: string | null;
-  /** Writes the session and teacher assignment docs atomically; returns the session id. */
   createAssignment: (input: CreateFlashcardAssignmentInput) => Promise<string>;
   endAssignment: (assignmentId: string) => Promise<void>;
-  /** Reopens an ended assignment; its close date still applies. */
   reopenAssignment: (assignmentId: string) => Promise<void>;
-  /** Deletes progress docs, then the session and assignment docs. */
   deleteAssignment: (assignmentId: string) => Promise<void>;
-  /** Releases Check scores to students at the chosen level of detail. */
   publishScores: (
     assignmentId: string,
     visibility: Exclude<FlashcardPublishedVisibility, 'none'>,
     protection?: ResultsProtection
   ) => Promise<void>;
-  /** Hides released Check scores again. */
   unpublishScores: (assignmentId: string) => Promise<void>;
-  /** Saves the Settings modal's edits to the session and assignment docs in one batch. */
   updateAssignmentSettings: (
     assignmentId: string,
     patch: FlashcardAssignmentSettingsPatch
   ) => Promise<void>;
-  /** Records (or clears) which PLC this assignment's results are shared with. */
   setPlcShare: (
     assignmentId: string,
     plcShare: FlashcardAssignment['plcShare']
@@ -163,7 +141,6 @@ export const useFlashcardAssignments = (
   const auth = useContext(AuthContext);
   const canSpeak = auth?.canAccessFeature('flashcards-speak') ?? false;
 
-  // Reset during render when the signed-in user changes.
   const [prevUserId, setPrevUserId] = useState(userId);
   if (userId !== prevUserId) {
     setPrevUserId(userId);
@@ -221,7 +198,6 @@ export const useFlashcardAssignments = (
             periodAccess: input.periodGate.periodAccess,
           }
         : null;
-      // Per-period sessions carry each period's window instead of a shared one.
       const windows = {
         ...(input.openAt != null && !periodGate
           ? { openAt: input.openAt }
@@ -243,7 +219,6 @@ export const useFlashcardAssignments = (
         isCheck && input.checkMode ? input.checkMode : undefined;
       const scoreVisibility =
         isCheck && input.scoreVisibility ? input.scoreVisibility : undefined;
-      // A Check carries a stamp only in Speak mode, locked so students use the teacher's settings.
       const speakCheck = isCheck && checkMode === 'speak';
       const speakOff = !isCheck && input.speakOff === true;
       const adminConfig =
@@ -271,7 +246,6 @@ export const useFlashcardAssignments = (
       const rules = isCheck && input.rules ? input.rules : undefined;
       const plcLink = isCheck ? input.plcLink : undefined;
       const language = speakLanguageOf(input.set.termLanguage);
-      // A Speak check prepares any card that has no pronunciation yet.
       const prepared =
         speakCheck && speak && language
           ? await attachSpeakReferences(
@@ -368,7 +342,6 @@ export const useFlashcardAssignments = (
           ...district,
         });
         if (periodGate) {
-          // Same batch: the content rule checks the session's teacher via getAfter.
           const content: FlashcardSessionContent = { cards };
           batch.set(
             doc(
@@ -451,7 +424,6 @@ export const useFlashcardAssignments = (
   >(
     async (assignmentId) => {
       if (!userId) throw new Error('Not authenticated');
-      // Progress rules read the session doc, so progress goes first.
       const progressDocs = await readAllDocsPaged(
         collection(
           db,
@@ -468,7 +440,6 @@ export const useFlashcardAssignments = (
           .forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
-      // Its own write, and it must land first: once the session goes, no rule can reach it.
       const sessionSnap = await getDoc(
         doc(db, FLASHCARD_SESSIONS_COLLECTION, assignmentId)
       );
@@ -493,7 +464,6 @@ export const useFlashcardAssignments = (
     [userId]
   );
 
-  // Both docs carry the pair so the library card and the student route agree.
   const writeScorePatch = useCallback(
     async (assignmentId: string, patch: Record<string, unknown>) => {
       if (!userId) throw new Error('Not authenticated');
@@ -569,7 +539,6 @@ export const useFlashcardAssignments = (
             sessionFields: ['classId', 'periodNames'],
           });
         }
-        // A row the class edit removes must not come back as a partial row.
         const removedRows = new Set(
           Object.entries(classEdit?.periodAccessRows ?? {})
             .filter(([, row]) => row === null)
@@ -597,7 +566,6 @@ export const useFlashcardAssignments = (
         const sessionPatch: Record<string, unknown> = { ...shared };
         if ('dueAtByClassId' in patch)
           sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
-        // Shuffle rides lockedSettings too, which is what the student page reads today.
         if (patch.rules && session.lockedSettings) {
           sessionPatch['lockedSettings.shuffle'] =
             patch.rules.sessionOptions.shuffleQuestions === true;

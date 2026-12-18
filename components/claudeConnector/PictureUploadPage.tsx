@@ -1,4 +1,3 @@
-// `/claude-pictures#<ticket>`: a teacher drops pictures here so Claude can use them; the ticket is the only credential.
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AlertCircle, Check, ImagePlus } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';

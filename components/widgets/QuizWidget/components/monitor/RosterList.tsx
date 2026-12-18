@@ -84,11 +84,8 @@ import type { NotJoinedStudent } from './rosterNotJoined';
 interface RosterListProps {
   bucket: BucketKey;
   students: MonitorStudent[];
-  /** Not started only: roster students who haven't opened the quiz, listed after the joined ones. */
   notJoined?: NotJoinedStudent[];
-  /** Marks a student who hasn't joined absent for today, or present again. */
   onSetAbsent?: (student: NotJoinedStudent, absent: boolean) => void;
-  /** Printed group stacks; a response scanned from one shows a Paper badge. */
   paperBatchIds?: ReadonlySet<string>;
   session: QuizSession;
   config: QuizConfig;
@@ -96,50 +93,30 @@ interface RosterListProps {
   onUpdateConfig: (updates: Partial<QuizConfig>) => void;
   onRemove?: (key: string) => void;
   onUnlockAttempt?: (key: string) => void;
-  /** Reopens a turned-in attempt with its answers kept. */
   onReopen?: (key: string) => void;
-  /** Deletes one of a student's attempts; offered once a student has two. */
   onDeleteAttempt?: (key: string, attempt: number, attempts: number) => void;
-  /** Turns in a student's saved answers for them. */
   onSubmitForStudent?: (key: string) => void;
-  /** Hands a claimed scanned row back to its PIN so another device can join. */
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
   onClearHand?: (key: string) => void;
-  /** Lets a student covered by the school Chrome profile cover work in any browser. */
   onAllowAnyBrowser?: (key: string) => void;
-  /** Per-period sessions: unlock one student past their period's state. */
   onLetIn?: (studentUid: string) => void;
-  /** Per-period sessions: opens the dialog that sets one student's own time. */
   onSetTime?: (studentUid: string, name: string) => void;
-  /** Pauses or resumes one student's attempt by response-doc key. */
   onPauseStudent?: (key: string, paused: boolean) => void;
-  /** One Let in now in place of Let in now, Reopen and Unlock attempt. */
   onLetInNow?: (key: string, mode: LetInNowMode, name: string) => void;
-  /** C25: keys of not-joined students who wait for an adult's Start. */
   heldForStart?: ReadonlySet<string>;
-  /** C25: lets one held student begin. */
   onStartHeld?: (studentUid: string) => void;
-  /** Quizzes with a Stop: open the next part for one waiting student. */
   onOpenPart?: (response: QuizResponse, part: number) => void;
-  /** M17 E2 F2: the active assignment's per-student overrides, keyed by
-   *  `StudentTargetRef` key. */
   overridesBySourcedId?: Record<string, StudentOverride> | null;
-  /** M17 E2 F2: `studentUid` -> `StudentTargetRef` key, for resolving the row
-   *  above against `overridesBySourcedId`. */
   targetRefKeyByStudentUid?: Map<string, string> | null;
-  /** Shows the Board view chip here because the settings screen holds the assignment's steps. */
   boardViewChip?: boolean;
-  /** Opens Live view on an in-progress student; absent when this teacher can't use it. */
   onLiveView?: (key: string) => void;
-  /** Prints a paper copy for one student; offered only on rows in `printCopyKeys`. */
   onPrintCopy?: (key: string) => void;
   printCopyKeys?: ReadonlySet<string>;
 }
 
 const PRINT_COPY_LABEL = 'Print paper copy';
 
-/** What one Let in now does for a row: reopen submitted work, unlock a locked attempt, or open the door. */
 export type LetInNowMode = 'reopen' | 'unlock' | 'door';
 
 const StudentSetTimeText: React.FC<{
@@ -150,7 +127,6 @@ const StudentSetTimeText: React.FC<{
   return time ? <SetTimeText time={time} /> : null;
 };
 
-/** The time a teacher set for one student, on their roster row. */
 const SetTimeText: React.FC<{ time: { from: number; until: number } }> = ({
   time,
 }) => (
@@ -167,11 +143,9 @@ const SetTimeText: React.FC<{ time: { from: number; until: number } }> = ({
   </span>
 );
 
-/** The teacher or Support staff paused this one student's attempt. */
 const isStudentPaused = (r: QuizResponse): boolean =>
   typeof r.supportRun?.pausedAt === 'number' && r.status !== 'completed';
 
-/** The student's page is covered until they switch to a school Chrome profile. */
 const isProfileBlocked = (r: QuizResponse): boolean =>
   r.profileBlocked === true && r.status !== 'completed';
 
@@ -194,9 +168,7 @@ const RowMenu: React.FC<{
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
-  /** 1-based position in the roster, for the tour anchor. */
   tourRow: number;
-  /** The row's Resume lets this student in, so the menu leaves Let in now out. */
   hideLetIn?: boolean;
 }> = ({
   hideLetIn = false,
@@ -236,7 +208,6 @@ const RowMenu: React.FC<{
         attemptLimit > 0 &&
         (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
           attemptLimit));
-  // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
   const doorShut =
@@ -319,7 +290,6 @@ const RowMenu: React.FC<{
       onClick: () => onOpenPart(r, part),
     });
   }
-  // With one Let in now, Reopen and Unlock attempt fold into it.
   if (canReopen && !onLetInNow)
     items.push({
       label: 'Reopen',
@@ -428,7 +398,6 @@ export const RosterList: React.FC<RosterListProps> = ({
   onPrintCopy,
   printCopyKeys,
 }) => {
-  // Passes start and end on the clock, so a run with a live one keeps time moving.
   const livePass = pendingPasses(session, getServerNow()) !== null;
   const now = useServerNow(onLetIn || livePass ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
@@ -440,20 +409,17 @@ export const RosterList: React.FC<RosterListProps> = ({
     (config.monitorShowProficiency ?? false) && bucket === 'done';
   const sortBy: MonitorSortBy = config.monitorSortBy ?? 'first';
   const filterBy: MonitorFilterBy = config.monitorFilterBy ?? 'all';
-  // Matches the joined rows above, which Not started always sorts by first name.
   const absent = [...notJoined].sort(
     (a, b) =>
       Number(a.absent) - Number(b.absent) || a.name.localeCompare(b.name)
   );
   const showJoined = absent.length > 0;
-  // Tour row numbers ignore the absent sort, so marking a student absent keeps their number.
   const absentTourOrder = new Map(
     [...notJoined]
       .sort((x, y) => x.name.localeCompare(y.name))
       .map((s, i) => [s.key, i] as const)
   );
 
-  // Board view (default): per-student hand/idle flags stay off the projected face; counts live in StatusBuckets.
   const showFlags =
     bucket === 'inProgress' && !(config.monitorBoardView ?? true);
   const handRaiseOn = session.handRaiseEnabled === true;
@@ -578,7 +544,6 @@ export const RosterList: React.FC<RosterListProps> = ({
 
       {rest.map((s, restIndex) => {
         const r = s.response;
-        // A shut class (not closed) shows Resume on the row, which lets this one student back in.
         const doorResume =
           !!onPauseStudent &&
           !!onLetInNow &&

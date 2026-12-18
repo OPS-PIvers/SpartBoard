@@ -66,8 +66,6 @@ const launched = (code?: string) => {
 };
 
 describe('SubLaunchPanel', () => {
-  // Absent rather than disabled: a board a sub cannot launch from should look
-  // exactly as it did before this shipped.
   it('is absent while the org switch is off', () => {
     enabled = false;
     show([roster('r1', 'Period 3')]);
@@ -84,8 +82,6 @@ describe('SubLaunchPanel', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  // A sub day is usually one class, so asking which is a question with one
-  // answer.
   it('starts one shared class in a single press', async () => {
     show([roster('r1', 'Period 3')]);
 
@@ -138,8 +134,6 @@ describe('SubLaunchPanel', () => {
     expect(screen.getByText(/Students join with this code/)).toBeVisible();
   });
 
-  // The teacher's Results will carry the sub's name, which the sub should know
-  // before they start rather than discover afterwards.
   it('says the run belongs to the teacher', () => {
     state = {
       status: 'launched',
@@ -153,7 +147,6 @@ describe('SubLaunchPanel', () => {
     ).toBeInTheDocument();
   });
 
-  // A video activity is reached by class, so a code panel would be a blank.
   it('says where students find a run that has no code', () => {
     state = {
       status: 'launched',
@@ -182,7 +175,6 @@ describe('SubLaunchPanel', () => {
 });
 
 describe('SubLaunchPanel — controlling the run', () => {
-  // A sub who started a quiz is the only person in the room who can stop it.
   it('offers pause and end on a started quiz', async () => {
     launched('AB12CD');
     show([roster('r1', 'Period 3')]);
@@ -205,7 +197,6 @@ describe('SubLaunchPanel — controlling the run', () => {
     ).toBeVisible();
   });
 
-  // Ending loses whatever the class has open, so it is never one tap.
   it('ends only on a second press', async () => {
     launched('AB12CD');
     show([roster('r1', 'Period 3')]);
@@ -251,8 +242,6 @@ describe('SubLaunchPanel — controlling the run', () => {
     expect(screen.getByText('That share has expired.')).toBeInTheDocument();
   });
 
-  // Only a quiz has a paused state; a video activity is reached by class and
-  // each student works through it on their own, so there is nothing to pause.
   it('offers end but not pause on a video activity', () => {
     launched();
     render(

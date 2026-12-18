@@ -8,18 +8,15 @@ import { Spinner } from '@/components/common/Spinner';
 const ADD_CLASS =
   'relative flex items-center justify-center w-9 h-9 shrink-0 rounded-lg text-slate-500 hover:text-brand-blue-primary hover:bg-slate-100 transition-colors disabled:opacity-40 touch-target-expand';
 
-/** Add button, or the thumbnail with a remove button once an answer has a picture. */
 export const AnswerImageControl: React.FC<{
   image?: string;
   uploading: boolean;
   disabled: boolean;
   onPick: () => void;
   onRemove: () => void;
-  /** Screen reader name of the answer, such as "item 2". */
   name: string;
   addAttrs: TourAnchorAttrs;
   removeAttrs: TourAnchorAttrs;
-  /** Set when the shared picker is on; the add button then opens it. */
   upload?: (file: File) => Promise<string | null>;
 }> = ({
   image,
@@ -57,7 +54,6 @@ export const AnswerImageControl: React.FC<{
       label={`Add image to ${name}`}
       upload={upload}
       maxBytes={MAX_IMAGE_BYTES}
-      // The answer's queue already saved the picture.
       onChange={() => undefined}
       disabled={disabled}
       tourScope={{
@@ -84,14 +80,11 @@ export const AnswerImageControl: React.FC<{
     </button>
   );
 
-/** Optional screen reader description under an answer that is only a picture. */
 export const PictureDescriptionInput: React.FC<{
   value: string;
   onChange: (alt: string) => void;
-  /** Screen reader name of the answer, such as "option B". */
   name: string;
   attrs: TourAnchorAttrs;
-  /** Wrapper classes, such as an indent that lines the box up with the text box above. */
   className?: string;
 }> = ({ value, onChange, name, attrs, className = '' }) => (
   <div className={`min-w-0 ${className}`}>

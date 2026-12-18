@@ -1,4 +1,3 @@
-// Clip and notes on saveActivity's synced publish and on pullSyncedVideoActivity.
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';

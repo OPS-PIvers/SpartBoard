@@ -223,7 +223,6 @@ describe('classPauses', () => {
     a: { state: 'closed', pausedAt },
   });
   it('runs the clock for a student on a Schedule pass while their class row stays closed', () => {
-    // "Different time for each student": the row is closed at assign, each student enters on a pass.
     const session = {
       status: 'active',
       periodAccess: closedAt(MIN),
@@ -239,7 +238,6 @@ describe('classPauses', () => {
     );
   });
   it('skips a class pause only up to a recorded Let in', () => {
-    // 30-minute quiz, start 0, class paused at 10, Let in at 40.
     const session = {
       status: 'active',
       periodAccess: closedAt(10 * MIN),
@@ -278,7 +276,6 @@ describe('classPauses', () => {
       studentAccess: { u1: 90 * MIN },
       studentLetIn: { u1: { at: 40 * MIN, until: 90 * MIN } },
     };
-    // Resumed at 100: only 10-40 and 90-100 stop the clock.
     const resumed = classPauses(
       {
         status: 'active',
@@ -297,7 +294,6 @@ describe('classPauses', () => {
     expect(resolveAttemptDeadline(0, 30, undefined, resumed.pauseSpans)).toBe(
       70 * MIN
     );
-    // Still closed: the pause holds again from the pass's end.
     const held = classPauses(
       { status: 'active', periodAccess: closedAt(10 * MIN), ...pass },
       'a',

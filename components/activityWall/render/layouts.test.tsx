@@ -234,7 +234,6 @@ describe('wall layouts', () => {
     const board = screen.getByTestId('aw-layout-columns');
     expect(board.className).toContain('overflow-y-auto');
     expect(board.className).toContain('overflow-x-hidden');
-    // jsdom drops minmax(min()) values, so the grid itself is asserted via class.
     expect(board.className).toContain('grid');
     expect(screen.getByTestId('aw-dropzone-c1')).toBeInTheDocument();
   });
@@ -444,7 +443,6 @@ describe('wall layouts', () => {
         { order: 40 },
         { order: 1050 },
       ]);
-      // Gap spots never join the sortable rows.
       expect(
         screen.getAllByRole('button', { name: 'Drag to move' })
       ).toHaveLength(3);
@@ -481,7 +479,6 @@ describe('wall layouts', () => {
       );
       const wallSpot = screen.getByTestId('aw-add-spot');
       expect(wallSpot.className).toContain('absolute');
-      // Outside the grid so it never takes a card cell.
       expect(screen.getByTestId('aw-layout-wall')).not.toContainElement(
         wallSpot
       );

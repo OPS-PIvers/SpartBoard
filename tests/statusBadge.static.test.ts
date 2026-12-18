@@ -4,7 +4,6 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Blocks new handrolled status chips: use StatusBadge (components/common/StatusBadge.tsx). The baseline may only shrink.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/statusBadgeBaseline.json');
 const SKIP = ['components/dev', 'components/playground', 'components/legal'];

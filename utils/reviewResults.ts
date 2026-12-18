@@ -14,21 +14,18 @@ type ScoringSession = Pick<
   'sessionMode' | 'speedBonusEnabled' | 'streakBonusEnabled'
 >;
 
-/** A self-paced Review game (QUIZ_REVIEW_SPLIT.md D4). */
 export function isGameSession(
   session: Pick<QuizSession, 'sessionMode'> | null | undefined
 ): boolean {
   return session?.sessionMode === 'game';
 }
 
-/** Whether results show points instead of percentages. */
 export function resultsInPoints(
   session: ScoringSession | null | undefined
 ): boolean {
   return isGameSession(session) || isGamificationActive(session);
 }
 
-/** A game student who answered is finished even if the teacher never pressed End. */
 export function isResultsFinished(
   r: QuizResponse,
   session: Pick<QuizSession, 'sessionMode'> | null | undefined
@@ -37,7 +34,6 @@ export function isResultsFinished(
   return isGameSession(session) && (r.game?.answered ?? 0) > 0;
 }
 
-/** Whether a row can show a number (a game score needs no answer key). */
 export function canShowResultsScore(
   r: QuizResponse,
   questions: QuizQuestion[],
@@ -47,7 +43,6 @@ export function canShowResultsScore(
   return canScoreResponse(r, questions);
 }
 
-/** Server-graded game points for a game, else the usual display score. */
 export function resultsDisplayScore(
   r: QuizResponse,
   questions: QuizQuestion[],
@@ -59,15 +54,11 @@ export function resultsDisplayScore(
 }
 
 export interface ClassAverage {
-  /** Whole-number average, or null when no student counts. */
   average: number | null;
-  /** True when a counted student still has an ungraded answer (counted as 0 until graded). */
   provisional: boolean;
-  /** Students left out because nothing on their quiz is graded yet. */
   skipped: number;
 }
 
-/** The responses class stats count: ungraded answers leave each score, and a student with nothing graded yet sits out. */
 export function classStatResponses(
   responses: QuizResponse[],
   questions: QuizQuestion[],
@@ -81,7 +72,6 @@ export function classStatResponses(
   );
 }
 
-/** Class average over scoreable responses, each scored on its graded questions only. */
 export function classAverage(
   scoreable: QuizResponse[],
   questions: QuizQuestion[],
@@ -90,7 +80,6 @@ export function classAverage(
     | null
     | undefined,
   fibGrading: FibGradingContext | null | undefined,
-  /** A student's Final score percent when it differs from the latest attempt. */
   finalPctFor?: (r: QuizResponse) => number | null
 ): ClassAverage {
   const awaiting = (r: QuizResponse) =>
@@ -118,7 +107,6 @@ export interface FirstTryTally {
   tried: number;
 }
 
-/** First-try results per question from the server-written game state (D25). */
 export function gameFirstTry(r: QuizResponse): FirstTryTally {
   const firstTry = r.game?.firstTry ?? {};
   const values = Object.values(firstTry);
@@ -128,7 +116,6 @@ export function gameFirstTry(r: QuizResponse): FirstTryTally {
   };
 }
 
-/** Class first-try accuracy as a whole percent, or null before anyone answered. */
 export function classFirstTryAccuracy(
   responses: QuizResponse[]
 ): number | null {
@@ -148,7 +135,6 @@ export interface ReviewRankRow {
   score: number;
 }
 
-/** Final ranking; ties share a rank so equal points never read as a loss. */
 export function buildReviewRanking(
   responses: QuizResponse[],
   questions: QuizQuestion[],

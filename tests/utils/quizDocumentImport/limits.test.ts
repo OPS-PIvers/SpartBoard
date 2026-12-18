@@ -1,7 +1,3 @@
-/**
- * The per-import budget (D18). The test and its answer key share one byte
- * allowance, so attaching a key cannot quietly double what one import reads.
- */
 import { describe, it, expect } from 'vitest';
 import {
   MAX_DOCUMENT_BYTES,
@@ -11,7 +7,6 @@ import {
   needsWordExport,
 } from '@/utils/quizDocumentImport/limits';
 
-/** A blob of a given size without allocating one; only `size` is read. */
 const sized = (bytes: number) => ({ size: bytes }) as Blob;
 
 describe('assertWithinByteLimit', () => {
@@ -37,7 +32,6 @@ describe('assertWithinByteLimit', () => {
   });
 
   it('refuses a test and key that only fit one at a time', () => {
-    // Each is inside the budget alone; the import is what has to fit.
     expect(() =>
       assertWithinByteLimit(
         sized(MAX_DOCUMENT_BYTES),

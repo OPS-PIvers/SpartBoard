@@ -1,4 +1,3 @@
-// Mini-app tools (plan: "Tools", PR 3). Mirrors saveMiniApp / handleCreate in components/widgets/MiniApp/Widget.tsx.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -29,15 +28,10 @@ import {
 } from '../miniAppPreview';
 
 const COLLECTION = 'miniapps';
-/** Mirrors MAX_TITLE_LENGTH in the mini-app import adapter. */
 const MAX_TITLE = 100;
-/** Save cap through Claude; well under Firestore's 1 MiB doc, which the library doc, revision and session copy each hold. */
 export const MAX_HTML = 300_000;
-/** Same docs in UTF-8 bytes, for apps heavy in non-Latin text. */
 const MAX_HTML_BYTES = 700_000;
-/** Never past this, so the revision copy still fits in one doc. */
 const MAX_DOC_HTML_BYTES = 900_000;
-/** get_mini_app returns html in parts this size, under Claude's ~150k-character tool result. */
 export const READ_PART = 100_000;
 const MAX_EDITS = 50;
 const SHRINK_TIP =
@@ -54,7 +48,6 @@ type MiniApp = Record<string, unknown> & {
   manifest?: MiniAppManifest;
 };
 
-// Apps over 1 MB keep their HTML in the teacher's Drive (htmlFile), which this connector can't read.
 const inDrive = (app: Record<string, unknown>): boolean =>
   !app.html && typeof app.htmlFile === 'object' && app.htmlFile !== null;
 const IN_DRIVE_ERROR =
@@ -120,7 +113,6 @@ const resultsFields = {
 type MiniAppManifest = z.infer<typeof manifestSchema>;
 type MiniAppAnswerKey = z.infer<typeof answerKeySchema>;
 
-/** Server twin of miniAppResultsOn: Mini App submissions on in Organization settings. */
 export async function miniAppResultsOn(ctx: ToolContext): Promise<boolean> {
   const modes = await ctx.db.doc('global_permissions/assignment-modes').get();
   const config: unknown = modes.get('config');
@@ -148,7 +140,6 @@ interface ResultsInput {
 const RESULTS_OFF_NOTE =
   "Results scoring isn't on for this teacher, so collects_results, manifest and answer_key were not saved.";
 
-/** Results fields only count for teachers with results on; for everyone else they are dropped. */
 async function resultsInput(
   ctx: ToolContext,
   input: ResultsInput
@@ -169,7 +160,6 @@ async function resultsInput(
   return { ignored: true };
 }
 
-/** D12: refuses a results app that would not work. */
 function assertResultsApp(html: string, manifest: unknown, key: unknown): void {
   const problems = checkMiniAppSource(html, manifest, key);
   if (problems.length > 0) {
@@ -201,7 +191,6 @@ function summarize(id: string, data: Record<string, unknown>) {
 
 const utf8 = (text: string) => Buffer.byteLength(text, 'utf8');
 
-/** `previous` lets an edit to an app already past the cap (pasted in SpartBoard) save if it doesn't grow. */
 export function assertHtml(html: string, previous = ''): string {
   const trimmed = stripMiniAppPreview(html).trim();
   if (!trimmed) throw new ToolError('html is empty.');
@@ -218,7 +207,6 @@ export function assertHtml(html: string, previous = ''): string {
   return trimmed;
 }
 
-/** Splits html into READ_PART pieces without cutting a surrogate pair. */
 export function htmlParts(html: string, size = READ_PART): string[] {
   const parts: string[] = [];
   let start = 0;
@@ -232,7 +220,6 @@ export function htmlParts(html: string, size = READ_PART): string[] {
   return parts.length > 0 ? parts : [''];
 }
 
-/** Applies find/replace edits in order; each find must match exactly once. */
 export function applyHtmlEdits(
   html: string,
   edits: { find: string; replace: string }[]
@@ -272,7 +259,6 @@ async function saveEdit(
   const batch = ctx.db.batch();
   const data: Record<string, unknown> = { ...previous };
   delete data.id;
-  // The key rides in the revision so an undo restores questions and answers together.
   data.answerKey = keys.previous;
   const revisionId = snapshotRevision(ctx, batch, {
     itemType: 'mini_app',
@@ -281,7 +267,6 @@ async function saveEdit(
     data,
   });
   const now = Date.now();
-  // Order and createdAt stay put, as saveMiniApp keeps them.
   const withoutFile: MiniApp = { ...next };
   delete withoutFile.htmlFile;
   const doc: MiniApp = {
@@ -316,7 +301,6 @@ async function saveEdit(
   };
 }
 
-/** restore_revision for mini-apps; called from tools.ts. */
 export async function restoreMiniAppRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -333,7 +317,6 @@ export async function restoreMiniAppRevision(
     current,
     { ...data, id, folderId: current.folderId ?? null },
     'restore',
-    // Revisions saved before keys rode along leave the key as it is.
     { previous: currentKey, next: answerKey }
   );
 }
@@ -356,7 +339,6 @@ export function registerMiniAppTools(
     },
     ({ search, folder_id, cursor }) =>
       run('list_mini_apps', ctx, async () => {
-        // Same order the library uses; docs without `order` never show there either.
         const snap = await ctx.db
           .collection(`users/${ctx.uid}/${COLLECTION}`)
           .orderBy('order', 'asc')
@@ -480,7 +462,6 @@ export function registerMiniAppTools(
           assertResultsApp(html, results.manifest, results.answer_key);
         await reserveWrite(ctx);
         const col = ctx.db.collection(`users/${ctx.uid}/${COLLECTION}`);
-        // New apps land first: order = min(existing) - 1, as handleCreate does.
         const first = await col.orderBy('order', 'asc').limit(1).get();
         const minOrder = first.empty
           ? null

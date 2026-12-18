@@ -150,7 +150,6 @@ describe('isTargetedAt (mirrors dlTargeted in firestore.rules)', () => {
     expect(isTargetedAt(e, viewer({ buildings: ['middle'], grades: [] }))).toBe(
       true
     );
-    // Picked grades win over the building fallback.
     expect(
       isTargetedAt(e, viewer({ buildings: ['middle'], grades: ['6'] }))
     ).toBe(false);

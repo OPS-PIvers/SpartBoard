@@ -1,5 +1,3 @@
-// The curated-language hook must mirror the server's absent-doc fallback and never strand a teacher with zero languages.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useQuizTranslationSettings } from './useQuizTranslationSettings';

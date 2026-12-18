@@ -1,10 +1,3 @@
-/**
- * The cached take must follow the artifact the teacher pinned (Brief 3.6
- * review): re-pinning `gradedTakeIndex` arrives live, so a cached object URL
- * for the old take would keep playing under the new label. A generation
- * counter (not an artifactId value compare) discards fetches that go stale
- * mid-flight, including an A -> B -> A re-pin back to the same id.
- */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
@@ -89,14 +82,14 @@ describe('useQuizArtifactPlayback', () => {
       { initialProps: { id: 'artifact-1' } }
     );
 
-    act(() => result.current.load()); // fetch for A starts, stays in flight
+    act(() => result.current.load());
     expect(result.current.state.phase).toBe('loading');
 
-    rerender({ id: 'artifact-2' }); // A -> B
-    rerender({ id: 'artifact-1' }); // B -> A, same id but a new generation
+    rerender({ id: 'artifact-2' });
+    rerender({ id: 'artifact-1' });
     expect(result.current.state.phase).toBe('idle');
 
-    act(() => result.current.load()); // fresh fetch for the re-pinned A
+    act(() => result.current.load());
     await waitFor(() => expect(fetchPlayback).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(result.current.state.phase).toBe('ready'));
     const freshUrl =
@@ -124,7 +117,6 @@ describe('useQuizArtifactPlayback', () => {
       .value as string;
     await waitFor(() => expect(revoke).toHaveBeenCalledWith(staleUrl));
 
-    // The state stays on the fresh take; the stale resolve never remounted the player.
     expect(result.current.state.phase).toBe('ready');
     expect(
       result.current.state.phase === 'ready' ? result.current.state.url : ''

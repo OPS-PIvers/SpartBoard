@@ -1,6 +1,3 @@
-// Hides work from classes a teacher removed from an assignment; the docs stay and return if the class is re-added. Mirrors utils/sessionClassFilter.ts; tests/utils/sessionClassFilterParity.test.ts keeps them equal.
-
-/** The targeting fields every assignable session kind carries. */
 export interface SessionClassTargets {
   classIds?: unknown;
   classId?: unknown;
@@ -8,11 +5,9 @@ export interface SessionClassTargets {
   classPeriodByClassId?: unknown;
   periodAccess?: unknown;
   periodName?: unknown;
-  /** Classes the teacher took off this assignment; written by a class change. */
   removedClasses?: unknown;
 }
 
-/** A response's class markers: `classId` for SSO and per-period joins, `classPeriod` for PIN joins. */
 export interface ResponseClassMarkers {
   classId?: unknown;
   classPeriod?: unknown;
@@ -31,7 +26,6 @@ const record = (v: unknown): Record<string, unknown> =>
 const nonEmpty = (v: unknown): string =>
   typeof v === 'string' && v.length > 0 ? v : '';
 
-/** Builds a predicate that hides a response only when it names a class the teacher removed and has not re-added. */
 export function sessionClassPredicate(
   session: SessionClassTargets | null | undefined
 ): (response: ResponseClassMarkers) => boolean {
@@ -70,7 +64,6 @@ export function sessionClassPredicate(
   };
 }
 
-/** The responses that belong to a class the session still targets, plus any with no class. */
 export function filterToSessionClasses<R extends ResponseClassMarkers>(
   responses: readonly R[],
   session: SessionClassTargets | null | undefined

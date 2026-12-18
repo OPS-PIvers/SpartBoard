@@ -1,7 +1,6 @@
 export const JOIN_RELOAD_MESSAGE =
   "Couldn't join this session. Reload the page and try again.";
 
-// Turns a joinSession failure into the message shown on the /join lobby.
 export const joinErrorMessage = (error: unknown): string => {
   const code =
     typeof error === 'object' && error !== null && 'code' in error

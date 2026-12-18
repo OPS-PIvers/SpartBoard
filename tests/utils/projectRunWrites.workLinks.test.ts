@@ -1,4 +1,3 @@
-// D40: work links go to private/work, never the group doc.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ProjectWorkLink } from '@/types';
 

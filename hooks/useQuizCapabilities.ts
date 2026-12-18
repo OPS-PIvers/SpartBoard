@@ -1,6 +1,5 @@
 import { useAuth } from '@/context/useAuth';
 
-/** The Quiz widget's plain top-level feature booleans (no rollout switch, no constant ids). */
 export function useQuizCapabilities() {
   const { canAccessFeature } = useAuth();
   return {

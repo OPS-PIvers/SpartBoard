@@ -26410,6 +26410,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "scoreboard.team-name",
+    "label": "Team name in Scoreboard, renames the team",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.face",
+        "kind": "widget",
+        "widget_type": "scoreboard",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "scoreboard.more-amounts",
     "label": "Team score in Scoreboard, opens more amounts",
     "scope": "field",

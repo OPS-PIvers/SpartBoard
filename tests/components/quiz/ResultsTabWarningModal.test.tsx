@@ -70,7 +70,6 @@ describe('ResultsTabWarningModal', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     const labelledBy = dialog.getAttribute('aria-labelledby');
     expect(labelledBy).toBeTruthy();
-    // The id must resolve to a real element inside the dialog.
     expect(dialog.querySelector(`#${labelledBy}`)).toHaveTextContent(
       /Stay on this tab/
     );

@@ -23,16 +23,11 @@ import {
 
 export interface LearnerData {
   facts: LearnerFacts | null;
-  /** Published modules by id. */
   modules: Map<string, LearningModule> | null;
-  /** Published paths by id. */
   paths: Map<string, LearningPath> | null;
-  /** The assignments that reach the signed-in person. */
   mine: LearningAssignment[] | null;
   progress: Map<string, LearningProgress> | null;
-  /** The signed-in person's completion records. */
   records: LearningRecord[] | null;
-  /** The private licensure profile (L19); null when none, undefined while loading. */
   licensure?: LicensureProfile | null;
   error: boolean;
 }
@@ -42,7 +37,6 @@ interface Loaded<T> {
   value: T;
 }
 
-/** Published modules, the signed-in person's assignments and their progress. */
 export function useLearnerData(): LearnerData {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? '';
@@ -124,7 +118,6 @@ export function useLearnerData(): LearnerData {
       uid,
       (value) => setLicensure({ key: uid, value }),
       (err) => {
-        // An unreadable profile reads as none; it never blocks the page.
         logError('ProfessionalLearning licensure', err);
         setLicensure({ key: uid, value: null });
       }
@@ -140,7 +133,6 @@ export function useLearnerData(): LearnerData {
       email,
       (value) => setMember({ key, value }),
       (err) => {
-        // No member record reads as no position and no building.
         logError('ProfessionalLearning member', err);
         setMember({ key, value: { positionId: '', buildingIds: [] } });
       }

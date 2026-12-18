@@ -1,4 +1,3 @@
-// The format row: one line of settings; whatever doesn't fit moves, in order, into a More menu at its end.
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -9,7 +8,6 @@ const MORE_PX = 44;
 type Part = HTMLElement | SVGElement;
 const isDivider = (el: Element) => el.getAttribute('aria-hidden') === 'true';
 
-/** Index of the first part that doesn't fit in `room` px, or null when all fit. */
 const firstOverflow = (parts: Part[], left: number, room: number) => {
   const i = parts.findIndex(
     (el) => el.getBoundingClientRect().right - left > room + 0.5
@@ -28,13 +26,10 @@ export const FormatRow: React.FC<{ children: React.ReactNode }> = ({
     if (!row) return;
     const parts = Array.from(row.children) as Part[];
     for (const el of parts) if (el.style.display) el.style.display = '';
-    // The whole space, with or without the More button in it.
     const room = row.parentElement?.clientWidth ?? row.clientWidth;
     const left = row.getBoundingClientRect().left;
     let cut = firstOverflow(parts, left, room);
-    // Room for the More button once anything moves into it.
     if (cut !== null) cut = firstOverflow(parts, left, room - MORE_PX);
-    // A divider never ends the row.
     while (cut !== null && cut > 0 && isDivider(parts[cut - 1])) cut -= 1;
     parts.forEach((el, k) => {
       if (cut !== null && k >= cut) el.style.display = 'none';
@@ -42,7 +37,6 @@ export const FormatRow: React.FC<{ children: React.ReactNode }> = ({
     setFrom((f) => (f === cut ? f : cut));
   };
   const measureRef = useRef(measure);
-  // Each render can change the settings, so it measures again.
   useLayoutEffect(() => {
     measureRef.current = measure;
     measure();
@@ -79,7 +73,6 @@ export const FormatRow: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-/** The row's settings from `from` on, wrapped in a panel. */
 const MoreParts: React.FC<{ from: number; children: React.ReactNode }> = ({
   from,
   children,

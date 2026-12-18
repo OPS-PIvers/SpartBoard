@@ -1,5 +1,3 @@
-// DeepLinkShareImporter: the /share/folder/{id} folder link import path.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor, screen, fireEvent } from '@testing-library/react';
 

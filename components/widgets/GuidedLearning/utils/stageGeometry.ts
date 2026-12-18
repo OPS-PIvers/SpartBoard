@@ -2,7 +2,6 @@ import type { ImageOffset } from './imageUtils';
 import { effectiveRegion } from './regionGeometry';
 import type { PctPoint, StageGeometry } from '../types/stage';
 
-/** Builds the stage's coordinate helpers from one measured layout. */
 export function buildStageGeometry(input: {
   containerSize: { w: number; h: number };
   imgOffset: ImageOffset;
@@ -21,8 +20,6 @@ export function buildStageGeometry(input: {
     yPct: (((y - ty) / scale / h) * 100 - imgOffset.top) / imgOffset.scaleY,
   });
   const clientToImagePct = (clientX: number, clientY: number): PctPoint => {
-    // The media box spans the container, so its painted rect already carries
-    // every transform above it (pan-zoom, device frame, canvas zoom).
     const rect = getMediaRect();
     if (!rect || rect.width === 0 || rect.height === 0) {
       return { xPct: 0, yPct: 0 };

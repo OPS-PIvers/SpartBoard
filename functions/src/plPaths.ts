@@ -37,7 +37,6 @@ interface Person {
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
-/** The learner's position, buildings and those buildings' levels; no member record reads as none. */
 export async function learnerFacts(
   db: Db,
   email: string
@@ -67,7 +66,6 @@ export async function learnerFacts(
   };
 }
 
-/** How a published path reaches the learner: its assignment's id, null for the Catalog, or undefined when it doesn't. */
 export async function pathReach(
   db: Db,
   pathId: string,
@@ -94,7 +92,6 @@ export interface ReachingPath {
   assignmentId: string | null;
 }
 
-/** The published paths holding a module that reach the learner. */
 export async function pathsWithModule(
   db: Db,
   moduleId: string,
@@ -118,7 +115,6 @@ export async function pathsWithModule(
 
 export type PathOutcome = 'completed' | 'open' | 'already';
 
-/** Walks one path for the learner and, once it is finished, writes its progress, record and certificate once (L20, L22, L24). */
 export async function finishPath(
   db: Db,
   who: Person,
@@ -185,7 +181,6 @@ export async function finishPath(
   });
 }
 
-/** After a module is completed, finishes each path it completes for the learner; a failure is logged, and asking for the path again retries it. */
 export async function completePathsWith(
   db: Db,
   who: Person,

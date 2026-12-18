@@ -13,7 +13,6 @@ import { keyQuestions } from '@/functions/src/gradebook/gradeRowMath';
 
 const { store, failRefreshFor, FakeFieldPath, applyUpdate } = vi.hoisted(() => {
   const store = new Map<string, Record<string, unknown>>();
-  // A session id here makes its first transaction (the served-question refresh) fail.
   const failRefreshFor = new Set<string>();
 
   class FakeFieldPath {
@@ -221,7 +220,6 @@ const edited = (top: number): QuizData => {
 
 const KEY = (a: string) => `users/t1/quiz_assignments/${a}/key/answers`;
 
-// Both top levels picked on the old 4-point rubric; with the MC point the score is 5/5.
 const seedSession = (id: string, extra: Record<string, unknown> = {}) => {
   store.set(`quiz_sessions/${id}`, {
     teacherUid: 't1',
@@ -409,7 +407,6 @@ describe('refreshRubricForSession', () => {
     failRefreshFor.clear();
     await run();
     expect(response('a1').grading.w1.pointsAwarded).toBe(7);
-    // Already rescored on the first pass, so the retry leaves it alone.
     expect(
       (
         store.get('quiz_sessions/a1/responses/s2') as ReturnType<
@@ -436,7 +433,6 @@ describe('refreshRubricForSession', () => {
       })
     ).rejects.toThrow('offline');
     failRefreshFor.clear();
-    // The library already holds the first edit, so the second edit's before is it.
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(3),
@@ -651,7 +647,6 @@ describe('refreshRubricForSession', () => {
     ).rejects.toThrow('offline');
     failRefreshFor.clear();
     const servedBefore = JSON.stringify(store.get('quiz_sessions/a1'));
-    // The library holds the failed edit, so reverting to the served points has it as before.
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(2),
@@ -744,7 +739,6 @@ describe('refreshRubricForSession', () => {
 
   it('refreshes from what the session serves when the loaded quiz already holds the edit', async () => {
     seedSession('a1');
-    // A reload after the frozen copy saved but the rest did not: the loaded quiz is already at 7.
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(5),
@@ -808,7 +802,6 @@ describe('refreshRubricForSession', () => {
         },
       ],
     });
-    // 5 of 8 after the edit, not the 100 saved before it.
     expect(response('a1').score).toBe(63);
     expect(agg.teamAveragePercent).toBe(63);
   });
@@ -888,7 +881,6 @@ describe('writeRubricToFrozenCopy', () => {
   it('keeps the new total on reload and the next publish, and no other library edit', async () => {
     const frozen = quizWith();
     drive.set('frozen', frozen);
-    // The library also rewords the MC question; the frozen copy must not pick that up.
     const library = edited(5);
     library.questions[1] = { ...library.questions[1], text: 'Reworded' };
     drive.set('library', library);
@@ -976,7 +968,6 @@ describe('refreshRubricPeers', () => {
       rubric: rubric(5),
       before: rubric(2),
       frozenCopies,
-      // Mirrors loadAnswerKeyQuiz: a frozen assignment grades against its copy.
       loadGradingQuiz: (a) =>
         Promise.resolve(
           a.resolvedDriveFileId || a.frozenDriveFileId
@@ -1123,7 +1114,6 @@ describe('refreshRubricPeers', () => {
     expect(await run([assignment('p2')])).toBe(false);
     expect(points('p2')).toBe(4);
     failRefreshFor.clear();
-    // The library already holds the edit, so the second save's before is the new rubric.
     expect(
       await refreshRubricPeers([assignment('p2')], {
         quizId: 'quiz1',
@@ -1163,7 +1153,6 @@ describe('saveRubricThenRescore', () => {
   });
 });
 
-// A written question assigned without a rubric, worth 4 points.
 const unrubricked = (): QuizPublicQuestion[] =>
   [
     {
@@ -1178,7 +1167,6 @@ const unrubricked = (): QuizPublicQuestion[] =>
 
 describe('fitRubricToPoints', () => {
   it('scores a rubric out of the question points', () => {
-    // Criteria total 7; the question is worth 4.
     expect(fitRubricToPoints(rubric(5), 4)?.totalPoints).toBe(4);
   });
 

@@ -1,5 +1,3 @@
-// View as sub: a super admin's View as tab on /subs, signed in as a sub with a read-only `viewAs` claim.
-// It reads exactly what that sub reads and writes nothing until unlocked. Run via `pnpm run test:rules`.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

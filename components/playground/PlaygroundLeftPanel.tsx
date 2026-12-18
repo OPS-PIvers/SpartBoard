@@ -1,4 +1,3 @@
-// Left panel: a category rail and a gallery of real pieces to add (Canva style), plus the layers tree.
 import React, { useState } from 'react';
 import { useGalleryWidth, GALLERY_GAP, GALLERY_PAD } from './galleryWidth';
 import { AppWindow, Layers, Package, PanelLeftClose } from 'lucide-react';
@@ -31,16 +30,12 @@ interface Props {
   components: ComponentList;
   onAddComponent: (c: SavedComponent) => void;
   onRemoveComponent: (id: string) => Promise<void>;
-  /** Adds one of the selected widget's own components. */
   onAddWidgetPart: (p: WidgetPart) => void;
-  /** Opens My components each time it changes, e.g. after a save. */
   mineSignal: number;
-  /** Set while a Piece is being replaced: its gallery opens and a tile swaps it. */
   replacing?: ReplaceMode | null;
 }
 
 export interface ReplaceMode {
-  /** Changes for each new Piece being replaced, so its gallery opens again. */
   key: string;
   label: string;
   category: CategoryId;
@@ -128,7 +123,6 @@ const ReplaceHeader: React.FC<{ label: string; onCancel: () => void }> = ({
   </div>
 );
 
-/** A rail of categories beside one open gallery, like Canva. */
 export const PlaygroundLeftPanel: React.FC<Props> = ({
   sketch,
   selection,
@@ -143,7 +137,6 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   replacing,
 }) => {
   const [open, setOpen] = useState<RailId>('buttons');
-  // The widget Frame selected last stays listed while its own Pieces are selected or removed.
   const selectedFrameId =
     selection?.kind === 'frame'
       ? selection.id
@@ -175,7 +168,6 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
     setOpen('mine');
     setHidden(false);
   }
-  // Replace opens the Piece's own gallery, once each time it starts.
   const [replaceKey, setReplaceKey] = useState<string | null>(null);
   if ((replacing?.key ?? null) !== replaceKey) {
     setReplaceKey(replacing?.key ?? null);

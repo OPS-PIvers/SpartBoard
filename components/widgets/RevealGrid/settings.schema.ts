@@ -25,7 +25,6 @@ export default defineSettings<RevealGridConfig>({
           placeholder: 'practiceSetNamePlaceholder',
           readValue: (ctx) => ctx.config.setName ?? '',
         },
-        // schema-gap: driveBackedCardEditor
         {
           key: 'cards',
           type: 'custom',

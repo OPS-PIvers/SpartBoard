@@ -23,7 +23,6 @@ import { QUIZ_SESSIONS_COLLECTION } from '../useQuizSession';
 
 export const QUIZ_ASSIGNMENTS_COLLECTION = 'quiz_assignments';
 
-/** Writes a Pause, Resume, End or Reopen in one transaction, refusing a stale Pause or Resume on a quiz that has ended. */
 export async function commitQuizLifecycle(
   userId: string,
   assignmentId: string,
@@ -34,7 +33,6 @@ export async function commitQuizLifecycle(
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(sessionRef);
     const session = snap.data() as QuizSession | undefined;
-    // Only an ended run is protected: End and Reopen always write, and Pause or Resume still repair a drifted assignment.
     const ended = session
       ? deriveRunState('quiz', session)?.phase === 'ended'
       : false;
@@ -43,12 +41,10 @@ export async function commitQuizLifecycle(
     }
     const now = Date.now();
     const patches = assignmentLifecyclePatches('quiz', event, now);
-    // The time limit skips this pause.
     const pauseSpans =
       session?.status === 'paused' && event.type === 'resume'
         ? appendPauseSpan(session.pauseSpans, session.pausedAt, now)
         : null;
-    // End and a whole-class Reopen drop a reopen for selected students; End also ends their passes.
     const clearPicks =
       event.type === 'end' || event.type === 'reopen'
         ? { reopenedFor: deleteField() }
@@ -62,18 +58,15 @@ export async function commitQuizLifecycle(
             ])
           )
         : {};
-    // A reopened or resumed quiz is no longer closed or moved to Finished (ASSIGNED_TAB D24).
     const clearMarks =
       event.type === 'reopen' || event.type === 'resume'
         ? { closedAt: deleteField(), doneAt: deleteField() }
         : {};
-    // D11 measures a single line left open from its last Resume.
     const opened = event.type === 'resume' ? { openedAt: now } : {};
     tx.update(
       doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
       { ...patches.assignment, ...clearPicks, ...clearMarks, ...opened }
     );
-    // A repeat Pause, or a Reopen after a paused End, keeps the open pause's start.
     const sessionPatch = { ...patches.session };
     if (
       session &&
@@ -95,22 +88,18 @@ export async function commitQuizLifecycle(
   });
 }
 
-/** Unique 6-char join code: one nobody has claimed yet, since a code has one owner for good. */
 export async function allocateJoinCode(): Promise<string> {
   const candidate = () =>
     Math.random().toString(36).substring(2, 8).toUpperCase().padEnd(6, '0');
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = candidate();
     if ((await readJoinCodeOwner(code)) !== null) continue;
-    // An unclaimed legacy code may still carry a live session; claiming it would take it over.
     const matches = await findQuizSessionsByCode(code);
     if (!matches.some((m) => acceptsStudents('quiz', m.data))) return code;
   }
-  // Last resort: an owned code fails the assign batch, which the teacher can retry.
   return candidate();
 }
 
-/** The session's frozen sections, for publishing; absent on a quiz without them. */
 export async function readSessionSections(
   assignmentId: string
 ): Promise<QuizSessionSection[] | undefined> {
@@ -126,7 +115,6 @@ export interface ResponsePatch {
   patch: Record<string, unknown>;
 }
 
-/** Commits `firstBatch` (holding `reserved` writes) plus patches, split under the batch cap. */
 export async function commitResponsePatches(
   firstBatch: ReturnType<typeof writeBatch>,
   reserved: number,
@@ -152,7 +140,6 @@ export async function commitResponsePatches(
 
 const PAPER_TRANSACTION_CONCURRENCY = 10;
 
-/** D39: re-reads and re-grades each paper row in a transaction so a transcript landing mid-publish survives. */
 export async function commitPaperWrittenPatches(
   refs: ReturnType<typeof doc>[],
   buildPatch: (

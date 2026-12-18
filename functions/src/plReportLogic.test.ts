@@ -76,7 +76,6 @@ const started = (moduleId: string): PlProgress => ({
 });
 
 describe('path report counts', () => {
-  // Intro routes by score: 80% or more skips Basics and goes to Deep dive.
   const path: PlPath = {
     status: 'published',
     catalog: true,

@@ -5,11 +5,8 @@ import { COIN_FLIP_MS, SIDE_STYLE } from './chanceStyles';
 
 interface CoinFaceProps {
   side: CoinSide;
-  /** Side shown before this flip started. */
   from: CoinSide;
-  /** Changes once per flip; 0 means no flip has run yet. */
   flipId: number;
-  /** Extra half-turns, so several coins don't spin in step. */
   spins: number;
   size: number;
   headsMark: string;
@@ -45,7 +42,6 @@ const Face: React.FC<{
   );
 };
 
-/** Coin that tosses up and spins end over end when `flipId` changes. */
 export const CoinFace: React.FC<CoinFaceProps> = ({
   side,
   from,
@@ -58,7 +54,6 @@ export const CoinFace: React.FC<CoinFaceProps> = ({
 }) => {
   const tossRef = useRef<HTMLDivElement>(null);
   const spinRef = useRef<HTMLDivElement>(null);
-  // A coin added or remounted after a flip must not replay that flip.
   const [mountedAt] = useState(flipId);
 
   useEffect(() => {

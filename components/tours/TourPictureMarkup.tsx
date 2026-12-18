@@ -9,17 +9,13 @@ import {
 } from './tourPictureMarkupGeometry';
 
 export interface TourPictureMarkupProps {
-  /** Shapes in 0-1 coordinates of the picture. */
   shapes: readonly TourMarkupShape[];
-  /** The picture's pixel size; the layer keeps its proportions and scales with the box it fills. */
   width: number;
   height: number;
   className?: string;
-  /** With TourSpotlight and TourTip in one stacking context: above the dim, below the ring and tip, full colour. */
   overDim?: boolean;
 }
 
-/** Markup drawn over a step picture, read-only: fills its positioned parent, which has the picture's shape. With a spotlight, pass `overDim`. */
 export const TourPictureMarkup: React.FC<TourPictureMarkupProps> = ({
   shapes,
   width,

@@ -1,5 +1,3 @@
-// Lead and co-lead compose box for a new or edited update (mock: BuildingUpdatesMock).
-
 import React, { useRef, useState } from 'react';
 import { Link2, Paperclip, Send, X } from 'lucide-react';
 import { Button } from '@/components/common/Button';

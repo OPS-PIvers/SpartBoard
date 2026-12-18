@@ -377,9 +377,7 @@ describe('refresh token rotation', () => {
     );
     const second = await refreshGrant(db, first.refresh_token, t0 + 1_000);
     expect(second.refresh_token).not.toBe(first.refresh_token);
-    // A client retry of the superseded token inside the window still works.
     await refreshGrant(db, first.refresh_token, t0 + 30_000);
-    // Replaying it again later must not ride the retry's timestamp.
     await expect(
       refreshGrant(db, first.refresh_token, t0 + 70_000)
     ).rejects.toThrow();

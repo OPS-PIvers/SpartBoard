@@ -133,7 +133,6 @@ describe('mergeLockedWithFresh', () => {
       lockedNames: ['Alice', 'Bob', 'Carol'],
       freshGroups,
     });
-    // Locked names preserved, fresh distributed by index, empty otherwise
     expect(merged).toEqual([
       { id: 'A', names: ['Alice', 'Eve'] },
       { id: 'B', names: ['Bob'] },
@@ -148,12 +147,10 @@ describe('shuffleWithLocks', () => {
     const shuffled = shuffleWithLocks(current, ['Bob', 'Dave']);
     expect(shuffled[1]).toBe('Bob');
     expect(shuffled[3]).toBe('Dave');
-    // Same name set
     expect([...shuffled].sort()).toEqual([...current].sort());
   });
 
   it('reshuffles only unlocked positions', () => {
-    // With every name locked, the shuffle is a no-op.
     const current = ['Alice', 'Bob', 'Carol'];
     expect(shuffleWithLocks(current, ['Alice', 'Bob', 'Carol'])).toEqual(
       current

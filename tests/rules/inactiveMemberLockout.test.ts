@@ -1,16 +1,3 @@
-// Firestore security-rules tests for the M1 full sign-in lockout.
-//
-// `notDeactivated()` in firestore.rules denies teacher-data reads/writes to an
-// operator-org member whose member doc is `status: 'inactive'`. Active members
-// (and users with no operator-org member doc) are unaffected.
-//
-// The gate is checked against the operator org (`orono`) by a fixed path —
-// see the function comment in firestore.rules for why rules can't resolve the
-// caller's org dynamically.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -38,9 +25,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Spell out every claim the rules touch so test contexts match the production
-// token surface (the emulator throws "Property X is undefined" on direct claim
-// access when a claim is absent, even behind a short-circuit).
 const asActive = () =>
   testEnv
     .authenticatedContext(ACTIVE_UID, {
@@ -102,8 +86,6 @@ const APP_ID = 'spart-board';
 const starterPackPath = (uid: string) =>
   `artifacts/${APP_ID}/users/${uid}/starterPacks/sp-1`;
 
-// Mirrors hooks/useStarterPacks.ts's real onSnapshot(query(collection(...))) call — the
-// rule is evaluated as a list, not a get, and Firestore checks these separately.
 const starterPackCollection = (
   fsCtx: ReturnType<typeof asActive>,
   uid: string
@@ -140,8 +122,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // Operator-org member docs: one active, one inactive. No doc for the
-    // no-org teacher (their domain isn't in this org).
     await setDoc(doc(db, `organizations/${ORG_ID}/members/${ACTIVE_EMAIL}`), {
       email: ACTIVE_EMAIL,
       orgId: ORG_ID,
@@ -156,12 +136,9 @@ beforeEach(async () => {
       buildingIds: ['high'],
       status: 'inactive',
     });
-    // Seed dashboards under each uid so reads have a doc to find.
     await setDoc(doc(db, dashboardPath(ACTIVE_UID)), dashboardFields());
     await setDoc(doc(db, dashboardPath(INACTIVE_UID)), dashboardFields());
     await setDoc(doc(db, dashboardPath(NOORG_UID)), dashboardFields());
-    // Seed guided_learning + video_activities under the active/inactive uids so
-    // the corresponding read cases have a doc to find.
     await setDoc(
       doc(db, guidedLearningPath(ACTIVE_UID)),
       guidedLearningFields()
@@ -175,7 +152,6 @@ beforeEach(async () => {
       doc(db, videoActivityPath(INACTIVE_UID)),
       videoActivityFields()
     );
-    // Seed starter packs under each uid so reads have a doc to find.
     await setDoc(doc(db, starterPackPath(ACTIVE_UID)), starterPackFields());
     await setDoc(doc(db, starterPackPath(INACTIVE_UID)), starterPackFields());
   });
@@ -333,7 +309,6 @@ describe('M1 full sign-in lockout — notDeactivated() gate', () => {
   });
 
   it('reactivating an inactive member restores access', async () => {
-    // Flip the member back to active (admin path bypasses rules here).
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(

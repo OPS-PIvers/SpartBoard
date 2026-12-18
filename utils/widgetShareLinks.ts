@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { WidgetType } from '@/types';
 
-// The student link each on-board widget shows now, kept in memory so a following QR stays current without writes.
-// Keyed by widget id, then by publisher, so a copy of the widget (student view, announcement) can't clear the board's link.
 const links = new Map<string, Map<symbol, string>>();
 const listeners = new Map<string, Set<() => void>>();
 
-/** Widget types a QR code can follow for their student link. */
 export const LINK_LEADER_TYPES: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'activity-wall',
   'miniApp',
@@ -73,7 +70,6 @@ export const useWidgetShareLink = (
   return useSyncExternalStore(sub, get);
 };
 
-/** Publishes this widget's link while it is mounted; pass undefined when it has none. */
 export const usePublishWidgetShareLink = (
   widgetId: string,
   url: string | undefined

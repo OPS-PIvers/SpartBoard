@@ -1,4 +1,3 @@
-// Unit tests for paid dictation (docs/plans/shipped/SPEECH_TO_TEXT.md D8-D11, D15).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -73,7 +72,6 @@ const NOW = Date.UTC(2026, 10, 19, 12, 0, 0);
 const SHARDS = monthlySpeechToTextUsageShardIds(new Date(NOW)).map(
   (id) => `ai_usage/${id}`
 );
-// stu-1's own shard of this month's usage.
 const USAGE = SHARDS[speechUsageShard('stu-1')];
 const PARENT = 'global_permissions/speech-to-text';
 const CLIP_FLAG = 'speech-to-text-ai-transcription';
@@ -102,7 +100,6 @@ const element = (id: number[], body: number[]): number[] => [
 ];
 const UNKNOWN_SIZE = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
 
-/** A WebM clip laid out as MediaRecorder writes one: unknown-size segment and clusters. */
 function webmClip(clusters: { at: number; blocks: number[] }[]): string {
   const bytes = [
     ...element(
@@ -130,7 +127,6 @@ function webmClip(clusters: { at: number; blocks: number[] }[]): string {
   return Buffer.from(bytes).toString('base64');
 }
 
-// A 4.2 s WebM clip.
 const AUDIO = webmClip([{ at: 0, blocks: [0, 4200] }]);
 const NOT_WEBM = 'QUJDREVGR0hJSktMTU5PUA==';
 
@@ -550,7 +546,6 @@ describe('transcribeSpeech', () => {
     }
     for (const over of [
       { [POINTER]: { ...OPEN_POINTER, closeAt: NOW + 60_000 } },
-      // Inside the rules' two-minute grace.
       { [POINTER]: { ...OPEN_POINTER, closeAt: NOW - 60_000 } },
       {
         [SESSION]: {
@@ -581,7 +576,6 @@ describe('transcribeSpeech', () => {
         studentAccess: { 'stu-1': NOW + 600_000 },
         studentAccessFrom: { 'stu-1': NOW + 60_000 },
       },
-      // Ended within the last two minutes: the grace still holds.
       {
         status: 'ended',
         endedAt: NOW - 60_000,
@@ -595,7 +589,6 @@ describe('transcribeSpeech', () => {
       });
     }
     for (const session of [
-      // A pass left over from before End does not outlive it.
       {
         status: 'ended',
         endedAt: NOW - 120_000,

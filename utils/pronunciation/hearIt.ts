@@ -1,5 +1,3 @@
-// "Hear it" (F23): the device's own speech synthesis, with a voice matched to the card's dialect.
-
 export function speechAvailable(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -8,7 +6,6 @@ export function speechAvailable(): boolean {
   );
 }
 
-// Regions read as Latin American Spanish when a set accepts es-419.
 const LATAM_REGIONS = new Set([
   '419',
   'us',
@@ -40,7 +37,6 @@ type VoiceLike = Pick<
   'lang' | 'localService' | 'default'
 >;
 
-/** Exact dialect first, then es-419 by region, then the primary subtag; local voices win ties. */
 export function pickVoice<V extends VoiceLike>(
   voices: readonly V[],
   dialect: string
@@ -69,13 +65,11 @@ export function pickVoice<V extends VoiceLike>(
   return best;
 }
 
-/** The voice "Hear it" would use for a dialect, or null to hide the button. */
 export function hearItVoice(dialect: string): SpeechSynthesisVoice | null {
   if (!speechAvailable()) return null;
   return pickVoice(window.speechSynthesis.getVoices(), dialect);
 }
 
-/** Calls back when the browser's voice list changes (Chrome fills it in after load). */
 export function subscribeVoices(cb: () => void): () => void {
   if (!speechAvailable()) return () => undefined;
   const synth = window.speechSynthesis;
@@ -83,7 +77,6 @@ export function subscribeVoices(cb: () => void): () => void {
   return () => synth.removeEventListener('voiceschanged', cb);
 }
 
-/** Speaks `text` in the dialect's voice; false when no voice matches. The returned stop cancels it. */
 export function hearIt(
   text: string,
   dialect: string,

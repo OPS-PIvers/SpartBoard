@@ -1,4 +1,3 @@
-// Fetches one Nutrislice URL, retrying 5xx responses, network errors and stalled attempts.
 export const fetchJsonWithRetry = async (
   url,
   {
@@ -27,7 +26,6 @@ export const fetchJsonWithRetry = async (
   }
 };
 
-// PATCH replaces the whole doc, so retrying network errors and 5xx is idempotent.
 export const patchWithRetry = async (
   url,
   init,

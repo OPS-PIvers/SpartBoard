@@ -1,4 +1,3 @@
-// The three Quiz rule steps as stepper defs, shared by every Quiz assign surface (D8).
 import type React from 'react';
 import type { QuizBehaviorSettings } from '@/types';
 import type { QuizHandRaiseMode } from '@/utils/quizHandRaise';
@@ -36,11 +35,8 @@ export function quizRuleStepDefs({
   hasManualGrading?: boolean;
   handRaiseMode?: QuizHandRaiseMode;
   hideHandRaise?: boolean;
-  /** Shows the whole-class "Read aloud" switch in the results step. */
   readAloudAvailable?: boolean;
-  /** Flashcards Check: the same steps without quiz-only rows (see QuizRuleStepProps). */
   flashcards?: boolean;
-  /** Quiz passwords (flag `assignment-passwords`); omit to leave them out. */
   passwords?: React.ComponentProps<typeof QuizPasswordRows>;
 }): AssignStepDef[] {
   const title = (id: 'attempts' | 'integrity' | 'feedback') =>

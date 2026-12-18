@@ -1,4 +1,3 @@
-/** Math typed as plain text in a question becomes an equation the quiz draws. */
 import { describe, it, expect } from 'vitest';
 import { convertAsciiMathToLatex } from 'mathlive';
 import {

@@ -16,11 +16,6 @@ vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 const mockedGetAudioCtx = vi.mocked(getAudioCtx);
 
-/**
- * Controlled wrapper for the edit-mode tests. The component now requires
- * the parent to own `activeId`; this harness handles that so tests can
- * focus on observable behavior (popover open/close, comment edits).
- */
 const EditHarness: React.FC<{
   snapshot: string;
   annotations: WrittenAnswerAnnotation[];
@@ -94,7 +89,6 @@ describe('AnnotatedResponseView — read mode', () => {
       />
     );
     expect(screen.queryByText('Teacher notes')).not.toBeInTheDocument();
-    // The highlighted text is present.
     expect(screen.getByText(/hello/)).toBeInTheDocument();
   });
 
@@ -139,7 +133,6 @@ describe('AnnotatedResponseView — edit mode', () => {
     expect(
       screen.queryByRole('group', { name: /edit annotation/i })
     ).not.toBeInTheDocument();
-    // The article content renders.
     expect(screen.getByText(/hello/)).toBeInTheDocument();
   });
 
@@ -151,12 +144,9 @@ describe('AnnotatedResponseView — edit mode', () => {
         onChange={vi.fn()}
       />
     );
-    // Click the highlighted mark in the article — the parent harness
-    // surfaces the popover.
     const mark = document.querySelector('mark[data-annotation-id="a1"]');
     if (!mark) throw new Error('Expected a <mark> for the annotation');
     fireEvent.click(mark);
-    // A saved note shows as text first, with Edit and Delete.
     expect(
       screen.getByRole('group', { name: /edit annotation/i })
     ).toBeInTheDocument();
@@ -507,8 +497,6 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
   });
 
   it('commits a pending selection in yellow, carrying the typed comment and the tag', () => {
-    // jsdom gives every rect zeros, which the selection handler treats as
-    // "nothing was selected". Stub just enough geometry to get past it.
     const rangeProto = Range.prototype as unknown as {
       getBoundingClientRect?: () => DOMRect;
     };
@@ -584,8 +572,6 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
 });
 
 describe('AnnotatedResponseView — jumping to a tagged passage', () => {
-  // jsdom has no scrollIntoView; the jump brings the mark into the grader's
-  // scrolled column, which `block: 'nearest'` resolves natively.
   let scrollIntoView: ReturnType<typeof vi.fn>;
   let original: PropertyDescriptor | undefined;
 
@@ -622,9 +608,6 @@ describe('AnnotatedResponseView — jumping to a tagged passage', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
-  // The edit feeds back into the annotation list, so the layout effect
-  // re-runs — which is what a missing once-per-activation guard would
-  // turn into a second scroll.
   const StatefulHarness: React.FC = () => {
     const [annotations, setAnnotations] = React.useState([
       ann(0, 5, { id: 'a1', comment: '' }),

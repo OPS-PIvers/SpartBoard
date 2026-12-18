@@ -1,4 +1,3 @@
-// The Video Activity rule steps as stepper defs, in getAssignSteps order (VA_QUIZ_ALIGNMENT V4, V5).
 import type { AssignStepDef } from './assignSteps';
 import { getAssignStepTitle } from './assignSteps';
 import {
@@ -25,7 +24,6 @@ export function videoRuleStepDefs({
   value: VideoAssignRules;
   onChange: (next: VideoAssignRules) => void;
   answerRows?: boolean;
-  /** The focus-sessions flag; without it the summary never names fullscreen or print. */
   pageProtectionsOn?: boolean;
 }): AssignStepDef[] {
   const title = (id: 'attempts' | 'video' | 'integrity' | 'feedback') =>

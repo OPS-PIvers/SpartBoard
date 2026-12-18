@@ -1,5 +1,3 @@
-// The Google Forms Platform reader: a form's questions from its page data, with the pictures the page shows.
-
 import {
   GOOGLE_FORM_ID,
   GOOGLE_FORMS_PLATFORM,
@@ -21,7 +19,6 @@ export { GOOGLE_FORMS_PLATFORM };
 
 export type FormPage = { kind: 'edit'; formId: string } | { kind: 'view' };
 
-/** The editor (`/forms/d/<id>/edit`) or a responder page (`/forms/d/e/<id>/viewform`); null elsewhere. */
 export function googleFormPage(href: string): FormPage | null {
   try {
     const u = new URL(href);
@@ -43,7 +40,6 @@ const str = (v: unknown): string =>
 
 const MARKER = 'FB_PUBLIC_LOAD_DATA_';
 
-/** The form's page data from a script tag; the content script can't read page variables. */
 export function loadDataFrom(doc: Document): unknown {
   for (const script of Array.from(doc.scripts)) {
     const src = script.textContent ?? '';
@@ -64,7 +60,6 @@ export function loadDataFrom(doc: Document): unknown {
 const PICTURE_HOSTS =
   /^https:\/\/(docs\.google\.com\/forms-images-rt\/|lh\d+(-[a-z]+)?\.googleusercontent\.com\/)/;
 
-/** Each item's pictures in page order, keyed by the item id the page renders on its card. */
 export function itemPictures(doc: Document): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const card of Array.from(doc.querySelectorAll('[data-item-id]'))) {
@@ -77,7 +72,6 @@ export function itemPictures(doc: Document): Map<string, string[]> {
   return out;
 }
 
-// Google's own item type numbers in the page data.
 const KIND_BY_TYPE: Record<number, ImportFormQuestionKind> = {
   0: 'short',
   1: 'paragraph',
@@ -106,7 +100,6 @@ export type FormRead =
     }
   | { ok: false; reason: string };
 
-/** The page data as a form; `pictures` comes from `itemPictures`, so a picture the page didn't draw is counted as left out. */
 export function formFromLoadData(
   data: unknown,
   pictures: ReadonlyMap<string, string[]> = new Map(),
@@ -153,7 +146,6 @@ export function formFromLoadData(
     const description = str(it[2]);
     const item: ImportFormQuestion = { kind, text };
     if (description) item.description = description;
-    // The question's own pictures are drawn before its choices'.
     const questionPictures = arr(it[9]).length;
     if (questionPictures > 0) {
       const image = shown.splice(0, questionPictures)[0];
@@ -180,13 +172,11 @@ export function formFromLoadData(
       if (str(ends[0])) item.lowLabel = str(ends[0]);
       if (str(ends[1])) item.highLabel = str(ends[1]);
     } else if (kind !== 'short' && kind !== 'paragraph') {
-      // "Other" with its free text box isn't a choice a quiz or poll can hold.
       const choices = arr(first[1])
         .map(arr)
         .filter((o) => o[4] !== 1 && str(o[0]))
         .slice(0, IMPORT_MAX_FORM_OPTIONS);
       const pictured = choices.filter((o) => arr(o[5]).length > 0).length;
-      // Choice pictures map in order only when the page drew exactly one for each.
       const usable = pictured > 0 && shown.length === pictured;
       if (pictured > 0 && !usable) count('picture', pictured);
       item.options = choices.map((o): ImportFormOption => {
@@ -211,7 +201,6 @@ export function formFromLoadData(
   return { ok: true, title, form, blocks: formBlocks(title, items), questions };
 }
 
-/** The form as page text too, so the other Import targets can still read it. */
 export function formBlocks(
   title: string,
   items: readonly ImportFormItem[]
@@ -230,7 +219,6 @@ export function formBlocks(
   return blocks.slice(0, IMPORT_MAX_BLOCKS);
 }
 
-/** Reads the open form; on the editor it reads the form's own responder page with the teacher's sign-in. */
 export async function readGoogleForm(
   page: FormPage,
   doc: Document,

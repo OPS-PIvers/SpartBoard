@@ -8,7 +8,6 @@ import { resolveCallerIsAdmin } from './aiGeneration';
 import { claudeConfigured } from './aiRouter';
 import { assertViewAsAllowed } from './viewAsGuard';
 
-/** Admin Settings > Access > AI: whether a real Claude key is stored (never the key itself). */
 export const getAiProviderStatusV1 = onCall(
   {
     memory: '256MiB',

@@ -1,8 +1,3 @@
-/**
- * Layouts from a set of math and science tests: directions over a run of
- * problems, closing notes, stimulus sets, written parts, choose-N sections,
- * two-column choices and table borders.
- */
 import { describe, it, expect } from 'vitest';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import {
@@ -18,7 +13,6 @@ import {
 } from '@/utils/quizDocumentImport/pdfPictures';
 import type { DocLine } from '@/utils/quizDocumentImport/types';
 
-/** A PDF line: one segment per `[text, x]`, on `page` at baseline `y`. */
 const pdf = (
   page: number,
   y: number,
@@ -37,7 +31,6 @@ const pdf = (
   ...(bold ? { emphasized: true } : {}),
 });
 
-/** Lines down one page, 14pt apart unless a line gives its own gap. */
 const page = (
   rows: Array<string | [string, number] | [string, number, boolean]>,
   top = 740
@@ -423,7 +416,6 @@ describe('page layout', () => {
 });
 
 describe('a picture under two-column choices', () => {
-  /** A line at `top` (a share of the page) with segments at `[text, x in points]`. */
   const at = (top: number, parts: Array<[string, number]>): PositionedLine => ({
     line: pdf(1, 792 * (1 - top), parts),
     top,

@@ -1,14 +1,11 @@
-// The working widget's page makes an edited Frame's changes to its own live widget, so Preview shows them while it runs.
 import type { LiveEdit } from '../liveEdits';
 
-/** Message a Frame posts into its working widget's page with the edits to show. */
 export const LIVE_EDITS_MESSAGE = 'playground-live-edits';
 
 const PATH = /^\/\d+[a-z][a-z0-9-]*(\/\d+[a-z][a-z0-9-]*)*(#\d+|~)?$/;
 const CSS_VALUE_BAD = /url\(|image-set\(|expression\(|[;\\{}<>]/i;
 const MAX_EDITS = 400;
 
-/** CSS properties each Piece style key sets on the page. */
 const KEY_PROPS: Record<string, readonly string[]> = {
   bg: ['background-color', 'background-image'],
   textColor: ['color'],
@@ -48,7 +45,6 @@ const KEY_PROPS: Record<string, readonly string[]> = {
   turn: ['rotate', 'scale', 'transform', 'zoom'],
 };
 
-/** Keys words inside an element can take without changing the element's box. */
 const WORD_KEYS = new Set([
   'textColor',
   'font',
@@ -105,7 +101,6 @@ const readEdit = (v: unknown): LiveEdit | null => {
   return out;
 };
 
-/** The edits in a message from the Frame, or null when the message isn't one. */
 export const readLiveEditsMessage = (data: unknown): LiveEdit[] | null => {
   if (typeof data !== 'object' || data === null) return null;
   const d = data as { type?: unknown; edits?: unknown };
@@ -119,12 +114,10 @@ export const readLiveEditsMessage = (data: unknown): LiveEdit[] | null => {
 interface Target {
   edit: LiveEdit;
   el: Element;
-  /** A child text node, or 'words' for all the words inside the element. */
   words?: Text | 'words';
   depth: number;
 }
 
-/** The element a path names on this page, when every step still matches. */
 export const resolvePath = (
   doc: Document,
   path: string
@@ -155,7 +148,6 @@ const textNodes = (el: Element): Text[] => {
   return out;
 };
 
-/** The words go in the first text that shows; the rest empty, so the element's own markup stays. */
 const setWords = (nodes: Text[], text: string) => {
   const first = nodes.findIndex((n) => n.data.trim());
   nodes.forEach((n, i) => {
@@ -164,7 +156,6 @@ const setWords = (nodes: Text[], text: string) => {
   });
 };
 
-/** How many screen pixels one of the element's CSS pixels covers. */
 const scaleOf = (el: Element): number => {
   let at: Element | null = el;
   while (at && !(typeof (at as HTMLElement).offsetWidth === 'number'))
@@ -177,7 +168,6 @@ const scaleOf = (el: Element): number => {
 
 type Saved = Map<string, [string, string]>;
 
-/** Keeps the edits on the live widget as it changes; returns a function that takes them off. */
 export function applyLiveEdits(doc: Document, edits: readonly LiveEdit[]) {
   const view = doc.defaultView;
   if (!view || !edits.length) return () => undefined;
@@ -194,7 +184,6 @@ export function applyLiveEdits(doc: Document, edits: readonly LiveEdit[]) {
       mine.set(prop, [s.getPropertyValue(prop), s.getPropertyPriority(prop)]);
     s.setProperty(prop, value, 'important');
   };
-  /** Takes the edits off; `keepStill` leaves transitions off, so the next read isn't mid-ease. */
   const restore = (keepStill = false) => {
     for (const [el, props] of saved) {
       for (const [prop, [value, priority]] of props) {
@@ -211,7 +200,6 @@ export function applyLiveEdits(doc: Document, edits: readonly LiveEdit[]) {
     if (!keepStill) saved.clear();
   };
 
-  // One hidden element reads what a Piece's classes come to on this page.
   const probe = doc.createElement('div');
   probe.setAttribute('aria-hidden', 'true');
   probe.style.cssText =
@@ -254,11 +242,9 @@ export function applyLiveEdits(doc: Document, edits: readonly LiveEdit[]) {
         depth: edit.path.split('/').length,
       });
     }
-    // A sized or moved part jumps to its new box; an eased change would be read halfway.
     for (const t of targets)
       if ((t.edit.move || t.edit.size) && !t.words)
         set(t.el, 'transition-property', 'none');
-    // Where each moved part sits before any edit, so a move adds to it.
     const natural = new Map<Target, DOMRect>();
     for (const t of targets)
       if (t.edit.move && !t.words) natural.set(t, t.el.getBoundingClientRect());
@@ -274,7 +260,6 @@ export function applyLiveEdits(doc: Document, edits: readonly LiveEdit[]) {
           } else setWords(textNodes(el), edit.text);
         }
         if (edit.hide) set(el, 'visibility', 'hidden');
-        // Words alone take their text look from the element around them.
         if (edit.look) {
           const css = lookCss(edit.look, t.words ? WORD_KEYS : undefined);
           for (const [prop, v] of css) set(el, prop, v);
@@ -294,7 +279,6 @@ export function applyLiveEdits(doc: Document, edits: readonly LiveEdit[]) {
     } finally {
       probe.remove();
     }
-    // Outer parts first, so a part inside a moved one lands from where its parent now puts it.
     for (const t of [...natural.keys()].sort((a, b) => a.depth - b.depth)) {
       const start = natural.get(t);
       const move = t.edit.move;

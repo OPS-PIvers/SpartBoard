@@ -1,8 +1,3 @@
-/**
- * Coverage for the personal-Spotify Library API helpers. Mirrors the
- * defensive patterns in `searchSpotify` — Spotify's API has a documented
- * null-item quirk, and our utilities must tolerate it without throwing.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchUserPlaylists, fetchRecentlyPlayed } from '@/utils/spotifyAuth';
 

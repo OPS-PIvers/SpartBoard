@@ -118,11 +118,9 @@ describe('AssignStudentPicker', () => {
     const onConfirm = vi.fn();
     renderPicker({ onConfirm });
 
-    // The chip itself visibly signals the partial selection ("2 of 3").
     const groupChip = screen.getByRole('button', { name: /Group A/ });
     expect(groupChip).toHaveTextContent('(2/3)');
 
-    // An inline note names the skipped, untargetable member.
     expect(
       screen.getByText(
         (_, el) =>
@@ -141,7 +139,6 @@ describe('AssignStudentPicker', () => {
       ])
     );
     expect(selected).toHaveLength(2);
-    // Group provenance is recorded for display (spec §2a `targetGroupIds`).
     expect(groupIds).toEqual(['g1']);
   });
 
@@ -169,8 +166,6 @@ describe('AssignStudentPicker', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /remove grace hopper/i })
     );
-    // Confirm is disabled with nothing selected — reselect isn't required to
-    // prove removal took effect; check the chip itself is gone.
     expect(
       screen.queryByRole('button', { name: /remove grace hopper/i })
     ).not.toBeInTheDocument();
@@ -185,22 +180,14 @@ describe('AssignStudentPicker', () => {
     expect(screen.queryByText('Kid Test')).not.toBeInTheDocument();
   });
 
-  // Regression: the active roster can disappear out from under an already-open
-  // picker (e.g. a roster listener update removes it), not just start empty.
-  // The adjust-during-render seed only handled `activeRosterId === null`, so a
-  // stale id pointing at a now-gone roster was never replaced — the picker got
-  // stuck on the "Select a roster" empty state even though other rosters were
-  // still available and visible in the left-hand roster list.
   it('falls back to another roster when the active one is removed from the list', () => {
     const { rerender } = renderPicker({
       rosters: [emptyRoster, mixedRoster],
     });
 
-    // Activate the second roster (mixedRoster) so activeRosterId !== null.
     fireEvent.click(screen.getByRole('button', { name: /period 2/i }));
     expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
 
-    // mixedRoster is removed from the list out from under the open picker.
     rerender(
       <AssignStudentPicker
         isOpen

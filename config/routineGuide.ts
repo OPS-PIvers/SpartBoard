@@ -18,7 +18,6 @@ export interface RoutineGuideColor {
   ink: string;
 }
 
-// No purples: legacy indigo/violet/purple/fuchsia steps fold into blue.
 export const ROUTINE_GUIDE_COLORS: RoutineGuideColor[] = [
   { id: 'blue', label: 'Blue', tint: '#dbeafe', ink: '#1d4ed8' },
   { id: 'sky', label: 'Sky', tint: '#e0f2fe', ink: '#0369a1' },
@@ -68,7 +67,6 @@ export const DEFAULT_ROUTINE_GUIDE_CATEGORIES: RoutineGuideCategory[] = [
 const isElementaryOnly = (levels: GradeLevel[] | undefined): boolean =>
   !!levels?.length && levels.every((l) => l === 'k-2' || l === '3-5');
 
-/** Converts an Instructional Routines entry, keeping step images and dropping stickers. */
 export const toRoutineGuideRoutine = (
   r: InstructionalRoutine
 ): RoutineGuideRoutine => ({
@@ -102,7 +100,6 @@ export const toRoutineGuideRoutine = (
 export const BUILT_IN_ROUTINE_GUIDE_ROUTINES: RoutineGuideRoutine[] =
   INSTRUCTIONAL_ROUTINES.map(toRoutineGuideRoutine);
 
-/** The admin-saved library, or the built-in one until an admin saves. */
 export const resolveRoutineGuideLibrary = (
   config: RoutineGuideGlobalConfig | undefined
 ): RoutineGuideRoutine[] =>
@@ -117,7 +114,6 @@ export const resolveRoutineGuideCategories = (
     ? config.categories
     : DEFAULT_ROUTINE_GUIDE_CATEGORIES;
 
-/** Seeds the admin library from the built-ins plus any routines admins added to the Routines widget. */
 export const seedRoutineGuideLibrary = (
   instructionalRoutines: InstructionalRoutine[]
 ): RoutineGuideRoutine[] => {
@@ -131,7 +127,6 @@ export const seedRoutineGuideLibrary = (
   return Array.from(byId.values());
 };
 
-/** Favorites first, then A to Z. */
 export const sortRoutinesForLibrary = (
   routines: RoutineGuideRoutine[],
   favorites: string[]

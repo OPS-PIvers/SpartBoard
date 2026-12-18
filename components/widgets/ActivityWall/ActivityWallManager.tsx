@@ -1,5 +1,3 @@
-// Activity Wall library on the widget face, on the same shell as Quiz and Video Activity.
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { CheckSquare, LayoutGrid, Play } from 'lucide-react';
@@ -98,7 +96,6 @@ const GET_ID = (entry: ActivityWallLibraryEntry): string => entry.id;
 const WALL_NOUN = ['wall', 'walls'] as const;
 
 interface ActivityWallManagerProps {
-  /** The widget it sits on; the Library page passes an empty id. */
   widget: Pick<WidgetData, 'id' | 'type' | 'config'>;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];
@@ -106,10 +103,8 @@ interface ActivityWallManagerProps {
   activeEntryId: string | null;
   readOnly: boolean;
   onOpenOnBoard: (entryId: string) => void;
-  /** Starts a new wall in the open folder. */
   onCreate: (folderId: string | null) => void;
   onEdit: (entry: ActivityWallLibraryEntry) => void;
-  /** Extra status chips, e.g. the Claude review mark. */
   badgesFor?: (entry: ActivityWallLibraryEntry) => LibraryBadge[];
   onDuplicate: (entry: ActivityWallLibraryEntry) => Promise<void>;
   onDelete: (entryId: string) => Promise<void>;
@@ -118,9 +113,7 @@ interface ActivityWallManagerProps {
   onConfigChange: (updates: Partial<ActivityWallConfig>) => void;
   addToast: (message: string, tone: 'success' | 'error' | 'info') => void;
   confirm: (message: string) => Promise<boolean>;
-  /** Fixture folders for the dev harness. */
   folders?: UseFoldersResult;
-  /** Saves a wall; with it, each row offers Assign. */
   onSave?: (entry: ActivityWallLibraryEntry) => Promise<void>;
 }
 

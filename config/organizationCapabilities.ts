@@ -1,12 +1,3 @@
-// Canonical list of capability groups shown in the Roles & permissions matrix.
-// Kept here (not in the Organization panel) so the migration script and any
-// future Cloud Functions can import the same source of truth.
-//
-// When adding a capability:
-//   1. Add to the CapabilityId union in types/organization.ts
-//   2. Add to the appropriate group below
-//   3. Add to the SYSTEM_ROLES perms in scripts/setup-organization.js
-
 import type { CapabilityGroup, CapabilityId } from '@/types/organization';
 
 export const CAPABILITY_GROUPS: CapabilityGroup[] = [

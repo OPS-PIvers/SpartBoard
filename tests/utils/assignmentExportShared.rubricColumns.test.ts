@@ -77,8 +77,6 @@ describe('buildResultsSheetData rubric columns', () => {
       questions,
       gradeFn
     );
-    // Header shape is a function of the quiz definition only, so a pre-grading
-    // export and a post-grading append share a schema.
     expect(headers.filter((h) => h.startsWith('Q1 Rubric'))).toHaveLength(4);
     const thesisIdx = headers.indexOf('Q1 Rubric - Thesis');
     const thesisPtsIdx = headers.indexOf('Q1 Rubric - Thesis Points');

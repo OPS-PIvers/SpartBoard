@@ -7,7 +7,6 @@ const layoutSketch = (entry: ActivityWallLibraryEntry): React.ReactNode =>
   LAYOUT_OPTIONS.find((option) => option.layout === entry.layout)?.sketch ??
   null;
 
-/** Appearance swatch + layout sketch shown as the card thumbnail. */
 export const WallThumbnail: React.FC<{ entry: ActivityWallLibraryEntry }> = ({
   entry,
 }) => {

@@ -31,21 +31,16 @@ const MAX_BACKING_SCALE = 2;
 const SILENT_BUCKETS = 200;
 
 export interface WhiteboardReplayViewProps {
-  /** Final picture (D20); shown until the viewer plays or scrubs (D24). */
   pictureUrl: string | null;
   log: WhiteboardLog | null;
   startingPage?: WhiteboardStartingPage;
-  /** Narration; absent for a draw-only take, which gets a silent timeline. */
   audioSrc?: string | null;
   durationMs: number;
   loading?: boolean;
   markers?: ReplayMarker[];
-  /** Target of a parent-requested seek, in ms into the take. */
   seekToMs?: number;
-  /** Bumped by the parent to (re-)request the seek above. */
   seekNonce?: number;
   onPositionChange?: (ms: number) => void;
-  /** Extra controls at the end of the transport row (the grader's comment button). */
   controlsEnd?: React.ReactNode;
 }
 
@@ -92,7 +87,6 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     []
   );
 
-  // Painted at the canvas backing size so pattern lines stay crisp.
   const background = useMemo(
     () =>
       startingPage && typeof document !== 'undefined'
@@ -106,7 +100,6 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     []
   );
 
-  // The frame's on-screen size picks the canvas backing size (ResizeObserver).
   useEffect(() => {
     const el = frameRef.current;
     if (!el) return;
@@ -131,7 +124,6 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     canvas: HTMLCanvasElement | null;
   } | null>(null);
 
-  // Paint the replay frame into the canvas, an external system.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !showCanvas || !ink) return;
@@ -144,7 +136,6 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     }
     const objects = replayer ? replayer.seek(frameMs) : [];
     const last = painted.current;
-    // The replayer returns the same array while nothing changed.
     if (
       !resized &&
       last?.objects === objects &&
@@ -163,10 +154,8 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     latestRef.current = { currentMs, totalMs, onPositionChange };
   });
 
-  // Wall-clock anchor for a draw-only take; the audio element is the clock otherwise.
   const clockRef = useRef({ at: 0, ms: 0 });
 
-  // The playback clock runs on requestAnimationFrame, an external system.
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
@@ -217,7 +206,6 @@ export const WhiteboardReplayView: React.FC<WhiteboardReplayViewProps> = ({
     setPlaying(false);
   };
 
-  // Only a fresh nonce is a seek request.
   const handledSeekNonceRef = useRef(0);
   useEffect(() => {
     if (!seekNonce || handledSeekNonceRef.current === seekNonce) return;

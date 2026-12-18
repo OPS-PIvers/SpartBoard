@@ -1,29 +1,3 @@
-/**
- * Google Classroom Add-on TEACHER VIEW — in-iframe quiz grading.
- *
- * Route: /classroom-addon/teacher  WITHOUT an addOnToken (Classroom opens the
- * teacher view of an already-created attachment). The teacher-view URI carries
- * the quiz join `code` (embedded at attach time), so this view can resolve the
- * session and let the teacher grade right inside Classroom — no round-trip to
- * the SpartBoard dashboard.
- *
- * LEAN by design (chosen over mounting the full QuizResults): it runs on the
- * teacher session hook + the quiz library only — NO DashboardProvider, so it
- * adds no dashboard Firestore listeners. It reuses the real FreeResponseGrader
- * modal and the existing publish-scores / push-grades plumbing.
- *
- * Flow:
- *   1. Teacher signs into SpartBoard (Google) — gives the Firebase uid (owns the
- *      session) + a Drive token (loads the full quiz for grading).
- *   2. Resolve the quiz_sessions doc id from the join code.
- *   3. Stream the session + responses (useQuizSessionTeacher) and load the full
- *      QuizData from Drive (needed: FreeResponseGrader + score math read the
- *      real questions/answers, not the answer-stripped publicQuestions).
- *   4. The teacher can: grade written responses, publish scores to students
- *      (so the student view shows results — see QuizStudentApp), and push grades
- *      to Classroom (a DRAFT grade; the final "Return" stays in Classroom — an
- *      add-on cannot publish final grades).
- */
 import React, {
   useCallback,
   useEffect,
@@ -132,7 +106,6 @@ import {
 } from './AddonShell';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
-// Visibility levels the teacher can publish (excludes 'none' = unpublished).
 const PUBLISH_OPTIONS: {
   value: Exclude<QuizScoreVisibility, 'none'>;
   label: string;
@@ -148,11 +121,8 @@ const PUBLISH_OPTIONS: {
 export type TeacherReviewPlatform = 'classroom' | 'schoology';
 
 interface TeacherReviewProps {
-  /** Join code of the attached quiz; defaults to the `?code=` URL param. */
   code?: string;
-  /** `quiz` | `va`; defaults to the `?kind=` URL param. */
   kind?: string;
-  /** Which LMS iframe this runs in — picks the grade-push path and copy. */
   platform?: TeacherReviewPlatform;
 }
 
@@ -202,11 +172,8 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Resolve the session id from the join code (Firestore query → external sync,
-  // so an effect is the right tool here).
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [resolvingSession, setResolvingSession] = useState(true);
-  // Served-locale-scoped FIB answer keys; empty until the assignment doc loads.
   const assignment = useMemo(
     () =>
       sessionId
@@ -219,8 +186,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     [assignment]
   );
 
-  // A leftover studentRole custom-token session in the partitioned iframe has a
-  // uid but is not the teacher — only a Google session may resolve the session.
   const teacherReady = isGoogleSession(user);
   useEffect(() => {
     if (kind !== 'quiz' || !code || !teacherReady) {
@@ -257,22 +222,18 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     loading: sessionLoading,
   } = useQuizSessionTeacher(sessionId);
 
-  // Load the full quiz (answers + points) for the grader + score math. The
-  // session carries quizId; match it to the teacher's library for the Drive id.
   const [loadedQuiz, setLoadedQuiz] = useState<{
     key: string;
     data: QuizData;
   } | null>(null);
   const resolvedDriveFileId = assignment?.resolvedDriveFileId;
   const frozenDriveFileId = assignmentFrozenFileId(assignment);
-  // A draft loaded before the frozen copy arrived must not show as the quiz.
   const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}`;
   const quizData = loadedQuiz?.key === quizLoadKey ? loadedQuiz.data : null;
   const keyFixSameText = !!keyFixOptionsFor(assignment).sameTextOnly;
   const { plcs, loading: plcsLoading } = usePlcs({ enabled: !!user?.uid });
   const waitForBanks =
     !!resolvedDriveFileId && (banksLoading || (!!user?.uid && plcsLoading));
-  // Read at load time so a bank list change doesn't re-download the quiz.
   const loadBankContents = useEffectEvent((quiz: Pick<QuizData, 'bankSlots'>) =>
     loadBankContentsFor(quiz, banks, loadBankData, user?.uid, plcs)
   );
@@ -285,9 +246,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       setLoadedQuiz(null);
       return;
     }
-    // Wait for the library to finish loading (quizzesLoading) rather than for a
-    // non-empty list — an empty library is a legitimate "not found" signal, not
-    // "still loading".
     if (
       quizzesLoading ||
       assignmentsLoading ||
@@ -297,9 +255,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       return;
     const meta = quizzes.find((q) => q.id === quizId);
     if (!meta) {
-      // The session's quiz isn't in this teacher's library (e.g. a co-teacher
-      // who doesn't own it) — say so, rather than leaving the grading controls
-      // silently disabled.
       setErrorMsg(
         'This quiz isn’t in your SpartBoard library, so it can’t be graded ' +
           'here. The teacher who created it can grade and push grades.'
@@ -310,7 +265,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     let active = true;
     void (async () => {
       try {
-        // Frozen assignments grade against their copy, under today's answer keys.
         const frozenId = frozenDriveFileId;
         const data =
           frozenId && frozenId !== meta.driveFileId
@@ -352,7 +306,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     session?.classIds ?? null,
     orgId
   );
-  // Schoology students live in no ClassLink roster; NRPS names them on read.
   const ltiNames = useLtiSessionNames(
     sessionId,
     session?.ltiNrps === true,
@@ -375,10 +328,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   );
   const scoreSuffix = getScoreSuffix(session ?? undefined);
 
-  // Per-response display name keyed by the deterministic response-doc key (same
-  // key FreeResponseGrader + the grade write use). Classroom students are
-  // SSO, so their real name resolves via the pseudonym map (no roster needed);
-  // PIN names would need rosters we don't have in the iframe, so they fall back.
   const displayNameByResponseKey = useMemo(() => {
     const map = new Map<string, string>();
     for (const r of responses) {
@@ -391,7 +340,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   }, [responses, byStudentUid]);
 
   const [showGrader, setShowGrader] = useState(false);
-  // Spoken answers play only behind the media gate; without it they stay out of the queue.
   const resolveTakeUrl = useMemo(
     () =>
       canAccessQuizMediaResponse() && session?.mediaResponseEnabled === true
@@ -420,7 +368,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   const pendingTranscripts = hasPaperWritten
     ? countPendingPaperTranscripts(responses)
     : 0;
-  // Null follows the session's published mode until the teacher picks one.
   const [pickedReturnMode, setPickedReturnMode] =
     useState<WrittenReturnMode | null>(null);
   const writtenReturnMode =
@@ -433,7 +380,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     responses,
     showGrader
   );
-  // Crops load from the teacher's own Drive whatever the spoken-answer gate says.
   const resolvePaperCrop = useMemo(
     () =>
       createPaperCropResolver({
@@ -505,7 +451,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     [sessionId]
   );
 
-  // Same teacher-owner path as the grade write; a dotted path keeps the other hashes.
   const saveBackTranslation = useCallback<
     NonNullable<
       React.ComponentProps<typeof FreeResponseGrader>['onSaveBackTranslation']
@@ -564,14 +509,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   const pushGrades = useCallback(async () => {
     const attachment = session?.classroomAttachment;
     if (!attachment || !quizData || !sessionId) return;
-    // Pre-flight guards (iframe order): check for gradeable work BEFORE the
-    // OAuth popup — don't prompt for Classroom permission only to report there's
-    // nothing to push. Require a RESOLVABLE pseudonym (the grade builder needs
-    // studentUid) AND a response that can actually be scored — mirroring
-    // buildQuizClassroomGradeEntries, which also drops unscoreable responses
-    // (answer key not loaded / question-id drift). Otherwise a quiz whose only
-    // completed responses are unscoreable would pop a consent dialog that then
-    // no-ops on an empty payload.
     if (
       !responses.some(
         (r) =>
@@ -592,13 +529,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       setErrorMsg(MISSING_MAX_POINTS_MESSAGE);
       return;
     }
-    // Shared push flow. The iframe renders progress/result on an inline status
-    // line (no toasts) and pushes WITHOUT a confirm dialog; a token failure is
-    // NOT given the distinct cancelled-consent message (it folds into the
-    // generic error line). The grade builder is the shared quiz scaler — same
-    // scaling the dashboard monitor (QuizResults) uses, so they can't drift.
-    // The iframe is scoped to the ONE course it was launched in, so it pushes to
-    // a single-element array (no fan-out — that's the dashboard's job).
     await runClassroomGradePush({
       functions,
       attachments: [
@@ -641,8 +571,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
             );
             break;
           case 'token-cancelled':
-            // Unused: the iframe omits distinctTokenCancel, so a token failure
-            // falls through to onError instead of emitting this beat.
             break;
         }
       },
@@ -665,7 +593,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     sessionId,
   ]);
 
-  // Schoology (LTI AGS) push — same grade builder as the dashboard Results view.
   const pushSchoologyGrades = useCallback(async () => {
     if (!session?.ltiAttachment || !sessionId || !quizData) return;
     setBusy(true);
@@ -707,11 +634,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     }
   }, [session?.ltiAttachment, sessionId, quizData]);
 
-  // ── Render ────────────────────────────────────────────────────────────────
-
   if (kind !== 'quiz') {
-    // Video-activity grading-in-iframe is a separate runner (its own Results
-    // component) — out of scope for this lean quiz grader.
     return (
       <AddonShell maxWidthClassName="max-w-md">
         <AddonHeader
@@ -754,10 +677,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     );
   }
 
-  // Loading while resolving the code, or while the session doc is streaming.
-  // Once both finish with no session (empty-code query, a doc deleted between
-  // resolve and snapshot, or a listener error the hook swallowed), fall to the
-  // not-found state rather than spinning forever.
   const loading = resolvingSession || (sessionId !== null && sessionLoading);
   const notFound = !loading && !session;
 
@@ -798,7 +717,6 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                   const key = getResponseDocKey(r);
                   const name = displayNameByResponseKey.get(key) ?? 'Student';
                   const done = r.status === 'completed';
-                  // Mirrors buildQuizClassroomGradeEntries, which omits these from the push; the shown total leaves ungraded answers out.
                   const awaitingGrade =
                     !!quizData &&
                     isResponseAwaitingGrade(

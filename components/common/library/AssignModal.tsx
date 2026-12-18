@@ -1,24 +1,3 @@
-/**
- * AssignModal — shared chrome for widget "Assign" flows.
- *
- * Renders a modal with:
- *   - Header containing the item title being assigned.
- *   - Optional mode selector (radio-card layout) when `modes` is provided.
- *   - Optional assignment-name text input (when `onAssignmentNameChange`
- *     is provided).
- *   - `extraSlot` body region for widget-specific toggles/inputs.
- *   - `plcSlot` rendered below `extraSlot` for PLC / period selection.
- *   - Footer with Cancel + Assign buttons.
- *
- * The primitive is presentational — it owns no widget-specific state.
- * Widgets pass their options shape through the `options` generic; the
- * modal echoes them back on confirm via `onAssign`.
- *
- * `onAssign` is async — the confirm button stays disabled while the
- * returned promise is in-flight so callers don't need to manage a
- * spinner themselves.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';

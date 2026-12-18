@@ -13,7 +13,6 @@ import {
   RandomConfig,
 } from '@/types';
 
-/** Validates and clamps grid coordinates to the 12x12 system */
 export const validateGridConfig = (pos: GridPosition): GridPosition | null => {
   if (!pos) return null;
   const col = Number(pos.col);
@@ -25,11 +24,9 @@ export const validateGridConfig = (pos: GridPosition): GridPosition | null => {
     return null;
   }
 
-  // Clamp starting points to 0-11
   const vCol = Math.max(0, Math.min(11, Math.floor(col)));
   const vRow = Math.max(0, Math.min(11, Math.floor(row)));
 
-  // Clamp spans to at least 1, and ensure they don't exceed the grid boundary
   const vColSpan = Math.max(1, Math.min(12 - vCol, Math.floor(colSpan)));
   const vRowSpan = Math.max(1, Math.min(12 - vRow, Math.floor(rowSpan)));
 
@@ -39,7 +36,6 @@ export const validateGridConfig = (pos: GridPosition): GridPosition | null => {
 const isFiniteNumber = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
-/** Accepts a template placement only when it lands on the board at a usable size; an implausible aspect ratio is dropped. */
 export const validatePlacement = (
   placement: WidgetPlacement | undefined
 ): (Omit<WidgetPlacement, 'aspectRatio'> & { aspectRatio?: number }) | null => {
@@ -67,7 +63,6 @@ export const validatePlacement = (
   };
 };
 
-/** Top-level config keys the AI may set per widget type; any other type receives no AI config. */
 const AI_CONFIG_KEYS: Partial<Record<WidgetType, readonly string[]>> = {
   clock: [
     'format24',
@@ -161,7 +156,6 @@ const AI_CONFIG_KEYS: Partial<Record<WidgetType, readonly string[]>> = {
   embed: ['url', 'zoom', 'refreshInterval', 'autoplay', 'startAtSeconds'],
 };
 
-/** Basic sanitization for AI-generated widget configurations to prevent XSS/Injection */
 export const sanitizeAIConfig = (
   type: WidgetType,
   config: Partial<WidgetConfig> | undefined
@@ -172,15 +166,12 @@ export const sanitizeAIConfig = (
   const sanitized: Record<string, unknown> = {};
   for (const key of allowed) {
     if (Object.hasOwn(config, key)) {
-      // Deep clone to avoid mutating original
       sanitized[key] = structuredClone(
         (config as Record<string, unknown>)[key]
       );
     }
   }
 
-  // 1. Critical XSS prevention for widgets with HTML/Script capability
-  // AI is not intended to generate executable code via the layout tool.
   if (type === 'miniApp') {
     const c = sanitized as unknown as Partial<MiniAppConfig>;
     delete c.activeApp;
@@ -191,10 +182,8 @@ export const sanitizeAIConfig = (
     delete c.html;
   }
 
-  // 2. URL validation for widgets that load external content
   if (type === 'embed' || type === 'qr') {
     const c = sanitized as unknown as Partial<EmbedConfig>;
-    // Always normalize url to a string; non-strings and empty/whitespace become ''.
     if (typeof c.url !== 'string') {
       c.url = '';
     } else {
@@ -207,7 +196,6 @@ export const sanitizeAIConfig = (
           if (!['http:', 'https:'].includes(url.protocol)) {
             c.url = '';
           } else {
-            // Store back the normalized URL string
             c.url = url.toString();
           }
         } catch {
@@ -217,7 +205,6 @@ export const sanitizeAIConfig = (
     }
   }
 
-  // 3. Type-safe content checks for common widgets
   if (type === 'text') {
     const c = sanitized as unknown as Partial<TextConfig>;
     if (typeof c.content !== 'string') c.content = '';
@@ -269,7 +256,6 @@ export const sanitizeAIConfig = (
         return pollOpt;
       });
     } else if (typeof (c as Record<string, unknown>).options !== 'undefined') {
-      // If AI provided a non-array options value, remove it so defaults remain valid
       delete (c as Record<string, unknown>).options;
     }
   }
@@ -307,19 +293,16 @@ export const sanitizeAIConfig = (
   if (type === 'random') {
     const c = sanitized as unknown as Partial<RandomConfig>;
 
-    // Clear lastResult if it's not a simple string or array
     if (typeof c.lastResult !== 'undefined') {
       if (typeof c.lastResult === 'string') {
         // Valid string, keep it
       } else if (Array.isArray(c.lastResult)) {
-        // Filter out non-string items from array
         c.lastResult = c.lastResult.filter((item) => typeof item === 'string');
       } else {
         delete c.lastResult;
       }
     }
 
-    // Ensure remainingStudents is an array and only contains strings
     if (typeof c.remainingStudents !== 'undefined') {
       if (!Array.isArray(c.remainingStudents)) {
         delete c.remainingStudents;

@@ -1,4 +1,3 @@
-// Gradebook export rows for CSV and Sheets (docs/plans/shipped/GRADEBOOK.md D30).
 import {
   isCompletionOnly,
   type FinalScore,
@@ -15,7 +14,6 @@ import {
 export interface GradebookExportOptions {
   nameFormat: NameFormat;
   scoreFormat: CellFormat;
-  /** Adds each cell's flag codes after its score (e.g. "0 M"). */
   flagsAsCodes: boolean;
 }
 
@@ -25,7 +23,6 @@ export const DEFAULT_EXPORT_OPTIONS: GradebookExportOptions = {
   flagsAsCodes: true,
 };
 
-/** Only names: accommodations and groups never reach an export (D32). */
 export interface GradebookExportStudent {
   uid: string;
   firstName: string;
@@ -36,16 +33,13 @@ export interface GradebookExportColumn {
   sessionId: string;
   title: string;
   kind: GradebookKind;
-  /** Points the column is out of, for the header in points mode. */
   max: number | null;
-  /** False for a Mini App column with scores; defaults to the kind's rule. */
   completionOnly?: boolean;
 }
 
 const completionColumn = (c: GradebookExportColumn): boolean =>
   c.completionOnly ?? isCompletionOnly(c.kind);
 
-/** The grid's current view: filtered, visible students and columns in display order. */
 export interface GradebookExportView {
   students: GradebookExportStudent[];
   columns: GradebookExportColumn[];
@@ -54,7 +48,6 @@ export interface GradebookExportView {
   flagDefs: GradebookFlagDef[];
 }
 
-/** A cell is a number when it is a bare score, so Sheets can total it. */
 export type ExportCell = string | number;
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -106,7 +99,6 @@ function overallCell(o: OverallResult | null, format: CellFormat): ExportCell {
   return o.pct === null ? '' : Math.round(o.pct);
 }
 
-/** Header row, then one row per student: name, each column, overall. */
 export function buildGradebookExportRows(
   view: GradebookExportView,
   options: GradebookExportOptions
@@ -133,7 +125,6 @@ export function buildGradebookExportRows(
   return [header, ...rows];
 }
 
-/** File and sheet title: class name plus today's date. */
 export function exportTitle(className: string, now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

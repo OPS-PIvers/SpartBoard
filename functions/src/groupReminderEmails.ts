@@ -1,7 +1,3 @@
-// Emails a teacher at each pull-out group alert time, from the schedule copy the
-// client mirrors to users/{uid}/group_email_alerts. Off unless
-// admin_settings/group_reminder_emails.enabled is true.
-
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -54,7 +50,6 @@ export function buildGroupAlertEmail(
   return { subject, text: `${text}\n\n${subject}`, html };
 }
 
-/** The owner uid of a doc at exactly users/{uid}/group_email_alerts/{alertId}, else null. */
 export function alertOwnerUid(path: string): string | null {
   const [root, uid, sub, id, ...rest] = path.split('/');
   return root === 'users' &&
@@ -72,7 +67,6 @@ export function parseDoc(
   if (!Array.isArray(raw.days) || !Array.isArray(raw.alerts)) return null;
   if (typeof raw.timeZone !== 'string' || typeof raw.startDate !== 'string')
     return null;
-  // Same caps as the firestore.rules groupEmailAlertOk check.
   if (
     raw.days.length > 7 ||
     raw.alerts.length < 1 ||
@@ -104,7 +98,6 @@ export async function runGroupReminderEmails(
   db: admin.firestore.Firestore,
   auth: Pick<admin.auth.Auth, 'getUser'>,
   now: Date,
-  /** Whether the owner may still get group alerts (group-reminders and group-schedules). */
   canEmail: (uid: string, email: string) => Promise<boolean> = () =>
     Promise.resolve(true)
 ): Promise<{ scanned: number; queued: number }> {
@@ -146,7 +139,6 @@ export async function runGroupReminderEmails(
         if (!to) continue;
         const mailId = `group-alert_${uid}_${snap.id}_${due.dateKey}_${due.time}`;
         try {
-          // create() fails on a retry or overlapping run, so each alert sends once.
           await db
             .collection('mail')
             .doc(mailId)

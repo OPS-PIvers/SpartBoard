@@ -17,15 +17,6 @@ import {
 } from './quizMultiAnswer';
 import { blankTypeProblem } from './quizBlankTypes';
 
-/**
- * Two levels of check. `…IncompleteReason` is the editor's nudge: everything
- * that should be filled in before the work is worth handing out. `…Blocker` is
- * the assign-time gate, and is deliberately narrower — only what leaves a
- * student stuck or breaks auto-grading. Autosave means an unfinished draft is
- * now a normal resting state, so assign can no longer assume completeness
- * simply because something was saved.
- */
-
 interface QuizCompletenessInput {
   title: string;
   questions: QuizQuestion[];
@@ -49,9 +40,6 @@ export const quizIncompleteReason = (
     const q = questions[i];
     if (!q.text.trim() && !q.promptAudio)
       return `Question ${i + 1}: text is required`;
-    // Free-response questions have no correct answer — they are manually
-    // graded after the quiz closes. A `needsKey` question saves without one
-    // on purpose (D7).
     if (!isFreeResponseType(q.type) && !q.needsKey && !q.correctAnswer.trim())
       return `Question ${i + 1}: correct answer is required`;
     const maProblem = multiAnswerProblem(q);
@@ -69,7 +57,6 @@ export const quizIncompleteReason = (
   return null;
 };
 
-/** Shared by the editor notice and the assign gate. */
 const questionKeyProblem = (questions: QuizQuestion[]): string | null => {
   for (let i = 0; i < questions.length; i += 1) {
     const q = questions[i];
@@ -92,7 +79,6 @@ const questionKeyProblem = (questions: QuizQuestion[]): string | null => {
   return null;
 };
 
-/** Choose-all questions need a correct option and at least two options overall. */
 const multiAnswerProblem = (q: QuizQuestion): string | null => {
   if (q.type !== 'MA') return null;
   const right = multiAnswerCorrectOptions(q.correctAnswer);
@@ -102,7 +88,6 @@ const multiAnswerProblem = (q: QuizQuestion): string | null => {
   return null;
 };
 
-/** MA answers are |-joined for grading, so an option containing | is misgraded. */
 const maOptionHasPipe = (q: VideoActivityQuestion): boolean =>
   (q.incorrectAnswers ?? []).some((s) => s.includes('|'));
 
@@ -114,7 +99,6 @@ interface VideoActivityCompletenessInput {
   notes?: VideoActivityNote[];
 }
 
-/** Index of the first stop students would never reach inside the clip. */
 const firstQuestionOutsideClip = (
   questions: { timestamp: number }[],
   clip: VideoActivityClip | undefined
@@ -156,7 +140,6 @@ export const videoActivityIncompleteReason = ({
       if (maOptionHasPipe(q))
         return `Question ${i + 1}: option text cannot contain the | character`;
     } else if (type !== 'SA' && !q.needsKey && !q.correctAnswer.trim()) {
-      // An imported question without its key saves; Assign stays shut (D32).
       return `Question ${i + 1}: correct answer is required`;
     }
   }
@@ -171,7 +154,6 @@ export const videoActivityIncompleteReason = ({
   return null;
 };
 
-/** Assign-time gate: a question students cannot answer or the grader cannot score. */
 export const quizAssignBlocker = ({
   questions,
   bankSlots = [],
@@ -181,10 +163,6 @@ export const quizAssignBlocker = ({
   return questionKeyProblem(questions);
 };
 
-/**
- * Assign-time gate for an activity. Unlike a quiz, one with no questions is a
- * legitimate watch-only assignment, so only broken questions block.
- */
 export const videoActivityAssignBlocker = ({
   youtubeUrl,
   questions,
@@ -195,7 +173,6 @@ export const videoActivityAssignBlocker = ({
     const q = questions[i];
     if (!q.text.trim()) return `question ${i + 1} has no text`;
     const type = q.type ?? 'MC';
-    // A short answer has no key: the teacher marks it.
     if (type === 'SA') continue;
     const answered =
       type === 'MA'

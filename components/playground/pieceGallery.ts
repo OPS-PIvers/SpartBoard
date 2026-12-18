@@ -1,4 +1,3 @@
-// The Playground's add panel: every category and the real component variants it offers, each one click or drag from the canvas.
 import {
   BarChart3,
   BadgeCheck,
@@ -32,9 +31,7 @@ export interface GalleryTile {
   id: string;
   label: string;
   spec: NewPiece;
-  /** Spans the whole panel row, for wide pieces like dialog headers. */
   wide?: boolean;
-  /** Drawn on a dark tile, for pieces made for colored headers. */
   dark?: boolean;
 }
 
@@ -1394,7 +1391,6 @@ export const galleryTile = (id: string): GalleryTile | undefined => {
   return undefined;
 };
 
-/** The gallery a Piece's look-alikes live in, which Replace opens. */
 export const galleryCategoryFor = (p: SketchPiece): GalleryCategoryId => {
   const match = GALLERY.find((c) =>
     c.tiles.some((t) =>
@@ -1407,10 +1403,8 @@ export const galleryCategoryFor = (p: SketchPiece): GalleryCategoryId => {
   return p.kind === 'icon' ? 'icons' : 'buttons';
 };
 
-/** Drag data type for a gallery tile dropped on the canvas. */
 export const GALLERY_DRAG_TYPE = 'application/x-playground-tile';
 
-/** Starts a drag that the canvas reads as a new Piece. */
 export const startPieceDrag = (
   e: { dataTransfer: DataTransfer },
   spec: NewPiece
@@ -1423,7 +1417,6 @@ const TILE_SPECS = new Map(
   GALLERY.flatMap((c) => c.tiles).map((t) => [JSON.stringify(t.spec), t.spec])
 );
 
-/** The Piece a dropped tile carries: only a gallery tile's own spec or a known icon, else null. */
 export const parseDroppedPiece = (raw: string): NewPiece | null => {
   if (!raw) return null;
   const tile = TILE_SPECS.get(raw);

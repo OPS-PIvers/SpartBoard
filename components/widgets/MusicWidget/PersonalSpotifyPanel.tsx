@@ -1,17 +1,3 @@
-/**
- * "Use my own Spotify" panel rendered inside the Music widget settings when
- * `config.source === 'personal'`. Encapsulates:
- *   - Connect / Disconnect flow (via `useSpotifyAuth`)
- *   - Premium-required dialog gate (first-time-per-user)
- *   - Account status display (email + Premium badge)
- *
- * Track/playlist selection lives on the widget front face (Search tab), which
- * writes `config.personalSpotifyUrl` directly — this panel is purely config.
- *
- * Kept as its own file because the settings flow is the most complex part of
- * the widget and would otherwise dominate Settings.tsx.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
 import { CheckCircle2, Crown, LogOut, Music2 } from 'lucide-react';
@@ -43,9 +29,6 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
   const label = (leaf: string) => t(`widgetSettings.music.${leaf}`);
 
   const triggerConnect = useCallback(async () => {
-    // Error prettification + state surfacing live in `useSpotifyAuth` so
-    // every subscriber (panel + already-mounted player) sees the same
-    // message. We just need to fire the popup here.
     setDisconnectWarning(null);
     await connect();
   }, [connect]);
@@ -74,9 +57,6 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
 
   const handlePremiumCancel = useCallback(() => {
     setShowPremiumDialog(false);
-    // Revert source so the widget goes back to curated stations.
-    // updateWidget merges partial config into existing state in
-    // DashboardContext, so only the changed key is passed.
     updateWidget(widget.id, { config: { source: 'curated' } });
   }, [widget.id, updateWidget]);
 

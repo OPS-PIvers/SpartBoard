@@ -1,12 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-// Regression guard: useAdminBuildings() can hand back a legacy long-form
-// building doc id (e.g. `schumann-elementary`) for an org whose building
-// record predates the short-id migration — see config/buildings.ts's
-// BUILDING_ID_ALIASES. buildingDefaults must be looked up (and saved back)
-// under the canonical id, not the raw one.
-
 const ensureGoogleScopeMock = vi.fn(() => Promise.resolve(null));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ ensureGoogleScope: ensureGoogleScopeMock }),
@@ -38,8 +32,6 @@ vi.mock('firebase/firestore', () => ({
         blockedDates: [],
         updateFrequencyHours: 4,
         buildingDefaults: {
-          // Saved canonically ('schumann') from before this org's building
-          // doc resolved to the legacy long-form id.
           schumann: {
             buildingId: 'schumann',
             events: [{ date: '2026-01-01', title: 'Saved Event' }],
@@ -69,8 +61,6 @@ describe('CalendarConfigurationModal — legacy building id canonicalization', (
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', async () => {
     render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
 
-    // If the lookup missed (raw-id bug), the saved event would never render
-    // and the "No default events" empty state would show instead.
     await waitFor(() =>
       expect(screen.getByDisplayValue('Saved Event')).toBeInTheDocument()
     );

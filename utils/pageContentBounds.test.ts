@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pageContentBounds } from './pageContentBounds';
 
-/** A white RGBA page with `ink` pixels set to black. */
 const page = (w: number, h: number, ink: [number, number][]) => {
   const data = new Uint8ClampedArray(w * h * 4).fill(255);
   for (const [x, y] of ink) data.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 3);

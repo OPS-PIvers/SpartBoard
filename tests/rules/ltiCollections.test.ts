@@ -1,34 +1,3 @@
-// Firestore security-rules tests for the Schoology LTI 1.3 collections.
-//
-// Mirrors the Google Classroom add-on collection rules. Four collections:
-//
-//   lti_oidc_state/{state}                             — server-internal,
-//                                                         deny all client R/W
-//   lti_launch_codes/{code}                            — server-internal,
-//                                                         deny all client R/W
-//   lti_course_links/{contextId}                       — owner-only read,
-//                                                         server-only write
-//   lti_grade_links/{pseudonymUid}/resources/{rid}     — server-internal,
-//                                                         deny all client R/W
-//
-// Contract: three collections are owned end-to-end by the Admin SDK — OIDC
-// handshake state + one-time launch codes (transient secrets) AND the
-// grade-sync links (the launch CF writes them and the grade-push CF reads them,
-// both server-side; a link carries a student's LTI `sub` + AGS endpoint URLs, so
-// no client should enumerate them). Clients can neither read nor write those
-// three. lti_course_links exposes READ only to the teacher a link belongs to
-// (the link dialog lists their own links); its WRITE is server-only — rules cannot
-// validate an LTI launch, so a client write would let any authed user squat a
-// context_id.
-//
-// These collections do NOT use the studentRole class-gate helpers (they carry
-// no `classId`/`classIds` targeting), so studentRole contexts are exercised
-// only to confirm they behave identically to any other authed caller.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-// which wraps the suite in `firebase emulators:exec --only firestore`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -47,10 +16,6 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
 
 const PROJECT_ID = 'spartboard-lti-collections-test';
 
@@ -78,18 +43,7 @@ const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
 
-// ---------------------------------------------------------------------------
-// Environment + auth contexts
-// ---------------------------------------------------------------------------
-
 let testEnv: RulesTestEnvironment;
-
-// Token shape note (mirrors studentRoleClassGate.test.ts): the emulator rules
-// engine throws "Property X is undefined on object" when a rule reads a claim
-// that isn't present, even behind a `!= null` short-circuit. None of these LTI
-// rules read custom claims (they only gate on `request.auth != null`), but we
-// still spell out the full claim surface in every context to match the rest of
-// the rules suite and stay robust to future helper changes.
 
 const asTeacher = () =>
   testEnv
@@ -123,10 +77,6 @@ const asOtherTeacher = () =>
 
 const asUnauth = () => testEnv.unauthenticatedContext().firestore();
 
-// ---------------------------------------------------------------------------
-// Lifecycle
-// ---------------------------------------------------------------------------
-
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
@@ -143,12 +93,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await testEnv?.cleanup();
 });
-
-// ---------------------------------------------------------------------------
-// Seeding — all four docs are written by the Admin SDK in production, so seed
-// them via the security-rules bypass (mirrors how other rules tests seed
-// server-written docs). This lets the read assertions exercise a populated doc.
-// ---------------------------------------------------------------------------
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
@@ -191,12 +135,6 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// users/{uid}/lti_seen_sections/{contextId} — the per-teacher linking-UI
-// inventory. OWNER can READ their own; everyone else (incl. other teachers,
-// students, unauth) is denied; WRITES are server-only for everyone.
-// ---------------------------------------------------------------------------
-
 describe('lti_seen_sections — per-teacher inventory', () => {
   it('lets the owning teacher read their own seen-section', async () => {
     await assertSucceeds(getDoc(doc(asTeacher(), SEEN_SECTION_PATH)));
@@ -220,10 +158,6 @@ describe('lti_seen_sections — per-teacher inventory', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Unauthenticated client — read AND write DENIED on all four collections.
-// ---------------------------------------------------------------------------
 
 describe('LTI collections — unauthenticated client', () => {
   it('cannot read lti_oidc_state', async () => {
@@ -262,14 +196,6 @@ describe('LTI collections — unauthenticated client', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Authenticated (teacher / non-student) client.
-//   READ allowed on their own lti_course_links only.
-//   READ denied on the three server-internal collections (state, codes,
-//     grade-links).
-//   WRITE denied on all four.
-// ---------------------------------------------------------------------------
 
 describe('LTI collections — authenticated (non-student) client', () => {
   it('can read their own lti_course_links, by doc and by teacherUid query', async () => {
@@ -360,14 +286,6 @@ describe('LTI collections — authenticated (non-student) client', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// studentRole-authed client. These collections don't use the class-gate
-// helpers, so a studentRole token behaves like any other authed non-owner:
-// read denied on lti_course_links (not their link) and on the three server-internal
-// collections (state, codes, grade-links), writes denied everywhere. Kept light
-// per the "don't over-test" note.
-// ---------------------------------------------------------------------------
 
 describe('LTI collections — studentRole-authed client', () => {
   it('cannot read lti_course_links', async () => {

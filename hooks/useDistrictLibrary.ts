@@ -1,4 +1,3 @@
-// Teacher side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28): what targets me, and adding it.
 import { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -39,7 +38,6 @@ type SharedEntry = {
 };
 const sharedListeners = new Map<string, SharedEntry>();
 
-/** One ref-counted Firestore listener per key; an errored one is dropped so the next mount reopens it. */
 function subscribeShared<T>(
   key: string,
   open: (emit: (v: T) => void, fail: (fallback?: T) => void) => () => void,
@@ -88,7 +86,6 @@ function subscribeShared<T>(
   };
 }
 
-/** Published items that target this teacher, by title. Empty when `enabled` is false. */
 export function useDistrictLibraryForTeacher(
   viewer: DistrictLibraryViewer | null,
   enabled: boolean
@@ -166,7 +163,6 @@ export function useDistrictLibraryForTeacher(
   useEffect(() => {
     if (!idsKey) return;
     let cancelled = false;
-    // Index entries change rarely; one read per targeted item, refreshed when the index changes.
     void Promise.all(
       idsKey.split('|').map(async (id) => {
         try {
@@ -204,14 +200,12 @@ export function useDistrictLibraryForTeacher(
 
 const NO_LINKS: DistrictBankLinkView[] = [];
 
-/** Rereads a link's item and canonical: an unpublished, untargeted or deleted item is unavailable; bank details refresh. */
 async function checkDistrictBankLink(
   uid: string,
   link: DistrictLibraryBankLink
 ): Promise<DistrictBankLinkView> {
   let itemSyncGroupId: string | null = null;
   try {
-    // The rules only let a teacher read an item that is published and still targets them.
     const item = await getDoc(
       doc(db, DISTRICT_LIBRARY_COLLECTION, link.itemId)
     );
@@ -222,7 +216,6 @@ async function checkDistrictBankLink(
   }
   if (!itemSyncGroupId) return { ...link, unavailable: true };
   try {
-    // A deleted and re-uploaded item has a new canonical; follow it.
     const snap = await getDoc(
       doc(db, 'synced_question_banks', itemSyncGroupId)
     );
@@ -256,7 +249,6 @@ async function checkDistrictBankLink(
   }
 }
 
-/** District library banks this teacher added, checked against the library once per change. */
 export function useDistrictBankLinks(
   uid: string | undefined,
   enabled: boolean
@@ -280,7 +272,6 @@ export function useDistrictBankLinks(
     );
   }, [on, uid]);
 
-  // Check each link once per stored version; the refresh write lands back here with matching fields.
   const checkKey = stored
     .map((l) => `${l.itemId}:${l.syncGroupId}:${l.addedAt}`)
     .sort()
@@ -316,7 +307,6 @@ export function useDistrictBankLinks(
   }, [on, stored, checked]);
 }
 
-/** Links a library bank into the teacher's bank picker; reading the canonical also proves access. */
 export async function addDistrictBank(
   uid: string,
   item: DistrictLibraryItem
@@ -340,7 +330,6 @@ export async function addDistrictBank(
   );
 }
 
-/** Files an added district bank in one of the teacher's Quiz library folders; null returns it to the District library folder. */
 export async function moveDistrictBank(
   uid: string,
   itemId: string,

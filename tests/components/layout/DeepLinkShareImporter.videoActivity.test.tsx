@@ -1,7 +1,3 @@
-/**
- * DeepLinkShareImporter — /share/video-activity/{id}: Synced or Make a copy.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor, screen, fireEvent } from '@testing-library/react';
 

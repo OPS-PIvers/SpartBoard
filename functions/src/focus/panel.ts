@@ -1,4 +1,3 @@
-// The extension side panel's Focus tab (CHROME_EXTENSION.md F12): one endpoint over the teacher session actions.
 import { isLiveAdmin, isLiveCaller } from '../authz';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
@@ -34,7 +33,6 @@ const MAX_CLASSES = 100;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** The teacher's classes, from their ClassLink rosters (and mock-class ones where the server allows them), one row per class. */
 export async function panelClasses(
   db: Firestore,
   uid: string,
@@ -59,7 +57,6 @@ export async function panelClasses(
     .slice(0, MAX_CLASSES);
 }
 
-/** Running sessions the teacher is on, oldest first. */
 export async function panelSessions(
   db: Firestore,
   uid: string,
@@ -85,7 +82,6 @@ export async function panelSessions(
     }));
 }
 
-/** F1: joins the caller to running sessions a co-teacher started for their classes, as opening them in the widget does. */
 async function joinCoTaughtSessions(
   db: Firestore,
   caller: FocusCaller,
@@ -114,7 +110,6 @@ async function joinCoTaughtSessions(
         .get();
       const data = session.data() as FocusSessionDoc | undefined;
       if (!data || data.teacherUids.includes(caller.uid)) return null;
-      // Not a teacher of the class after all, or it ended: leave it out.
       return handleFocusOpen(db, caller, { classId: c.classId }, deps)
         .then((r) => r.sessionId)
         .catch(() => null);
@@ -123,7 +118,6 @@ async function joinCoTaughtSessions(
   return ids.filter(Boolean).length;
 }
 
-/** As assertViewAsAllowed for the callables: a deactivation claim or a revoked member doc refuses the call. */
 async function assertLiveCaller(
   db: Firestore,
   caller: FocusCaller,
@@ -140,7 +134,6 @@ async function assertLiveCaller(
     );
 }
 
-/** Routes one panel call; the session handlers do every class, window and permission check. */
 export async function handleFocusPanel(
   db: Firestore,
   caller: FocusCaller,
@@ -149,7 +142,6 @@ export async function handleFocusPanel(
 ): Promise<unknown> {
   const { email } = verifyTeacher(caller);
   const input = (body ?? {}) as Record<string, unknown>;
-  // Release and End stay open so a running session can always be stopped.
   if (
     input.action === 'list' ||
     input.action === 'start' ||
@@ -159,13 +151,11 @@ export async function handleFocusPanel(
   switch (input.action) {
     case 'list': {
       const canStart = await canUseFocusWidget(db, email, caller.claims);
-      // Mock classes start only on dev or for admins (taughtClassStudentUids), so list them only then.
       const includeMock =
         deps.mockClassesOpen() || (await isLiveAdmin(db, email, caller.claims));
       const classes = await panelClasses(db, caller.uid, includeMock);
       await joinCoTaughtSessions(db, caller, email, classes, deps);
       const sessions = await panelSessions(db, caller.uid, deps.now());
-      // Without the widget a teacher keeps Release and End for sessions already running, as in the widget.
       if (!canStart && sessions.length === 0)
         throw new HttpsError(
           'permission-denied',
@@ -178,7 +168,6 @@ export async function handleFocusPanel(
       } satisfies FocusPanelListReply;
     }
     case 'start':
-      // The panel has no level picker; the widget holds the full settings (F12).
       return handleFocusStart(
         db,
         caller,

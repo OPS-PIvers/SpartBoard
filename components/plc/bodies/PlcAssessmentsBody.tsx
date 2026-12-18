@@ -1,5 +1,3 @@
-// Unified Assessments section: a left rail of assessment types over the active body.
-
 import React, { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -65,9 +63,7 @@ const TYPE_NAV: readonly TypeNavDef[] = [
 
 interface PlcAssessmentsBodyProps {
   plc: Plc;
-  /** Pooled-results detail id from `/plc/:id/assessments/:assessmentId`. */
   assessmentId?: string | null;
-  /** Closes the PLC dashboard so the post-assign hand-off can open the widget. */
   onCloseDashboard: () => void;
 }
 
@@ -78,7 +74,6 @@ export const PlcAssessmentsBody: React.FC<PlcAssessmentsBodyProps> = ({
 }) => {
   const { t } = useTranslation();
   const features = useMemo(() => getPlcFeatures(plc), [plc]);
-  // Rubrics and flashcards have no feature flag — they ride along with the section.
   const enabledTypes = useMemo(
     () =>
       TYPE_NAV.filter((f) => {
@@ -93,7 +88,6 @@ export const PlcAssessmentsBody: React.FC<PlcAssessmentsBodyProps> = ({
     () => enabledTypes[0]?.id ?? 'quiz'
   );
 
-  // Adjust during render if the active type's feature was just turned off.
   const effectiveType: AssessmentType = enabledTypes.some(
     (f) => f.id === activeType
   )

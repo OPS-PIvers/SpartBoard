@@ -1,5 +1,3 @@
-// Student highlights and notes on passage and PDF text; kept on the device, never sent to the server.
-
 import {
   ANNOTATION_COLORS,
   type AnnotationColor,
@@ -8,9 +6,7 @@ import {
 export const HIGHLIGHT_COLORS = ANNOTATION_COLORS;
 export type HighlightColor = AnnotationColor;
 
-/** Marks an element whose text offsets anchor highlights: `text` for a passage, `p<n>` for a PDF page. */
 export const ANNOTATE_ROOT_ATTR = 'data-annotate-root';
-/** Fired (bubbling) when an annotate root's text is in place, so highlights repaint. */
 export const ANNOTATE_ROOT_READY_EVENT = 'sb-annotate-root-ready';
 export const NOTE_MAX_LENGTH = 300;
 
@@ -32,7 +28,6 @@ export type AnnotationSpan = Pick<
 const isColor = (v: unknown): v is HighlightColor =>
   typeof v === 'string' && (HIGHLIGHT_COLORS as readonly string[]).includes(v);
 
-/** Drops anything malformed from a stored list. */
 export function parseAnnotations(raw: unknown): StimulusAnnotation[] {
   if (!Array.isArray(raw)) return [];
   const out: StimulusAnnotation[] = [];
@@ -70,7 +65,6 @@ export function parseAnnotations(raw: unknown): StimulusAnnotation[] {
 const samePart = (a: AnnotationSpan, b: AnnotationSpan) =>
   a.stimulusId === b.stimulusId && a.part === b.part;
 
-/** Adds a highlight; older highlights it covers are trimmed or split so marks never stack. */
 export function addAnnotation(
   list: readonly StimulusAnnotation[],
   next: StimulusAnnotation
@@ -87,7 +81,6 @@ export function addAnnotation(
       a.end > next.end
         ? { ...a, id: left ? `${a.id}-r` : a.id, start: next.end }
         : undefined;
-    // A note stays on whichever piece of the old highlight survives, or moves to the new one.
     if (left) out.push(left);
     if (right)
       out.push(left && right.note ? { ...right, note: undefined } : right);
@@ -103,7 +96,6 @@ export function addAnnotation(
   });
 }
 
-/** The highlight under a text offset, newest first. */
 export function annotationAt(
   list: readonly StimulusAnnotation[],
   stimulusId: string,
@@ -123,7 +115,6 @@ export function annotationAt(
   return undefined;
 }
 
-/** Character offset of a DOM point within `root`'s text. */
 export function textOffsetIn(root: Node, node: Node, offset: number): number {
   const range = root.ownerDocument?.createRange() ?? document.createRange();
   range.setStart(root, 0);
@@ -131,7 +122,6 @@ export function textOffsetIn(root: Node, node: Node, offset: number): number {
   return range.toString().length;
 }
 
-/** A live Range for character offsets in `root`, or null when the text no longer reaches them. */
 export function rangeFromOffsets(
   root: Node,
   start: number,
@@ -157,7 +147,6 @@ export function rangeFromOffsets(
   return null;
 }
 
-/** Splits a selection into one span per annotate root it touches inside a stimulus. */
 export function spansFromRange(
   range: Range,
   host: Element,
@@ -181,7 +170,6 @@ export function spansFromRange(
   return spans;
 }
 
-/** The annotate root for a highlight, if that stimulus part is on screen. */
 export function findAnnotateRoot(
   doc: Document,
   stimulusId: string,

@@ -1,5 +1,4 @@
 import type { GlobalFeature } from '@/types';
-// Org-wide rollout switches kept in `admin_settings/*`, paired with their flag on the Previews tab.
 import {
   PAPER_ANSWER_SHEETS_SETTINGS_DOC,
   normalizePaperAnswerSheetsSettings,
@@ -63,20 +62,15 @@ export interface RolloutSwitch {
   docId: string;
   title: string;
   description: string;
-  /** The access flag this switch is ANDed with; both show on one Previews row. */
   feature?: GlobalFeature;
-  /** The boolean field this switch writes; defaults to `enabled`. */
   field?: string;
-  /** Rules let only super admins write this doc. */
   superAdminOnly?: boolean;
   normalize: (raw: unknown) => { enabled: boolean };
 }
 
-/** Unique per switch, since two switches can share one doc. */
 export const rolloutSwitchKey = (sw: RolloutSwitch): string =>
   sw.field ? `${sw.docId}.${sw.field}` : sw.docId;
 
-/** One row per switch; a new `config/*Settings.ts` normalizer belongs here too. */
 export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
   {
     docId: PAPER_ANSWER_SHEETS_SETTINGS_DOC,

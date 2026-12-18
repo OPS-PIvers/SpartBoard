@@ -8,7 +8,6 @@ const person = { uid: 'u', email: 'a@example.com', name: 'A' };
 const piece = (s: Sketch, id: string) =>
   s.pieces.find((p) => p.id === id) as SketchPiece;
 
-// A Card (column) holding a title and a row with two buttons, plus a loose box.
 const scene = () => {
   let s = createEmptySketch('s', person, 1);
   const f = s.frames[0].id;

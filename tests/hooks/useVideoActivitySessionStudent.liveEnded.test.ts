@@ -1,4 +1,3 @@
-// A live student who reloads after the teacher ends lands on the completion screen, read-only.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -117,7 +116,6 @@ describe('useVideoActivitySessionStudent — ended live session', () => {
 
     expect(result.current.joinStatus).toBe('joined');
     expect(result.current.session?.status).toBe('ended');
-    // No attempt reset, no new response, no seat.
     expect(updateDoc).not.toHaveBeenCalled();
     expect(setDoc).not.toHaveBeenCalled();
   });

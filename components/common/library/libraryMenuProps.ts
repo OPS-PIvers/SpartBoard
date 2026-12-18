@@ -1,19 +1,15 @@
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { OverflowMenuProps } from '@/components/common/OverflowMenu';
 
-/** Library card and assignment-row look and tour tags for the shared OverflowMenu. */
 export function libraryMenuProps({
   rowKey,
   widgetType,
   archive = false,
   anchor,
 }: {
-  /** `row-${index+1}` for the owning card, or undefined to skip tour tagging. */
   rowKey?: string;
   widgetType: string;
-  /** Assignment rows keep their own tour anchor ids and a slightly smaller trigger. */
   archive?: boolean;
-  /** Tour anchor for the trigger when the menu has no rowKey. */
   anchor?: TourAnchorAttrs;
 }): Partial<OverflowMenuProps> {
   const box = archive ? 'min(30px, 8cqmin)' : 'min(32px, 9cqmin)';

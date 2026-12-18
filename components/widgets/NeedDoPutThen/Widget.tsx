@@ -608,7 +608,6 @@ export const NeedDoPutThenWidget: React.FC<{ widget: WidgetData }> = ({
     setPortalTarget((prev) => (prev === target ? prev : target));
   }, []);
 
-  // A scroller blocks touch drags in DraggableWindow, so only scroll when the steps overflow.
   const [doScroller, setDoScrollerRef] = useState<HTMLDivElement | null>(null);
   const [doListOverflows, setDoListOverflows] = useState(false);
   useEffect(() => {

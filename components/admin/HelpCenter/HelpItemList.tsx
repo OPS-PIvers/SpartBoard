@@ -46,21 +46,18 @@ const KEYBOARD_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
 interface HelpItemListProps {
   sections: HelpListSection[];
   items: HelpResourceItem[];
-  /** Off while a search or Show filter narrows the list. */
   draggable: boolean;
   canWrite: (item: HelpResourceItem) => boolean;
   infoOf: (item: HelpResourceItem) => HelpRowInfo;
   selectedId: string | null;
   highlighted: ReadonlySet<string>;
   onSelect: (id: string) => void;
-  /** The item lands in this category; ids are that category's writable items in their new order. */
   onMove: (itemId: string, categoryId: string, orderedIds: string[]) => void;
 }
 
 const isSectionId = (id: string | number) =>
   String(id).startsWith(SECTION_PREFIX);
 
-// Rows win over their section; a section catches a drop only on its empty space.
 const collision: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
   const rows = hits.filter((hit) => !isSectionId(hit.id));
@@ -75,7 +72,6 @@ const collision: CollisionDetection = (args) => {
 const byOrder = (a: HelpResourceItem, b: HelpResourceItem) =>
   a.order - b.order || a.title.localeCompare(b.title);
 
-/** The Help Center admin list: plain category headings, rows that drag within and between them. */
 export const HelpItemList: React.FC<HelpItemListProps> = ({
   sections,
   items,

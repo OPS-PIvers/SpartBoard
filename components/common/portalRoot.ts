@@ -5,7 +5,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 
-/** The document and window a subtree renders in: the main page, or a popped-out window. */
 export interface PortalRoot {
   doc: Document;
   win: Window;
@@ -16,7 +15,6 @@ export const PortalRootContext = createContext<PortalRoot | null>(null);
 const MAIN_ROOT: PortalRoot | null =
   typeof window === 'undefined' ? null : { doc: document, win: window };
 
-/** Where portals, listeners and viewport math belong for this subtree. */
 export const usePortalRoot = (): PortalRoot => {
   const ctx = useContext(PortalRootContext);
   if (ctx) return ctx;
@@ -24,7 +22,6 @@ export const usePortalRoot = (): PortalRoot => {
   return MAIN_ROOT;
 };
 
-// Popped-out windows that are open now, newest last; app-level dialogs follow the one in focus.
 let openWindows: readonly Window[] = [];
 let allWindows: readonly Window[] =
   typeof window === 'undefined' ? [] : [window];
@@ -64,7 +61,6 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-/** The main window plus every open pop-out, for page-wide keyboard shortcuts. */
 export const useAllWindows = (): readonly Window[] =>
   useSyncExternalStore(
     subscribe,
@@ -72,7 +68,6 @@ export const useAllWindows = (): readonly Window[] =>
     () => allWindows
   );
 
-/** The pop-out the teacher is working in, or the main page; app-level dialogs open there. */
 export const useFocusedRoot = (): PortalRoot => {
   const win = useSyncExternalStore(
     subscribe,

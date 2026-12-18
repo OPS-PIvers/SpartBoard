@@ -1,4 +1,3 @@
-// The holding tab's Writing record: the edit log in chunks (D25) and the summary counts (D9), which keep counting past the log.
 import type { WritingResponseSummary } from '@/types';
 import {
   PAUSE_CAP_MS,
@@ -15,7 +14,6 @@ import {
   WRITING_LOG_MAX_CHUNKS,
 } from '@/utils/writingResponseState';
 
-/** A chunk that filled up: written once with `closed: true`, then never again. */
 export interface ClosedLogChunk {
   index: number;
   log: string;
@@ -26,7 +24,6 @@ export interface OpenLogChunk {
   log: string;
 }
 
-/** The open chunk from every chunk's log up to it: its start text is the earlier chunks replayed. */
 export function openChunkFromLogs(logs: readonly string[]): {
   chunk: number;
   log: string;
@@ -41,7 +38,6 @@ export function openChunkFromLogs(logs: readonly string[]): {
   return { chunk: last, log: logs[last] ?? '', startText: text };
 }
 
-/** Room an edit's encoding needs beyond its text: kind, times, positions and a clock stamp. */
 const EDIT_OVERHEAD = 48;
 
 type Counts = Omit<WritingResponseSummary, 'wordCount' | 'savedAt'>;
@@ -114,7 +110,6 @@ export class WritingRecorder {
     };
   }
 
-  /** Records `prev` becoming `next`; `t` is a page clock (ms) and `wall` the epoch time. */
   edit(
     prev: string,
     next: string,
@@ -129,10 +124,8 @@ export class WritingRecorder {
     const d = diffText(prev, next);
     if (!d) return;
     const c = this.counts;
-    // Text that changed between events, with no typing, paste or Dictate: an extension, or the device's own voice typing.
     if (this.lastText !== null && this.lastText !== prev) {
       const gap = diffText(this.lastText, prev);
-      // Line breaks that a list or paragraph change moves are not text.
       if (gap && gap.ins.trim().length > 0) {
         c.untypedCount += 1;
         c.untypedChars += gap.ins.length;
@@ -142,7 +135,6 @@ export class WritingRecorder {
       c.pasteCount += 1;
       c.pastedChars += d.ins.length;
     }
-    // Speech to text: its own count, written only once a student has dictated; a revision or Tidy up is no new passage.
     if (kind === 'dictated') {
       c.dictatedCount = num(c.dictatedCount) + (replacing ? 0 : 1);
       c.dictatedChars = num(c.dictatedChars) + d.ins.length;
@@ -162,7 +154,6 @@ export class WritingRecorder {
     this.log(prev, next, d.ins, t, kind, wall);
   }
 
-  /** Time away from the tab, counted once per return. */
   away(ms: number): void {
     this.counts.awayCount += 1;
     this.counts.awayMs += Math.max(0, Math.round(ms));
@@ -182,7 +173,6 @@ export class WritingRecorder {
       encodedLength(ins) +
       EDIT_OVERHEAD +
       (this.writer.current === prev ? 0 : encodedLength(prev) + EDIT_OVERHEAD);
-    // An edit no chunk could hold ends the log here; a later chunk could not replay past a cut.
     if (need > this.chunkBytes) {
       this.counts.logStoppedAt = wall;
       this.version += 1;
@@ -202,7 +192,6 @@ export class WritingRecorder {
     if (this.writer.full) this.counts.logStoppedAt = wall;
   }
 
-  /** Closes the open chunk and opens the next from `text`; false once the ten chunks are used (D25). */
   private roll(text: string, wall: number): boolean {
     if (this.chunk + 1 >= WRITING_LOG_MAX_CHUNKS) {
       this.counts.logStoppedAt = wall;
@@ -217,7 +206,6 @@ export class WritingRecorder {
     return true;
   }
 
-  /** D21: the yearly deletion took the log; nothing more is logged or written, the summary keeps counting. */
   stopLog(at: number): void {
     this.counts.logStoppedAt ??= at;
     this.purged = true;
@@ -225,7 +213,6 @@ export class WritingRecorder {
     this.savedVersion = this.version;
   }
 
-  /** The plain text as of the last edit, for an input that came with no beforeinput. */
   get text(): string {
     return this.lastText ?? this.writer.current;
   }
@@ -234,7 +221,6 @@ export class WritingRecorder {
     return { index: this.chunk, log: this.writer.value };
   }
 
-  /** The oldest full chunk still to be written closed, if any. */
   get nextClosing(): ClosedLogChunk | null {
     return this.closing[0] ?? null;
   }
@@ -243,7 +229,6 @@ export class WritingRecorder {
     if (this.closing[0]?.index === index) this.closing.shift();
   }
 
-  /** A mark for what the log holds now; pass it back once a save that carried the log lands. */
   get logVersion(): number {
     return this.version;
   }

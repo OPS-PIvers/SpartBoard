@@ -1,45 +1,3 @@
-/**
- * AssignTargetingSection — the shared target-mode toggle + B1 picker trigger +
- * B2 override list + assignment-level window pickers (spec §5 B3, §4 Design
- * Contract). Consumed VERBATIM by all four B3 PRs (quiz/VA/GL/mini-app) — the
- * PRs differ only in save-wiring, never in layout, to prevent four-way drift.
- *
- * TWO INDEPENDENT AFFORDANCES (F1 fix — spec Decision 5 gives windows to
- * every assignment, class-wide included):
- *   1. "Availability & Due Date" — `AssignAvailabilitySection`; it NEVER
- *      touches `targetMode`, and the host saves it through `applyAvailability`.
- *   2. "Edit or add modifications" — per-student accommodations. Default state
- *      (`targetMode: 'class'`) renders NOTHING but one collapsed
- *      "+ Individual students & overrides" affordance — class-wide assign
- *      click-count is unchanged from today (spec §3a-G, B3 acceptance
- *      criterion). Expanding lists every student in the CHECKED CLASSES,
- *      pre-filled from the roster's standing accommodations
- *      (`defaultOverridesByStudentId`) and editable for this assignment only,
- *      each with a "Skip this student" toggle. The classes decide who gets
- *      the work; the hand-pick student list is retired (assignments already
- *      saved with `targetMode: 'students'` still render and edit through the
- *      legacy branch below).
- *
- * Fully controlled: the parent owns `AssignTargetingValue` and passes it
- * straight into session creation + the `setAssignmentTargetsV1` Cloud
- * Function (`functions/src/studentAssignmentTargets.ts`). `overridesByKey` is
- * keyed with the same NAMESPACED format the CF's `overridesBySourcedId`
- * expects — `classlink:{sourcedId}` / `test:{emailLower}`, produced by
- * `studentTargetRefKey` (`utils/studentTargetRef.ts`).
- *
- * Clear semantics (`functions/src/studentAssignmentTargets.ts` header):
- * an ABSENT key in the CF payload preserves whatever is already stored on the
- * pointer doc; an explicit `null` clears it. This component's `value` only
- * ever represents the CURRENT state (removing a student drops their key from
- * `overridesByKey`; an unset window field is simply `undefined`) — it never
- * emits `null` itself. B3 consumers MUST build the `setAssignmentTargetsV1`
- * payload via `buildSetAssignmentTargetsPayload` (`utils/studentTargetRef.ts`)
- * rather than hand-rolling the diff — it is the one place that translates a
- * real clear into the CF's explicit `null` (F2 fix).
- *
- * Reference cloned: `AssignStudentPicker` (B1), `OverrideEditorRow` (B2).
- */
-
 import React, { useMemo, useState } from 'react';
 import type { AssignTranslationContext } from './AssignStudentPicker';
 import { useTranslation } from 'react-i18next';
@@ -88,55 +46,29 @@ export type AssignTargetingKind =
 export interface AssignTargetingQuizContext {
   questions: OverrideEditorQuestion[];
   rubrics: Rubric[];
-  /** Drives the §10 translation coverage advisory; absent = no advisory. */
   translation?: AssignTranslationContext;
 }
 
 export interface AssignTargetingSectionProps {
   rosters: ClassRoster[];
-  /** Ids of the classes checked in `AssignClassPicker`; omitted = every roster. */
   selectedRosterIds?: string[];
   value: AssignTargetingValue;
   onChange: (next: AssignTargetingValue) => void;
   kind: AssignTargetingKind;
-  /** Present only for quiz consumers — unlocks question subset / MC hider / rubric swap in B2 rows. */
   quizContext?: AssignTargetingQuizContext;
-  /** Quiz only. Host passes `canAccessFeature('quiz-read-aloud')`. */
   readAloudAvailable?: boolean;
-  /** Quiz and Writing only. Host passes `canAccessFeature('speech-to-text')`. */
   speechToTextAvailable?: boolean;
-  /**
-   * Fired on first expansion into 'students' mode (F1 fix — the host lazily
-   * loads full quiz content only when the teacher actually opens this
-   * affordance, instead of on every modal open).
-   */
   onExpand?: () => void;
-  /** False hides the modifications affordance entirely (no roster resolves here). */
   allowModifications?: boolean;
-  /** False when the host has no class picker (the hub), changing the empty-state copy. */
   canPickClasses?: boolean;
-  /** False on a re-edit: standing roster accommodations must not apply retroactively. */
   useRosterDefaults?: boolean;
-  /**
-   * True only for the one consumer that mounts this component inline inside
-   * its own CSS-container-query front face (`MiniApp/Widget.tsx`'s non-portaled
-   * `MiniAppAssignModal`) rather than inside the shared portaled `AssignModal`.
-   * Switches this file's own text/icon sizing to `cqmin`-scaled inline styles;
-   * the imported `CollapsibleSection`/`AssignStudentPicker`/`OverrideEditorRow`
-   * are unaffected (out of scope — see the css-scaling journal).
-   */
   cqScaled?: boolean;
-  /** Per-period start and windows; the section shows once two or more classes are checked. */
   periodAccess?: AssignPeriodAccessContext;
-  /** False hides "All classes / Each class" where only one window can be saved. */
   availabilityEachClass?: boolean;
-  /** Adds the Submissions Enabled / Study Resource choice to Availability, preset to the kind's default. */
   workKind?: WorkKindSetting;
-  /** The host renders its own When step, so Schedule and Availability are hidden. */
   scheduleHidden?: boolean;
 }
 
-/** `min(Xpx, Ycqmin)` square icon size, only when `cqScaled`. */
 const scaledIcon = (
   cqScaled: boolean | undefined,
   px: number,
@@ -149,11 +81,6 @@ const scaledIcon = (
       }
     : undefined;
 
-/**
- * Every student across every passed roster, for name lookup + override peers.
- * Reuses `resolveStudentTargetRef` (F4 fix) rather than re-deriving refs
- * inline, so this stays in lock-step with `AssignStudentPicker`'s derivation.
- */
 function buildStudentIndex(
   rosters: ClassRoster[]
 ): Map<string, { name: string }> {
@@ -231,8 +158,6 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
   const modifiedCount = modificationCounts.modified;
   const skippedCount = modificationCounts.skipped;
 
-  // Drops every edit and skip this dialog made, the control the pacing error
-  // tells the teacher to reach for.
   const clearModifications = () => onChange(clearedModifications(value));
 
   const patch = (next: Partial<AssignTargetingValue>) =>
@@ -257,9 +182,6 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
     onExpand?.();
   };
 
-  // Reverting to class-wide clears targeting/overrides ONLY — the Schedule
-  // affordance is fully independent of targetMode (F1 fix), so a window the
-  // teacher already set survives the revert.
   const collapse = () =>
     onChange({
       ...EMPTY_ASSIGN_TARGETING_VALUE,
@@ -270,9 +192,6 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
       availability: value.availability,
     });
 
-  // Individual students & overrides — a single expand/collapse control (the
-  // "+ Individual…" / "Assign to whole class" pair below), never wrapped in a
-  // second `CollapsibleSection` toggle (F3 fix).
   const modificationsSummary =
     skippedCount > 0 || modifiedCount > 0
       ? [
@@ -398,8 +317,6 @@ export const AssignTargetingSection: React.FC<AssignTargetingSectionProps> = ({
     </div>
   );
 
-  // Legacy read/edit path: assignments saved before class-mode modifications
-  // still carry a hand-picked `targetMode: 'students'` set.
   const legacySection = (
     <div className="border-t border-slate-200/70 pt-3 space-y-3">
       <div className="flex items-center justify-between gap-2">

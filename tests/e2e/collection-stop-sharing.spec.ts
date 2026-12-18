@@ -1,7 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// COLLECTION_SHARING slice 5: the host stops a Synced collection share from the collection menu.
-
 const openBoards = async (page: Page) => {
   const modal = page.getByRole('dialog', { name: /boards/i });
   if (!(await modal.isVisible())) {
@@ -80,7 +78,6 @@ test.describe('Collections: Stop sharing a Synced collection', () => {
       timeout: 10000,
     });
 
-    // Ended: the menu offers sharing again, not Stop sharing.
     menu = await openCollectionMenu(page, 'Stop Test Coll');
     await expect(
       menu.getByRole('menuitem', { name: /^stop sharing$/i })

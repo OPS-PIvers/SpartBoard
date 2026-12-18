@@ -1,5 +1,3 @@
-// `resourcesByCategory` landing card (T26): the team's documents and admin-shared resources, grouped.
-
 import React from 'react';
 import {
   META,

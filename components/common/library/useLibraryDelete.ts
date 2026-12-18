@@ -7,20 +7,13 @@ import {
 export interface LibraryDeletePolicy<T> {
   noun: LibraryItemNoun;
   titleOf: (item: T) => string;
-  /** Removes one item and runs its kind's cleanup. */
   remove: (item: T) => Promise<void>;
   addToast: (message: string, tone: 'success' | 'error' | 'info') => void;
-  /** True when the item can't be deleted right now (Quiz with a live assignment). */
   isBlocked?: (item: T) => boolean;
-  /** Toast for items skipped by `isBlocked`. */
   blockedMessage?: (count: number) => string;
-  /** Folder dialog reason, e.g. "2 quizzes have live assignments". */
   blockedReason?: (count: number) => string;
-  /** Extra consequence sentence for the confirm. */
   detail?: (items: T[]) => string | undefined;
-  /** Non-null while the policy can't decide yet; the message is shown and nothing is deleted. */
   notReady?: () => string | null;
-  /** Success toast; defaults to '"<title>" deleted.' for one item and 'Deleted N <nouns>.' for several. */
   deletedMessage?: (count: number) => string;
   onError?: (err: unknown, item: T) => void;
 }
@@ -36,7 +29,6 @@ export const libraryDeleteToasts = (noun: LibraryItemNoun) => ({
     `${count} ${count === 1 ? noun.one : noun.other} failed to delete.`,
 });
 
-/** The one delete path for library items: single, bulk and folder deletes share the policy. */
 export function useLibraryDelete<T extends { id: string }>(
   policy: LibraryDeletePolicy<T>
 ) {
@@ -68,7 +60,6 @@ export function useLibraryDelete<T extends { id: string }>(
     return items.filter((item) => !isBlocked(item));
   };
 
-  /** Confirms and deletes; resolves true when a delete was attempted. */
   const deleteMany = async (items: T[]): Promise<boolean> => {
     if (items.length === 0) return false;
     const wait = notReady?.();
@@ -119,10 +110,8 @@ export function useLibraryDelete<T extends { id: string }>(
 
   const deleteOne = (item: T): Promise<boolean> => deleteMany([item]);
 
-  /** "Delete the folder and everything in it": the dialog keeps blocked items and confirms once. */
   const folderActions = (
     items: readonly T[],
-    /** Guided Learning keeps open-assignment sets only in the folder delete. */
     folderBlock?: Pick<LibraryDeletePolicy<T>, 'isBlocked' | 'blockedReason'>
   ): FolderDeleteActions => {
     const byId = new Map(items.map((item) => [item.id, item]));

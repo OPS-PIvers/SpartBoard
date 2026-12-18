@@ -1,4 +1,3 @@
-// A modification group's supports: text, links and files the student opens during the quiz.
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { Button } from '@/components/common/Button';
@@ -68,11 +67,8 @@ const isHttpsUrl = (raw: string): boolean => {
 
 export const SupportsEditor: React.FC<{
   supports: QuizSupport[];
-  /** Takes an updater so a slow Drive share applies to the latest list. */
   onChange: (update: (prev: QuizSupport[]) => QuizSupport[]) => void;
-  /** True while a Drive file is being copied and shared. */
   onSharingChange?: (sharing: boolean) => void;
-  /** Files that belong to someone else's list (class presets): removing one keeps the file. */
   keepFileIds?: ReadonlySet<string>;
 }> = ({ supports, onChange, onSharingChange, keepFileIds }) => {
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
@@ -97,7 +93,6 @@ export const SupportsEditor: React.FC<{
     setDraft({ kind, title: '', body: '' });
   };
 
-  // Adds a Drive file as a support unless the list filled up meanwhile.
   const addDriveSupport = (fileId: string, title: string) =>
     onChange((prev) =>
       prev.length >= MAX_SUPPORTS
@@ -105,7 +100,6 @@ export const SupportsEditor: React.FC<{
         : [...prev, { kind: 'drive', title: title.slice(0, TITLE_MAX), fileId }]
     );
 
-  // Runs one Drive step with the busy state, and closes the file form when it worked.
   const runBusy = async (work: () => Promise<boolean>): Promise<boolean> => {
     setBusy(true);
     onSharingChange?.(true);
@@ -119,11 +113,9 @@ export const SupportsEditor: React.FC<{
     }
   };
 
-  // Shares a copy so the teacher's original keeps its own sharing.
   const shareCopy = async (fileId: string, name: string): Promise<boolean> => {
     if (!driveService) return false;
     try {
-      // Anyone with the link, like quiz stimuli, so every student can open it.
       const copy = await copyDriveAsset(driveService, {
         fileId,
         name,
@@ -170,7 +162,6 @@ export const SupportsEditor: React.FC<{
     const room = MAX_SUPPORTS - supports.length;
     await runBusy(async () => {
       let added = 0;
-      // A problem keeps the form open so its message stays visible.
       let problem = false;
       for (const f of usable.slice(0, room)) {
         if (f.size > MAX_FILE_BYTES) {
@@ -211,7 +202,6 @@ export const SupportsEditor: React.FC<{
     const isGoogle = /^https:\/\/(drive|docs)\.google\.com\//.test(url);
     const fileId = isGoogle ? extractGoogleFileId(url) : null;
     if (!fileId) {
-      // Any other web page goes in as a plain link support.
       const title = new URL(url).host.slice(0, TITLE_MAX);
       onChange((prev) =>
         prev.length >= MAX_SUPPORTS
@@ -236,7 +226,6 @@ export const SupportsEditor: React.FC<{
 
   const fileOpen = draft?.kind === 'file';
   const fileZoneRef = useRef<HTMLDivElement | null>(null);
-  // Focus lands on the zone so Ctrl+V works right after picking File.
   const setFileZone = useCallback((el: HTMLDivElement | null) => {
     el?.focus();
     fileZoneRef.current = el;
@@ -353,7 +342,6 @@ export const SupportsEditor: React.FC<{
                   shape="rounded"
                   onClick={() => {
                     onChange((prev) => prev.filter((p) => p !== s));
-                    // The Drive file is our own shared copy, so it goes too.
                     if (s.kind === 'drive' && !keepFileIds?.has(s.fileId))
                       void driveService
                         ?.deleteFile(s.fileId)

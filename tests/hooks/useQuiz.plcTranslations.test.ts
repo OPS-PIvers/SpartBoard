@@ -1,11 +1,3 @@
-/**
- * A peer pulling a synced quiz writes its OWN Drive sidecars from the group
- * doc's payload, then rebuilds the index (plan §11 PR5). Canonical review state
- * wins; a locale the puller alone has is left untouched.
- *
- * Mocking mirrors tests/hooks/useQuiz.translations.test.ts.
- */
-
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
@@ -155,7 +147,6 @@ describe('pullSyncedQuiz — canonical translations', () => {
     expect(entry).toBeDefined();
     expect(entry?.reviewedCount).toBe(1);
     expect(entry?.staleCount).toBe(0);
-    // The sidecar landed in this teacher's own Drive, under a local file id.
     const stored = localStorage.getItem(
       `mock_quiz_drive:${UID}:${entry?.driveFileId}`
     );
@@ -172,14 +163,12 @@ describe('pullSyncedQuiz — canonical translations', () => {
     const { result } = renderHook(() => useQuiz(UID));
     let meta!: QuizMetadata;
     await act(async () => {
-      // Local index claims zero reviewed; canonical says q1 is approved.
       meta = await result.current.pullSyncedQuiz(
         syncedMeta({ es: localEntry('local-es', 'older-hash') })
       );
     });
     expect(meta.translations?.es.reviewedCount).toBe(1);
     expect(meta.translations?.es.sourceHashes).toEqual({ q1: freshHash });
-    // Reuses the existing sidecar file rather than orphaning it.
     expect(meta.translations?.es.driveFileId).toBe('local-es');
   });
 

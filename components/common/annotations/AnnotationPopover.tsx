@@ -12,7 +12,6 @@ import {
   type AnnotationColor,
 } from '@/utils/annotationColors';
 
-/** Tour anchors each caller passes for its own surface. */
 export interface AnnotationPopoverAnchors {
   color?: (color: AnnotationColor) => TourAnchorAttrs;
   note?: TourAnchorAttrs;
@@ -22,22 +21,17 @@ export interface AnnotationPopoverAnchors {
 }
 
 interface ShellProps {
-  /** Accessible name of the popover. */
   label: string;
-  /** Position classes and style from the caller (absolute or fixed). */
   className?: string;
   style?: React.CSSProperties;
   panelRef?: React.RefObject<HTMLDivElement | null>;
-  /** Spread on the root, such as pointer handlers that keep a text selection alive. */
   rootProps?: React.HTMLAttributes<HTMLDivElement>;
   anchors?: AnnotationPopoverAnchors;
-  /** Called on a press anywhere outside the popover. */
   onOutsideClick?: () => void;
 }
 
 export interface AnnotationEditorProps extends ShellProps {
   view: 'edit';
-  /** Undefined until the highlight exists; picking a color then creates it. */
   color?: AnnotationColor;
   colors?: readonly AnnotationColor[];
   onColor: (color: AnnotationColor) => void;
@@ -47,27 +41,19 @@ export interface AnnotationEditorProps extends ShellProps {
   autoFocusNote?: boolean;
   noteMaxLength?: number;
   notePlaceholder?: string;
-  /** Shown once the highlight exists. */
   onDelete?: () => void;
   onClose: () => void;
-  /** Extra icon buttons before Delete, such as Copy. */
   tools?: React.ReactNode;
-  /** Shown between the colors and the note, such as rubric categories. */
   beforeNote?: React.ReactNode;
-  /** Shown right under the note box, such as the Comment bank list. */
   belowNote?: React.ReactNode;
-  /** Shown under the note, such as Add to response. */
   footer?: React.ReactNode;
-  /** Plain Enter saves and closes (Shift+Enter is a new line); otherwise Ctrl/Cmd+Enter does. */
   enterSaves?: boolean;
-  /** Runs first on that Enter; returning true keeps the popover open, such as tagging a Comment bank match. */
   onNoteEnter?: () => boolean;
 }
 
 export interface AnnotationNoteViewProps extends ShellProps {
   view: 'note';
   note: string;
-  /** Shown above the note, such as rubric category tags. */
   beforeNote?: React.ReactNode;
   onEdit: () => void;
   onDelete: () => void;
@@ -76,7 +62,6 @@ export interface AnnotationNoteViewProps extends ShellProps {
 export type AnnotationPopoverProps =
   AnnotationEditorProps | AnnotationNoteViewProps;
 
-/** The one highlight and note popover, shared by the Quiz grader and student stimuli. */
 export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
   const { t } = useTranslation();
   const { label, className = '', style, panelRef, rootProps, anchors } = props;

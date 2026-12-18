@@ -6,10 +6,6 @@ import {
   type QuizImportAdapterDeps,
 } from './quizImportAdapter';
 
-// Keep the adapter module's eager imports cheap + side-effect-free. We never
-// exercise the AI-assist path or the static QuizDriveService TSV helper here,
-// but importing the adapter pulls these in transitively (and `@/utils/*` reach
-// for `@/config/firebase`), so stub them to isolate the unit under test.
 vi.mock('@/utils/ai', () => ({
   generateQuiz: vi.fn(),
 }));
@@ -17,8 +13,6 @@ vi.mock('@/utils/quizDriveService', () => ({
   QuizDriveService: { getQuizTemplateTSV: vi.fn(() => '') },
 }));
 
-// The readers are covered in tests/utils/quizDocumentImport; here we only care
-// that the adapter routes a document to them and forwards what they say.
 const readQuizDocument = vi.fn();
 vi.mock('@/utils/quizDocumentImport', () => ({
   readQuizDocument: (...args: unknown[]): unknown =>
@@ -42,9 +36,6 @@ vi.mock('@/utils/quizDocumentImport/pdfBrowserDeps', () => ({
     browserPdfDeps(...args) as unknown,
 }));
 
-// The non-sensitive drive.file token the wizard threads into every Sheets call
-// (the Picker-selected sheet read + the template create). After the drive.file
-// refactor NO path requests the sensitive `spreadsheets` scope.
 const FRESH_DRIVE_TOKEN = 'fresh-drive-file-token';
 const PICKED_SHEET_URL = 'https://docs.google.com/spreadsheets/d/picked/edit';
 
@@ -65,11 +56,6 @@ const SAMPLE_QUIZ: QuizData = {
   updatedAt: 1,
 };
 
-/**
- * Builds a deps object with sensible spies. By default `ensureDriveScope`
- * resolves to a fresh drive.file token (the common already-signed-in case);
- * individual tests override it. `pickSheet` resolves to a picked sheet URL.
- */
 function makeDeps(
   overrides: Partial<QuizImportAdapterDeps> = {}
 ): QuizImportAdapterDeps {
@@ -94,8 +80,6 @@ describe('createQuizImportAdapter — drive.file token threading', () => {
   it('wires pickSheet through so the wizard opens the Drive Picker (drive.file, no spreadsheets)', () => {
     const deps = makeDeps();
     const adapter = createQuizImportAdapter(deps);
-    // The wizard renders its Picker button when adapter.pickSheet is present —
-    // this is what swaps the sensitive paste-URL flow for the drive.file Picker.
     expect(adapter.pickSheet).toBe(deps.pickSheet);
     expect(adapter.supportedSources).toContain('sheet');
   });
@@ -111,9 +95,6 @@ describe('createQuizImportAdapter — drive.file token threading', () => {
       });
 
       expect(deps.ensureDriveScope).toHaveBeenCalledTimes(1);
-      // The EXACT fresh drive.file token must reach the Sheets call — not
-      // undefined and not the stale closure token — so the read of the
-      // Picker-opened sheet uses a valid per-file token.
       expect(deps.importFromSheet).toHaveBeenCalledTimes(1);
       expect(deps.importFromSheet).toHaveBeenCalledWith(
         'https://docs.google.com/spreadsheets/d/abc/edit',
@@ -137,7 +118,6 @@ describe('createQuizImportAdapter — drive.file token threading', () => {
       ).rejects.toThrow(/Google Drive access is required/i);
 
       expect(deps.ensureDriveScope).toHaveBeenCalledTimes(1);
-      // Critically: the Sheets API must NOT be invoked with a bad/absent token.
       expect(deps.importFromSheet).not.toHaveBeenCalled();
     });
 
@@ -214,8 +194,6 @@ describe('createQuizImportAdapter — drive.file token threading', () => {
     });
   });
 
-  // docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D5/D7: a document import that read the
-  // question but not its key must still reach the editor.
   describe('validate — questions imported without an answer key', () => {
     const quizWith = (
       question: Partial<QuizData['questions'][number]>
@@ -280,8 +258,6 @@ describe('createQuizImportAdapter — drive.file token threading', () => {
   });
 });
 
-/* ─── Test documents (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D9, D10, D11) ────── */
-
 describe('createQuizImportAdapter — test document source', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -304,8 +280,6 @@ describe('createQuizImportAdapter — test document source', () => {
       file: new Blob([new Uint8Array([1])]),
       fileName: 'Unit 3 Test.docx',
     });
-    // The adapter holds no state, so the pictures have to go somewhere that
-    // survives until the teacher confirms.
     expect(onDocumentImages).toHaveBeenCalledWith(EXTRACTED_IMAGES);
   });
 
@@ -320,7 +294,6 @@ describe('createQuizImportAdapter — test document source', () => {
       file: new Blob([new Uint8Array([1])]),
       fileName: 'Unit 3 Test.docx',
     });
-    // Nothing reaches Drive on a read the teacher may still back out of.
     expect(attachDocumentImages).not.toHaveBeenCalled();
 
     await adapter.save(SAMPLE_QUIZ, 'Unit 3 Test');
@@ -344,8 +317,6 @@ describe('createQuizImportAdapter — test document source', () => {
       makeDeps({ pickDocument: vi.fn(), canImportDocuments: false })
     );
     expect(adapter.supportedSources).not.toContain('document');
-    // The Drive button and the review pane hang off these, so both must be
-    // absent or the wizard would show a feature the teacher cannot use.
     expect(adapter.pickDocument).toBeUndefined();
     expect(adapter.renderReview).toBeUndefined();
   });
@@ -418,9 +389,7 @@ describe('createQuizImportAdapter — test document source', () => {
       file: new Blob([new Uint8Array([1])]),
       fileName: 'Unit 3 Test.docx',
     });
-    // D11 — the file name becomes the title the wizard prefills.
     expect(adapter.suggestTitle?.(data)).toBe('Unit 3 Test');
-    // A sheet or CSV import carries the placeholder, which must never show.
     expect(adapter.suggestTitle?.(SAMPLE_QUIZ)).toBeUndefined();
   });
 });

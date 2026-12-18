@@ -59,14 +59,12 @@ describe('web tour guards', () => {
   });
 
   it('gives the board runner, offers and health no steps for a web tour', () => {
-    // A stray board binding in a web tour still never plays on the board.
     const web = set({ surface: 'web', steps: [webStep, boardStep] });
     expect(tourStepsOf(web)).toEqual([]);
     expect(liveTourStepsOf(web)).toEqual([]);
     expect(tourHealthOf(web)).toEqual([]);
     const board = set({ steps: [webStep, boardStep] });
     expect(tourStepsOf(board).map((s) => s.id)).toEqual(['b1']);
-    // A stray web step in a board tour never plays as a plain card.
     expect(liveTourStepsOf(board).map((s) => s.id)).toEqual(['b1']);
   });
 

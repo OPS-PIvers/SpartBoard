@@ -18,7 +18,6 @@ type Change = (update: (s: GuidedLearningSet) => GuidedLearningSet) => void;
 
 const disabledLook = 'disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Under the header after a run: Run again for questions, and Undo writing. */
 export const WebWritingStrip: React.FC<{ writing: WebTourWriting }> = ({
   writing,
 }) => {
@@ -66,7 +65,6 @@ export const WebWritingStrip: React.FC<{ writing: WebTourWriting }> = ({
   );
 };
 
-/** The tour's goal, which Claude reads before writing. */
 export const WebTourGoalField: React.FC<{
   set: GuidedLearningSet;
   change: Change;
@@ -94,7 +92,6 @@ export const WebTourGoalField: React.FC<{
   </label>
 );
 
-/** Claude's question about a step, shown on its card until answered or dismissed. */
 export const WebClaudeQuestion: React.FC<{
   step: GuidedLearningStep;
   onChange: (step: GuidedLearningStep) => void;
@@ -122,7 +119,6 @@ export const WebClaudeQuestion: React.FC<{
   );
 };
 
-/** The admin's private note for Claude on a step. */
 export const WebClaudeNote: React.FC<{
   step: GuidedLearningStep;
   onChange: (step: GuidedLearningStep) => void;

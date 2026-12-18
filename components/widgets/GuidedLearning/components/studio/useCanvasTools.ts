@@ -24,7 +24,6 @@ import { safeLinkUrl, wrapSelection } from './inlineText';
 import type { RedactMode, RedactRect } from '../../utils/redactImage';
 import { calloutBoxRectPx, stepHasCallout } from '../../utils/calloutStyle';
 
-/** Arrow nudge in image-%. */
 export const NUDGE_PCT = 0.25;
 export const NUDGE_SHIFT_PCT = 2;
 
@@ -32,7 +31,6 @@ const CANVAS_SELECTOR = '[data-gl-studio-canvas]';
 
 const CONTROL_SELECTOR = 'button, a, input, textarea, select';
 
-/** Canvas-scoped keys only fire when focus is on the canvas itself, not a control in it or the page. */
 function onCanvas(event: KeyboardEvent): boolean {
   const target = event.target;
   if (!(target instanceof Element)) return true;
@@ -42,7 +40,6 @@ function onCanvas(event: KeyboardEvent): boolean {
   );
 }
 
-/** The inline callout field a key event came from. */
 function inlineField(
   event: KeyboardEvent
 ): HTMLInputElement | HTMLTextAreaElement | null {
@@ -54,7 +51,6 @@ function inlineField(
     : null;
 }
 
-/** Tool state, canvas viewport and shortcut rows for the Studio canvas. */
 export function useCanvasTools(
   state: GuidedLearningEditorController,
   preset: DevicePreset
@@ -80,7 +76,6 @@ export function useCanvasTools(
   const viewport = useCanvasViewport(preset.id);
   const [shape, setShape] = useState<DrawShape>('rect');
   const [draft, setDraft] = useState<PctPoint[] | null>(null);
-  // Tied to a step id, so selecting another step by any route drops the callout focus.
   const [calloutFocusId, setCalloutFocusId] = useState<string | null>(null);
   if (calloutFocusId !== null && calloutFocusId !== selectedStepId) {
     setCalloutFocusId(null);
@@ -116,7 +111,6 @@ export function useCanvasTools(
     (g: StageGeometry) => {
       geometryRef.current = g;
       if (spotlightRadiiV2 || !slideUrl) return;
-      // Feeds the load-time legacy radius conversion, as the classic canvas did.
       const { w, h } = g.containerSize;
       const drawnW = w * g.imgOffset.scaleX;
       const drawnH = h * g.imgOffset.scaleY;
@@ -185,7 +179,6 @@ export function useCanvasTools(
     [addStepAt]
   );
 
-  // The selected callout's box: stored, else its rendered rect converted on first touch (G13).
   const calloutBoxNow = useCallback(
     (step: GuidedLearningStep): GuidedLearningCalloutBox | null => {
       if (step.calloutBox) return step.calloutBox;
@@ -200,7 +193,6 @@ export function useCanvasTools(
     []
   );
 
-  // A box as the player would draw it, so keys never push it past the stage edge.
   const onStage = useCallback(
     (box: GuidedLearningCalloutBox): GuidedLearningCalloutBox => {
       const g = geometryRef.current;
@@ -232,7 +224,6 @@ export function useCanvasTools(
     [selected, calloutFocused, updateStep, calloutBoxNow, onStage]
   );
 
-  /** Alt+arrows: ←/→ change the width, ↑/↓ both sides, by one image-% point. */
   const sizeCallout = useCallback(
     (axis: 'width' | 'scale', dir: 1 | -1) => {
       if (!selected) return;
@@ -242,7 +233,6 @@ export function useCanvasTools(
         box.wPct + dir * CALLOUT_NUDGE_PCT,
         CALLOUT_NUDGE_PCT
       );
-      // Larger and smaller keep the box's shape.
       const hPct = axis === 'scale' ? (box.hPct * wPct) / box.wPct : box.hPct;
       updateStep(withCalloutBox(selected, onStage({ ...box, wPct, hPct })));
     },
@@ -268,7 +258,6 @@ export function useCanvasTools(
     [slideSteps, selectedStepId, setSelectedStepId, setCalloutFocused]
   );
 
-  /** Delete on a focused polygon vertex removes that vertex; returns whether it did. */
   const deleteFocusedVertex = useCallback(
     (event: KeyboardEvent): boolean => {
       const target = event.target;
@@ -381,7 +370,6 @@ export function useCanvasTools(
         id: 'cancel-tool',
         key: 'Escape',
         whileEditing: true,
-        // The link prompt handles its own Escape; editing stays open behind it.
         when: () =>
           !linkPending && (addingStep || blurActive || editingStepId !== null),
         run: () => {
@@ -459,7 +447,6 @@ export function useCanvasTools(
       {
         id: 'next-hotspot',
         key: 'Tab',
-        // Past either end Tab leaves the canvas, so it never traps focus.
         when: (e) => selectedSlideIndex < slideSteps.length - 1 && onCanvas(e),
         run: () => cycle(1),
       },
@@ -519,7 +506,6 @@ export function useCanvasTools(
     preset,
   ]);
 
-  // Ahead of every other row, so typing into a selected callout never triggers a tool key.
   const typeRows = useMemo<StudioShortcut[]>(
     () => [
       {

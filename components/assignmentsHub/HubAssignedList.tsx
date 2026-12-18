@@ -85,7 +85,6 @@ import {
 } from '@/components/common/library/assigned/assignedCounts';
 
 const HUB = 'assignments-hub';
-/** The hub has no monitor or grader of its own, so its main button only lets a class in or shows the roster. */
 const HUB_MAIN_KINDS: readonly AssignedActionKind[] = [
   'open',
   'resume',
@@ -106,7 +105,6 @@ type HubItem =
   | { id: string; status: AssignedStatus; quiz: QuizAssignedRowModel }
   | { id: string; status: AssignedStatus; other: OtherRowModel };
 
-/** Rows still being worked; mirrors the Quiz tab's live-data test for any kind. */
 function wantsLiveData(run: OtherRun): boolean {
   const ended = runStatus(run.status) === 'inactive';
   const published = !!run.scoreVisibility && run.scoreVisibility !== 'none';
@@ -118,14 +116,12 @@ function wantsLiveData(run: OtherRun): boolean {
   );
 }
 
-/** A Mini App assigned to several classes: its submissions can't be placed in one. */
 const miniAppByClass = (kind: OtherKind, run: OtherRun) =>
   kind === 'mini-app' && Object.keys(run.periodAccess ?? {}).length > 1;
 
 const pathOf = (kind: OtherKind, sessionId: string) =>
   `${SESSIONS_COLLECTION_BY_KIND[kind]}/${sessionId}/${SUBCOLLECTION_BY_KIND[kind]}`;
 
-/** Response docs per session path, one listener per live row. */
 function useResponsesByPath(paths: readonly string[]) {
   const key = paths.join('|');
   const [byPath, setByPath] = useState<Record<string, unknown[]>>({});
@@ -166,11 +162,9 @@ function useResponsesByPath(paths: readonly string[]) {
   return byPath;
 }
 
-/** One kind's responses as the row counts them, plus how many await a grade (null when unknown). */
 function tally(
   kind: OtherKind,
   docs: readonly unknown[],
-  /** The one class a Mini App's classless submissions belong to, when it has just one. */
   onlyClass?: string
 ): { responses: AssignedResponse[]; needsGrading: number | null } {
   switch (kind) {
@@ -178,7 +172,6 @@ function tally(
       const responses = (docs as VideoActivityResponse[]).map(
         videoActivityAssignedResponse
       );
-      // Written answers need the questions to tell; the Video Activity tab owns that count.
       return {
         responses,
         needsGrading: responses.some((r) => r.submitted) ? null : 0,
@@ -202,7 +195,6 @@ function tally(
         needsGrading: 0,
       };
     case 'activity-wall': {
-      // One student is one response, however many posts they made; teacher posts don't count.
       const authors = new Set(
         (docs as { authorUid?: string; authorRole?: string }[])
           .filter((d) => d.authorRole !== 'teacher')
@@ -224,15 +216,12 @@ function tally(
 }
 
 interface HubAssignedListProps {
-  /** The hub's filtered rows; the list keeps their order of kinds and ids only. */
   rows: readonly UnifiedAssignmentRow[];
   sources: UnifiedAssignmentSources;
   loading: boolean;
   rosters: ClassRoster[];
   selectedId: string | null;
-  /** `open` asks for the roster too, which a phone shows in place of the list. */
   onSelect: (id: string, open?: boolean) => void;
-  /** The kind's name, shown after each row's status line. */
   kindLabel: (kind: AssignmentKind) => string;
 }
 
@@ -240,7 +229,6 @@ const KindMeta: React.FC<{ label: string }> = ({ label }) => (
   <span className="whitespace-nowrap text-slate-500">{label}</span>
 );
 
-/** The Assignments hub's Assigned list: every kind on the shared rows (ASSIGNED_TAB.md D18). */
 export const HubAssignedList: React.FC<HubAssignedListProps> = ({
   rows,
   sources,
@@ -276,7 +264,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
     [askQuizCounts, askOtherCounts]
   );
 
-  // Finished rows load responses only once a class count is on screen.
   const loadedPaths = useMemo(
     () =>
       runs
@@ -299,7 +286,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
         const counted = docs
           ? tally(kind, docs, classKeys.length === 1 ? classKeys[0] : undefined)
           : null;
-        // Submissions carry no class, so a scored per-class Mini App can't tell what's turned in.
         if (counted && miniAppByClass(kind, run) && run.resultsVersion === 2)
           counted.needsGrading = docs && docs.length > 0 ? null : 0;
         const sizeOf = (rosterId: string | undefined) => {
@@ -361,7 +347,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
 
   const pick = (id: string) => () => onSelect(id);
   const monitor = (id: string) => () => onSelect(id, true);
-  // The old list's row anchor carries over to each row's title (it opens the detail pane).
   const rowAnchor = (index: number) =>
     tourFieldAttr('assignments-hub.row', HUB, `row-${index + 1}`);
 
@@ -431,7 +416,6 @@ interface OtherRowHostProps {
   index: number;
   now: number;
   rosters: ClassRoster[];
-  /** Null where a kind has none: the row shows status only. */
   actions: {
     collections: AssignmentClassCollections;
     lifecycle: AssignmentLifecycle;
@@ -443,7 +427,6 @@ interface OtherRowHostProps {
   selectAnchor: TourAnchorAttrs;
 }
 
-/** A Video Activity, Guided Learning, Mini App, Flashcards or Writing row in the hub. */
 const OtherRowHost: React.FC<OtherRowHostProps> = ({
   row,
   index,
@@ -467,9 +450,7 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
     rosters
   );
   const hasActions = actions != null;
-  // Puts the row back as it was before a Close or Move to Finished.
   const undo = (prev: OtherRun, closeOnly: boolean): Promise<void> | void => {
-    // A Writing Close puts back its saved marks; other kinds just let the class back in.
     if (closeOnly && kind !== 'writing')
       return classActions.reopenClass(null).then(() => undefined);
     if (uid && actions)
@@ -503,7 +484,6 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
   };
 
   const [reopening, setReopening] = useState(false);
-  // A single-line Close is the whole assignment, so it offers Undo.
   const closeSingle = () =>
     void runBusy(async () => {
       const prev = run;
@@ -513,7 +493,6 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
         onClick: () => void exec(async () => undo(prev, true)),
       });
     });
-  // Close for all classes or Move to Finished, with Undo.
   const closeWithUndo = (moveToDone: boolean) => {
     const prev = run;
     void runBusy(async () => {
@@ -531,7 +510,6 @@ const OtherRowHost: React.FC<OtherRowHostProps> = ({
     });
   };
   const viewOnly = status.line.kind === 'view-only';
-  // D5/D10: a row whose grading the hub can't count still has a way out of Active.
   const menuActions = hasActions
     ? assignedMenu({
         status,

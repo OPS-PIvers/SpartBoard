@@ -15,7 +15,6 @@ const mockDashboardActions = {
   updateWidget: mockUpdateWidget,
 };
 
-// Helper to render widget
 const renderWidget = (widget: WidgetData) => {
   return render(<TrafficLightWidget widget={widget} />);
 };
@@ -49,7 +48,6 @@ describe('TrafficLightWidget', () => {
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(3);
 
-    // Check that none of them have the "active" state/class
     buttons.forEach((button) => {
       expect(button.className).not.toContain('bg-red-500');
       expect(button.className).not.toContain('bg-yellow-400');
@@ -62,7 +60,7 @@ describe('TrafficLightWidget', () => {
     renderWidget(widget);
 
     const buttons = screen.getAllByRole('button');
-    const redButton = buttons[0]; // Order: Red, Yellow, Green
+    const redButton = buttons[0];
 
     expect(redButton.className).toContain('bg-red-500');
     expect(redButton.className).toContain('active');

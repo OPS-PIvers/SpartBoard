@@ -1,7 +1,3 @@
-/**
- * ExamView layouts read without AI (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E1–E4,
- * E8). Fixtures are synthetic and copy only ExamView's layout.
- */
 import { describe, it, expect } from 'vitest';
 import {
   parseDocument,
@@ -13,7 +9,6 @@ import type { DocLine, DocSegment } from '@/utils/quizDocumentImport/types';
 const plain = (text: string): DocLine[] =>
   text.split('\n').map((t) => ({ text: t }));
 
-/** An RTF table row: one segment per cell. */
 const row = (...cells: string[]): DocLine => {
   const segments: DocSegment[] = cells.map((text) => ({ text }));
   return { text: cells.join(' '), segments };

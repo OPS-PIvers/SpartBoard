@@ -1,5 +1,3 @@
-// Quiz views the Playground had no scene for: Preview and a colleague's quiz on a shared board.
-
 import React from 'react';
 import type { QuizData } from '@/types';
 import { QuizPreview } from '@/components/widgets/QuizWidget/components/QuizPreview';
@@ -9,7 +7,6 @@ const DAY = 86_400_000;
 const NOW = Date.now();
 const noop = (): void => undefined;
 
-/** A full cells quiz with every question type a teacher writes. */
 const CELLS_QUIZ: QuizData = {
   id: 'pg-quiz-cells',
   title: 'Cell Structure Check',

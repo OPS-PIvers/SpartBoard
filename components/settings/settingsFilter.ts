@@ -9,7 +9,6 @@ import { WINDOW_STYLE_LABELS } from './schema/styleKeys';
 import { contentTierOverrides, resolveStyleFields } from './schema/styleKeys';
 
 export type IndexedField = {
-  /** Schema/style fields carry the field; Window-tier rows are label-only. */
   key: string;
   label: string;
   field?: Field;
@@ -19,7 +18,6 @@ export type IndexSection = {
   id: string;
   title: string;
   fields: IndexedField[];
-  /** Window tier: one match renders the whole tier (§3 item 2). */
   atomic?: boolean;
 };
 
@@ -71,7 +69,6 @@ function buildGroupSections(
   });
 }
 
-/** Settings-tab sections in D8 order, excluding `visibleWhen`-hidden fields. */
 export function buildSchemaSections(
   schema: WidgetSettingsSchema | null | undefined,
   ctx: FieldCtx,
@@ -80,8 +77,6 @@ export function buildSchemaSections(
   return buildGroupSections(schema, TAB_GROUPS.settings, ctx, resolve);
 }
 
-/** Style-tab sections: the widget's `display` group, the Content tier (declared `styleKeys`), then the Window tier. */
-/** Window-tier labels minus controls the widget's Content tier already covers. */
 export function windowStyleLabels(
   styleKeys: ReadonlyArray<AppearanceKey> | undefined
 ): ReadonlyArray<(typeof WINDOW_STYLE_LABELS)[number]> {
@@ -130,7 +125,6 @@ export function buildStyleSections(
   return sections;
 }
 
-/** Drops non-matching fields, then empty sections. Atomic sections keep all rows on any match. */
 export function filterSections(
   sections: IndexSection[],
   query: string

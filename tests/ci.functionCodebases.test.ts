@@ -1,4 +1,3 @@
-// Guards functions/codebases.json, firebase.json and build-codebases.mjs (docs/plans/FUNCTION_CODEBASES.md).
 import { describe, it, expect, afterEach } from 'vitest';
 import {
   mkdirSync,
@@ -103,7 +102,6 @@ const PACKAGE_JSON = `{
 const exportLine = (name: string, varName: string, prop = name) =>
   `Object.defineProperty(exports, "${name}", { enumerable: true, get: function () { return ${varName}.${prop}; } });`;
 
-// Mirrors the barrel tsc emits for functions/src/index.ts.
 const LIB_INDEX = [
   '"use strict";',
   'Object.defineProperty(exports, "__esModule", { value: true });',

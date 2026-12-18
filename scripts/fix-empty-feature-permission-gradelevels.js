@@ -160,7 +160,6 @@ async function run() {
     process.exit(0);
   }
 
-  // Firestore batches cap at 500 ops; chunk to stay well clear.
   const CHUNK = 400;
   for (let i = 0; i < toFix.length; i += CHUNK) {
     const batch = db.batch();

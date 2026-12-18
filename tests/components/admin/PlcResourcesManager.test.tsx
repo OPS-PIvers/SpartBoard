@@ -17,12 +17,6 @@ vi.mock('@/context/useDialog', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    // kindBadge.* labels get a distinguishable [translated] wrapper so a
-    // test can prove getKindLabel(t, kind) actually routes through t()
-    // rather than reading the raw KIND_LABELS constant — both would
-    // otherwise resolve to the identical string via defaultValue
-    // passthrough, making a regression (reverting to KIND_LABELS[kind])
-    // pass silently. Same pattern as PlcResourcesBody.test.tsx.
     t: (_k: string, o?: { defaultValue?: string }) =>
       _k.startsWith('plcDashboard.resources.kindBadge.')
         ? `[${o?.defaultValue}]`
@@ -60,9 +54,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: mockAddToast }),
 }));
 
-// The manager now embeds the admin PLC recovery panel, which reads useAuth for
-// its (isAdmin + same-org) gating. These tests focus on the resources surface,
-// so mock useAuth to a non-admin → the recovery panel self-hides.
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ isAdmin: false, orgId: null }),
 }));
@@ -73,7 +64,6 @@ describe('PlcResourcesManager', () => {
     mockCreateResource.mockResolvedValue('new-res-id');
     mockUpdateResource.mockResolvedValue(undefined);
     mockDeleteResource.mockResolvedValue(undefined);
-    // Reset to the default empty-resource list each test (overridden where needed).
     vi.mocked(usePlcResources).mockReturnValue({
       resources: [],
       loading: false,
@@ -104,18 +94,15 @@ describe('PlcResourcesManager', () => {
     render(<PlcResourcesManager />);
     fireEvent.click(screen.getByRole('button', { name: /add resource/i }));
 
-    // Fill title
     fireEvent.change(screen.getByPlaceholderText(/unit 3 planning doc/i), {
       target: { value: 'Spring PD Doc' },
     });
-    // Fill refId
     fireEvent.change(
       screen.getByPlaceholderText(/https:\/\/docs\.google\.com/i),
       {
         target: { value: 'https://docs.google.com/d/spring' },
       }
     );
-    // Scope is 'all' by default — submit
 
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
@@ -137,7 +124,6 @@ describe('PlcResourcesManager', () => {
     render(<PlcResourcesManager />);
     fireEvent.click(screen.getByRole('button', { name: /add resource/i }));
 
-    // Fill refId but not title
     fireEvent.change(
       screen.getByPlaceholderText(/https:\/\/docs\.google\.com/i),
       {
@@ -165,9 +151,7 @@ describe('PlcResourcesManager', () => {
         target: { value: 'https://docs.google.com/d/x' },
       }
     );
-    // Switch to Selected PLCs
     fireEvent.click(screen.getByRole('radio', { name: /selected plcs/i }));
-    // Don't select any PLC
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() => {
@@ -192,7 +176,6 @@ describe('PlcResourcesManager', () => {
       }
     );
 
-    // Switch to Selected PLCs and pick one
     fireEvent.click(screen.getByRole('radio', { name: /selected plcs/i }));
     fireEvent.click(screen.getByRole('checkbox', { name: /ela plc/i }));
 
@@ -273,10 +256,6 @@ describe('PlcResourcesManager', () => {
   });
 
   it('renders a resource row kind badge translated via t(), not the raw KIND_LABELS constant', () => {
-    // Regression: getKindLabel(t, res.kind) must actually call t() so the
-    // badge can be localized — reverting it to a direct KIND_LABELS[kind]
-    // lookup would previously have passed every test in this file silently,
-    // since both resolve to the same string via defaultValue passthrough.
     vi.mocked(usePlcResources).mockReturnValue({
       resources: [
         {

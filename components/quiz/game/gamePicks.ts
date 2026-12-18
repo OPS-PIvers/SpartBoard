@@ -1,4 +1,3 @@
-// Choose-N picks for a Review game live on the device; the server learns them from what gets answered.
 const keyFor = (sessionId: string, studentUid: string) =>
   `spartboard:quizGamePicks:${sessionId}:${studentUid}`;
 

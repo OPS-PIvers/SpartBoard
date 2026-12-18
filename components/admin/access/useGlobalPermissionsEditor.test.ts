@@ -16,7 +16,6 @@ vi.mock('firebase/firestore', () => ({
   getDocs: vi.fn(() => Promise.resolve({ forEach: () => undefined })),
   serverTimestamp: vi.fn(),
   setDoc: setDocMock,
-  // The save writes inside a transaction; route its write through setDocMock.
   runTransaction: async (
     _db: unknown,
     fn: (tx: {

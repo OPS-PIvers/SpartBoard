@@ -23,8 +23,6 @@ describe('zoomMapping', () => {
     });
 
     it('maps slider value 75 to 3× (300%)', () => {
-      // Slider 75 sits halfway through the upper half: (75 - 50) / 50 = 0.5,
-      // and zoom = 1 + 0.5 * (5 - 1) = 3.
       expect(sliderToZoom(75)).toBe(3);
     });
 
@@ -73,7 +71,6 @@ describe('zoomMapping', () => {
     });
 
     it('rounds to two decimals so 0.1 wheel steps do not drift', () => {
-      // Float drift case: 0.1 + 0.1 + ... + 0.1 (ten times) === 0.9999999999999999
       let zoom = 0;
       for (let i = 0; i < 10; i++) zoom += 0.1;
       expect(zoom).not.toBe(1);

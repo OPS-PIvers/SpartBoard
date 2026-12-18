@@ -242,7 +242,6 @@ describe('handleCheckQuizGameAnswer', () => {
         game: { points: 2, streak: 1, last: { questionId: 'q4' } },
       },
     });
-    // 5 of 20 seconds used: 75% left → +38% speed, streak 2 → 1.5x.
     const result = await call(docs, {
       questionId: 'q1',
       answer: 'Paris',

@@ -25,7 +25,6 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  // Group collections by parent for O(1) child lookup during recursive render.
   const childrenByParent = useMemo(
     () => buildChildrenByParent(collections),
     [collections]
@@ -49,7 +48,6 @@ export const CollectionTree: React.FC<CollectionTreeProps> = ({
   );
   const isRootSelected = selectedCollectionId === null;
 
-  // Root drop zone — boards/collections dragged here move to root level.
   const { setNodeRef: setRootDropRef } = useDroppable({
     id: 'collection:root',
   });

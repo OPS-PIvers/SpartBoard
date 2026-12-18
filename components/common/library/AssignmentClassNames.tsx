@@ -10,11 +10,9 @@ import { PickedStudentGroups } from './PickedStudentNames';
 
 interface AssignmentClassNamesProps {
   names: readonly (string | null | undefined)[];
-  /** A run that went to picked students lists them too. */
   picked?: PickedStudents | null;
 }
 
-/** "N classes" in an assignment row; tap it to list every class in full. */
 export const AssignmentClassNames: React.FC<AssignmentClassNamesProps> = ({
   names,
   picked = null,

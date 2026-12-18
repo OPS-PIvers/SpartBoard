@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 
-// Regression: a slow invite read for a previous user overwrote the new user's state.
-
 type Snap = {
   exists: () => boolean;
   id: string;

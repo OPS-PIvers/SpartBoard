@@ -34,7 +34,6 @@ const setup = (
 };
 
 describe('TourAnchorPicker', () => {
-  // jsdom has no hit testing; an empty stack falls back to the event target.
   beforeEach(() => {
     document.elementsFromPoint = () => [];
   });
@@ -131,7 +130,6 @@ describe('TourAnchorPicker', () => {
     const { onPick } = setup();
     fireEvent.click(screen.getByText('Tools'), mod);
     expect(boardClick).toHaveBeenCalledTimes(1);
-    // The app sees a plain click, so modifier-aware controls still open.
     expect(boardClick.mock.calls[0][0]).toMatchObject({
       ctrlKey: false,
       metaKey: false,

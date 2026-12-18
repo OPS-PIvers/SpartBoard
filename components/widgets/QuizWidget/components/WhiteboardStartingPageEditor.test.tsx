@@ -64,7 +64,6 @@ describe('starting page edit geometry', () => {
       w: 200,
       h: 150,
     });
-    // Never past the page edge.
     const big = resizeFromCorner(r, 'se', 5000, 5000);
     expect(big.x + big.w).toBeLessThanOrEqual(1600);
     expect(big.y + big.h).toBeCloseTo(1200);
@@ -136,7 +135,6 @@ describe('WhiteboardInsertImageModal', () => {
   });
 });
 
-// The canvas is drawn at 800x600 CSS px, so one pixel is two page units.
 const openEditor = (page: WhiteboardStartingPage) => {
   const onChange = vi.fn();
   const onClose = vi.fn();

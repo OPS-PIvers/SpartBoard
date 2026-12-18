@@ -71,7 +71,6 @@ describe('replacePiece', () => {
       link: before.link,
       kind: 'component',
     });
-    // The words stay; the variant comes from the tile.
     expect(after.kind === 'component' && after.props).toMatchObject({
       variant: 'secondary',
       children: 'Assign',
@@ -142,7 +141,6 @@ describe('replacePiece', () => {
       kind: 'shape',
       shape: 'ellipse',
     });
-    // Inside the box's 1px border, as it was on screen.
     expect(get(leaf, kid.pieceId)).toMatchObject({
       parentId: null,
       x: 109,
@@ -270,7 +268,6 @@ describe('replace helpers', () => {
         const s = add(base(), t.spec).sketch;
         const cat = galleryCategoryFor(s.pieces[0]);
         const home = GALLERY.find((g) => g.id === cat);
-        // The opened gallery offers a look-alike of the same kind.
         expect(
           home?.tiles.some(
             (x) =>

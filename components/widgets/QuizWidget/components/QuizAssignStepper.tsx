@@ -1,4 +1,3 @@
-// Quiz assign on the accordion stepper (docs/plans/shipped/ASSIGN_STEPPER.md PR 3).
 import { GoogleDriveService } from '@/utils/googleDriveService';
 import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +85,6 @@ import {
 
 export interface QuizAssignStepperProps {
   title: string;
-  /** Every roster; ones that failed to load are not offered. */
   rosters: ClassRoster[];
   classes: AssignClassesValue;
   onClassesChange: (next: AssignClassesValue) => void;
@@ -94,50 +92,37 @@ export interface QuizAssignStepperProps {
   onWhenChange: (next: AssignWhenValue) => void;
   behavior: QuizBehaviorSettings;
   onBehaviorChange: (next: QuizBehaviorSettings) => void;
-  /** Omit to leave out per-student modifications (PLC quiz assign). */
   modifications?: {
     targeting: AssignTargetingValue;
     onTargetingChange: (next: AssignTargetingValue) => void;
     quizContext: ModificationsQuizContext;
-    /** Any question carries its own time limit, so the time rule applies without a quiz-wide one. */
     hasQuestionTimeLimits?: boolean;
-    /** Some question has a modified version, so groups can opt into it. */
     hasModifiedQuestions?: boolean;
-    /** Some question has a Level 2 version, so groups can pick Level 2. */
     hasLevel2Questions?: boolean;
   };
-  /** Omit when sharing is fixed (PLC quiz assign, D21): no Sharing step. */
   sharing?: {
     value: SharingStepValue;
     onChange: (next: SharingStepValue) => void;
     plcs: readonly Plc[];
   };
   periodAccess?: AssignPeriodAccessContext;
-  /** Students or Staff; omit to leave out the switch (PLC quiz assign). */
   audience?: AssignAudienceState;
   hasManualGrading: boolean;
   handRaiseMode: QuizHandRaiseMode;
   submitLabel: string;
-  /** Offer written questions on paper; omit to leave the step out. */
   written?: React.ComponentProps<typeof WrittenAnswersStep>;
-  /** Leaves the stepper for the paper print flow; omit when paper sheets are off. */
   onAssignOnPaper?: () => void;
-  /** A modification group can print its version. */
   printedVersionsAvailable?: boolean;
   onClose: () => void;
   onSubmit: (extra: {
     printedGroups: PrintedGroupPick[];
-    /** What the Modifications step shows, so assign serves exactly that. */
     overridesByKey?: AssignTargetingValue['overridesByKey'];
   }) => void | Promise<void>;
-  /** A failed save, shown above the steps while the stepper stays open. */
   error?: string | null;
-  /** Quiz settings on a launched assignment: same steps, opened on what was saved. */
   edit?: QuizAssignStepperEdit;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
   onEditOpen?: AssignOpenProps['onEditOpen'];
-  /** Quiz passwords (flag `assignment-passwords`); omit to leave them out. */
   passwords?: {
     value: AssignPasswordsValue;
     onChange: (next: AssignPasswordsValue) => void;
@@ -145,22 +130,15 @@ export interface QuizAssignStepperProps {
 }
 
 export interface QuizAssignStepperEdit {
-  /** The assignment's saved per-student overrides; the step opens with them as groups. */
   savedOverrides: Record<string, StudentOverride>;
-  /** Classes it went to; their students open on their saved rules, not the class presets. */
   savedClassIds: readonly string[];
-  /** Languages the live session serves; any other is flagged, since nothing translates after assign. */
   servedLocales: readonly string[];
-  /** Set when it went to picked students: only they can join a group. */
   targetKeys?: ReadonlySet<string>;
   inline?: boolean;
-  /** Settings' own When step: a launched assignment edits its window, not how it starts. */
   when: Omit<AssignStepDef, 'id' | 'title'>;
-  /** PLC results sharing, which settings starts and stops right away. */
   sharing?: Omit<AssignStepDef, 'id' | 'title'>;
   submitIcon?: LucideIcon;
   disabled?: boolean;
-  /** The assignment went to staff, who never hear read aloud. */
   staff?: boolean;
 }
 
@@ -201,18 +179,15 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   const groupsOn = !!modifications;
   const usable = rosters.filter((r) => !r.loadError);
   const staff = audience?.audience === 'staff';
-  // Every roster, not just the checked ones, so a student on two rosters carries both presets.
   const allRows = modificationRows({ rosters: usable });
   const presetByKey = new Map(
     allRows.map((row) => [row.key, row.defaultOverride] as const)
   );
-  // Editing, a saved class's students open on what was saved; a newly checked class brings its presets.
   const savedClass = new Set(edit?.savedClassIds ?? []);
   const startingRule = (row: { key: string; rosterId: string }) =>
     edit && (row.key in edit.savedOverrides || savedClass.has(row.rosterId))
       ? groupRulesOf(edit.savedOverrides[row.key])
       : presetByKey.get(row.key);
-  // Students the step reaches for these classes; their class presets arrive as groups.
   const reachedRows = (next: AssignClassesValue) =>
     groupsOn && !staff
       ? rowsInClasses(
@@ -242,12 +217,10 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
       new Set()
     )
   );
-  // What the step opened with, so Save rewrites only the students whose rules changed.
   const [openedWith] = useState(() => ({ groups, seeded }));
   const picked = staff
     ? []
     : usable.filter((r) => classes.classIds.includes(r.id));
-  // A launched assignment edits its window in its own When step, so only a new assign offers a time each.
   const timedStudents = useStudentsToTime(
     classes,
     usable,
@@ -257,8 +230,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   const inPlc = !!sharing && isSharingStepAvailable(plcs, 'work');
   const ctx = { kind: 'work' as const, inPlc };
   const needsPlc = !!sharing && inPlc && sharingNeedsPlc(sharing.value, plcs);
-  // Staff hides the Due row, so a due date can't hold Assign back.
-  // Editing, settings checks its own window through `edit.disabled`.
   const backwards =
     !edit &&
     whenBackwards(
@@ -276,7 +247,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     );
 
   const groupRows = reachedRows(classes);
-  // Supports already in use, by a class preset or the saved assignment, are never deleted here.
   const keepFileIds = new Set([
     ...standingDriveFileIds(allRows),
     ...Object.values(edit?.savedOverrides ?? {}).flatMap((o) =>
@@ -290,12 +260,10 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     sessionMinutes != null || modifications?.hasQuestionTimeLimits
       ? 'Same as class'
       : undefined;
-  // Without a time limit the time rule does nothing, so the summary leaves it out; the override stays for when one is set.
   const withTime = (list: ModificationGroup[]) =>
     timeLimitLabel
       ? list
       : list.map((g) => ({ ...g, time: 'standard' as const }));
-  // Every roster, not just the checked ones, so re-checking a class keeps its students' rules.
   const groupOverrides = (
     list: ModificationGroup[],
     shown: ReadonlySet<string>
@@ -319,7 +287,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     });
   };
 
-  // A newly reached student brings their class presets in as a group, once.
   const changeClasses = (next: AssignClassesValue) => {
     onClassesChange(next);
     const rows = reachedRows(next);
@@ -382,7 +349,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           periodAccess={periodAccess}
           manualAvailable
           staff={staff}
-          // Every quiz saves class rows, so each class keeps its own Opens and Closes.
           perClass
           students={timedStudents}
         />
@@ -401,9 +367,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     }).map((step) => [step.id, step])
   );
 
-  // The last step holds written answers, raise a hand, read aloud and PLC sharing.
   const handRaiseShown = !edit && handRaiseMode === 'teacher-choice';
-  // Whole-class read aloud; only signed-in students hear it, so staff assignments leave it out.
   const readAloudShown =
     !staff &&
     edit?.staff !== true &&
@@ -434,7 +398,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           : formatSharingValue(sharing.value, { plcs })
         : null,
   ].filter((part): part is string => !!part);
-  // Only what differs from the defaults is named, so the summary stays short.
   const lastValue =
     lastParts.join(', ') ||
     (writtenShown
@@ -473,7 +436,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     (id) => id !== 'sharing'
   );
   if (bodies.sharing) stepIds.push('sharing');
-  // The step stays listed before a class is picked so later steps keep their numbers.
   const modsListed = groupsOn && !!modifications && !staff;
   const modsShown = modsListed && picked.length > 0;
   if (modsListed) {
@@ -543,7 +505,6 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     <AssignStepper
       isOpen
       onClose={() => {
-        // Closing without assigning leaves the shared support copies unused.
         const token = auth?.googleAccessToken;
         const drive = token
           ? new GoogleDriveService(token, auth.refreshGoogleToken)

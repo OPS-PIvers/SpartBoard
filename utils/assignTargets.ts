@@ -1,5 +1,3 @@
-/** Turns the assign stepper's Classes value into `setAssignmentTargetsV1` input (D5b). */
-
 import type { ClassRoster, StudentOverride, StudentTargetRef } from '@/types';
 import {
   buildSetAssignmentTargetsPayload,
@@ -13,34 +11,28 @@ import {
 } from '@/utils/studentTargetRef';
 import { isEmptyStudentOverride } from '@/utils/rosterDefaultOverrides';
 
-/** The Classes step value: picked roster ids, and per-roster student picks (missing key = all students). */
 export interface AssignClassesValue {
   classIds: string[];
   studentsByClass: Record<string, StudentTargetRef[]>;
 }
 
-/** The expanded targets plus the session classes narrowed to their picked students. */
 export interface MixedTargeting {
   targeting: AssignTargetingValue;
-  /** Session class ids (`classlinkClassId` / `testClassId`) that only picked students receive. */
   studentTargetClassIds: string[];
 }
 
-/** Roster ids the teacher narrowed to individual students. */
 export function partialRosterIds(value: AssignClassesValue): string[] {
   return value.classIds.filter(
     (id) => (value.studentsByClass[id]?.length ?? 0) > 0
   );
 }
 
-/** Every session class id a roster contributes (ClassLink and test), none for a hand-built one. */
 function sessionClassIdsFor(roster: ClassRoster): string[] {
   return [roster.classlinkClassId, roster.testClassId]
     .map((id) => id?.trim() ?? '')
     .filter((id) => id.length > 0);
 }
 
-/** Whole classes expand as today; partial classes target only their picked students. */
 export function expandMixedTargeting(
   value: AssignTargetingValue,
   classes: AssignClassesValue,
@@ -56,7 +48,6 @@ export function expandMixedTargeting(
     selectedRosterIds: [...partial],
   });
   const partialRowByKey = new Map(partialRows.map((row) => [row.key, row]));
-  // Partial-class students are decided by the picks, never by a stored target.
   const wholeExpanded = expandClassTargeting(
     {
       ...value,
@@ -89,7 +80,6 @@ export function expandMixedTargeting(
     }
   }
 
-  // A class id a whole roster also maps to stays whole, or that roster's students would lose it.
   const wholeIds = new Set(whole);
   const wholeClassIds = new Set(
     rosters.filter((r) => wholeIds.has(r.id)).flatMap(sessionClassIdsFor)
@@ -117,7 +107,6 @@ export function expandMixedTargeting(
   };
 }
 
-/** A saved assignment's student picks per roster, for the classes it narrowed to picked students. */
 export function savedStudentsByClass(
   saved: {
     targetStudents?: StudentTargetRef[];
@@ -141,7 +130,6 @@ export function savedStudentsByClass(
   return out;
 }
 
-/** Callable payload; `previous` is the last saved value, undefined on first assign. */
 export function buildMixedTargetsPayload(
   previous: MixedTargeting | undefined,
   current: MixedTargeting
@@ -150,7 +138,6 @@ export function buildMixedTargetsPayload(
     previous?.targeting,
     current.targeting
   );
-  // Sent whenever either side narrows, so un-narrowing a class reaches the server.
   const narrowingChanged =
     current.studentTargetClassIds.length > 0 ||
     (previous?.studentTargetClassIds.length ?? 0) > 0;

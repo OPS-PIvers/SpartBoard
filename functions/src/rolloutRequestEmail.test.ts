@@ -97,7 +97,6 @@ describe('buildRolloutRequestEmail', () => {
       expect(text).toContain(value);
       expect(html).toContain(value);
     }
-    // User-controlled content is escaped in the HTML body.
     expect(html).toContain('conference &amp; want it!');
     expect(html).not.toContain('conference & want it!');
   });

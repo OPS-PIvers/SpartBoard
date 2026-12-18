@@ -31,7 +31,6 @@ import { TourStepList } from '@/components/tours/TourStepList';
 import { useCanRunLiveTour } from '@/components/tours/useCanRunLiveTour';
 import { Spinner } from '@/components/common/Spinner';
 
-// Lazy so the Help modal never pulls the Guided Learning player until a guide opens.
 const GuidedLearningPlayer = lazy(() =>
   import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer').then(
     (m) => ({ default: m.GuidedLearningPlayer })
@@ -48,7 +47,6 @@ type GlState =
   | { status: 'ready'; set: GuidedLearningSet }
   | { status: 'missing' };
 
-// Keyed on setId by the caller, so a different set remounts instead of resetting state in an effect.
 const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   setId,
   fill,
@@ -59,7 +57,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   const [state, setState] = useState<GlState>({ status: 'loading' });
   const canRunLive = useCanRunLiveTour();
   const hasTour = useFirstRunnableTour([setId], !fill && canRunLive) !== null;
-  // Admins can open a tour that was never published in the editor; teachers never see it.
   const draftOnly =
     !hasTour &&
     !!isAdmin &&
@@ -72,7 +69,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
     loadBuildingSet(setId)
       .then((set) => {
         if (cancelled) return;
-        // A web tour plays through the extension, never here.
         setState(
           set && !isWebTourSet(set)
             ? { status: 'ready', set }
@@ -88,7 +84,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
     };
   }, [setId]);
 
-  // Staff outside the district can't read building sets, so a published tour falls back to its snapshot.
   const snapshot =
     published.tour && !isWebTourSet(published.tour.set)
       ? published.tour.set
@@ -115,8 +110,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   }
 
   const editDraft = draftOnly && tourStepsOf(set).length > 0;
-  // The published snapshot is what Start Live Tour plays, so it is what the steps read from.
-  // Only admins read an unpublished draft's steps; teachers keep the player until a snapshot exists.
   const stepsSet = snapshot ?? (isAdmin ? set : null);
   if (published.loaded && stepsSet && liveTourStepsOf(stepsSet).length > 0) {
     const start = hasTour || editDraft;
@@ -228,7 +221,6 @@ export const HelpResourceViewer: React.FC<HelpResourceViewerProps> = ({
     void incrementHelpOpenCount(item.id);
   }, [item.id]);
 
-  // Esc and browser chrome can exit fullscreen without us, so mirror the DOM state.
   useEffect(() => {
     const sync = () =>
       setIsFullscreen(

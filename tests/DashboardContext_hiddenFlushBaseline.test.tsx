@@ -1,15 +1,3 @@
-/**
- * Regression test: a hidden-tab flush (backgrounding the tab mid-edit) must
- * advance the save baseline on success, the same way the normal debounced
- * autosave does. Without that, `lastSavedFieldsRef` stays pinned to the
- * pre-edit snapshot forever, so the per-widget merge in the onSnapshot
- * handler keeps comparing every future incoming snapshot against a stale
- * baseline — permanently treating the already-synced widget as "changed
- * locally" and discarding any later legitimate edit another device makes to
- * that same widget, until this device happens to make another edit of its
- * own (which is the only remaining path that refreshes the baseline).
- */
-
 import React, { useEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -17,13 +5,6 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext_merge.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — a fresh object per render would churn the `user`
-// dependency on the dashboards-subscription effect and reset `loading` to
-// true on every commit, trapping the flush effect's `!loading` gate.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -49,10 +30,6 @@ let capturedSnapshotCb: SnapshotCb | null = null;
 
 const mockSaveDashboard = vi.fn().mockResolvedValue(Date.now());
 
-// Stable singleton objects — a fresh object (or fresh vi.fn() inside one) per
-// render churns the mount effect's `subscribeToDashboards`/`saveDashboard`
-// deps, re-triggering `setLoading(true)` on every commit and permanently
-// trapping any effect gated on `!loading` (the hidden/teardown flush).
 const firestoreMock = {
   saveDashboard: mockSaveDashboard,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -147,10 +124,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -225,10 +198,6 @@ async function pushSnapshot(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('DashboardContext hidden-tab flush baseline', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -249,7 +218,6 @@ describe('DashboardContext hidden-tab flush baseline', () => {
     );
     await pushSnapshot([initialDashboard]);
 
-    // Local edit on widget A.
     await act(async () => {
       stateRef.current?.updateWidget('wA', {
         config: { text: 'local-A' },
@@ -263,9 +231,6 @@ describe('DashboardContext hidden-tab flush baseline', () => {
       expect(wA?.config).toMatchObject({ text: 'local-A' });
     });
 
-    // Background the tab — this fires the hidden-tab flush, which saves
-    // widget A's edit via the baselined merge write (saveDashboard resolves
-    // through the mock, simulating a successful Firestore transaction).
     const visibility = vi
       .spyOn(document, 'visibilityState', 'get')
       .mockReturnValue('hidden');
@@ -279,9 +244,6 @@ describe('DashboardContext hidden-tab flush baseline', () => {
     }
     expect(mockSaveDashboard).toHaveBeenCalledTimes(1);
 
-    // A co-teacher, on another device, now makes a *later* legitimate edit to
-    // the very widget this device already flushed — well after the flush
-    // landed, so it is not this device's own echo.
     await pushSnapshot([
       {
         ...makeDashboard([
@@ -292,9 +254,6 @@ describe('DashboardContext hidden-tab flush baseline', () => {
       },
     ]);
 
-    // The flushed widget was already synced — this device should accept the
-    // co-teacher's newer edit to it, exactly as it would for any other
-    // widget it hasn't touched since its last confirmed save.
     await waitFor(() => {
       const wA = stateRef.current?.activeDashboard?.widgets.find(
         (w) => w.id === 'wA'

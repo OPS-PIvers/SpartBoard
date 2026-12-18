@@ -3,7 +3,6 @@ import { orderServedQuestions } from '@/utils/questionBanks';
 import { shuffleForStudent } from '@/utils/quizLiveView';
 import type { CaseloadQuestionOrder } from '@/utils/supportStaff/caseload';
 
-/** The questions in the order this student's device shows them, so staff and student count the same way. */
 export function inStudentOrder(
   questions: QuizQuestion[],
   response: Pick<
@@ -21,7 +20,6 @@ export function inStudentOrder(
     ? shuffleForStudent(served, response, order.sections)
     : served;
   const rank = new Map(ordered.map((q, i) => [q.id, i] as const));
-  // A question the order doesn't know keeps its place after the known ones.
   return questions
     .map((q, i) => ({ q, r: rank.get(q.id) ?? ordered.length + i }))
     .sort((a, b) => a.r - b.r)

@@ -13,14 +13,12 @@ interface FolderViewSidebarOptions extends Omit<
     folderId: string,
     color: LibraryFolderColor | null
   ) => Promise<void>;
-  /** Shown as Move up and Move down in each folder menu. */
   reorderSiblings?: (
     parentId: string | null,
     orderedIds: string[]
   ) => Promise<void>;
 }
 
-/** FolderSidebar props for folder colours and the delete dialog. */
 export function useFolderViewSidebar({
   setFolderColor,
   reorderSiblings,
@@ -29,7 +27,6 @@ export function useFolderViewSidebar({
   FolderSidebarProps,
   'onSetFolderColor' | 'folderDelete' | 'onReorderSiblings'
 > {
-  // PLC pages render outside DashboardProvider, where there is nowhere to toast.
   const addToast =
     useContext(DashboardActionsContext)?.addToast ??
     use(DashboardContext)?.addToast;

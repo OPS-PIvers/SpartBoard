@@ -49,7 +49,6 @@ const SpendTooltip = ({
   );
 };
 
-/** Calls and estimated spend per AI model, read from `ai_call_log`. */
 export const AiModelSpendPanel: React.FC = () => {
   const [range, setRange] = useState<AnalyticsDayRange>(30);
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(

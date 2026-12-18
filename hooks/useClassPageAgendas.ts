@@ -1,4 +1,3 @@
-// The Course copies on a Class page (docs/plans/COURSE_AND_AGENDA.md D11, D22): every teacher's for students, the teacher's own for the preview.
 import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -22,7 +21,6 @@ export interface ClassPageCopyRow {
 }
 
 export interface ClassPageAgenda extends CourseAgenda {
-  /** Set only when co-teachers point at different decks (D22). */
   teacherName: string | null;
 }
 
@@ -31,7 +29,6 @@ export interface ClassPageView {
   links: CoursePinnedLink[];
 }
 
-/** Reads one stored copy defensively; the server wrote it, but the page never trusts its shape. */
 export function readClassPageCopy(
   teacherUid: string,
   data: Record<string, unknown> | undefined
@@ -45,7 +42,6 @@ export function readClassPageCopy(
   };
 }
 
-/** One Agenda when every teacher shares a deck, one per teacher by name when they differ; links merged without repeats. */
 export function classPageView(
   copies: readonly ClassPageCopyRow[]
 ): ClassPageView {
@@ -82,11 +78,9 @@ export function classPageView(
 
 const EMPTY: ClassPageView = { agendas: [], links: [] };
 
-/** Live Class page content for `classId`; `teacherUid` limits it to that teacher's own copy (the preview). Errors show nothing. */
 export function useClassPageAgendas(
   classId: string | null,
   teacherUid?: string | null,
-  /** The student's district claim; outside Orono the list filters on it (firestore.rules studentDistrictOk). */
   orgId?: string | null
 ): ClassPageView {
   const districtFilter = orgId && orgId !== 'orono' ? orgId : '';

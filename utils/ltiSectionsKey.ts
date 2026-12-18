@@ -1,4 +1,3 @@
-/** The Schoology sections a session has seen; a new one launching changes it so names refetch. */
 export function ltiSectionsKey(
   session:
     | {

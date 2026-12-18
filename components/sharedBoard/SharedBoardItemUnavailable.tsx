@@ -1,5 +1,3 @@
-// A colleague's item on a shared board whose board copy is still loading or isn't there yet.
-
 import React from 'react';
 import { Hourglass } from 'lucide-react';
 import { useDashboardCanvasSelector } from '@/context/dashboardCanvasStore';
@@ -7,7 +5,6 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { Spinner } from '@/components/common/Spinner';
 
 export const SharedBoardItemUnavailable: React.FC<{
-  /** The item's name in the notice, such as "quiz" or "Video Activity". */
   label: string;
   loading: boolean;
   title: string | null | undefined;

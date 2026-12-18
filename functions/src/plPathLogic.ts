@@ -1,10 +1,8 @@
-// Professional Learning paths on the server (docs/plans/PROFESSIONAL_LEARNING.md L20, L21, B17); walkPath mirrors config/professionalLearningPaths.ts.
 import type { PlProgress } from './plProgressLogic';
 
 export const PATH_TYPE = 'path';
 export const MAX_PATH_MODULES = 20;
 const MAX_BRANCHES = 6;
-/** A route target that finishes the path. */
 export const FINISH = '';
 
 export interface PathBranch {
@@ -38,7 +36,6 @@ export interface PlPath {
 
 export interface WalkModuleFacts {
   completed: boolean;
-  /** Each scored Part's percent, by Part id. */
   scores: Record<string, number>;
 }
 
@@ -95,7 +92,6 @@ function readNext(raw: unknown): PathNext {
   return { kind: 'go', to: str(r.to, 40) };
 }
 
-/** A stored path, or null when the doc is not one. */
 export function readPath(data: unknown): PlPath | null {
   const d = rec(data);
   if (d.type !== PATH_TYPE) return null;
@@ -116,7 +112,6 @@ export function readPath(data: unknown): PlPath | null {
   };
 }
 
-/** Which of a node's routes a learner takes: 'to', 'pass', 'otherwise' or a branch index, as the client map names them. */
 export type PathOutlet = 'to' | 'pass' | 'otherwise' | number;
 
 export function outletTaken(
@@ -143,7 +138,6 @@ export function outletTaken(
   }
 }
 
-/** Where one of a node's routes leads. */
 export function outletTarget(next: PathNext, outlet: PathOutlet): string {
   switch (next.kind) {
     case 'go':
@@ -158,7 +152,6 @@ export function outletTarget(next: PathNext, outlet: PathOutlet): string {
   }
 }
 
-/** Where one node's route sends a learner who finished its module (L21); a missing score takes Otherwise. */
 export function nextTarget(
   next: PathNext,
   scores: Record<string, number>,
@@ -167,7 +160,6 @@ export function nextTarget(
   return outletTarget(next, outletTaken(next, scores, me));
 }
 
-/** Follows the path from its first module through each finished one; routes never fail anyone (L21). */
 export function walkPath(
   nodes: readonly PathNode[],
   facts: (moduleId: string) => WalkModuleFacts | undefined,
@@ -191,7 +183,6 @@ export function walkPath(
   return { route, finished: false };
 }
 
-/** What a module's progress tells the walk: finished, and each scored Part's percent. */
 export function moduleFacts(progress: PlProgress | null): WalkModuleFacts {
   const scores: Record<string, number> = {};
   for (const [partId, done] of Object.entries(progress?.parts ?? {})) {
@@ -200,7 +191,6 @@ export function moduleFacts(progress: PlProgress | null): WalkModuleFacts {
   return { completed: progress?.state === 'completed', scores };
 }
 
-/** The path's own progress once its walk is finished: the route's modules as its parts. */
 export function pathProgress(
   pathId: string,
   path: PlPath,

@@ -11,7 +11,6 @@ import {
 
 export interface CopyIconScan {
   copyViolations: number;
-  /** First few offending strings, trimmed, for the scorecard evidence. */
   copyExamples: string[];
   iconLibraries: string[];
   inlineSvgs: number;
@@ -57,7 +56,6 @@ export function scanCopyAndIcons(files: SourceFileText[]): CopyIconScan {
   };
 }
 
-/** Level 1 is the only level the descriptors let a script decide (violations or mixed icon styles). */
 export function impliedCopyLevel(s: CopyIconScan): Level | null {
   return s.copyViolations > 0 || s.iconLibraries.length > 1 ? 1 : null;
 }

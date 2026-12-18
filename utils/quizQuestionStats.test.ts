@@ -177,7 +177,6 @@ describe('computeQuestionStats', () => {
       ),
       'q1'
     );
-    // a: 0 + 2 of 4 = 50%; b: 4 + 0 clamped to 4 of 4 = 100%.
     expect(stats.averagePct).toBe(75);
     expect(stats.autoTotal).toBe(2);
     expect(stats.correct).toBe(1);

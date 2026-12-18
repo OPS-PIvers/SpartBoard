@@ -1,4 +1,3 @@
-// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|dbq|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty|large]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -251,7 +250,6 @@ const DREAM_HOME = {
   ],
 } as Rubric;
 
-// A 1-to-4 proficiency rubric with three categories: the Levels rubric a Scale curve fits best.
 const PROFICIENCY: Rubric = {
   id: 'r-proficiency',
   title: 'Argument writing',
@@ -442,7 +440,6 @@ const draft = (
     : {}),
 });
 
-/** `view` and `fill` let the Playground show one view filling its widget window. */
 export const WritingGraderDevHarness: React.FC<{
   view?: string;
   fill?: boolean;
@@ -510,7 +507,6 @@ export const WritingGraderDevHarness: React.FC<{
     }),
     [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext]
   );
-  // Per-student results on the Students list: Liam hidden, Ava shown with feedback until changed.
   const [overrides, setOverrides] = useState<
     Record<string, WritingResultsOverride>
   >(() => ({

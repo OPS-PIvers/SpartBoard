@@ -18,17 +18,6 @@ export interface DraftRow {
   restrictedStudentIds?: string[];
 }
 
-/**
- * State hook for the row-based roster editor.
- *
- * Each row is an explicit DraftRow (not a slice of three parallel textarea
- * strings). This makes point edits, deletes, and reorders trivial while
- * still supporting fast bulk entry via paste.
- *
- * PIN auto-assignment (zero-padding) is handled downstream by
- * `useRosters.assignPins` on save — we intentionally pass raw empty
- * strings through when the user hasn't provided PINs.
- */
 export function useRosterRowsState(roster: ClassRoster | null) {
   const [name, setName] = useState(roster?.name ?? '');
   const [rows, setRows] = useState<DraftRow[]>(
@@ -76,11 +65,6 @@ export function useRosterRowsState(roster: ClassRoster | null) {
     );
   }, []);
 
-  /**
-   * Toggle a mutual restriction between two students. Mirrors the change
-   * on both sides so the in-memory invariant matches what the normalizer
-   * will emit on save.
-   */
   const toggleRestriction = useCallback(
     (studentId: string, otherId: string) => {
       if (studentId === otherId) return;
@@ -109,11 +93,6 @@ export function useRosterRowsState(roster: ClassRoster | null) {
     []
   );
 
-  /**
-   * Multi-line paste into a first-name input. First line replaces the target
-   * row's name fields; remaining lines become new rows inserted after it.
-   * When lastNames are shown, splits each line on the last space.
-   */
   const bulkPasteInto = useCallback(
     (targetRowId: string, pasted: string, splitLastName: boolean) => {
       const lines = pasted
@@ -165,7 +144,6 @@ export function useRosterRowsState(roster: ClassRoster | null) {
   const handleToggleLastNames = useCallback(() => {
     setShowLastNames((prev) => {
       if (prev) {
-        // Collapsing: merge last into first, then clear last
         setRows((rs) =>
           rs.map((r) => ({
             ...r,
@@ -178,7 +156,6 @@ export function useRosterRowsState(roster: ClassRoster | null) {
         );
         return false;
       } else {
-        // Expanding: split existing firstName on last space
         setRows((rs) =>
           rs.map((r) => {
             if (r.lastName) return r;
@@ -199,7 +176,6 @@ export function useRosterRowsState(roster: ClassRoster | null) {
     });
   }, []);
 
-  // Copies PINs filled in on save back onto rows the teacher hasn't touched since.
   const applyAssignedPins = useCallback((sent: Student[], saved: Student[]) => {
     const before = new Map(sent.map((s) => [s.id, s.pin]));
     const after = new Map(
@@ -220,10 +196,6 @@ export function useRosterRowsState(roster: ClassRoster | null) {
     );
   }, []);
 
-  /**
-   * Students ready to save: trimmed, skips fully-empty rows.
-   * PIN zero-padding happens in useRosters downstream.
-   */
   const validStudents = useMemo<Student[]>(
     () =>
       normalizeRestrictions(

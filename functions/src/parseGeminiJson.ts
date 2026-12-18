@@ -1,20 +1,3 @@
-/**
- * Robust JSON extraction for Gemini responses. Gemini occasionally returns
- * the requested JSON followed by a trailing explanation, markdown code
- * fences, or a stray newline. `JSON.parse` on that raw text throws
- * "Unexpected non-whitespace character after JSON …".
- *
- * This helper strips fences and trims to the outermost `{ … }` or `[ … ]`
- * slice before parsing. Callers still get a thrown error on genuinely
- * malformed JSON.
- */
-
-/**
- * Walk forward from `startPos` counting depth for `openCh`/`closeCh` pairs,
- * correctly skipping characters inside JSON strings. Returns the index of
- * the character that closes the outermost pair, or -1 if the string ends
- * before depth returns to zero.
- */
 function scanToClose(
   s: string,
   startPos: number,
@@ -60,7 +43,6 @@ export const parseGeminiJson = <T>(raw: string): T => {
     .replace(/```\s*$/i, '')
     .trim();
 
-  // Try each top-level `{`/`[` in order, skipping stray ones in leading prose (e.g. `{x}` or `[docs]`).
   let pos = 0;
   let scalarFallback: { value: unknown } | null = null;
   while (pos < fenced.length) {
@@ -76,7 +58,6 @@ export const parseGeminiJson = <T>(raw: string): T => {
     }
     try {
       const value: unknown = JSON.parse(fenced.slice(start, end + 1));
-      // A scalar-only array like a `[1]` citation in prose yields to a later real payload.
       if (
         Array.isArray(value) &&
         start > 0 &&

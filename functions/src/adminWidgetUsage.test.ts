@@ -9,7 +9,6 @@ import {
 } from './adminWidgetUsage';
 
 const DAY = 24 * 60 * 60 * 1000;
-// 5 AM in Chicago, measuring the day before.
 const NOW = Date.UTC(2026, 9, 20, 10);
 const DAY_KEY = '2026-10-19';
 
@@ -99,7 +98,6 @@ describe('WidgetUsageTracker', () => {
 describe('daily window', () => {
   it('counts only use on or after the measured district day', () => {
     const t = new WidgetUsageTracker();
-    // 11:30 PM on the 18th in Chicago is within 24h of noon on the 19th but on the day before.
     t.add('clock', 'a', { uid: 'a', at: Date.UTC(2026, 9, 19, 4, 30) });
     t.add('clock', 'b', { uid: 'b', at: Date.UTC(2026, 9, 19, 14) });
     const noon = Date.UTC(2026, 9, 19, 17);

@@ -1,5 +1,3 @@
-// Hands the Program Hub the shell's card and hero registries, which it can't import without a cycle.
-
 import type { ComponentType } from 'react';
 import type { TeamHeroRef } from '@/types';
 import { registerMentoringForeignViews } from './mentoring/teamRegistryBridge';

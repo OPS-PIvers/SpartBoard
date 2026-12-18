@@ -25,9 +25,8 @@ export const useBreathing = (patternId: BreathingPattern) => {
   const [isActive, setIsActive] = useState(false);
   const [phase, setPhase] = useState<BreathingPhase>('ready');
   const [timeLeft, setTimeLeft] = useState(0);
-  const [progress, setProgress] = useState(0); // 0 to 1 for the current phase
+  const [progress, setProgress] = useState(0);
 
-  // Refs to avoid dependency cycles in requestAnimationFrame
   const stateRef = useRef({
     isActive,
     phase,
@@ -37,7 +36,6 @@ export const useBreathing = (patternId: BreathingPattern) => {
     phaseDuration: 0,
   });
 
-  // Keep refs in sync with state
   useEffect(() => {
     stateRef.current.isActive = isActive;
     stateRef.current.phase = phase;
@@ -52,24 +50,16 @@ export const useBreathing = (patternId: BreathingPattern) => {
     setProgress(0);
   }, []);
 
-  // Update phase durations when pattern changes.
-  // When the timer is active mid-cycle, also update stateRef.phaseDuration and
-  // stateRef.startTime so the CURRENT phase runs for the new pattern's duration
-  // rather than the stale old value.  The startTime is recalculated to preserve
-  // the fraction of the phase already elapsed (progress), so the animation
-  // continues smoothly from the same visual position.
   const patternRef = useRef(pattern);
   useEffect(() => {
     const newPattern = PATTERNS[patternId];
     patternRef.current = newPattern;
 
-    // Rebase the current phase's duration (paused or running); resume derives startTime from it.
     const currentPhase = stateRef.current.phase;
     if (currentPhase !== 'ready') {
       const newPhaseDuration = newPattern[currentPhase] * 1000;
       stateRef.current.phaseDuration = newPhaseDuration;
       if (stateRef.current.isActive) {
-        // Keep the elapsed fraction so the circle does not jump; a zero-length phase ends on the next tick.
         stateRef.current.startTime =
           newPhaseDuration > 0
             ? performance.now() - stateRef.current.progress * newPhaseDuration
@@ -85,7 +75,6 @@ export const useBreathing = (patternId: BreathingPattern) => {
         const currentPhase = stateRef.current.phase;
 
         if (currentPhase === 'ready') {
-          // Fresh start from idle state
           const newPhase = 'inhale';
           setPhase(newPhase);
           const duration = patternRef.current[newPhase];
@@ -94,17 +83,12 @@ export const useBreathing = (patternId: BreathingPattern) => {
           stateRef.current.startTime = now;
           stateRef.current.phaseDuration = duration * 1000;
         } else {
-          // Resuming from a paused mid-phase position. Reconstruct startTime
-          // so that elapsed = progress * phaseDuration, preserving the
-          // exact position in the current phase rather than jumping back to
-          // the beginning of inhale.
           const { phaseDuration, progress } = stateRef.current;
           const elapsedAlready = progress * phaseDuration;
           stateRef.current.startTime = now - elapsedAlready;
         }
         return true;
       } else {
-        // Pausing — RAF loop will be cancelled by the isActive effect cleanup.
         return false;
       }
     });
@@ -122,7 +106,6 @@ export const useBreathing = (patternId: BreathingPattern) => {
       const elapsed = now - startTime;
 
       if (elapsed >= phaseDuration) {
-        // Switch to next phase
         let nextPhase: BreathingPhase;
 
         switch (phase) {
@@ -151,7 +134,6 @@ export const useBreathing = (patternId: BreathingPattern) => {
         stateRef.current.startTime = now;
         stateRef.current.phaseDuration = nextDuration * 1000;
       } else {
-        // Update current phase progress
         const currentProgress = elapsed / phaseDuration;
         const currentSecondsLeft = Math.ceil((phaseDuration - elapsed) / 1000);
 

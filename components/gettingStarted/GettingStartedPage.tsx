@@ -122,7 +122,6 @@ const TourRow: React.FC<{
   );
 };
 
-/** `/getting-started`, over the board inside the teacher shell so a tour starts on the warm board (D16). */
 export const GettingStartedPage: React.FC = () => {
   const { t } = useTranslation();
   const { user, isAdmin } = useAuth();
@@ -137,7 +136,6 @@ export const GettingStartedPage: React.FC = () => {
   const close = useCallback(() => spaNavigate('/'), []);
 
   useEffect(() => {
-    // The Restart confirm handles its own Escape.
     if (dialogOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();

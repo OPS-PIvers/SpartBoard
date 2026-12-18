@@ -6,12 +6,10 @@ import { tourAttr } from '@/config/tourAnchors';
 interface Props {
   count: number;
   index: number;
-  /** 0–1 through the current step. */
   progress: number;
   onSeek: (index: number) => void;
 }
 
-/** Per-step segments; clicking or dragging seeks to a step's start. */
 export const WatchScrubber: React.FC<Props> = ({
   count,
   index,

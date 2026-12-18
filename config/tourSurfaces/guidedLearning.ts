@@ -25,7 +25,6 @@ export const SURFACES: TourSurfaceMap = {
       'gl-manager.folder-name': 'gl-manager.folder-new',
     },
   },
-  // Hop surfaces own no anchors (the face lists the manager first): openers revealed inside the library view.
   'guidedLearning.face.in-progress': {
     label: 'Guided Learning In Progress tab (assignment cards)',
     kind: 'panel',
@@ -66,7 +65,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'library-shell.card-primary-action:guided-learning#row-1',
     parent: 'guidedLearning.face.in-progress',
     needs: ['widget-on-stage', 'library-item', 'student-data'],
-    // Widget.tsx's only anchor is the results error/view-only Back button.
     files: [
       `${GL}Widget.tsx`,
       `${GLC}GuidedLearningResults.tsx`,

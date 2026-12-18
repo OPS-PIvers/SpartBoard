@@ -12,7 +12,6 @@ export type MiniAppHtmlState =
 
 type Loaded = { id: string; html: string } | { id: string; failed: true };
 
-/** A Mini App's HTML: inline right away, or downloaded from Drive (and saved on this device) for big apps. */
 export function useMiniAppHtml(
   src: MiniAppHtmlSource | null | undefined
 ): MiniAppHtmlState {

@@ -48,7 +48,6 @@ describe('GroupReminderLayer', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();
-    // Monday 2026-09-28, 10:14:55 local.
     vi.setSystemTime(new Date(2026, 8, 28, 10, 14, 55));
   });
   afterEach(() => {

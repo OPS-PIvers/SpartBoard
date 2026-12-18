@@ -1,4 +1,3 @@
-// Admin "Words to check" across every Speak assignment, with Hear it and a practice run per word.
 import { Button } from '@/components/common/Button';
 import React, {
   Suspense,
@@ -71,12 +70,10 @@ const callList: LoadSpeakWordsToCheck = async () =>
     await httpsCallable<Record<string, never>, SpeakWordsToCheckResult>(
       functions,
       'listSpeakWordsToCheckV1',
-      // The server may take its full 120 s on a large district.
       { timeout: 125_000 }
     )({})
   ).data;
 
-// The player is only needed once an admin opens a word.
 const FlashcardPlayer = lazy(() =>
   import('@/components/flashcards/FlashcardPlayer').then((m) => ({
     default: m.FlashcardPlayer,
@@ -93,7 +90,6 @@ const WordTryModal: React.FC<{
   onClose: () => void;
 }> = ({ word, fixes, onSaveHeard, onClose }) => {
   const [adapter] = useState(() => new MemoryFlashcardAdapter());
-  // A skipped word still opens here, so an admin can check it before turning Speak back on.
   const ownFix = fixes[word.key];
   const playFixes = ownFix?.skip
     ? { ...fixes, [word.key]: { ...ownFix, skip: false } }
@@ -128,7 +124,6 @@ const WordTryModal: React.FC<{
   );
 };
 
-// A word's fix entry as it would be saved, or null when there is nothing left to fix.
 const fixEntry = (
   word: SpeakWordToCheck,
   draft: Pick<SpeakWordFix, 'accepted' | 'skip'>
@@ -145,7 +140,6 @@ const fixEntry = (
 
 export const FlashcardsSpeakWordsToCheck: React.FC<{
   load?: LoadSpeakWordsToCheck;
-  /** Tests pass these; the panel otherwise reads and writes admin_settings. */
   fixesOverride?: SpeakWordFixes;
   saveFix?: SaveSpeakWordFix;
   readSpelling?: ReadSpeakSpelling;
@@ -165,7 +159,6 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
   const [trying, setTrying] = useState<SpeakWordToCheck | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
   const [savedKey, setSavedKey] = useState<string | null>(null);
-  // Chrome fills the voice list in after load, so Hear it re-checks when it changes.
   useSyncExternalStore(subscribeVoices, voicesSnapshot, () => 0);
 
   const fetchWords = useEffectEvent(() => load());

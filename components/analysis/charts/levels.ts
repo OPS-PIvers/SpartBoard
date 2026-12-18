@@ -4,7 +4,6 @@ import {
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
 
-/** Each level's own scale color, top level first, as the teacher set it on the scale. */
 export function levelColors(scale: ProficiencyScale): string[] {
   return scale.levels.map((l) => SCALE_COLOR_STYLES[l.color].hex);
 }
@@ -14,7 +13,6 @@ const channel = (v: number): number => {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 
-/** White text where it clears 4.5:1 on the fill, otherwise dark text. */
 export function textOnFill(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   const l =
@@ -42,7 +40,6 @@ export interface LeveledScore {
   level: number;
 }
 
-/** Each student with a score on the target, with their level on the scale. */
 export function leveledScores(
   students: StandardsStudent[],
   targetId: string,
@@ -64,7 +61,6 @@ export interface ReteachGroup {
   total: number;
 }
 
-/** ANALYSIS.md D14, D15: standards ranked by how many students sit below the top level, lowest score first. */
 export function reteachGroups(
   scale: ProficiencyScale,
   targets: readonly StandardsTarget[],
@@ -90,7 +86,6 @@ export function reteachGroups(
     );
 }
 
-/** A score rounded for display, never rounded up into the next level (79.6 shows 79, not 80). */
 export function shownScore(value: number, scale: ProficiencyScale): number {
   const r = Math.round(value);
   return proficiencyLevel(r, scale) === proficiencyLevel(value, scale)

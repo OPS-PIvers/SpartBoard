@@ -1,4 +1,3 @@
-// Who district mail may go to: proven Google accounts, and staff addresses checked against their org.
 import * as admin from './firebaseAdmin';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
 import { isStaffMemberData } from './districtStaff';
@@ -14,7 +13,6 @@ const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 const MAX_EMAIL_LENGTH = 254;
 const AUTH_BATCH = 100;
 
-/** One plain address with no display name, list or header characters. */
 export function isWellFormedEmail(raw: unknown): raw is string {
   return (
     typeof raw === 'string' &&
@@ -23,7 +21,6 @@ export function isWellFormedEmail(raw: unknown): raw is string {
   );
 }
 
-/** The account's email if it signed in with Google, proved the address, and is not disabled or a student/PIN token. */
 export function provenGoogleEmail(
   user: UserLike | null | undefined
 ): string | null {
@@ -36,7 +33,6 @@ export function provenGoogleEmail(
   return email && isWellFormedEmail(email) ? email : null;
 }
 
-/** The proven Google email of a uid's Auth account, or null if it is missing or unproven. */
 export async function provenGoogleEmailForUid(
   auth: Pick<admin.auth.Auth, 'getUser'>,
   uid: string
@@ -44,7 +40,6 @@ export async function provenGoogleEmailForUid(
   return provenGoogleEmail(await auth.getUser(uid).catch(() => null));
 }
 
-/** Caches a lookup for one run, and forgets a failed one so the next caller retries. */
 function memo<T>(
   cache: Map<string, Promise<T>>,
   key: string,
@@ -59,7 +54,6 @@ function memo<T>(
   return hit;
 }
 
-/** Cached lookups for one run: is an address on a verified org domain, and does it hold a staff member doc in any org. */
 export function createOrgEmailChecker(db: Firestore) {
   const orgByDomain = new Map<string, Promise<string | null>>();
   const membersByEmail = new Map<
@@ -74,7 +68,6 @@ export function createOrgEmailChecker(db: Firestore) {
     return memo(orgByDomain, domain, () => resolveOrgIdForDomain(db, domain));
   };
 
-  // Members are keyed by email in every org, including ones joined through Workspace hd or an admin invite.
   const memberDocs = (email: string) =>
     memo(membersByEmail, email, async () => {
       if (!isWellFormedEmail(email)) return [];
@@ -104,7 +97,6 @@ export function createOrgEmailChecker(db: Firestore) {
   return { isOrgAddress, isStaff };
 }
 
-/** Staff addresses for these uids, read from Firebase Auth, never from client-written docs. */
 export async function resolveStaffEmailsForUids(
   auth: Pick<admin.auth.Auth, 'getUsers'>,
   checker: Pick<ReturnType<typeof createOrgEmailChecker>, 'isStaff'>,

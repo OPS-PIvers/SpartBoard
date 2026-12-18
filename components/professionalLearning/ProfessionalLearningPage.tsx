@@ -77,11 +77,9 @@ const REPORTS_TAB: LearningSection = {
   anchor: tourAttr('learning.tab-reports'),
 };
 
-/** Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L5, L6): a staff member's required work, the catalog and their record. */
 const param = (name: 'module' | 'path') =>
   new URLSearchParams(window.location.search).get(name);
 
-/** What the page has open: a module, a path, or a module opened from a path. */
 interface Opened {
   moduleId: string | null;
   pathId: string | null;
@@ -92,7 +90,6 @@ const openedFromUrl = (): Opened => ({
   pathId: param('path'),
 });
 
-/** The earliest due date among the signed-in person's assignments for one module or path. */
 const dueFor = (data: LearnerData, moduleId: string): number | null => {
   const dates = (data.mine ?? [])
     .filter((a) => a.moduleId === moduleId && a.dueAt !== null)
@@ -100,7 +97,6 @@ const dueFor = (data: LearnerData, moduleId: string): number | null => {
   return dates.length > 0 ? Math.min(...dates) : null;
 };
 
-/** The learner tabs and the open module; mounted only while one of them shows. */
 const LearnerArea: React.FC<{
   tab: Exclude<LearningTab, 'manage' | 'paths' | 'reports'>;
   opened: Opened;
@@ -109,7 +105,6 @@ const LearnerArea: React.FC<{
   const data = useLearnerData();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    // Lets a due date that passes while the page is open read Overdue.
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
@@ -180,7 +175,6 @@ const LearnerArea: React.FC<{
       />
     );
   }
-  // A shared link to a module or path that's unpublished or gone.
   const missing =
     opened.moduleId || opened.pathId ? (
       <p role="status" className="text-sm font-medium text-slate-700">
@@ -215,7 +209,6 @@ const LearnerArea: React.FC<{
   );
 };
 
-/** Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L5, L6): a staff member's required work, the catalog and their record. */
 export const ProfessionalLearningPage: React.FC = () => {
   const [tab, setTab] = useState<LearningTab>('required');
   const [opened, setOpened] = useState<Opened>(openedFromUrl);
@@ -259,7 +252,6 @@ export const ProfessionalLearningPage: React.FC = () => {
 
   const managing = shown === 'manage' || shown === 'paths';
   const listLabel = tabs.find((t) => t.key === shown)?.label ?? 'list';
-  // One back arrow: up one level from anything open, else to the board.
   const back =
     managing && manageView
       ? { label: `Back to ${listLabel}`, go: () => setManageView(null) }

@@ -10,7 +10,6 @@ export const DEFAULT_PEN_COLORS: readonly string[] = WIDGET_PALETTE.slice(
 const HEX_6 = /^#[0-9a-f]{6}$/i;
 const HEX_3 = /^#[0-9a-f]{3}$/i;
 
-/** Lowercase `#rrggbb` (what `<input type="color">` accepts), or null. */
 export const toPenHex = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
@@ -22,7 +21,6 @@ export const toPenHex = (value: unknown): string | null => {
   return null;
 };
 
-/** Exactly PEN_COLOR_COUNT valid hex colors, or null when the input isn't a usable palette. */
 export const normalizePenColors = (raw: unknown): string[] | null => {
   if (!Array.isArray(raw)) return null;
   const colors = raw.map(toPenHex);
@@ -30,7 +28,6 @@ export const normalizePenColors = (raw: unknown): string[] | null => {
   return colors.every((c): c is string => c !== null) ? colors : null;
 };
 
-/** Teacher palette, then building palette, then the app defaults. */
 export const resolvePenColors = (
   userColors: unknown,
   buildingColors: unknown

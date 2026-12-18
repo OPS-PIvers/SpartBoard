@@ -77,7 +77,6 @@ const formatTimestamp = (seconds: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** Roster name, then the self-typed name, then the PIN. */
 const pickDisplayLabel = (
   r: VideoActivityResponse,
   byStudentUid: Map<string, { givenName: string; familyName: string }>
@@ -86,7 +85,6 @@ const pickDisplayLabel = (
     (s): s is string => typeof s === 'string' && s.length > 0
   ) ?? '—';
 
-/** Self-paced Video Activity monitor in the Quiz monitor's layout. */
 export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   session,
   responses,
@@ -113,12 +111,10 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
     () => [...new Set(session.periodNames ?? [])],
     [session.periodNames]
   );
-  // Shared-Pause sessions open on All classes ('') with Pause in reach; per-period ones on the first class's Start.
   const openOn = (s: typeof session) =>
     hasPeriodAccess(s) && s.status !== 'ended' ? (periodNames[0] ?? '') : '';
   const [selected, setSelected] = useState<string>(() => openOn(session));
 
-  // Reset local navigation when the monitored session changes.
   const [prevSessionId, setPrevSessionId] = useState(session.id);
   if (session.id !== prevSessionId) {
     setPrevSessionId(session.id);
@@ -127,7 +123,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
     setSelected(openOn(session));
   } else if (selected && !periodNames.includes(selected)) setSelected('');
 
-  // Per-period sessions get each class's own Start and Pause.
   const perPeriod = hasPeriodAccess(session) && session.status !== 'ended';
   const periodActions = usePeriodAccess(
     perPeriod ? session : null,
@@ -156,7 +151,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   const periodBar = perPeriod && periodNames.every((p) => chipNames.has(p));
   const classPicker = periodNames.length > 1 && !perPeriod;
 
-  // SSO students carry no PIN or typed name, so resolve roster and LTI names.
   const sessionClassIds = useMemo(() => {
     if (session.classIds && session.classIds.length > 0)
       return session.classIds;
@@ -189,7 +183,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   } = useVideoActivityKeyQuestions(session);
 
   const filteredResponses = useMemo(() => {
-    // Filter only while a class control shows, so no class can be stuck hidden.
     if (periodNames.length <= 1 || !selected || !(periodBar || classPicker))
       return responses;
     return responses.filter(
@@ -227,7 +220,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
     return out;
   }, [students]);
 
-  // A paused run is stored as ended; the parent's pause and resume handlers tell them apart.
   const run = deriveRunState('videoActivity', { status: session.status });
   const isLive = run?.phase === 'active';
   const isStopped = run?.phase === 'ended';
@@ -272,7 +264,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
       if (!ok) return;
       try {
         await onUnlockStudent(session.id, responseKey);
-        // The activity or the student's class has closed for them, so they also get a pass for the rest of the day.
         const r = responses.find(
           (x) => (x._responseKey ?? x.studentUid) === responseKey
         );
@@ -313,7 +304,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
     ]
   );
 
-  // One row action (flag student-let-in): Unlock, Unsubmit, Reopen or Let in now, each past any close for the day.
   const rowActionOn =
     canAccessFeature('student-let-in') && session.status !== 'ended';
   const handlePause = useStudentPause({
@@ -405,10 +395,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
       status={
         isLive ? 'active' : session.status === 'waiting' ? 'waiting' : 'paused'
       }
-      onToggle={
-        // One Pause stops every class, so it shows only beside All classes.
-        canToggle && !selected ? handleTogglePause : undefined
-      }
+      onToggle={canToggle && !selected ? handleTogglePause : undefined}
       toggleAnchor={tourAttr('video-activity.monitor-pause-toggle')}
       selectAnchor={tourTypeAttr('video-activity.monitor-class-picker', TYPE)}
     />
@@ -639,7 +626,6 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   );
 };
 
-/** One question's answer spread, with the correct answers marked as the old monitor's ticks were. */
 const VaQuestionView: React.FC<{
   question: VideoActivityQuestion;
   index: number;
@@ -668,7 +654,6 @@ const VaQuestionView: React.FC<{
       live={false}
       correctLabel="Correct"
       noDistribution={
-        // Short answers are graded in Results, not charted here.
         type === 'SA' ? (
           <p
             className="text-brand-gray-primary"

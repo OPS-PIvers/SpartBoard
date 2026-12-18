@@ -3,17 +3,12 @@ import type { LibraryFolderColor } from '@/types';
 export interface FolderColorSwatch {
   id: LibraryFolderColor;
   label: string;
-  /** Folder icon tint. */
   icon: string;
-  /** Picker swatch fill. */
   swatch: string;
-  /** Folder row tint (background and border) for the main-pane folder rows. */
   row: string;
-  /** Hex of the icon tint, stored on board collections. */
   hex: string;
 }
 
-// Eight colours, no purples (Paul's rule); the order is the picker order.
 export const FOLDER_COLORS: readonly FolderColorSwatch[] = [
   {
     id: 'red',
@@ -83,7 +78,6 @@ export const FOLDER_COLORS: readonly FolderColorSwatch[] = [
 
 export const FOLDER_COLOR_IDS = FOLDER_COLORS.map((c) => c.id);
 
-// Board collections stored any hex before they shared this palette; known picks map by hand (violet has no purple to go to).
 const LEGACY_HEX: Readonly<Record<string, LibraryFolderColor>> = {
   '#2d3f89': 'blue',
   '#ad2122': 'red',
@@ -104,7 +98,6 @@ const HUE_ORDER: readonly [number, LibraryFolderColor][] = [
   [360, 'red'],
 ];
 
-/** Nearest palette colour for any hex: low-saturation greys go to gray, the rest by hue. */
 const nearestByHue = (hex: string): LibraryFolderColor | null => {
   const m = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (!m) return null;
@@ -133,7 +126,6 @@ const nearestByHue = (hex: string): LibraryFolderColor | null => {
   return best;
 };
 
-/** Swatch for a stored colour (a palette id, or a collection's hex); unknown or missing values fall back to the neutral default (null). */
 export const folderColorSwatch = (
   color: string | null | undefined
 ): FolderColorSwatch | null => {
@@ -148,7 +140,6 @@ export const folderColorSwatch = (
   return FOLDER_COLORS.find((c) => c.id === id) ?? null;
 };
 
-/** A collection's stored colour as the palette hex it shows as, or undefined for none. */
 export const collectionPaletteHex = (
   color: string | null | undefined
 ): string | undefined => folderColorSwatch(color)?.hex;

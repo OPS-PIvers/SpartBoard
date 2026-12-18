@@ -4,7 +4,6 @@ import {
 } from '@/components/widgets/GuidedLearning/utils/calloutPlacement';
 import type { PxRect } from '@/components/widgets/GuidedLearning/types/stage';
 
-/** A centred tip, moved below or above any obstacle (the top bar) it would cover. */
 export function centreTip(
   box: Size,
   view: Size,

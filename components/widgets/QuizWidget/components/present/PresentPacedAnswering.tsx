@@ -15,11 +15,6 @@ interface PresentPacedAnsweringProps {
   total: number;
 }
 
-/**
- * Answer choices are deliberately absent: `shuffleAnswerOptions` defaults true
- * and shuffles per student, so a projected option list would contradict every
- * device in the room.
- */
 export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
   session,
   question,
@@ -31,7 +26,6 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
     id: question.id,
     at: Date.now(),
   }));
-  // Anchored to the ticker's clock, not a fresh read — render stays pure.
   if (anchor.id !== question.id) setAnchor({ id: question.id, at: now });
 
   const limit = question.timeLimit ?? 0;
@@ -44,8 +38,6 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
     return () => clearInterval(id);
   }, [ticking]);
 
-  // Auto mode has a shared anchor on the session doc; teacher-paced mirrors the
-  // student client's local countdown.
   const remaining = autoAt
     ? Math.max(0, Math.ceil((autoAt - now) / 1000))
     : limit > 0
@@ -102,7 +94,6 @@ export const PresentPacedAnswering: React.FC<PresentPacedAnsweringProps> = ({
           style={{ gap: '1.5vh', maxHeight: '40vh', overflow: 'hidden' }}
         >
           {stimuli.map((s) => (
-            // No `onPlayCompleted` — projector playback never burns a play.
             <StimulusRenderer
               key={s.id}
               stimulus={s}

@@ -1,15 +1,15 @@
 import type { WidgetType } from '@/types';
 
 export interface HelpCategory {
-  id: string; // slug, stable
+  id: string;
   name: string;
   order: number;
 }
 
 export interface HelpCenterConfig {
   categories: HelpCategory[];
-  updatedAt: number; // ms epoch int
-  updatedBy: string; // uid
+  updatedAt: number;
+  updatedBy: string;
 }
 
 export const DEFAULT_HELP_CATEGORIES: HelpCategory[] = [
@@ -20,34 +20,31 @@ export const DEFAULT_HELP_CATEGORIES: HelpCategory[] = [
   { id: 'admin', name: 'Admin', order: 4 },
 ];
 
-// 'embed' is retired (H8): rules still accept it, nothing creates or renders it.
 export type HelpResourceKind = 'embed' | 'guided-learning';
 export type HelpEmbedType =
   'youtube' | 'doc' | 'slides' | 'sheet' | 'pdf' | 'drive' | 'other';
 
 export interface HelpResourceItem {
-  id: string; // == doc id
+  id: string;
   kind: HelpResourceKind;
   title: string;
-  description: string; // may be ''
+  description: string;
   categoryId: string;
   order: number;
   visible: boolean;
-  orgId: string | null; // null = global (super admin only)
-  widgetTypes: WidgetType[]; // may be []
-  url: string | null; // embed only, https
-  embedType: HelpEmbedType | null; // embed only, inferred at save
-  setId: string | null; // guided-learning only, id in building_guided_learning
+  orgId: string | null;
+  widgetTypes: WidgetType[];
+  url: string | null;
+  embedType: HelpEmbedType | null;
+  setId: string | null;
   openCount: number;
-  createdBy: string; // uid
-  createdByEmail: string; // display snapshot
-  createdAt: number; // ms epoch int
+  createdBy: string;
+  createdByEmail: string;
+  createdAt: number;
   updatedAt: number;
-  /** Who it's for; missing means teachers. */
   audience?: HelpAudience;
 }
 
-/** Teachers see an item in the Help Center; substitutes see it in the /subs portal. */
 export type HelpAudience = 'teachers' | 'subs' | 'students';
 
 const NON_TEACHER_AUDIENCES: readonly HelpAudience[] = ['subs', 'students'];
@@ -59,24 +56,20 @@ export const helpAudienceOf = (
     ? item.audience
     : 'teachers';
 
-/** An item with no category yet; it can't be published until it has one. */
 export const UNFILED_CATEGORY_ID = '';
 
 export const isUnfiled = (
   item: Pick<HelpResourceItem, 'categoryId'>
 ): boolean => item.categoryId === UNFILED_CATEGORY_ID;
 
-/** Every item is in exactly one of these (H15). */
 export type HelpItemStatus = 'hidden' | 'published';
 
 export const helpItemStatus = (
   item: Pick<HelpResourceItem, 'visible'>
 ): HelpItemStatus => (item.visible ? 'published' : 'hidden');
 
-/** What an admin sees an item as: a tour that runs on the real app, or pictures with spots. */
 export type HelpItemKind = 'live-tour' | 'picture-guide';
 
-/** Why Publish is refused; shown in place of the button. */
 export type HelpPublishRefusal =
   | 'unfiled'
   | 'missing-set'

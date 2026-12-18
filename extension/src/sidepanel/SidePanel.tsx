@@ -57,7 +57,6 @@ import { webToursUrl } from '../appOrigin';
 
 const KEEP_ALIVE_MS = 20_000;
 const SAVE_DELAY_MS = 400;
-// Keeps each message well under Chrome's message and session-storage limits.
 const SEND_BATCH = 10;
 
 const send = <T,>(msg: object): Promise<T> => chrome.runtime.sendMessage(msg);
@@ -85,12 +84,10 @@ const disabledLook = 'disabled:cursor-not-allowed disabled:opacity-50';
 
 const toRecorded = async (s: PanelStep): Promise<RecordedWebStep> => {
   const finished = s.picture ? await finishPicture(s.picture, s.blur) : null;
-  // Where the target sits in the picture, so SpartBoard previews the ring exactly.
   const placed =
     finished && s.capture.target
       ? pictureTarget(s.capture.target, s.capture.viewport)
       : null;
-  // The uncropped screen carries the same blur, moved into its own coordinates.
   const original =
     finished && s.original
       ? await finishPicture(
@@ -227,7 +224,6 @@ const StepCard: React.FC<{
   );
 };
 
-/** What the recorder blurs before each picture, and Click to blur while recording. */
 const BlurCard: React.FC<{ recording: boolean; picking: boolean }> = ({
   recording,
   picking,
@@ -350,7 +346,6 @@ export const SidePanel: React.FC = () => {
   const [status, setStatus] = useState<RecorderStatus | null>(null);
   const [steps, setSteps] = useState<PanelStep[] | null>(null);
   const [fix, setFix] = useState<PanelStep | null>(null);
-  // The Send form: where the steps go ('new', 'editor:<id>' or 'draft:<id>') and a new tour's title.
   const [sending, setSending] = useState<{
     dest: string;
     title: string;
@@ -365,7 +360,6 @@ export const SidePanel: React.FC = () => {
       picking.current = s.pick
         ? { setId: s.pick.setId, stepId: s.pick.stepId }
         : null;
-      // A fix picked for another step, or nobody waiting any more, can't be sent.
       setFix((f) => (f && samePick(f.fixFor, s.pick) ? f : null));
       setStatus(s);
     });
@@ -389,7 +383,6 @@ export const SidePanel: React.FC = () => {
     unsent.current = steps === null ? null : { steps, fix };
   }, [steps, fix]);
 
-  // Kept until sent or discarded; saved after typing pauses, and once more as the panel closes.
   useEffect(() => {
     if (steps === null) return;
     const timer = setTimeout(
@@ -407,7 +400,6 @@ export const SidePanel: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // The worker stops recording when this port closes; reconnect if the worker restarts.
     let port: chrome.runtime.Port | null = null;
     let closed = false;
     const open = () => {
@@ -417,7 +409,6 @@ export const SidePanel: React.FC = () => {
       });
     };
     open();
-    // Messages keep the worker awake while the panel is open.
     const keepAlive = setInterval(refresh, KEEP_ALIVE_MS);
     const onMessage = (msg: unknown, sender: chrome.runtime.MessageSender) => {
       if (sender.id !== chrome.runtime.id || sender.tab) return;
@@ -432,7 +423,6 @@ export const SidePanel: React.FC = () => {
         note: '',
         pending: true,
       };
-      // A click while SpartBoard asks for a fix is that fix, not a new step.
       const asFix = picking.current;
       if (asFix) placed.fixFor = asFix;
       const update = (fn: (s: PanelStep) => PanelStep) =>
@@ -441,7 +431,6 @@ export const SidePanel: React.FC = () => {
           : setSteps((all) =>
               (all ?? []).map((x) => (x.capture.id === capture.id ? fn(x) : x))
             );
-      // Placed now so steps keep their order while pictures decode.
       if (asFix) setFix(placed);
       else setSteps((all) => [...(all ?? []), placed]);
       const done = (picture: Blob | null, original?: PanelStep['original']) =>
@@ -451,7 +440,6 @@ export const SidePanel: React.FC = () => {
           pending: false,
           ...(picture && original ? { original } : {}),
         }));
-      // No picture when the click couldn't be placed: an uncropped screen shows too much.
       if (!screenshot || !capture.target) {
         done(null);
         return;
@@ -463,7 +451,6 @@ export const SidePanel: React.FC = () => {
           w: image.naturalWidth,
           h: image.naturalHeight,
         });
-        // The whole screen is kept beside the crop so SpartBoard can re-crop it later.
         const full = {
           w: image.naturalWidth,
           h: image.naturalHeight,
@@ -499,13 +486,11 @@ export const SidePanel: React.FC = () => {
   const tours = status?.tours ?? [];
   const intake = status?.intake;
   const editorIds = new Set(tours.map((t) => t.setId));
-  // A draft open in an editor takes steps through that editor, so the editor's saves don't drop them.
   const drafts = (intake?.drafts ?? []).filter((d) => !editorIds.has(d.setId));
   const recording = status?.recordingTabId != null;
   const staff = status?.profile === 'staff';
   const pick = status?.pick ?? null;
   const list = steps ?? [];
-  // Shown and sent only for the step the worker is still asking about.
   const pickedFix = fix && samePick(fix.fixFor, pick) ? fix : null;
 
   const startRecording = async () => {
@@ -532,7 +517,6 @@ export const SidePanel: React.FC = () => {
       title: (tab?.title ?? '').slice(0, 200),
       goal: '',
     });
-    // The draft list comes from a SpartBoard tab; opened now so it's ready by Save.
     if (!first) void send({ type: 'rec/intakeOpen' });
   };
 
@@ -554,7 +538,6 @@ export const SidePanel: React.FC = () => {
     setError('');
     try {
       let jobId: string | undefined;
-      // Steps captured while sending stay in the list; only sent ones leave it.
       for (let i = 0; i < list.length; i += SEND_BATCH) {
         const out = await Promise.all(
           list.slice(i, i + SEND_BATCH).map(toRecorded)

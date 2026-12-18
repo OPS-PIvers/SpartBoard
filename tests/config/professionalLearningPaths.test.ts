@@ -64,7 +64,6 @@ const full = mod('full', 'Full course');
 const short = mod('short', 'Short course');
 const modules = new Map([pretest, full, short].map((m) => [m.id, m]));
 
-/** Pretest, then a score route: 80% or more to the short course, otherwise the full one. */
 const scoreNodes: PathNode[] = [
   {
     id: 'n1',

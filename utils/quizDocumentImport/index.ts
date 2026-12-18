@@ -1,11 +1,3 @@
-/**
- * The browser reader: a PDF, Word file, rich text file, LMS export or
- * exported Google Doc in, an `ExtractedQuiz` out (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D1, D2, D11, D18).
- *
- * The AI reader (PR 2) returns the same shape, so the review table and the
- * create step never learn which one ran.
- */
-
 import { parseDocument } from './parseQuestions';
 import { readDocx } from './docxReader';
 import { readOdt } from './odtReader';
@@ -137,33 +129,20 @@ export {
 } from './limits';
 
 export interface ReadDocumentOptions {
-  /** Shown as the quiz title; defaults to the file's own name. */
   fileName?: string;
-  /** Required to read a PDF; a Word file needs none. */
   pdf?: PdfReaderDeps;
-  /** Crops a PDF's pictures out of the page; omitted leaves them behind (D15). */
   pdfCropper?: (file: Blob) => Promise<PdfCropperDeps>;
-  /** Lets the read produce choose-all-that-apply questions. */
   multiAnswer?: boolean;
-  /** Long text blocks become passage stimuli without a "read the passage" cue. */
   passages?: boolean;
-  /** Photos of the test, one per page in order; `file` is the first (R30). */
   pages?: readonly Blob[];
-  /** Converts RTF and ExamView bitmap pictures to PNG; defaults to the browser's canvas (E11). */
   bmpToPng?: BmpToPng;
-  /** Copies pictures an LMS export links to on another site. */
   fetchRemoteImage?: RemoteImageFetcher;
-  /** A typed PDF with version headings splits into versions without AI (QUIZ_IMPORT_VERSIONS V13). */
   versions?: boolean;
-  /** A PDF's bold, underlined or highlighted choice is its answer */
   pdfMarks?: boolean;
-  /** A PDF choice printed only as a picture comes in as that picture. */
   answerPictures?: boolean;
-  /** Decodes a cropped picture so versions can share identical ones (V4). */
   decodePixels?: (blob: Blob) => Promise<Pixels | null>;
 }
 
-/** A long file is opened for its version headings, but a scanned one stays the AI reader's. */
 function pastPlainLimitSkipsOcr(deps: PdfReaderDeps): PdfReaderDeps {
   const recognize = deps.recognizePage;
   if (!recognize) return deps;
@@ -181,11 +160,6 @@ function pastPlainLimitSkipsOcr(deps: PdfReaderDeps): PdfReaderDeps {
   };
 }
 
-/**
- * Read one document. Warnings describe what the teacher will need to fix in
- * the review table; nothing here throws on a partial read, because half a
- * quiz they can finish beats an error they can't act on.
- */
 export async function readQuizDocument(
   file: Blob,
   options: ReadDocumentOptions = {}
@@ -209,12 +183,10 @@ export async function readQuizDocument(
 
   const warnings: string[] = [];
 
-  // An LMS export brings its own answers and its own pictures (see the reader).
   if (kind === 'cartridge') {
     return readCartridge(file, titleFromFileName(fileName), undefined, reader);
   }
 
-  /** Parses the lines, then converts only the pictures a question uses. */
   const withPictures = async (
     parsed: ReturnType<typeof parseDocument>,
     pictures: readonly RtfPicture[]
@@ -226,7 +198,6 @@ export async function readQuizDocument(
       pictures.filter((p) => used.has(p.id)),
       options.bmpToPng ?? browserBmpToPng
     );
-    // A vector drawing can't be shown, so its question is named for the teacher (E11).
     const questions = parsed.questions.map((q) => {
       if (!q.imageIds.some((id) => unreadable.has(id))) return q;
       warnings.push(
@@ -249,7 +220,6 @@ export async function readQuizDocument(
     return withPictures(parseDocument(lines, reader), pictures);
   }
 
-  // ExamView's own file stores the key, so it merges like a key printed in the test.
   if (kind === 'examview') {
     const test = await readExamViewTest(file);
     warnings.push(...test.warnings);
@@ -299,7 +269,6 @@ export async function readQuizDocument(
       questions,
       ...(texts.length > 0 ? { texts } : {}),
       ...(keySummary ? { keySummary } : {}),
-      // A picture nothing points at would upload to Drive unused.
       images: images.filter((img) => used.has(img.id)),
       warnings,
     };
@@ -310,7 +279,6 @@ export async function readQuizDocument(
   }
 
   if (kind === 'image') {
-    // Each photo is a page with no text layer, so every one goes to OCR.
     assertWithinPageLimit(pages.length);
     const { lines } = await readPdf(file, options.pdf, {
       maxPages: MAX_DOCUMENT_PAGES,
@@ -328,10 +296,6 @@ export async function readQuizDocument(
     };
   }
 
-  // The page limit is the document's own page count, checked inside the
-  // reader the moment the file opens. Counting the pages that produced lines
-  // would undercount: a page whose text layer is empty and that OCR could not
-  // recover never reaches `lines` at all.
   const content = await readPdf(
     file,
     options.versions ? pastPlainLimitSkipsOcr(options.pdf) : options.pdf,
@@ -403,7 +367,6 @@ export async function readQuizDocument(
     ...(keySummary ? { keySummary } : {}),
   };
   if (!options.pdfCropper) {
-    // D15: without a cropper the browser reader leaves a PDF's pictures behind.
     warnings.push(
       'Pictures in a PDF aren’t brought in — add them to the questions that need them in the editor.'
     );

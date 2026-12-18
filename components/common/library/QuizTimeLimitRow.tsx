@@ -9,7 +9,6 @@ import {
 } from '@/utils/quizTimeLimit';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Overall quiz time limit in minutes; `null` = no limit. */
 export const QuizTimeLimitRow: React.FC<{
   minutes: number | null | undefined;
   onChange: (next: number | null) => void;

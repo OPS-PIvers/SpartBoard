@@ -5,10 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors tests/DashboardContext_removeWidgets.test.tsx)
-// ---------------------------------------------------------------------------
-
 vi.mock('./useAuth', () => ({
   useAuth: () => ({
     user: {
@@ -116,10 +112,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -155,10 +147,6 @@ function setup() {
   );
   return stateRef;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function makeWidget(
   id: string,
@@ -205,10 +193,6 @@ function getWidget(stateRef: ReturnType<typeof setup>, id: string) {
   return w;
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('DashboardContext bringToFront', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -235,7 +219,6 @@ describe('DashboardContext bringToFront', () => {
     await waitFor(() => {
       expect(getWidget(stateRef, 'w1').z).toBe(4);
     });
-    // Untouched widgets keep the SAME object reference (memoization contract)
     expect(getWidget(stateRef, 'w2')).toBe(w2Before);
     expect(getWidget(stateRef, 'w3')).toBe(w3Before);
   });
@@ -252,8 +235,6 @@ describe('DashboardContext bringToFront', () => {
       stateRef.current?.bringToFront('w2');
     });
 
-    // Returning the previous state object means the dashboards array
-    // identity is unchanged — no commit, no consumer re-render.
     expect(stateRef.current?.dashboards).toBe(dashboardsBefore);
   });
 
@@ -274,11 +255,9 @@ describe('DashboardContext bringToFront', () => {
     });
 
     await waitFor(() => {
-      // maxZ was 5; group members stack at 6, 7 in their original order
       expect(getWidget(stateRef, 'g1').z).toBe(6);
       expect(getWidget(stateRef, 'g2').z).toBe(7);
     });
-    // Non-group widget object is untouched
     expect(getWidget(stateRef, 'solo')).toBe(soloBefore);
   });
 
@@ -287,25 +266,19 @@ describe('DashboardContext bringToFront', () => {
     await pushSnapshot([
       {
         ...makeDashboard([makeWidget('w1', 1), makeWidget('w2', 2)]),
-        // viewer + not ended ⇒ isActiveBoardReadOnly. No linkedShareId, so the
-        // share-subscription/mirror machinery stays dormant in this harness.
         linkedShareRole: 'viewer',
         linkedShareEnded: false,
       },
     ]);
 
-    // Guard is only meaningful if the board really is read-only.
     expect(stateRef.current?.isActiveBoardReadOnly).toBe(true);
 
     const dashboardsBefore = stateRef.current?.dashboards;
 
     act(() => {
-      // w1 is NOT frontmost — on a writable board this would raise it to z=3.
       stateRef.current?.bringToFront('w1');
     });
 
-    // The read-only guard returns before setDashboards: identity is unchanged
-    // (no commit, no Firestore write) and w1's z stays put.
     expect(stateRef.current?.dashboards).toBe(dashboardsBefore);
     expect(getWidget(stateRef, 'w1').z).toBe(1);
   });

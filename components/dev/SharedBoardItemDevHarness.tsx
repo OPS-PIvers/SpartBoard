@@ -1,5 +1,3 @@
-// DEV-ONLY: a colleague's quiz and video activity on a shared board, at widget sizes, against fixtures.
-
 import React from 'react';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';

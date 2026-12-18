@@ -1,12 +1,3 @@
-/**
- * PlcAssessmentDetail — the pooled results view for one assessment
- * (plan D3/D8): team average, students counted, teachers contributing,
- * a score-distribution chart, per-question % correct in quiz order (or most
- * missed first) with a choice-distribution panel. Team aggregate only: no
- * per-teacher breakdown.
- * Reads the server-written aggregate only; no student names exist in it.
- */
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +71,6 @@ function scoreToneClass(percent: number): string {
 const QuestionRow: React.FC<{
   question: PerQuestion;
   index: number;
-  /** Flashcards check rows: each one is a card answered right or wrong. */
   card?: boolean;
 }> = ({ question, index, card = false }) => {
   const { t } = useTranslation();
@@ -309,7 +299,6 @@ const CARD_SORTS: ReadonlyArray<[PlcQuestionSort, string, string]> = [
   ['missed', 'sortMostMissed', 'Most missed'],
 ];
 
-/** Pooled score bands in the teacher view's band order; counts only. */
 const ScoreDistributionChart: React.FC<{ bands: PlcAggregateScoreBand[] }> = ({
   bands,
 }) => {
@@ -399,7 +388,6 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
   );
   const masteryCutoffs =
     learningTargetList?.masteryCutoffs ?? DEFAULT_MASTERY_CUTOFFS;
-  // The switch exists only when a question has a DOK level and targets exist to switch from.
   const dokRows = aggregate?.perDok ?? [];
   const [groupByDok, setGroupByDok] = useState(false);
   const dokView = dokRows.length > 0 && (groupByDok || targets.length === 0);

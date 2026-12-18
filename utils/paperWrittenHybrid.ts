@@ -1,4 +1,3 @@
-// Written answers on paper for a device quiz: the written-answers-only stack and its print job.
 import type {
   ClassRoster,
   PaperBatch,
@@ -26,7 +25,6 @@ import { compareLastFirst } from '@/utils/studentName';
 
 export const PAPER_WRITTEN_HYBRID_FEATURE = 'paper-written-hybrid';
 
-/** The quiz's paper analysis with the bubble rows dropped: only written boxes print. */
 export function writtenOnlyAnalysis(
   quiz: QuizData,
   scoreBubbles = false,
@@ -45,13 +43,11 @@ export function writtenOnlyAnalysis(
   };
 }
 
-/** Written questions that can go on paper; a bank-slot quiz keeps everything on the device. */
 export function paperWrittenQuestionIds(quiz: QuizData): string[] {
   if ((quiz.bankSlots?.length ?? 0) > 0) return [];
   return writtenOnlyAnalysis(quiz).written.map((w) => w.questionId);
 }
 
-/** A written question as the box controls show it: its number, text and current box. */
 export interface PaperWrittenBoxRow {
   questionId: string;
   label: string;
@@ -61,7 +57,6 @@ export interface PaperWrittenBoxRow {
   image?: PaperSheetStimulus;
 }
 
-/** The written questions that print on paper, in sheet order. */
 export function paperWrittenBoxRows(quiz: QuizData): PaperWrittenBoxRow[] {
   if ((quiz.bankSlots?.length ?? 0) > 0) return [];
   const byId = new Map(quiz.questions.map((q) => [q.id, q]));
@@ -90,7 +85,6 @@ export type HybridBatchPlan =
     }
   | { ok: false; reason: 'none' | 'too-many-pages'; pageCount?: number };
 
-/** One sheet per picked student plus spares, laid out from the written boxes alone. */
 export function planHybridWrittenBatch(input: {
   quiz: QuizData;
   classes: AssignClassesValue;
@@ -98,9 +92,7 @@ export function planHybridWrittenBatch(input: {
   spareCount: number;
   batchId: string;
   now: number;
-  /** Score bubbles under each box (`paper-score-bubbles`). */
   scoreBubbles?: boolean;
-  /** A rubric page per rubric-graded box (`paper-rubric-pages`). */
   rubricPages?: boolean;
 }): HybridBatchPlan {
   const { quiz, classes, rosters } = input;
@@ -148,7 +140,6 @@ export function planHybridWrittenBatch(input: {
   return { ok: true, batch, sheets, questionIds };
 }
 
-/** The print job for a written-answers-only stack (first print or reprint). */
 export function hybridPrintJob(
   quiz: QuizData,
   batch: PaperBatch,
@@ -170,7 +161,6 @@ export function hybridPrintJob(
   };
 }
 
-/** Custom image boxes in a written stack, keyed by question id. */
 export function hybridBoxImages(
   questions: readonly QuizQuestion[],
   questionIds: readonly string[]

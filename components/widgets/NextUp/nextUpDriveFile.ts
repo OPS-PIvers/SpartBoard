@@ -7,25 +7,20 @@ export const NEXTUP_FOLDER_NAME = 'NextUp';
 
 type FolderCheck = Pick<GoogleDriveService, 'isInAppFolder'>;
 
-// One Drive lookup per queue file per signed-in Drive; a failed lookup is retried next time.
 let verdictsByDrive = new WeakMap<FolderCheck, Map<string, Promise<boolean>>>();
 
-/** `nextup_sessions` id for a teacher's widget: [teacherUid]_[widgetId], widget id sanitized. */
 export const nextUpSessionId = (uid: string, widgetId: string): string =>
   `${uid}_${widgetId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
-/** The board a Next Up widget sits on, as far as the session binding needs. */
 export type NextUpBoardRef = Pick<Dashboard, 'id'> &
   Partial<Pick<Dashboard, 'createdAt' | 'linkedShareId' | 'linkedShareRole'>>;
 
-/** True when the owner's session record binds the widget to this board; a copy of its ids on any other board fails. */
 function recordBindsBoard(
   data: Partial<NextUpSession> | undefined,
   board: NextUpBoardRef
 ): boolean {
   if (!data) return false;
   if (typeof data.boardId === 'string') return data.boardId === board.id;
-  // A record from before boards were bound: only the owner's own board that predates the session.
   const joinedShare =
     !!board.linkedShareId && board.linkedShareRole !== 'owner';
   return (
@@ -42,7 +37,6 @@ async function readSession(
   return snap.exists() ? snap.data() : undefined;
 }
 
-/** True when the owner's session record binds this widget's session to this board, so its writes may touch the record. */
 export async function isNextUpSessionOnBoard(
   sessionId: string,
   board: NextUpBoardRef
@@ -50,7 +44,6 @@ export async function isNextUpSessionOnBoard(
   return recordBindsBoard(await readSession(sessionId), board);
 }
 
-/** True when the queue file is in the teacher's NextUp folder and this widget's own session record names it on this board. */
 export function isNextUpQueueFile(
   drive: FolderCheck,
   fileId: string,
@@ -79,7 +72,6 @@ export function isNextUpQueueFile(
   return check;
 }
 
-/** Throws unless the file is the queue file this teacher's session record binds to the widget on this board. */
 export async function assertNextUpQueueFile(
   drive: FolderCheck,
   fileId: string,
@@ -90,7 +82,6 @@ export async function assertNextUpQueueFile(
     throw new Error('Queue file is not bound to this Next Up session');
 }
 
-// Test hook.
 export const resetNextUpQueueFileCache = (): void => {
   verdictsByDrive = new WeakMap();
 };

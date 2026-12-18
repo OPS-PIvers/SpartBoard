@@ -1,10 +1,3 @@
-/**
- * The rich text reader. A .rtf is the one format that states its own
- * paragraphs and its own emphasis, so what these guard is that the reader
- * keeps both and that the control groups holding fonts, colours and pictures
- * never leak into the questions.
- */
-
 import { describe, it, expect } from 'vitest';
 import { parseRtf, readRtf } from '@/utils/quizDocumentImport/rtfReader';
 import { readQuizDocument } from '@/utils/quizDocumentImport';
@@ -69,7 +62,6 @@ describe('parseRtf', () => {
         `\\pard Nothing here\\par}`
     );
     expect(lines[3].emphasized).toBeUndefined();
-    // The emphasis opened earlier in the paragraph still counts for its line.
     expect(lines[0].emphasized).toBe(true);
   });
 
@@ -190,7 +182,6 @@ describe('readQuizDocument — .rtf', () => {
 
   it('applies an answer key printed at the back of the same file', async () => {
     const quiz = await readQuizDocument(rtfFile(TEST));
-    // The key names question 2; its own lines must not become a question.
     expect(quiz.questions[1].correctAnswer).toBe('4');
     expect(quiz.questions.map((q) => q.number)).toEqual([1, 2]);
   });

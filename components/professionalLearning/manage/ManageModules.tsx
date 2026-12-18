@@ -32,7 +32,6 @@ import { PathEditor } from './PathEditor';
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 const partsText = (n: number) => `${n} ${n === 1 ? 'part' : 'parts'}`;
 
-/** What the Modules or Paths tab has open over its list; the page header's back arrow closes it. */
 export type ManageView =
   | { kind: 'edit'; module: LearningModule; isNew: boolean }
   | { kind: 'edit-path'; path: LearningPath; isNew: boolean }
@@ -46,7 +45,6 @@ export type ManageView =
   | { kind: 'codes'; module: LearningModule }
   | null;
 
-/** The Modules or Paths manage tab (L27): an Author's own items, or every item for a Manager. */
 export const ManageModules: React.FC<{
   role: LearningRole;
   show: 'module' | 'path';

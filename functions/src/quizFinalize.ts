@@ -1,6 +1,3 @@
-// Server mirror of utils/quizTeacherSubmit.ts; tests/utils/quizFinalizeParity.test.ts keeps them in step.
-
-/** Functions-local mirror of the fields of `QuizResponseAnswer` a finalize touches. */
 export interface QuizFinalizeAnswer {
   questionId?: string;
   answer?: string;
@@ -28,7 +25,6 @@ export interface QuizFinalizeSession {
   completenessModel: number;
 }
 
-/** The questions this student was served; a non-array snapshot means all of them. */
 export function resolveUnrespondedQuestionIds(
   sessionQuestionIds: readonly string[],
   servedQuestionIds: unknown
@@ -40,7 +36,6 @@ export function resolveUnrespondedQuestionIds(
   return sessionQuestionIds.filter((id) => served.has(id));
 }
 
-/** Question ids from a session's (content-merged) `publicQuestions`. */
 export function sessionQuestionIds(publicQuestions: unknown): string[] {
   if (!Array.isArray(publicQuestions)) return [];
   return publicQuestions
@@ -52,7 +47,6 @@ export function sessionQuestionIds(publicQuestions: unknown): string[] {
     .filter((id): id is string => !!id);
 }
 
-/** Ends a one-student pause: the held time goes into `extraMs`; null when none is held. */
 export function finalizedSupportRun(
   run: unknown,
   now: number
@@ -69,7 +63,6 @@ export function finalizedSupportRun(
   };
 }
 
-/** Promotes drafts, marks unreached questions, clears `unlocked`; null when already turned in. */
 export function buildQuizFinalizeUpdate(
   response: QuizFinalizeResponse,
   session: QuizFinalizeSession,

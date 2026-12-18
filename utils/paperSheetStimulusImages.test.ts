@@ -39,8 +39,6 @@ describe('resolveStimulusImages', () => {
   });
 
   it('falls back to the link-shared URL when the token cannot read the file', async () => {
-    // This is a teammate printing the owner's stack: `drive.file` gives them
-    // nothing, so the only route is the sharing D6 asks the owner for.
     const d = deps({ downloadAsBlob: vi.fn(() => Promise.resolve(null)) });
     const result = await resolveStimulusImages([stimulus()], d);
 

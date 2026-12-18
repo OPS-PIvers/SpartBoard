@@ -4,37 +4,16 @@ import { MOUNTED_BOARD_CACHE_SIZE } from '@/config/mountedBoardCache';
 
 const MAX_LRU_HISTORY = 50;
 
-/**
- * Maintains an LRU set of Dashboard IDs that should be mounted.
- *
- * Inputs:
- * - `activeId` — the currently visible Board id. Bumped to most-recent on
- *   every change.
- * - `dashboards` — full Dashboard list; we filter out IDs that no longer
- *   exist (deleted) before returning, so the layer never tries to render
- *   a stale Board.
- * - `pinnedIds` — IDs that MUST stay mounted regardless of LRU position.
- *   Used to keep live-session hosts pinned so a session never dies just
- *   because the teacher switched away briefly.
- *
- * Returns the Dashboards (in LRU-old-to-new order) that should be mounted.
- */
 export const useMountedBoardCache = (
   activeId: string | null,
   dashboards: Dashboard[],
   pinnedIds: Set<string> = new Set()
 ): Dashboard[] => {
-  // Ordered array — oldest first, newest last. Operates by ref so
-  // re-renders driven by widget state inside hidden Boards don't trigger
-  // a setState/rerender cascade in the parent.
   const lruRef = useRef<string[]>([]);
 
-  // Bump on activeId change (kept synchronous so the first render sees
-  // the new id at the end of the array).
   useEffect(() => {
     if (!activeId) return;
     const existing = lruRef.current.filter((id) => id !== activeId);
-    // Bounded history; stale ids are filtered at read time so a transient empty list can't wipe it.
     lruRef.current = [...existing, activeId].slice(-MAX_LRU_HISTORY);
   }, [activeId]);
 
@@ -44,16 +23,11 @@ export const useMountedBoardCache = (
     // eslint-disable-next-line react-hooks/refs -- LRU history ref only orders boards that are already known
     const pruned = lruRef.current.filter((id) => knownIds.has(id));
 
-    // Force `activeId` to the tail even on the first render (the effect
-    // that appends to lruRef runs AFTER the first paint; this guarantees
-    // the active Board is visible immediately).
     let working = pruned;
     if (activeId && knownIds.has(activeId)) {
       working = [...working.filter((id) => id !== activeId), activeId];
     }
 
-    // Cap to MOUNTED_BOARD_CACHE_SIZE, but never evict a pinned ID.
-    // Walk from oldest forward, dropping non-pinned entries until we fit.
     const cap = Math.max(1, MOUNTED_BOARD_CACHE_SIZE);
     let pinnedCount = 0;
     for (const id of working) if (pinnedIds.has(id)) pinnedCount += 1;
@@ -65,7 +39,6 @@ export const useMountedBoardCache = (
       if (pinnedIds.has(id)) pinnedSlots.push(id);
       else lruSlots.push(id);
     }
-    // Keep only the most-recent `capForLru` non-pinned entries.
     const keptLru =
       lruSlots.length > capForLru ? lruSlots.slice(-capForLru) : lruSlots;
 

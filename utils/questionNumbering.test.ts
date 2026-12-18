@@ -37,7 +37,6 @@ describe('matchQuestionOpening', () => {
   });
 
   it('leaves an instruction line alone', () => {
-    // "Questions 1-5 refer to the passage" is a heading, not question 1.
     expect(
       matchQuestionOpening('Questions 1-5 refer to the passage below.')
     ).toBeNull();

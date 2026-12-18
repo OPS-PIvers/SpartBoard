@@ -2,7 +2,6 @@ import { defineFixtures } from './types';
 import { STRESS } from './stress';
 import { WEATHER_DETAIL_FIELDS } from '@/types';
 
-// Details show only with the weather-details flag on (authBypassFeatureOverrides).
 const detailsAuth = {
   selectedBuildings: ['intermediate'],
   featurePermissions: [

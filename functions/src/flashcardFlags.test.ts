@@ -1,4 +1,3 @@
-// Unit tests for teacher flag review on Flashcards Check (docs/plans/shipped/FLASHCARDS.md §7).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

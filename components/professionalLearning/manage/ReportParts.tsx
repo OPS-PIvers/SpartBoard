@@ -35,7 +35,6 @@ export const ReportCard: React.FC<{
   </section>
 );
 
-/** Where assigned staff are, and anyone who took it without an assignment. */
 export const StatusCards: React.FC<{ counts: ReportCounts }> = ({ counts }) => {
   const a = counts.assigned;
   const others = counts.others.finished + counts.others.inProgress;
@@ -80,18 +79,13 @@ export const StatusCards: React.FC<{ counts: ReportCounts }> = ({ counts }) => {
   );
 };
 
-/** A report page: Back, the title, Export to Sheets, then the report once it loads. */
 export const ReportFrame: React.FC<{
-  /** The Back button's label and action; a report on its own tab has none. */
   back?: { label: string; onClose: () => void };
   title: string;
-  /** The exported sheet's name; the title plus "report" when left out. */
   sheetName?: string;
-  /** Controls beside Export, such as a school year. */
   actions?: React.ReactNode;
   loaded: boolean;
   loadError: string | null;
-  /** The sheet's tabs, once the report has loaded. */
   sheet: () => SheetTab[] | null;
   logId: Record<string, string>;
   children: React.ReactNode;

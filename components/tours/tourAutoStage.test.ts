@@ -78,7 +78,6 @@ describe('tour auto-stage', () => {
       ['clock', 0],
       ['random', 1],
     ]);
-    // Random is the first widget a step points at, so it starts large.
     expect(layouts[1].wProp).toBeGreaterThan(layouts[0].wProp);
     expect(out.steps.map((s) => s.tour?.layoutKeyframes?.length ?? 0)).toEqual([
       0, 0, 0, 2,

@@ -1,9 +1,5 @@
-// Claude connector constants (docs/plans/shipped/CLAUDE_CONNECTOR.md).
-
-/** GlobalFeature id gating the connector (CC-D7). */
 export const CONNECTOR_FEATURE_ID = 'claude-connector';
 
-/** GlobalFeature id gating the meeting notes tools (MR-D21). */
 export const MEETING_AI_FEATURE_ID = 'plc-meeting-ai-notes';
 
 const ORIGIN_BY_PROJECT: Readonly<Record<string, string>> = {
@@ -11,7 +7,6 @@ const ORIGIN_BY_PROJECT: Readonly<Record<string, string>> = {
   'spartboard-dev': 'https://spartboard-dev.web.app',
 };
 
-/** Public origin, pinned per project so a forwarded Host header can never change the issuer (CC-D13). */
 export function publicOrigin(): string {
   const override = process.env.MCP_PUBLIC_ORIGIN;
   if (override) return override.replace(/\/+$/, '');
@@ -26,7 +21,6 @@ export const resourceMetadataUrl = (): string =>
 export const ACCESS_TOKEN_TTL_S = 60 * 60;
 export const REFRESH_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const AUTH_CODE_TTL_MS = 5 * 60 * 1000;
-/** A replayed refresh token inside this window is treated as a client retry, not theft. */
 export const REFRESH_REUSE_GRACE_MS = 60 * 1000;
 export const LOG_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const STATUS_CACHE_MS = 60 * 1000;
@@ -43,11 +37,9 @@ const GEMINI_REDIRECT_HOSTS = new Set([
   'oauth-redirect.googleusercontent.com',
   'oauth-redirect-sandbox.googleusercontent.com',
 ]);
-// Gemini custom MCP relay; underscores keep it apart from /r/<project-id> account linking (project ids can't hold them).
 const GEMINI_REDIRECT_PATH =
   /^\/r\/user_bound_custom-mcp-[A-Za-z0-9_-]{1,200}$/;
 
-/** Redirect URIs Claude uses (web/desktop/mobile), Gemini's per-user relay, plus loopback for Claude Code and MCP Inspector. */
 export function isAllowedRedirectUri(raw: string): boolean {
   let url: URL;
   try {
@@ -71,7 +63,6 @@ export function isAllowedRedirectUri(raw: string): boolean {
   );
 }
 
-/** Exact match, except a registered loopback URI matches any port (RFC 8252 7.3). */
 export function redirectUriMatches(
   registered: readonly string[],
   presented: string

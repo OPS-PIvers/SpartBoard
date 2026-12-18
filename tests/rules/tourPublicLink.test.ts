@@ -1,6 +1,3 @@
-// Firestore rules for public tour links (TOURS_10X.md S6, ADR 0003): the record that makes a tour public sits under
-// admin_settings/{document=**}, so only admins switch a tour public, whoever authored it. Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

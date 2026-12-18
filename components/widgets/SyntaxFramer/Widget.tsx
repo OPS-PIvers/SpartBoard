@@ -65,11 +65,9 @@ const SortableToken: React.FC<SortableTokenProps> = ({
     flex: 'var(--char-count) 1 auto',
     containerType: 'size',
     minWidth: 'min(100%, calc(max(2, var(--char-count)) * 10cqmin))',
-    // Room for readable text inside the padding, so crowded rows scroll instead of shrinking to nothing.
     minHeight: 'calc(2 * min(12px, 4cqmin) + clamp(24px, 10cqmin, 48px))',
     padding: 'min(12px, 4cqmin)',
     fontSize: 'calc(clamp(12px, 5cqmin, 24px) * var(--widget-text-scale, 1))',
-    // Finger drags reorder tokens; the area scrolls from the gaps between them.
     touchAction: 'none',
     '--char-count': token.value.length || 3,
   };
@@ -89,7 +87,6 @@ const SortableToken: React.FC<SortableTokenProps> = ({
 
   const handleDoubleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    // Provide a touch-friendly way to cycle colors
     onColorCycle(token.id);
   };
 
@@ -131,7 +128,6 @@ const SortableToken: React.FC<SortableTokenProps> = ({
     >
       <span
         style={{
-          // 1em floor: a token's height reads as 0 to container queries when crowded rows can't stretch.
           fontSize: `calc(min(max(50cqh, 1em), calc(75cqw / max(1, var(--char-count)) * ${FONT_SCALING_FACTOR})) * var(--widget-text-scale, 1))`,
           lineHeight: 1.2,
           overflow: 'hidden',

@@ -12,7 +12,6 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface SubDirectoryCardProps {
   entry: DirectoryEntry;
-  /** Its place in the list, from 1, for tour anchors. */
   row: number;
   buildingName: string;
   onPickBoard: (shareId: string) => void;

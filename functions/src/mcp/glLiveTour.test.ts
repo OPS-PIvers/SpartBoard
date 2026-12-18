@@ -33,7 +33,6 @@ vi.mock('./miniAppTools', async (importActual) => ({
   ...(await importActual<typeof import('./miniAppTools')>()),
   miniAppResultsOn: () => Promise.resolve(resultsOn.value),
 }));
-// The fake db below has no collection().get, which the Writing access read needs.
 vi.mock('./writingTools', async (importActual) => ({
   ...(await importActual<typeof import('./writingTools')>()),
   writingOn: () => Promise.resolve(false),
@@ -217,7 +216,6 @@ describe('get_live_tour and update_live_tour', () => {
     } as unknown as Parameters<typeof tourPublishState>[0];
     const snap = { id: 'set1', title: 'T', steps: [step] };
     expect(tourPublishState(set, null)).toBe('draft');
-    // A later updatedAt, a new description or key order alone is not a change.
     expect(tourPublishState(set, 10, snap)).toBe('published');
     expect(
       tourPublishState({ ...set, updatedAt: 99, description: 'b' }, 10, snap)
@@ -710,7 +708,6 @@ describe('notes, playtest and health', () => {
     expect(() => notesToClear(steps, steps, ['nope'])).toThrow(
       'resolved_notes: "nope"'
     );
-    // Removing a step can resolve its note, and clears it even when not named.
     expect(notesToClear(steps, [steps[1]], ['s1'])).toEqual(['s1']);
     expect(notesToClear(steps, [steps[1]], [])).toEqual(['s1']);
     const update = clearedNotes(['tour', 's1', 's2']);

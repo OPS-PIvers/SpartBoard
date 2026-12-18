@@ -19,13 +19,10 @@ const RecordingSession = lazy(() => import('./RecordingSession'));
 interface Session {
   key: number;
   origin: TourOrigin;
-  /** A recording made in a View as student tab, saved here as this admin. */
   handoff?: TourRecording;
 }
 
-/** Runs one tour recording at a time over the board; student handoffs wait their turn. */
 export const TourRecordingHost: React.FC<{
-  /** Takes recordings from student tabs this admin opened through View as. */
   acceptStudentRecordings?: boolean;
 }> = ({ acceptStudentRecordings = false }) => {
   const [sessions, setSessions] = useState<Session[]>([]);

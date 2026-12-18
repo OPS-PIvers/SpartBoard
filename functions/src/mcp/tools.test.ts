@@ -563,7 +563,6 @@ describe('flashcard Speak (S10)', () => {
     tokens: ['o', 'l', 'a'],
     stress: [0],
   });
-  // Echoes each term; a term containing "?" comes back flagged for the teacher.
   const fakeLookup = (input: {
     dialects: string[];
     terms: { cardId: string; term: string }[];
@@ -794,7 +793,6 @@ describe('flashcard Speak (S10)', () => {
     const refs = (saved.cards as { speak: { refs: unknown[] } }[]).map(
       (c) => c.speak.refs.length
     );
-    // Both district accents keep their espeak refs; the last cards lose their voices.
     expect(refs[0]).toBe(10);
     expect(refs[499]).toBe(2);
   });
@@ -876,7 +874,6 @@ describe('flashcard Speak (S10)', () => {
     )[0].speak as { refs: unknown[]; confirmedAt?: number };
     expect(speak.refs).toHaveLength(2);
     expect(speak.confirmedAt).toBe(5);
-    // Voice refs don't make the card look stale for its dialects.
     await call('update_flashcard_set', { set_id: 's1', title: 'Animales 3' });
     expect(mocks.compute).toHaveBeenCalledTimes(1);
   });

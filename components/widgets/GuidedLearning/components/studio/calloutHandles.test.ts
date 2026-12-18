@@ -98,7 +98,6 @@ describe('callout handle maths', () => {
 
   it('resizes about the centre with Alt', () => {
     const r = size('e', { x: 750, y: 0 }, { ...plain, fromCentre: true });
-    // Centre 650: the edge 100px out gives 100px each side.
     expect(r).toEqual({ x: 550, y: 400, w: 200, h: 60 });
   });
 
@@ -111,7 +110,6 @@ describe('callout handle maths', () => {
       { x: 650, y: 520 },
       { ...plain, keepAspect: true }
     );
-    // The larger of 0.5× and 2× wins.
     expect(corner).toEqual({ x: 600, y: 400, w: 200, h: 120 });
   });
 

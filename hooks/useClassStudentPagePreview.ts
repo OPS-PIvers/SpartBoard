@@ -31,7 +31,6 @@ const statusAllowed = (
     : status === filter.value;
 };
 
-/** True when the student page's own queries would return this session doc. */
 export function studentPageListsSession(
   kind: SessionKind,
   data: DocumentData
@@ -46,7 +45,6 @@ export function studentPageListsSession(
   );
 }
 
-/** Builds the class's rows from the teacher's own session docs, the way a student in that class with no work yet sees them. */
 export function classPreviewAssignments(
   docs: ReadonlyArray<{ kind: SessionKind; id: string; data: DocumentData }>,
   classId: string
@@ -67,7 +65,6 @@ export function classPreviewAssignments(
     );
     if (row.individualTargeting || !row.classIds.includes(classId)) continue;
     if (row.channel === 'ended') {
-      // The student page orders ended reads by endedAt, which drops docs without it.
       if (KIND_CONFIG[kind].endedOrderBy && row.endedAt === undefined) continue;
       const list = endedByKind.get(kind) ?? [];
       list.push(row);
@@ -76,7 +73,6 @@ export function classPreviewAssignments(
     }
     byKey.set(row.compositeId, row);
   }
-  // The student page reads only the most recent ended sessions per kind.
   for (const [kind, rows] of endedByKind) {
     rows
       .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))
@@ -122,7 +118,6 @@ async function readKind(
   return Array.from(seen, ([id, data]) => ({ kind, id, data }));
 }
 
-/** One read of the teacher's own sessions for one class, for the View Student Page preview. */
 export function useClassStudentPagePreview(
   teacherUid: string | null | undefined,
   classId: string,
