@@ -1,5 +1,12 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Lock } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ExternalLink,
+  Info,
+  Lock,
+} from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { TextAreaField, TextField } from '@/components/common/TextField';
@@ -257,6 +264,11 @@ const PartPanel: React.FC<PartProps> = ({
               </>
             )}
           </p>
+          {part.prompt && (
+            <p className="mt-1 max-w-3xl whitespace-pre-wrap text-sm text-slate-700">
+              {part.prompt}
+            </p>
+          )}
         </div>
         {state === 'done' && onNext && (
           <Button
@@ -269,12 +281,19 @@ const PartPanel: React.FC<PartProps> = ({
           </Button>
         )}
       </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
-        {part.prompt && (
-          <p className="whitespace-pre-wrap text-sm text-slate-700">
-            {part.prompt}
-          </p>
-        )}
+      {playable && activityUrl && (
+        <iframe
+          key={activityUrl}
+          title={part.title || PART_KIND_LABELS[part.kind]}
+          src={activityUrl}
+          className="min-h-[36rem] w-full flex-1 border-0 bg-white"
+          allow="autoplay; fullscreen; microphone; clipboard-write"
+          {...tourFieldAttr('learning.part-activity', 'learning', key)}
+        />
+      )}
+      <div
+        className={`flex flex-col gap-4 p-4 sm:p-6 ${playable ? 'empty:hidden' : 'flex-1'}`}
+      >
         {error && (
           <p
             role="alert"
@@ -282,16 +301,6 @@ const PartPanel: React.FC<PartProps> = ({
           >
             {error}
           </p>
-        )}
-        {playable && activityUrl && (
-          <iframe
-            key={activityUrl}
-            title={part.title || PART_KIND_LABELS[part.kind]}
-            src={activityUrl}
-            className="min-h-[36rem] w-full flex-1 rounded-xl border border-slate-200 bg-white"
-            allow="autoplay; fullscreen; microphone; clipboard-write"
-            {...tourFieldAttr('learning.part-activity', 'learning', key)}
-          />
         )}
         {state === 'open' && activity && attempts?.stuck && (
           <p className="py-12 text-center text-sm font-medium text-slate-700">
@@ -517,7 +526,7 @@ export const ModuleParts: React.FC<
       ) : it.state === 'locked' ? (
         <Lock className="h-3.5 w-3.5" />
       ) : it.n === 0 ? (
-        <span className="text-[10px]">i</span>
+        <Info className="h-3.5 w-3.5" />
       ) : (
         it.n
       )}
