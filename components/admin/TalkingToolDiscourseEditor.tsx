@@ -82,9 +82,7 @@ export const TalkingToolDiscourseEditor: React.FC<Props> = ({
       <div className="space-y-4">
         <TalkingToolCategoriesEditor
           categories={content.categories}
-          onChange={(categories) =>
-            onChange({ ...content, categories })
-          }
+          onChange={(categories) => onChange({ ...content, categories })}
         />
         <Button
           type="button"
