@@ -130,7 +130,7 @@ export const CollectionContextMenu: React.FC<CollectionContextMenuProps> = ({
   if (canSaveAsTemplate) {
     items.push({
       label: t('collectionMenu.saveAsTemplate', {
-        defaultValue: 'Save as Template',
+        defaultValue: 'Save as template',
       }),
       icon: LayoutTemplate,
       action: onSaveAsTemplate,

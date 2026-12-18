@@ -375,7 +375,7 @@ export const BoardMenuHost: React.FC = () => {
     {
       id: 'background',
       label: t('boardMenu.background', {
-        defaultValue: 'Change background…',
+        defaultValue: 'Change background',
       }),
       icon: ImageIcon,
       tour: tourAttr('board-menu.background'),

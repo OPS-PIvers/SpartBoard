@@ -9,14 +9,8 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = ['components', 'hooks', 'utils', 'config', 'App.tsx'];
 const SKIP_DIRS = ['components/dev', 'components/legal'];
 const ACTION_PROPS = new Set(['onClick', 'onSelect', 'action', 'run']);
-// Existing labels from before this guard; fixing them is AB-508. Never add to this list.
-const KNOWN = new Set([
-  'components/layout/BoardMenuHost.tsx::Change background…',
-  'components/boardsModal/CollectionContextMenu.tsx::Save as Template…',
-  'components/widgets/QuizWidget/components/QuizManager.tsx::Select students…',
-  'components/widgets/QuizWidget/components/QuizManager.tsx::Share results with PLC…',
-  'components/widgets/QuizWidget/components/useBankMenuActions.ts::Share with PLC…',
-]);
+// Labels allowed to keep an ellipsis (none). Never add to this list.
+const KNOWN = new Set([]);
 
 const toRel = (abs: string) => relative(repoRoot, abs).split(sep).join('/');
 const en = JSON.parse(

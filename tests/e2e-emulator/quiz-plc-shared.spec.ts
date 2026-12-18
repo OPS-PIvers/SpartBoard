@@ -446,13 +446,10 @@ test('a teacher pools an unshared assignment’s results with their PLC', async 
   const library = await addQuizWidget(page);
   const title = 'Team volume check';
   await assignTo(page, library, title, false);
-  await expectShareItems(page, library, [
-    'Get link',
-    'Share results with PLC…',
-  ]);
+  await expectShareItems(page, library, ['Get link', 'Share results with PLC']);
   await page
     .getByRole('menu', { name: 'Share' })
-    .getByRole('menuitem', { name: 'Share results with PLC…' })
+    .getByRole('menuitem', { name: 'Share results with PLC' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Share results with PLC' });
   await expect(dialog.getByText(title, { exact: true })).toBeVisible();

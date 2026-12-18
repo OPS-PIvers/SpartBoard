@@ -1766,7 +1766,7 @@
   },
   "collectionMenu": {
     "share": "Ordner teilen",
-    "saveAsTemplate": "Als Vorlage speichern…",
+    "saveAsTemplate": "Als Vorlage speichern",
     "stopSharing": "Teilen beenden",
     "stopSharingConfirm": "Teilen dieses Ordners beenden? Synchronisierte Lehrkräfte behalten ihre eigene Kopie. Lehrkräfte mit Leserechten verlieren sie.",
     "leaveShared": "Geteilten Ordner verlassen",
