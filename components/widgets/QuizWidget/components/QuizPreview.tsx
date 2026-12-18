@@ -322,7 +322,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                     : question.type === 'FIB'
                       ? 'bg-amber-100 text-amber-700'
                       : question.type === 'Matching'
-                        ? 'bg-purple-100 text-purple-700'
+                        ? 'bg-orange-100 text-orange-700'
                         : question.type === 'free-response'
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-teal-100 text-teal-700'

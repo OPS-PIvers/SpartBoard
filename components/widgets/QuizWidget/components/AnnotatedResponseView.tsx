@@ -437,7 +437,7 @@ const CommentChip: React.FC<{
       highlighted
         ? light
           ? 'border-brand-blue-light/60 bg-brand-blue-lighter text-slate-800 shadow-xs shadow-brand-blue-primary/10'
-          : 'border-violet-400/60 bg-violet-500/10 text-slate-100 shadow-lg shadow-violet-500/10'
+          : 'border-brand-blue-lighter/60 bg-brand-blue-light/20 text-slate-100 shadow-lg shadow-brand-blue-light/10'
         : light
           ? 'border-slate-200 bg-slate-50 text-slate-600'
           : 'border-slate-700 bg-slate-800/60 text-slate-300'

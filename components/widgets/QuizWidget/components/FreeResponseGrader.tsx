@@ -3854,7 +3854,7 @@ const AnnotationsList: React.FC<{
             )}
             className={`rounded-lg border p-2 text-left text-xs leading-relaxed transition-colors ${
               isActive
-                ? 'border-violet-400 bg-violet-50'
+                ? 'border-brand-blue-primary bg-brand-blue-lighter'
                 : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
             }`}
           >

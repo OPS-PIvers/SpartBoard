@@ -34,7 +34,7 @@ const TYPE_TEXT: Record<QuizStimulusType, string> = {
   audio: 'text-amber-800',
   video: 'text-blue-700',
   youtube: 'text-rose-700',
-  'gdoc-embed': 'text-indigo-700',
+  'gdoc-embed': 'text-cyan-800',
   text: 'text-slate-600',
   'word-bank': 'text-sky-800',
   calculator: 'text-teal-700',
