@@ -648,6 +648,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Report only: counts unused locals per folder for the noUnusedLocals slices; not in `summary` needs.
+  unused-report:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    name: Unused locals report
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      - name: Count unused locals per folder
+        run: pnpm run report:unused
+
   summary:
     needs:
       [
