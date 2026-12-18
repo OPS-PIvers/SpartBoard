@@ -333,6 +333,7 @@ import { ResultsWatermark } from './ResultsWatermark';
 import { useWatermarkStudentName } from '@/components/student/useWatermarkStudentName';
 import { ResultsTabWarningModal } from './ResultsTabWarningModal';
 import { useResultsTabWarnings } from '@/hooks/useResultsTabWarnings';
+import { useCopyBlock, usePrintBlock } from '@/hooks/usePageProtections';
 import {
   myAttemptAsResponse,
   useMyQuizAttempts,
@@ -6949,6 +6950,8 @@ export const PublishedScoreReview: React.FC<{
   attemptsNote,
 }) => {
   const protection = protectionProp ?? session.protection;
+  useCopyBlock(true); // Published results always block copy, right-click and print.
+  usePrintBlock(true);
   const { t } = useTranslation();
   const liveAttemptN = liveResponse.completedAttempts ?? 0;
   const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
@@ -7209,12 +7212,7 @@ export const PublishedScoreReview: React.FC<{
     };
   };
 
-  // Watermark overlay — rendered above content via fixed positioning, below
-  // any future modal dialogs (z-50, well below `Z_INDEX.modal`/`Z_INDEX.toast`
-  // from `config/zIndex.ts`). Strictly decorative + pointer-events-none, so
-  // it doesn't interfere with scrolling, focus, or selection beneath it.
-  // Student name is best-effort (see useWatermarkStudentName); it deters shared
-  // screenshots, it does not authenticate.
+  // Decorative watermark (z-50, below modals); the name deters shared screenshots, it doesn't authenticate.
   const watermarkEnabled = protection?.watermarkEnabled === true;
   // When the session has no `scorePublishedAt` (legacy or mid-publish), fall
   // back to a per-mount snapshot of `Date.now()`. `useState(fn)` runs `fn`
