@@ -362,6 +362,12 @@ describe('the shared subcollection rule stays scoped', () => {
   });
 
   it('an unlisted subcollection gets nothing from it', async () => {
+    const path = `${SESSION_PATH}/somethingElse/x`;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), { a: 1 });
+    });
+    await assertFails(getDoc(doc(asTeacher(), path)));
+    await assertFails(getDoc(doc(asAdmin(), path)));
     await assertFails(
       setDoc(doc(asTeacher(), `${SESSION_PATH}/somethingElse/x`), { a: 1 })
     );
