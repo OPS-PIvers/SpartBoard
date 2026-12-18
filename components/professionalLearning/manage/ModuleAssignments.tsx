@@ -22,6 +22,8 @@ import {
   type LearningAssignment,
 } from '@/config/professionalLearningDelivery';
 import { Select } from '@/components/common/Select';
+import { matchesSearch } from '@/config/professionalLearning';
+import { ListFilterBar } from '../ListFilterBar';
 import {
   addAssignment,
   removeAssignment,
@@ -53,6 +55,7 @@ export const ModuleAssignments: React.FC<Props> = ({
   const orgId = auth?.orgId ?? null;
   const buildings = useMemo(() => auth?.orgBuildings ?? [], [auth]);
   const [list, setList] = useState<LearningAssignment[] | null>(null);
+  const [listSearch, setListSearch] = useState('');
   const [positionIds, setPositionIds] = useState<string[]>([]);
   const [buildingIds, setBuildingIds] = useState<string[]>([]);
   const [emails, setEmails] = useState<string[]>([]);
@@ -81,8 +84,14 @@ export const ModuleAssignments: React.FC<Props> = ({
     return true;
   };
 
+  // An email typed but not yet added with Enter or + still counts.
+  const typed = draft.trim().toLowerCase();
+  const people =
+    typed && FULL_EMAIL.test(typed) && !emails.includes(typed)
+      ? [...emails, typed]
+      : emails;
   const nothing =
-    positionIds.length === 0 && buildingIds.length === 0 && emails.length === 0;
+    positionIds.length === 0 && buildingIds.length === 0 && people.length === 0;
 
   const repeatRule = (): AssignmentRepeat | null => {
     if (repeat === 'yearly') {
@@ -94,6 +103,14 @@ export const ModuleAssignments: React.FC<Props> = ({
   };
 
   const assign = async () => {
+    if (typed && !FULL_EMAIL.test(typed)) {
+      setError('Enter a full email address.');
+      return;
+    }
+    if (people.length > MAX_PEOPLE) {
+      setError(`${MAX_PEOPLE} people limit reached. Remove someone first.`);
+      return;
+    }
     if (nothing) {
       setError('Select positions, buildings or people first.');
       return;
@@ -111,7 +128,7 @@ export const ModuleAssignments: React.FC<Props> = ({
         ownerEmail: module.ownerEmail,
         positionIds,
         buildingIds,
-        emails,
+        emails: people,
         dueAt: dueAtFromDate(due),
         createdAt: Date.now(),
         ...(rule ? { repeat: rule } : {}),
@@ -119,6 +136,7 @@ export const ModuleAssignments: React.FC<Props> = ({
       setPositionIds([]);
       setBuildingIds([]);
       setEmails([]);
+      setDraft('');
       setDue('');
       setRepeat('none');
       setReopens('');
@@ -354,28 +372,38 @@ export const ModuleAssignments: React.FC<Props> = ({
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-            {[...list]
-              .sort((a, b) => b.createdAt - a.createdAt)
-              .map((a) => (
-                <li key={a.id} className="flex items-center gap-3 px-4 py-3">
-                  <span className="min-w-0 flex-1 text-sm text-slate-700">
-                    {summary(a)}
-                  </span>
-                  <IconButton
-                    icon={<Trash2 className="h-4 w-4" />}
-                    label="Remove assignment"
-                    variant="danger-hover"
-                    onClick={() => void remove(a.id)}
-                    {...tourFieldAttr(
-                      'learning.assign-remove',
-                      'learning',
-                      a.id
-                    )}
-                  />
-                </li>
-              ))}
-          </ul>
+          <>
+            <ListFilterBar
+              search={listSearch}
+              onSearch={setListSearch}
+              placeholder="Search assignments"
+              anchor={tourAttr('learning.assign-search')}
+              clearAnchor={tourAttr('learning.assign-search-clear')}
+            />
+            <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+              {list
+                .filter((a) => matchesSearch(listSearch, summary(a)))
+                .sort((a, b) => b.createdAt - a.createdAt)
+                .map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 px-4 py-3">
+                    <span className="min-w-0 flex-1 text-sm text-slate-700">
+                      {summary(a)}
+                    </span>
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" />}
+                      label="Remove assignment"
+                      variant="danger-hover"
+                      onClick={() => void remove(a.id)}
+                      {...tourFieldAttr(
+                        'learning.assign-remove',
+                        'learning',
+                        a.id
+                      )}
+                    />
+                  </li>
+                ))}
+            </ul>
+          </>
         )}
       </section>
     </div>

@@ -39,6 +39,30 @@
     "expected": true
   },
   {
+    "name": "an unlock made after the close stays open",
+    "session": {},
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockedAt": 900
+    },
+    "blank": false,
+    "closeAt": 880,
+    "expected": true
+  },
+  {
+    "name": "an unlock made well before the close is turned in",
+    "session": {},
+    "response": {
+      "studentUid": "a",
+      "unlocked": true,
+      "unlockedAt": 100
+    },
+    "blank": false,
+    "closeAt": 100000,
+    "expected": false
+  },
+  {
     "name": "an unlock with a running pass stays open",
     "session": {
       "studentAccess": {

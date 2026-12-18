@@ -294,6 +294,13 @@ html.student-no-callout * {
   -webkit-touch-callout: none;
 }
 
+html.page-no-copy,
+html.page-no-copy * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* Disable pointer events on specific elements during drag/resize to prevent event swallowing */
 body.is-dragging-widget iframe,
 body.is-dragging-widget canvas,

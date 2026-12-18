@@ -217,6 +217,12 @@ export function miniAppSessionDoc(args: {
     status: 'active',
     submissionsEnabled: true,
     mode: 'submissions',
+    // Results v2 gives the frame the SpartBoard.submit helper; old apps' posts still save.
+    resultsVersion: 2,
+    showCorrectAnswers: true,
+    ...(app.manifest && typeof app.manifest === 'object'
+      ? { manifest: app.manifest }
+      : {}),
     createdAt: args.now,
   };
 }
@@ -399,6 +405,10 @@ export const plPublishModuleV1 = onCall(
         batch.set(sessionRef, glSessionDoc({ ...at, set: given }));
       } else if (part.kind === 'mini-app') {
         batch.set(sessionRef, miniAppSessionDoc({ ...at, app: given }));
+        // Where the Mini App grader reads the author's answer key.
+        const key = rec(given.key);
+        if (Object.keys(key).length > 0)
+          batch.set(sessionRef.collection('private').doc('key'), key);
       } else {
         batch.set(
           sessionRef,

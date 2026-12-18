@@ -204,7 +204,7 @@ export const PathEditor: React.FC<Props> = ({
       next.kind === 'score' &&
       !scoredParts(m).some((x) => x.id === next.partId)
     )
-      return 'Select a scored Part';
+      return 'Select a scored part';
     if (next.kind === 'position' && next.branches.some((b) => !b.ids.length))
       return 'Select positions';
     if (next.kind === 'level' && next.branches.some((b) => !b.ids.length))

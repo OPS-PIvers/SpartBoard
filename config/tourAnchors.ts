@@ -12173,6 +12173,9 @@ export const TOUR_ANCHORS = {
     label: 'Position picker in the Edit user dialog in Admin Settings',
     panel: true,
   },
+  'learning.back': {
+    label: 'Back to board button on the Professional Learning page',
+  },
   'learning.tab-required': {
     label: 'Required tab on the Professional Learning page',
   },
@@ -12261,25 +12264,30 @@ export const TOUR_ANCHORS = {
     destructive: true,
   },
   'learning.tab-manage': {
-    label: 'Manage tab on the Professional Learning page',
+    label:
+      'Modules tab on the Professional Learning page, for Authors and Managers',
+  },
+  'learning.tab-paths': {
+    label:
+      'Paths tab on the Professional Learning page, for Authors and Managers',
   },
   'learning.tab-reports': {
     label:
       'Reports tab on Professional Learning, for Managers, with the district report',
   },
   'learning.module-new': {
-    label: 'New module button on the Manage tab of Professional Learning',
+    label: 'New module button on the Modules tab of Professional Learning',
     panel: true,
     creates: true,
   },
   'learning.module-edit': {
-    label: 'A module in the list on the Manage tab of Professional Learning',
+    label: 'A module in the list on the Modules tab of Professional Learning',
     perField: true,
     panel: true,
   },
   'learning.module-delete': {
     label:
-      'Delete button on a module on the Manage tab of Professional Learning',
+      'Delete button on a module on the Modules tab of Professional Learning',
     perField: true,
     panel: true,
     persists: true,
@@ -12489,19 +12497,19 @@ export const TOUR_ANCHORS = {
   },
   'learning.module-assign': {
     label:
-      'Assign button on a published module on the Manage tab of Professional Learning',
+      'Assign button on a published module on the Modules tab of Professional Learning',
     perField: true,
     panel: true,
   },
   'learning.module-report': {
     label:
-      'Report button on a published module on the Manage tab of Professional Learning',
+      'Report button on a published module on the Modules tab of Professional Learning',
     perField: true,
     panel: true,
   },
   'learning.module-event-codes': {
     label:
-      'Event codes button on a published module with an Event Part on the Manage tab of Professional Learning',
+      'Event codes button on a published module with an Event Part on the Modules tab of Professional Learning',
     perField: true,
     panel: true,
   },
@@ -12527,7 +12535,7 @@ export const TOUR_ANCHORS = {
   },
   'learning.path-report': {
     label:
-      'Report button on a published path on the Manage tab of Professional Learning',
+      'Report button on a published path on the Paths tab of Professional Learning',
     perField: true,
     panel: true,
   },
@@ -12603,23 +12611,23 @@ export const TOUR_ANCHORS = {
     destructive: true,
   },
   'learning.path-new': {
-    label: 'New path button on the Manage tab of Professional Learning',
+    label: 'New path button on the Paths tab of Professional Learning',
     panel: true,
     creates: true,
   },
   'learning.path-edit': {
-    label: 'A path in the list on the Manage tab of Professional Learning',
+    label: 'A path in the list on the Paths tab of Professional Learning',
     panel: true,
     perField: true,
   },
   'learning.path-assign': {
     label:
-      'Assign button on a published path on the Manage tab of Professional Learning',
+      'Assign button on a published path on the Paths tab of Professional Learning',
     panel: true,
     perField: true,
   },
   'learning.path-delete': {
-    label: 'Delete button on a path on the Manage tab of Professional Learning',
+    label: 'Delete button on a path on the Paths tab of Professional Learning',
     panel: true,
     perField: true,
     persists: true,
@@ -12798,6 +12806,76 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
   },
+  'learning.required-search': {
+    label: 'Search box on the Required tab of Professional Learning',
+  },
+  'learning.required-search-clear': {
+    label: 'Clear search button on the Required tab of Professional Learning',
+  },
+  'learning.required-status': {
+    label: 'Status filter on the Required tab of Professional Learning',
+  },
+  'learning.completed-search': {
+    label: 'Search box on the Completed tab of Professional Learning',
+  },
+  'learning.completed-search-clear': {
+    label: 'Clear search button on the Completed tab of Professional Learning',
+  },
+  'learning.catalog-type': {
+    label:
+      'Modules or paths filter on the Catalog tab of Professional Learning',
+  },
+  'learning.completed-type': {
+    label:
+      'Modules or paths filter on the Completed tab of Professional Learning',
+  },
+  'learning.completed-category': {
+    label: 'Category filter on the Completed tab of Professional Learning',
+  },
+  'learning.manage-search': {
+    label: 'Search box on the Modules and Paths tabs of Professional Learning',
+    panel: true,
+  },
+  'learning.manage-search-clear': {
+    label:
+      'Clear search button on the Modules and Paths tabs of Professional Learning',
+    panel: true,
+  },
+  'learning.manage-status': {
+    label:
+      'Drafts or published filter on the Modules and Paths tabs of Professional Learning',
+    panel: true,
+  },
+  'learning.manage-author': {
+    label:
+      'Author filter on the Modules and Paths tabs of Professional Learning',
+    panel: true,
+  },
+  'learning.assign-search': {
+    label:
+      'Search box over the Assigned list in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-search-clear': {
+    label:
+      'Clear search button over the Assigned list in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required-search': {
+    label:
+      'Search box over Required training on the district report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required-search-clear': {
+    label:
+      'Clear search button over Required training on the district report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required-type': {
+    label:
+      'Modules or paths filter over Required training on the district report on Professional Learning',
+    panel: true,
+  },
   'learning.catalog-search': {
     label: 'Search box on the Catalog tab of Professional Learning',
   },
@@ -12820,6 +12898,14 @@ export const TOUR_ANCHORS = {
     label:
       'A module in a Required, Catalog or Completed list on Professional Learning',
     perField: true,
+    panel: true,
+  },
+  'learning.module-copy-link': {
+    label: 'Copy link button on a published module row in the Modules tab',
+    panel: true,
+  },
+  'learning.path-copy-link': {
+    label: 'Copy link button on a published path row in the Paths tab',
     panel: true,
   },
   'learning.module-close': {
@@ -12889,13 +12975,6 @@ export const TOUR_ANCHORS = {
   'learning.part-open-activity': {
     label:
       "An activity Part's Open activity button in an open module on Professional Learning",
-    perField: true,
-    panel: true,
-    persists: true,
-  },
-  'learning.part-check': {
-    label:
-      "An activity Part's Check my work button in an open module on Professional Learning",
     perField: true,
     panel: true,
     persists: true,

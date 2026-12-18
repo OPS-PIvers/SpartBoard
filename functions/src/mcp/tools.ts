@@ -113,7 +113,7 @@ export const SERVER_INSTRUCTIONS = [
   "Meeting notes are saved as a draft that a group editor reviews in SpartBoard; Claude never edits a group's notes directly.",
   "Quiz, question bank, video and Guided Learning questions have a Learning Targets field. Tag Minnesota standards first: find codes with search_standards and save them in each question's standards. Use learning_targets only when the teacher gives their own or PLC targets. For quiz and question bank questions, also set each question's dok (Depth of Knowledge 1-4, rating the thinking it asks for) as you tag its standards, and write its explanation plus option_explanations for every multiple choice or choose all choice, unless the teacher says not to.",
   'Admins writing a live tour read get_live_tour_guide first. For a live tour, skip the plan: build it, check it with dry_run, save it and report back as the guide says.',
-  'Professional Learning Authors and Managers can draft staff learning modules and paths here. The author publishes and assigns them in SpartBoard.',
+  'Professional Learning Authors and Managers can draft staff learning modules and paths here. The author publishes and assigns them in SpartBoard. A quiz or video activity built for a module uses only questions that score themselves, because no one grades staff answers; add a free_response question only when the author asks for one.',
   "When the board tools are available, read get_board_guide before building or changing a board: ask only for what you can't infer, state a short plan, then build, and check the wireframe picture each board tool returns. Small tweaks after that need no new plan. Claude never deletes a board and can't change boards another teacher shares with this teacher.",
 ].join(' ');
 

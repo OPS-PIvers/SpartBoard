@@ -396,6 +396,8 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/admin/TalkingToolConfigurationPanel.tsx',
       'components/admin/TalkingToolDiscourseEditor.tsx',
+      'components/admin/TalkingToolCategoriesEditor.tsx',
+      'components/admin/TalkingToolStemPicture.tsx',
     ],
     opensWith: 'admin.widgets.configure:admin#talking-tool',
     needs: ['admin'],

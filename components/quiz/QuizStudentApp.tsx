@@ -218,7 +218,10 @@ import {
   type RevealedExplanations,
   type RevealedRubricExamples,
   type RevealedRubrics,
+  type AudienceSessionFields,
 } from '@/types';
+import { learningReturnHref } from '@/config/professionalLearning';
+import { ReturnToAssignmentsButton } from './ReturnToAssignmentsButton';
 import {
   countCommittedTakes,
   isRecordingSlotClosed,
@@ -333,6 +336,7 @@ import { ResultsWatermark } from './ResultsWatermark';
 import { useWatermarkStudentName } from '@/components/student/useWatermarkStudentName';
 import { ResultsTabWarningModal } from './ResultsTabWarningModal';
 import { useResultsTabWarnings } from '@/hooks/useResultsTabWarnings';
+import { useCopyBlock, usePrintBlock } from '@/hooks/usePageProtections';
 import {
   myAttemptAsResponse,
   useMyQuizAttempts,
@@ -6072,7 +6076,7 @@ export const ActiveQuiz: React.FC<{
                           submitted &&
                           currentIndex >= effectiveTotalQuestions - 1 &&
                           (!reviewOn || quizDone) ? (
-                            <QuizCompleteCard />
+                            <QuizCompleteCard session={session} />
                           ) : (
                             <>
                               {saveError && (
@@ -6192,6 +6196,7 @@ export const ActiveQuiz: React.FC<{
                           </>
                         ) : (
                           <WrittenSubmittedCard
+                            session={session}
                             isWaiting={
                               currentIndex < effectiveTotalQuestions - 1
                             }
@@ -6480,9 +6485,10 @@ const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) => (
 // assignments" CTA is what stops students from feeling stranded on the
 // submitted screen with no way out.
 
-const WrittenSubmittedCard: React.FC<{ isWaiting: boolean }> = ({
-  isWaiting,
-}) => {
+const WrittenSubmittedCard: React.FC<{
+  session: AudienceSessionFields;
+  isWaiting: boolean;
+}> = ({ session, isWaiting }) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
@@ -6491,48 +6497,20 @@ const WrittenSubmittedCard: React.FC<{ isWaiting: boolean }> = ({
           ? t('quizStudent.common.waitingForTeacher')
           : t('quizStudent.common.responseSubmitted')}
       </SuccessPill>
-      {!isWaiting && <ReturnToAssignmentsButton />}
+      {!isWaiting && <ReturnToAssignmentsButton session={session} />}
     </div>
   );
 };
 
-const QuizCompleteCard: React.FC = () => {
+const QuizCompleteCard: React.FC<{ session: AudienceSessionFields }> = ({
+  session,
+}) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
       <SuccessPill light>{t('quizStudent.common.quizComplete')}</SuccessPill>
-      <ReturnToAssignmentsButton />
+      <ReturnToAssignmentsButton session={session} />
     </div>
-  );
-};
-
-/**
- * Inline CTA used after submission. `variant="card"` matches the existing
- * full-width pill that sits inside the answer card on the active quiz
- * screen; `variant="standalone"` is a compact pill sized to its label —
- * used on the full-screen `QuizSubmittedWaitScreen` so it doesn't stretch
- * edge-to-edge.
- */
-const ReturnToAssignmentsButton: React.FC<{
-  variant?: 'card' | 'standalone';
-}> = ({ variant = 'card' }) => {
-  const { t } = useTranslation();
-  return (
-    <button
-      {...tourAttr('student.quiz.back-to-list')}
-      type="button"
-      onClick={() => {
-        window.location.assign('/my-assignments');
-      }}
-      className={
-        variant === 'standalone'
-          ? 'inline-flex items-center gap-2 px-5 py-2.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-full transition-colors'
-          : 'w-full py-3 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors shadow-xs shadow-brand-blue-primary/20'
-      }
-    >
-      {t('quizStudent.common.backToAssignments')}{' '}
-      <ArrowRight className="w-4 h-4" />
-    </button>
   );
 };
 
@@ -6949,6 +6927,8 @@ export const PublishedScoreReview: React.FC<{
   attemptsNote,
 }) => {
   const protection = protectionProp ?? session.protection;
+  useCopyBlock(true); // Published results always block copy, right-click and print.
+  usePrintBlock(true);
   const { t } = useTranslation();
   const liveAttemptN = liveResponse.completedAttempts ?? 0;
   const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
@@ -7209,12 +7189,7 @@ export const PublishedScoreReview: React.FC<{
     };
   };
 
-  // Watermark overlay — rendered above content via fixed positioning, below
-  // any future modal dialogs (z-50, well below `Z_INDEX.modal`/`Z_INDEX.toast`
-  // from `config/zIndex.ts`). Strictly decorative + pointer-events-none, so
-  // it doesn't interfere with scrolling, focus, or selection beneath it.
-  // Student name is best-effort (see useWatermarkStudentName); it deters shared
-  // screenshots, it does not authenticate.
+  // Decorative watermark (z-50, below modals); the name deters shared screenshots, it doesn't authenticate.
   const watermarkEnabled = protection?.watermarkEnabled === true;
   // When the session has no `scorePublishedAt` (legacy or mid-publish), fall
   // back to a per-mount snapshot of `Date.now()`. `useState(fn)` runs `fn`
@@ -7803,6 +7778,11 @@ export const PublishedScoreReview: React.FC<{
           <p className={`text-center text-xs ${faintText}`}>
             {t('quizStudent.results.scoreOnly')}
           </p>
+        )}
+        {learningReturnHref(session) && (
+          <div className="mt-6 flex justify-center">
+            <ReturnToAssignmentsButton session={session} variant="standalone" />
+          </div>
         )}
       </div>
     </div>
@@ -8437,7 +8417,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
       */}
         {!pin && !hideReturnButton && (
           <div className="mt-6">
-            <ReturnToAssignmentsButton variant="standalone" />
+            <ReturnToAssignmentsButton session={session} variant="standalone" />
           </div>
         )}
       </div>

@@ -83,3 +83,13 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     expect(onChange.mock.calls[0][0].categories).toEqual(config.categories);
   });
 });
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+vi.mock('@/hooks/useStorage', () => ({
+  useStorage: () => ({ uploadAdminWorkSymbol: vi.fn() }),
+}));

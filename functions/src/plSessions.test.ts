@@ -154,6 +154,7 @@ describe('guided learning, mini app and flashcards sessions', () => {
       appHtml: '<p>',
       submissionsEnabled: true,
       status: 'active',
+      resultsVersion: 2,
     });
     expect(() =>
       miniAppSessionDoc({ ...at, app: { id: 'a1', title: 'Sort' } })

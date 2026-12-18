@@ -43,7 +43,7 @@ const mockAuthContext = (
   globalPermissionsLoaded: true,
   updateAppSettings: () => Promise.resolve(),
   canAccessWidget: () => true,
-  canAccessFeature: () => true,
+  canAccessFeature: () => false,
   userTier: 'free',
   getAssignmentMode: () => 'submissions',
   canAccessQuizMediaResponse: () => false,
@@ -295,6 +295,7 @@ describe('TalkingToolWidget', () => {
       overrides: Partial<AuthContextType> = {}
     ): AuthContextType =>
       mockAuthContext({
+        canAccessFeature: () => true,
         selectedBuildings: ['schumann'],
         featurePermissions: [
           {
@@ -451,7 +452,7 @@ describe('TalkingToolWidget', () => {
       expect(screen.queryByText('Agreeing')).not.toBeInTheDocument();
     });
 
-    it('keeps the Arts & Letters tabs for a building without a set', () => {
+    it('shows the restyled Arts & Letters face for a building without a set', () => {
       vi.mocked(useAuth).mockReturnValue(
         withSet({ selectedBuildings: ['high'] })
       );
@@ -459,9 +460,136 @@ describe('TalkingToolWidget', () => {
       render(<TalkingToolWidget widget={mockWidget} />);
 
       expect(
-        screen.getByText('Listen Closely', { selector: 'h3' })
-      ).toBeInTheDocument();
+        screen.getByRole('button', { name: /Listen Closely/ })
+      ).toHaveAttribute('aria-pressed', 'true');
       expect(screen.queryByText('Agreeing')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('a building with its own Arts & Letters stems', () => {
+    it("shows that building's categories instead of the shared ones", () => {
+      vi.mocked(useAuth).mockReturnValue(
+        mockAuthContext({
+          canAccessFeature: () => true,
+          selectedBuildings: ['intermediate'],
+          featurePermissions: [
+            {
+              widgetType: 'talking-tool',
+              accessLevel: 'public',
+              betaUsers: [],
+              enabled: true,
+              config: {
+                buildingContent: {
+                  intermediate: {
+                    starters: [],
+                    signals: [],
+                    categories: [
+                      {
+                        id: 'own',
+                        label: 'Our stems',
+                        color: '#008ab6',
+                        icon: 'Ear',
+                        stems: [{ id: 'o1', text: 'We noticed ________.' }],
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ] as FeaturePermission[],
+        })
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      expect(
+        screen.getByRole('button', { name: /Our stems/ })
+      ).toBeInTheDocument();
+      expect(screen.getByText(/We noticed/)).toBeInTheDocument();
+      expect(screen.queryByText(/Listen Closely/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('restyled Arts & Letters face', () => {
+    const withCategories = (
+      stems: { id: string; text: string; imageUrl?: string }[]
+    ) =>
+      mockAuthContext({
+        canAccessFeature: () => true,
+        featurePermissions: [
+          {
+            widgetType: 'talking-tool',
+            accessLevel: 'public',
+            betaUsers: [],
+            enabled: true,
+            config: {
+              categories: [
+                {
+                  id: 'c1',
+                  label: 'Listen',
+                  color: '#008ab6',
+                  icon: 'Ear',
+                  stems,
+                },
+                {
+                  id: 'c2',
+                  label: 'Share',
+                  color: '#d97706',
+                  icon: 'MessageSquare',
+                  stems: [{ id: 's9', text: 'I think ________.' }],
+                },
+              ],
+            },
+          },
+        ] as FeaturePermission[],
+      });
+
+    it('lists the stems of the first category with clean blanks', () => {
+      vi.mocked(useAuth).mockReturnValue(
+        withCategories([{ id: 's1', text: 'What do you mean by ________?' }])
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      const row = screen.getByText(/What do you mean by/).closest('li');
+      expect(row?.textContent).not.toContain('_');
+      expect(row?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+    });
+
+    it('switches category from its chip', () => {
+      vi.mocked(useAuth).mockReturnValue(
+        withCategories([{ id: 's1', text: 'What do you mean?' }])
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+      fireEvent.click(screen.getByRole('button', { name: /Share/ }));
+
+      expect(screen.getByText(/I think/)).toBeInTheDocument();
+      expect(screen.queryByText('What do you mean?')).not.toBeInTheDocument();
+    });
+
+    it('puts an optional stem picture before the sentence', () => {
+      vi.mocked(useAuth).mockReturnValue(
+        withCategories([
+          {
+            id: 's1',
+            text: 'Tell me more.',
+            imageUrl: 'https://example.test/more.png',
+          },
+        ])
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      const row = screen
+        .getByText('Tell me more.')
+        .closest('li') as HTMLElement;
+      const img = row.querySelector('img') as HTMLElement;
+      expect(img).toHaveAttribute('src', 'https://example.test/more.png');
+      expect(
+        img.compareDocumentPosition(screen.getByText('Tell me more.')) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
     });
   });
 });

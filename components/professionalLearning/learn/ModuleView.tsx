@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -25,6 +25,7 @@ import {
   type PartSession,
   type PartState,
 } from '@/config/professionalLearningDelivery';
+import { RETURN_PART_PARAM } from '@/config/professionalLearning';
 import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
@@ -41,7 +42,7 @@ const failText = (err: unknown): string => {
     code
   ) && message
     ? message
-    : "That Part couldn't be saved. Try again.";
+    : "That part couldn't be saved. Try again.";
 };
 
 interface PartProps {
@@ -60,7 +61,13 @@ interface PartProps {
   author: string;
   /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
+  /** The learner just came back to this Part from its activity. */
+  returned: boolean;
 }
+
+/** The Part a learner came back from, marked by the activity's Back to module link. */
+const returnedPartFromUrl = (): string =>
+  new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
 /** A code from a presenter's QR link, for the Event Part it opens. */
 const codeFromUrl = (): string =>
@@ -91,6 +98,7 @@ const PartRow: React.FC<PartProps> = ({
   attempts,
   author,
   activityUrl,
+  returned,
 }) => {
   const [text, setText] = useState('');
   const [code, setCode] = useState(() =>
@@ -137,6 +145,26 @@ const PartRow: React.FC<PartProps> = ({
     else void finish();
   };
 
+  // Back to module from the activity lands here: show this Part, then check the work once its activity loads.
+  const rowRef = useRef<HTMLLIElement>(null);
+  const returnChecked = useRef(false);
+  useEffect(() => {
+    if (returned) rowRef.current?.scrollIntoView({ block: 'center' });
+  }, [returned]);
+  const checkReturned = useEffectEvent(() => {
+    if (returnChecked.current) return;
+    returnChecked.current = true;
+    if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
+      void finish();
+    }
+  });
+  const ready = returned && activity && !!activityUrl;
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(checkReturned, 0);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
   // Coming back from the activity tab checks the work once.
   const checkOnReturn = useEffectEvent(() => {
     setAwaitingReturn(false);
@@ -149,8 +177,15 @@ const PartRow: React.FC<PartProps> = ({
   }, [awaitingReturn, state]);
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-center gap-3">
+    <li
+      ref={rowRef}
+      className={`flex flex-col gap-3 rounded-xl border bg-white p-4 ${
+        returned
+          ? 'border-brand-blue-primary ring-2 ring-brand-blue-primary/20'
+          : 'border-slate-200'
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-3">
         <span
           aria-hidden
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
@@ -163,8 +198,8 @@ const PartRow: React.FC<PartProps> = ({
         >
           {state === 'done' ? <Check className="h-4 w-4" /> : index + 1}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold text-slate-900">
+        <span className="flex min-w-40 flex-1 flex-col">
+          <span className="text-sm font-semibold break-words text-slate-900">
             <span className="sr-only">{`Part ${index + 1}: `}</span>
             {part.title || PART_KIND_LABELS[part.kind]}
           </span>
@@ -292,33 +327,21 @@ const PartRow: React.FC<PartProps> = ({
         activityUrl &&
         partNeedsWork(part) &&
         !attempts?.stuck && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-            <span className="text-sm text-slate-600">
-              {[
-                part.requirement.kind === 'score'
-                  ? `Score ${part.requirement.minPercent}% or higher.`
-                  : 'Submit the activity.',
-                attempts && attempts.allowed > 0
-                  ? `Attempt ${attempts.next} of ${attempts.allowed}.`
-                  : '',
-                attempts?.waitUntil
-                  ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            </span>
-            <Button
-              variant="outline"
-              textCase="sentence"
-              isLoading={busy}
-              disabled={busy}
-              onClick={() => void finish()}
-              {...tourFieldAttr('learning.part-check', 'learning', key)}
-            >
-              Check my work
-            </Button>
-          </div>
+          <p className="text-sm text-slate-600">
+            {[
+              part.requirement.kind === 'score'
+                ? `Score ${part.requirement.minPercent}% or higher.`
+                : 'Submit the activity.',
+              attempts && attempts.allowed > 0
+                ? `Attempt ${attempts.next} of ${attempts.allowed}.`
+                : '',
+              attempts?.waitUntil
+                ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          </p>
         )}
       {state === 'open' && !available && (
         <p className="text-sm text-slate-600">
@@ -367,6 +390,7 @@ export const ModuleParts: React.FC<
   Props & { sessions: Map<string, PartSession> }
 > = ({ module, progress, dueAt, now, onClose, sessions }) => {
   const states = partStates(module.parts, progress);
+  const [returnedPart] = useState(returnedPartFromUrl);
   const format = MODULE_FORMATS.find((f) => f.id === module.format)?.label;
   return (
     <div className="flex flex-col gap-6">
@@ -422,6 +446,7 @@ export const ModuleParts: React.FC<
               sessions.get(part.id),
               window.location.origin
             )}
+            returned={part.id === returnedPart}
           />
         ))}
       </ol>

@@ -7,11 +7,14 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SCHUMANN_DISCOURSE_SEED } from '@/config/talkingToolData';
 import { useStorage } from '@/hooks/useStorage';
-import { BuildingTalkingToolContent } from '@/types';
+import { TalkingToolCategoriesEditor } from './TalkingToolCategoriesEditor';
+import { BuildingTalkingToolContent, TalkingToolCategory } from '@/types';
 
 interface Props {
   content: BuildingTalkingToolContent | undefined;
   onChange: (next: BuildingTalkingToolContent | undefined) => void;
+  /** The stems every building sees today; copied when a building starts its own Arts & Letters set. */
+  defaultCategories?: TalkingToolCategory[];
 }
 
 const WIDGET = 'talking-tool';
@@ -27,22 +30,70 @@ const move = <T,>(list: T[], from: number, to: number): T[] => {
 export const TalkingToolDiscourseEditor: React.FC<Props> = ({
   content,
   onChange,
+  defaultCategories = [],
 }) => {
   if (!content) {
     return (
-      <Button
-        type="button"
-        size="sm"
-        onClick={() =>
-          onChange({
-            starters: SCHUMANN_DISCOURSE_SEED.starters.map((s) => ({ ...s })),
-            signals: SCHUMANN_DISCOURSE_SEED.signals.map((s) => ({ ...s })),
-          })
-        }
-        {...tourFieldAttr('admin.widget-config.field', WIDGET, 'add-set')}
-      >
-        <Plus className="w-3.5 h-3.5" /> Add a Student Discourse set
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          onClick={() =>
+            onChange({
+              starters: [],
+              signals: [],
+              categories: defaultCategories.map((cat) => ({
+                ...cat,
+                id: crypto.randomUUID(),
+                stems: cat.stems.map((stem) => ({
+                  ...stem,
+                  id: crypto.randomUUID(),
+                })),
+              })),
+            })
+          }
+          {...tourFieldAttr(
+            'admin.widget-config.field',
+            WIDGET,
+            'add-stems-set'
+          )}
+        >
+          <Plus className="w-3.5 h-3.5" /> Use Arts & Letters stems
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            onChange({
+              starters: SCHUMANN_DISCOURSE_SEED.starters.map((s) => ({ ...s })),
+              signals: SCHUMANN_DISCOURSE_SEED.signals.map((s) => ({ ...s })),
+            })
+          }
+          {...tourFieldAttr('admin.widget-config.field', WIDGET, 'add-set')}
+        >
+          <Plus className="w-3.5 h-3.5" /> Add a Student Discourse set
+        </Button>
+      </div>
+    );
+  }
+  if (content.categories !== undefined) {
+    return (
+      <div className="space-y-4">
+        <TalkingToolCategoriesEditor
+          categories={content.categories}
+          onChange={(categories) => onChange({ ...content, categories })}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => onChange(undefined)}
+          {...tourFieldAttr('admin.widget-config.field', WIDGET, 'remove-set')}
+        >
+          <Trash2 className="w-3.5 h-3.5" /> Remove this set
+        </Button>
+      </div>
     );
   }
   return (

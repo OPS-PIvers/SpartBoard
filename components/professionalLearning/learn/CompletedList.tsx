@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Check, Copy, Printer } from 'lucide-react';
-import { tourFieldAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { PELSB_CATEGORIES } from '@/config/professionalLearningModules';
+import { matchesSearch } from '@/config/professionalLearning';
+import { ListFilterBar } from '../ListFilterBar';
 import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import { logError } from '@/utils/logError';
@@ -150,8 +153,17 @@ export const CompletedList: React.FC<Props> = ({
   onOpen,
   onOpenPath,
 }) => {
+  const [search, setSearch] = useState('');
+  const [kind, setKind] = useState('');
+  const [category, setCategory] = useState('');
   const records = [...(data.records ?? [])].sort(
     (a, b) => b.completedAt - a.completedAt
+  );
+  const shown = records.filter(
+    (r) =>
+      (!kind || (kind === 'path') === (r.kind === 'path')) &&
+      (!category || r.category === category) &&
+      matchesSearch(search, r.title, r.objective, r.provider)
   );
 
   const licensure =
@@ -172,23 +184,63 @@ export const CompletedList: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-4">
       {licensure}
-      <ModuleList>
-        {records.map((record) => (
-          <RecordRow
-            key={record.id}
-            record={record}
-            onOpen={
-              record.kind === 'path'
-                ? data.paths?.has(record.moduleId)
-                  ? () => onOpenPath(record.moduleId)
-                  : null
-                : data.modules?.has(record.moduleId)
-                  ? () => onOpen(record.moduleId)
-                  : null
-            }
-          />
-        ))}
-      </ModuleList>
+      <ListFilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search completed learning"
+        anchor={tourAttr('learning.completed-search')}
+        clearAnchor={tourAttr('learning.completed-search-clear')}
+        filters={[
+          {
+            value: kind,
+            onChange: setKind,
+            options: [
+              { value: '', label: 'Modules and paths' },
+              { value: 'module', label: 'Modules' },
+              { value: 'path', label: 'Paths' },
+            ],
+            label: 'Type',
+            anchor: tourAttr('learning.completed-type'),
+          },
+          {
+            value: category,
+            onChange: setCategory,
+            options: [
+              { value: '', label: 'All categories' },
+              ...PELSB_CATEGORIES.map((c) => ({
+                value: c.id,
+                label: `${c.id} · ${c.label}`,
+              })),
+            ],
+            label: 'Category',
+            anchor: tourAttr('learning.completed-category'),
+          },
+        ]}
+      />
+      {shown.length === 0 ? (
+        <EmptyState
+          title="No matching learning"
+          line="Change the search or filters to see more."
+        />
+      ) : (
+        <ModuleList>
+          {shown.map((record) => (
+            <RecordRow
+              key={record.id}
+              record={record}
+              onOpen={
+                record.kind === 'path'
+                  ? data.paths?.has(record.moduleId)
+                    ? () => onOpenPath(record.moduleId)
+                    : null
+                  : data.modules?.has(record.moduleId)
+                    ? () => onOpen(record.moduleId)
+                    : null
+              }
+            />
+          ))}
+        </ModuleList>
+      )}
     </div>
   );
 };

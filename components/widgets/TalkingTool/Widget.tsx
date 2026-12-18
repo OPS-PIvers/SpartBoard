@@ -10,6 +10,7 @@ import {
   DEFAULT_TALKING_TOOL_CATEGORIES,
   resolveBuildingContent,
 } from '@/config/talkingToolData';
+import { ArtsLettersFace } from './ArtsLettersFace';
 import { DiscourseFace } from './DiscourseFace';
 import { getIcon } from './constants';
 import { hexToRgba } from '@/utils/styles';
@@ -34,9 +35,15 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   const config = permission?.config as
     Partial<TalkingToolGlobalConfig> | undefined;
 
-  const categories = config?.categories?.length
-    ? config.categories
-    : DEFAULT_TALKING_TOOL_CATEGORIES;
+  const buildingSet = canAccessFeature('student-discourse')
+    ? resolveBuildingContent(config?.buildingContent, selectedBuildings)
+    : null;
+
+  const categories = buildingSet?.categories?.length
+    ? buildingSet.categories
+    : config?.categories?.length
+      ? config.categories
+      : DEFAULT_TALKING_TOOL_CATEGORIES;
 
   const [activeTab, setActiveTab] = useState<string>(categories[0]?.id ?? '');
   // Resync activeTab during render if the admin-configured category set changed underneath it
@@ -51,10 +58,7 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
 
   const activeCat = categories.find((c) => c.id === activeTab) ?? categories[0];
 
-  const buildingSet = canAccessFeature('student-discourse')
-    ? resolveBuildingContent(config?.buildingContent, selectedBuildings)
-    : null;
-  if (buildingSet) {
+  if (buildingSet && !buildingSet.categories?.length) {
     return (
       <DiscourseFace
         widget={widget}
@@ -65,6 +69,18 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   }
 
   if (!activeCat) return null;
+
+  if (canAccessFeature('student-discourse')) {
+    return (
+      <ArtsLettersFace
+        widget={widget}
+        categories={categories}
+        activeId={activeCat.id}
+        onSelect={setActiveTab}
+        surfaceBg={surfaceBg}
+      />
+    );
+  }
 
   return (
     <div

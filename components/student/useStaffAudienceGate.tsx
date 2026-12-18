@@ -6,6 +6,7 @@ import {
   readStaffIdentity,
   type StaffIdentity,
 } from '@/utils/staffAudience';
+import { useStaffCopy } from '@/hooks/useStaffCopy';
 import { StaffChecking, StaffSignInScreen } from './StaffSignInGate';
 
 export type StaffGateStatus = 'off' | 'checking' | 'sign-in' | 'ok';
@@ -27,6 +28,7 @@ interface Checked {
 export function useStaffAudienceGate(active: boolean): StaffAudienceGate {
   const [checked, setChecked] = useState<Checked | null>(null);
   const uid = auth.currentUser?.uid ?? null;
+  useStaffCopy(active);
 
   useEffect(() => {
     if (!active) return;

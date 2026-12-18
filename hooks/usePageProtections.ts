@@ -38,6 +38,31 @@ export function useClipboardBlock(enabled: boolean): void {
   }, [enabled]);
 }
 
+export const NO_COPY_CLASS = 'page-no-copy';
+const COPY_BLOCK_EVENTS = [
+  'copy',
+  'cut',
+  'contextmenu',
+  'dragstart',
+  'selectstart',
+] as const;
+
+/** Blocks copying, right-click, selecting and dragging page content while enabled. */
+export function useCopyBlock(enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return;
+    const block = (e: Event) => e.preventDefault();
+    for (const type of COPY_BLOCK_EVENTS)
+      document.addEventListener(type, block, true);
+    document.documentElement.classList.add(NO_COPY_CLASS);
+    return () => {
+      for (const type of COPY_BLOCK_EVENTS)
+        document.removeEventListener(type, block, true);
+      document.documentElement.classList.remove(NO_COPY_CLASS);
+    };
+  }, [enabled]);
+}
+
 export const subscribeFullscreen = (onChange: () => void) => {
   document.addEventListener('fullscreenchange', onChange);
   return () => document.removeEventListener('fullscreenchange', onChange);

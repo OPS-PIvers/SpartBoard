@@ -6,6 +6,7 @@ import { useGuidedLearning } from '@/hooks/useGuidedLearning';
 import { useFlashcardSets } from '@/hooks/useFlashcardSets';
 import { useMiniAppSync } from '@/components/widgets/MiniApp/hooks/useMiniAppSync';
 import { buildScoreOnSubmitKey } from '@/utils/quizScoreOnSubmit';
+import { loadMiniAppKey } from '@/utils/miniAppResults';
 import {
   partsNeedingSessions,
   SESSION_PART_KINDS,
@@ -50,8 +51,14 @@ export function usePartSessions(): (module: LearningModule) => Promise<void> {
         const meta = guided.find((g) => g.id === id) ?? missing();
         return { ...(await loadSetData(meta.driveFileId)) };
       }
-      case 'mini-app':
-        return { ...(miniApps.find((a) => a.id === id) ?? missing()) };
+      case 'mini-app': {
+        const app = miniApps.find((a) => a.id === id) ?? missing();
+        const key =
+          app.collectsResults === true && uid
+            ? await loadMiniAppKey(uid, app.id)
+            : null;
+        return { ...app, ...(key ? { key } : {}) };
+      }
       case 'flashcards':
         return { ...(cardSets.find((f) => f.id === id) ?? missing()) };
       default:

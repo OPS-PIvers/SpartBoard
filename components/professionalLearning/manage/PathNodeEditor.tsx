@@ -359,13 +359,13 @@ export const PathNodeEditor: React.FC<Props> = ({
                 options={[
                   ...(scored.some((p) => p.id === next.partId)
                     ? []
-                    : [{ value: next.partId, label: 'Select a scored Part' }]),
+                    : [{ value: next.partId, label: 'Select a scored part' }]),
                   ...scored.map((p) => ({
                     value: p.id,
-                    label: p.title || 'Untitled Part',
+                    label: p.title || 'Untitled part',
                   })),
                 ]}
-                aria-label={`Scored Part in module ${n}`}
+                aria-label={`Scored part in module ${n}`}
                 anchor={tourFieldAttr(
                   'learning.path-score-part',
                   'learning',
