@@ -18,11 +18,13 @@ export function staysOpenAtClose(
   >,
   response: StaysOpenResponse,
   now: number,
-  opts: { blank: boolean }
+  opts: { blank: boolean; closeAt?: number | null }
 ): boolean {
   if (opts.blank) return true;
   const uid = response.studentUid ?? '';
-  if (handedBack({ ...session }, { ...response }, uid || null, now))
+  if (
+    handedBack({ ...session }, { ...response }, uid || null, now, opts.closeAt)
+  )
     return true;
   if (!uid) return false;
   if ((session.reopenedFor ?? []).includes(uid)) return true;

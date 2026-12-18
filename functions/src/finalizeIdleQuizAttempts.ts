@@ -261,16 +261,14 @@ function classClosedOver(
   now: number
 ): boolean {
   const r = d as Record<string, unknown>;
-  if (staysOpenAtClose(gate, r, now, { blank: false })) return false;
   const rows = gate.periodAccess as
     Record<string, { state?: unknown; closedAt?: unknown }> | undefined;
   const row =
     rows && typeof r.classId === 'string' ? rows[r.classId] : undefined;
-  return (
-    row?.state === 'closed' &&
-    typeof row.closedAt === 'number' &&
-    now >= row.closedAt + PERIOD_WINDOW_GRACE_MS
-  );
+  if (row?.state !== 'closed' || typeof row.closedAt !== 'number') return false;
+  if (staysOpenAtClose(gate, r, now, { blank: false, closeAt: row.closedAt }))
+    return false;
+  return now >= row.closedAt + PERIOD_WINDOW_GRACE_MS;
 }
 
 /** A class started late and then paused keeps its work until its own late close. */

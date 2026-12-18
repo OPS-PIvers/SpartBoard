@@ -8,6 +8,7 @@ interface Case {
   session: Record<string, unknown>;
   response: { studentUid?: string; unlocked?: boolean };
   blank: boolean;
+  closeAt?: number;
   expected: boolean;
 }
 
@@ -22,7 +23,10 @@ const cases = JSON.parse(
 describe('staysOpenAtClose (client)', () => {
   it.each(cases)('$name', (c) => {
     expect(
-      staysOpenAtClose(c.session, c.response, NOW, { blank: c.blank })
+      staysOpenAtClose(c.session, c.response, NOW, {
+        blank: c.blank,
+        closeAt: c.closeAt,
+      })
     ).toBe(c.expected);
   });
 });

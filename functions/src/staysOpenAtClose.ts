@@ -13,12 +13,13 @@ export function staysOpenAtClose(
   session: Doc,
   response: Doc,
   now: number,
-  opts: { blank: boolean }
+  opts: { blank: boolean; closeAt?: number | null }
 ): boolean {
   if (opts.blank) return true;
   const uid =
     typeof response.studentUid === 'string' ? response.studentUid : '';
-  if (handedBack(session, response, uid || null, now)) return true;
+  if (handedBack(session, response, uid || null, now, opts.closeAt))
+    return true;
   if (!uid) return false;
   if (Array.isArray(session.reopenedFor) && session.reopenedFor.includes(uid))
     return true;

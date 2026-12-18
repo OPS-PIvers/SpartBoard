@@ -53,7 +53,7 @@ export async function finalizeClassQuizResponses(
     const label = s.periodAccess?.[classKey]?.label ?? '';
     return (
       responseInClass(r, classKey, label) &&
-      !staysOpenAtClose(s, r, now, { blank: false })
+      !staysOpenAtClose(s, r, now, { blank: false, closeAt: closedAt })
     );
   });
 }
