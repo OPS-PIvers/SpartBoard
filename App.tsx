@@ -42,6 +42,10 @@ import {
   PROFESSIONAL_LEARNING_PATH,
   inLearningFrame,
 } from './config/professionalLearning';
+import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
+import { watchFrameReady } from '@/utils/learningFrameReady';
+
+watchFrameReady();
 
 // Lazy load heavy components for code splitting
 // Using named export pattern: import(...).then(module => ({ default: module.ExportName }))
@@ -230,10 +234,6 @@ const CertificateCheckPage = lazy(() =>
     (module) => ({ default: module.CertificateCheckPage })
   )
 );
-import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
-import { watchFrameReady } from '@/utils/learningFrameReady';
-
-watchFrameReady();
 const ProfessionalLearningGate = lazy(() =>
   import('./components/professionalLearning/ProfessionalLearningGate').then(
     (module) => ({ default: module.ProfessionalLearningGate })
