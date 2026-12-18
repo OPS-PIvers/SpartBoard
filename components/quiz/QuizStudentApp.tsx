@@ -7792,7 +7792,7 @@ const ScoredRubricDisplay: React.FC<{
         as="p"
         size="micro"
         tracking="wider"
-        tone={'muted'}
+        tone="muted"
         space="none"
       >
         {t('quizStudent.rubric.label')}
@@ -8032,7 +8032,7 @@ export const WrittenAnswerReview: React.FC<{
                   as="span"
                   size="micro"
                   tracking="wider"
-                  tone={'muted'}
+                  tone="muted"
                   block={false}
                 >
                   {t('quizStudent.written.rubricScore')}
@@ -8048,7 +8048,7 @@ export const WrittenAnswerReview: React.FC<{
               as="span"
               size="micro"
               tracking="wider"
-              tone={'muted'}
+              tone="muted"
               block={false}
             >
               {t('quizStudent.written.score')}
@@ -8200,7 +8200,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
           <div className="mb-2">{attemptsNote}</div>
         ) : (
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Spinner size="sm" tone={'brand'} />
+            <Spinner size="sm" tone="brand" />
             {t('quizStudent.submitted.waitingFinal')}
           </div>
         )}
@@ -8254,7 +8254,7 @@ const AnsweredCountCard: React.FC<{
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-linear-to-b from-white to-slate-100">
-    <Spinner size="xl" className={'text-brand-blue-primary'} />
+    <Spinner size="xl" className="text-brand-blue-primary" />
     <p className="text-sm text-slate-500">{message}</p>
   </div>
 );
