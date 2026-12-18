@@ -60,6 +60,8 @@ const GEMINI_PRICES: Record<
   Pick<AiModelOption, 'price' | 'priceChange'>
 > = {
   // Gemini 4 prices checked 2026-11-19; Carbon and Argon are $2/$10 through 2026-11-30, then $4/$20.
+  // Helium checked 2026-12-18: same price as the Hydrogen it replaced.
+  'gemini-helium': { price: { input: 1.5, output: 7.5 } },
   'gemini-4-hydrogen': { price: { input: 1.5, output: 7.5 } },
   'gemini-4-neon': { price: { input: 3, output: 15 } },
   'gemini-4-carbon': {
