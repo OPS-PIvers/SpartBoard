@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { ModuleReport } from '@/components/professionalLearning/manage/ModuleReport';
+import type { ModuleReport as Report } from '@/config/professionalLearningReports';
+
+const mocks = vi.hoisted(() => ({
+  load: vi.fn(),
+  sheet: vi.fn(),
+  scope: vi.fn(),
+}));
+vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
+  loadModuleReport: mocks.load,
+}));
+vi.mock('@/utils/reportSheet', () => ({ createReportSheet: mocks.sheet }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ ensureGoogleScope: mocks.scope }),
+}));
+
+const REPORT: Report = {
+  assigned: { people: 12, finished: 7, inProgress: 3, notStarted: 2 },
+  others: { finished: 1, inProgress: 0 },
+  minGroup: 5,
+  parts: [
+    {
+      partId: 'p1',
+      title: 'Signs check',
+      kind: 'quiz',
+      hidden: false,
+      finished: 8,
+      average: 84,
+      bands: [{ label: '80-100', count: 6 }],
+      questions: [{ number: 1, text: 'Which signs?', percentCorrect: 75 }],
+    },
+    {
+      partId: 'p2',
+      title: 'Video',
+      kind: 'video-activity',
+      hidden: true,
+      finished: 0,
+      average: null,
+      bands: [],
+      questions: [],
+    },
+  ],
+};
+
+describe('ModuleReport', () => {
+  it('shows counts and group results, then exports a sheet', async () => {
+    mocks.load.mockResolvedValue(REPORT);
+    mocks.scope.mockResolvedValue('token');
+    mocks.sheet.mockResolvedValue('https://docs.google.com/spreadsheets/d/x');
+    render(
+      <ModuleReport module={{ id: 'm1', title: 'Circles' }} onClose={vi.fn()} />
+    );
+    expect(await screen.findByText('Not started')).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('84%')).toBeTruthy();
+    expect(screen.getByText('75% correct')).toBeTruthy();
+    expect(screen.getByText('Results show once 5 people finish.')).toBeTruthy();
+    expect(screen.getByText('Without an assignment')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Export to Sheets' }));
+    expect(
+      (await screen.findByRole('link', { name: /Open sheet/ })).getAttribute(
+        'href'
+      )
+    ).toBe('https://docs.google.com/spreadsheets/d/x');
+    expect(mocks.sheet.mock.calls[0][1]).toBe('Circles report');
+  });
+
+  it('says when the report fails', async () => {
+    mocks.load.mockRejectedValue(new Error('boom'));
+    render(<ModuleReport module={{ id: 'm1', title: '' }} onClose={vi.fn()} />);
+    expect(
+      await screen.findByText("The report couldn't load. Try again.")
+    ).toBeTruthy();
+  });
+});

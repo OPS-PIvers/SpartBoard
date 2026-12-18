@@ -85,7 +85,7 @@ SpartBoard already signs every staff member in with district Google, already let
 
 - **L27. Authors work on the Manage tab of Professional Learning**, not in Admin Settings, because most Authors aren't admins. It holds their modules and paths, the path map editor, assigning, and each module's Assignment page, built from the Quiz monitor and results pieces (`.claude/rules/assignment-shells.md`). Admin Settings keeps only the role list, positions and tag list.
 - **L28. Reports:**
-  - **Module:** assigned, started, finished and late; score spread and per-question results from the Quiz results pieces; time on task against set hours; feedback averages.
+  - **Module:** assigned, started and finished; score spread and per-question results from the Quiz results pieces; time on task against set hours; feedback averages. L36 narrows this.
   - **Path:** how many people reach each module, where they stall, and how routes split.
   - **District (Managers only):** hours delivered, required-training completion by building and position, and how many staff still need each PELSB topic (counts only, L19).
   - **Export:** any report or completion list goes out as a Google Sheet.
@@ -102,6 +102,7 @@ SpartBoard already signs every staff member in with district Google, already let
 - **L33. Build order (phases below).** Each phase is usable alone, and the pilot can start after Phase 1.
 - **L34. A teacher's What's New entry is written when the flag opens to everyone**, not when the code merges.
 - **L35. Students come after a full semester of staff use.** Their plan is its own grilling session.
+- **L36. Reports show the group, not the person (Paul, 2026-12-18).** No report tracks who was late. Scores show as aggregates only: the average, score bands and percent correct per question, hidden until 5 people have finished, as the connector's results summaries are. No report lists one person's score.
 
 ## How it works
 
@@ -193,7 +194,11 @@ Choices made while building, which change the sketch above:
    - Reminders (L29).
    - Session part with codes (L9).
    - The public check page (L24).
-4. **Reports and exports (L28).**
+4. **Reports and exports (L28, L36).**
+   - PR 11: the module report. A server function counts assigned, started and finished, and sums up each scored Part's results the way the connector's results tools do. It opens from a published module on the Manage tab, with Export to a Google Sheet.
+   - PR 12: the path report, drawn on the map: how many people reach each module, where they stop, and how routes split.
+   - PR 13: the district report for Managers: hours delivered and required-training completion by building and position, with Export.
+   - Waiting on other work: time on task (L11) and the feedback form (L12) are not recorded yet, and the PELSB topic counts need the licensure profile (L19, Phase 3).
 5. **Students (L35):** separate plan.
 
 ## Paul's parts

@@ -51617,6 +51617,62 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.module-report",
+    "label": "Report button on a published module on the Manage tab of Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-back",
+    "label": "Modules button that leaves a module report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-export",
+    "label": "Export to Sheets button on a module report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-open",
+    "label": "Open sheet link on a module report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.assign-back",
     "label": "Modules button that leaves the Assign view on Professional Learning",
     "scope": "board",

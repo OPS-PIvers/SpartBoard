@@ -114,10 +114,17 @@ async function aggregate(
   return formatSummary(payload, typeMap(keyQuestions));
 }
 
-async function quizSessionSummary(
-  ctx: ToolContext,
+/** Loads a quiz session's answer key from its session and assignment docs. */
+export type QuizKeyLoader = (
+  session: Data,
+  assignment: Data
+) => Promise<unknown[]>;
+
+/** One quiz session's summary; ctx.uid is the session's owner. Professional Learning passes its own key loader. */
+export async function quizSessionSummary(
+  ctx: Pick<ToolContext, 'db' | 'uid'>,
   sessionDoc: admin.firestore.DocumentSnapshot,
-  keyCache: Map<string, unknown[]>
+  loadKey: QuizKeyLoader
 ) {
   const [
     { withQuizSessionContent },
@@ -155,7 +162,7 @@ async function quizSessionSummary(
   if (responses.length < MIN_RESPONSES) {
     return { ...header, ...suppressed(responses.length) };
   }
-  const keyQuestions = await quizKey(ctx, s, assignment, keyCache);
+  const keyQuestions = await loadKey(s, assignment);
   return {
     ...header,
     ...(await aggregate(
@@ -264,8 +271,9 @@ export function videoAskedScope(session: Data): {
   };
 }
 
-async function videoSessionSummary(
-  ctx: ToolContext,
+/** One video session's summary; ctx.uid is the session's owner. */
+export async function videoSessionSummary(
+  ctx: Pick<ToolContext, 'db' | 'uid'>,
   sessionDoc: admin.firestore.DocumentSnapshot
 ) {
   const [recompute, { sessionClassPredicate }] = await Promise.all([
@@ -481,7 +489,11 @@ export function registerResultsTools(
         const keyCache = new Map<string, unknown[]>();
         const assignments = [];
         for (const doc of sessions) {
-          assignments.push(await quizSessionSummary(ctx, doc, keyCache));
+          assignments.push(
+            await quizSessionSummary(ctx, doc, (session, assignment) =>
+              quizKey(ctx, session, assignment, keyCache)
+            )
+          );
         }
         return {
           quiz_id,
