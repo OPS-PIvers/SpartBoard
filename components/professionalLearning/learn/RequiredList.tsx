@@ -1,5 +1,9 @@
 import React from 'react';
-import { dateText, learnerState } from '@/config/professionalLearningDelivery';
+import {
+  dateText,
+  learnerCycle,
+  learnerState,
+} from '@/config/professionalLearningDelivery';
 import { pathState } from '@/config/professionalLearningPaths';
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
@@ -19,20 +23,20 @@ export const RequiredList: React.FC<Props> = ({
   onOpenPath,
 }) => {
   const { modules, paths, mine, progress } = data;
-  const due = new Map<string, number | null>();
-  for (const a of mine ?? []) {
-    if (!modules?.has(a.moduleId) && !paths?.has(a.moduleId)) continue;
-    const prev = due.get(a.moduleId);
-    if (prev === undefined || prev === null) due.set(a.moduleId, a.dueAt);
-    else if (a.dueAt !== null) due.set(a.moduleId, Math.min(prev, a.dueAt));
-  }
-  const rows = [...due.entries()]
-    .map(([id, dueAt]) => {
+  const ids = new Set(
+    (mine ?? [])
+      .map((a) => a.moduleId)
+      .filter((id) => (modules?.has(id) ?? false) || (paths?.has(id) ?? false))
+  );
+  const rows = [...ids]
+    .map((id) => {
       const path = paths?.get(id);
       const item = path ?? modules?.get(id);
+      const cycle = learnerCycle(mine ?? [], id, progress?.get(id), now);
+      const dueAt = cycle.dueAt;
       const state = path
         ? pathState(path, progress ?? new Map(), dueAt, now)
-        : learnerState(progress?.get(id), dueAt, now);
+        : learnerState(cycle.progress, dueAt, now);
       return { item, isPath: !!path, dueAt, state };
     })
     .filter((r) => r.item && r.state !== 'completed')

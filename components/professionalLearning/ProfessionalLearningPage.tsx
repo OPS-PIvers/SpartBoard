@@ -12,6 +12,7 @@ import { CompletedList } from './learn/CompletedList';
 import { ModuleView } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
+import { learnerCycle } from '@/config/professionalLearningDelivery';
 
 type LearningTab = 'required' | 'catalog' | 'completed' | 'manage' | 'reports';
 const TABS: readonly EditorTab<LearningTab>[] = [
@@ -105,11 +106,17 @@ const LearnerArea: React.FC<{
   const openModule = (moduleId: string) => onOpen({ moduleId, pathId: null });
   const openPath = (pathId: string) => onOpen({ moduleId: null, pathId });
   if (open) {
+    const cycle = learnerCycle(
+      data.mine,
+      open.id,
+      data.progress.get(open.id),
+      now
+    );
     return (
       <ModuleView
         module={open}
-        progress={data.progress.get(open.id)}
-        dueAt={dueFor(data, open.id)}
+        progress={cycle.progress}
+        dueAt={cycle.dueAt}
         now={now}
         onClose={() => onOpen({ moduleId: null, pathId: path?.id ?? null })}
       />

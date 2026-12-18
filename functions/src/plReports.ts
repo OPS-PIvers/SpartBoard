@@ -14,6 +14,7 @@ import { isGlobalFeatureGranted } from './featureGrant';
 import { plCanEdit, plEditorRole } from './plRoles';
 import { plOwner, readSessionEntries, SESSION_COLLECTIONS } from './plSessions';
 import {
+  currentCycle,
   isStuck,
   readAssignment,
   readModule,
@@ -163,17 +164,18 @@ async function partSummary(
   );
 }
 
-async function assignedTo(db: Db, id: string, staff: PlStaff) {
+async function moduleAssignments(db: Db, id: string) {
   const snap = await db
     .collection('pl_assignments')
     .where('moduleId', '==', id)
     .get();
-  return assignedPeople(
-    snap.docs
-      .map((d) => readAssignment(d.data()))
-      .filter((a): a is PlAssignment => a !== null),
-    staff
-  );
+  return snap.docs
+    .map((d) => readAssignment(d.data()))
+    .filter((a): a is PlAssignment => a !== null);
+}
+
+async function assignedTo(db: Db, id: string, staff: PlStaff) {
+  return assignedPeople(await moduleAssignments(db, id), staff);
 }
 
 /** The module report: who has it and the group results of its scored Parts. */
@@ -183,12 +185,22 @@ export async function buildModuleReport(
   moduleData: Doc
 ): Promise<PlModuleReport> {
   const module = readModule(moduleData);
-  const [assigned, progress, sessions] = await Promise.all([
-    staffMembers(db).then((staff) => assignedTo(db, moduleId, staff)),
+  const [staff, assignments, progress, sessions] = await Promise.all([
+    staffMembers(db),
+    moduleAssignments(db, moduleId),
     learnerProgress(db, moduleId),
     db.doc(`pl_sessions/${moduleId}`).get(),
   ]);
-  const states = new Map([...progress].map(([e, p]) => [e, p.state]));
+  const assigned = assignedPeople(assignments, staff);
+  // A completion past a repeat's reopen date counts as not started again (L14).
+  const repeats = assignments.flatMap((a) => (a.repeat ? [a.repeat] : []));
+  const now = Date.now();
+  const states = new Map(
+    [...progress].flatMap(([e, p]) => {
+      const current = currentCycle(p, repeats, now);
+      return current ? [[e, current.state] as const] : [];
+    })
+  );
   const counts = moduleCounts(assigned, states);
   const entries = readSessionEntries(sessions.data());
   const titles = new Map(

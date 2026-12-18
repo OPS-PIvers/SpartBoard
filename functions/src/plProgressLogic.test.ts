@@ -7,6 +7,9 @@ import {
   attemptNumber,
   completePart,
   completionDocs,
+  currentCycle,
+  readRepeat,
+  renewsAt,
   failedAttempt,
   grantAttempt,
   isStuck,
@@ -528,5 +531,63 @@ describe('attempt caps', () => {
         ],
       })?.parts[0].requirement
     ).toEqual({ kind: 'score', minPercent: 80, maxAttempts: 10 });
+  });
+});
+
+describe('repeating assignments', () => {
+  const at = (y: number, m: number, d: number, h = 12) =>
+    Date.UTC(y, m - 1, d, h);
+
+  it('reads only well-formed repeat rules', () => {
+    expect(readRepeat({ kind: 'yearly', month: 8, day: 15 })).toEqual({
+      kind: 'yearly',
+      month: 8,
+      day: 15,
+    });
+    expect(readRepeat({ kind: 'after', months: 24 })).toEqual({
+      kind: 'after',
+      months: 24,
+    });
+    expect(readRepeat({ kind: 'yearly', month: 13, day: 1 })).toBeUndefined();
+    expect(readRepeat({ kind: 'after', months: 0 })).toBeUndefined();
+    expect(readRepeat('yearly')).toBeUndefined();
+    expect(
+      readAssignment({ moduleId: 'm', repeat: { kind: 'after', months: 12 } })
+        ?.repeat
+    ).toEqual({ kind: 'after', months: 12 });
+  });
+
+  it('reopens on the next date after the completion', () => {
+    const aug15 = { kind: 'yearly' as const, month: 8, day: 15 };
+    expect(renewsAt(aug15, at(2026, 9, 1))).toBe(Date.UTC(2027, 7, 15, 6));
+    expect(renewsAt(aug15, at(2026, 3, 1))).toBe(Date.UTC(2026, 7, 15, 6));
+    const feb29 = { kind: 'yearly' as const, month: 2, day: 29 };
+    expect(renewsAt(feb29, at(2026, 3, 1))).toBe(Date.UTC(2027, 1, 28, 6));
+    expect(renewsAt({ kind: 'after', months: 24 }, at(2026, 9, 1))).toBe(
+      at(2028, 9, 1)
+    );
+  });
+
+  it('starts a fresh cycle once a completion has lapsed', () => {
+    const done = {
+      moduleId: 'm1',
+      moduleVersion: 1,
+      assignmentId: 'a',
+      state: 'completed' as const,
+      parts: { read: { at: at(2026, 9, 1) } },
+      startedAt: at(2026, 9, 1),
+      updatedAt: at(2026, 9, 1),
+      completedAt: at(2026, 9, 1),
+    };
+    const yearly = [{ kind: 'yearly' as const, month: 8, day: 15 }];
+    expect(currentCycle(done, yearly, at(2027, 8, 1))).toBe(done);
+    expect(currentCycle(done, yearly, at(2027, 8, 16))).toBeNull();
+    expect(currentCycle(done, [], at(2030, 1, 1))).toBe(done);
+    const open = { ...done, state: 'in-progress' as const, completedAt: null };
+    expect(currentCycle(open, yearly, at(2030, 1, 1))).toBe(open);
+    const next = completePart(module, null, input('read'), at(2027, 8, 20));
+    expect(typeof next === 'string' ? next : next.parts).toEqual({
+      read: { at: at(2027, 8, 20) },
+    });
   });
 });

@@ -17,6 +17,7 @@ import {
   CODE_LENGTH,
   certificateCode,
   checkInEvent,
+  currentCycle,
   failedAttempt,
   completionDocs,
   eventStage,
@@ -37,6 +38,7 @@ import {
   type PlProgress,
   type PlPart,
   type CompleteError,
+  type PlRepeat,
 } from './plProgressLogic';
 import { loadSessionContext } from './gradebook/gradeIndex';
 import { readSessionEntries } from './plSessions';
@@ -169,22 +171,30 @@ export async function recordPart(
       moduleId,
       (await db.doc(`pl_sessions/${moduleId}`).get()).data()
     );
-  if (!module.catalog && !folded) {
+  // Repeating assignments that reach the learner reopen a finished module (L14), Catalog ones included.
+  const repeats: PlRepeat[] = [];
+  if (!folded) {
     const me = await learnerFacts(db, email);
     const assignments = await db
       .collection('pl_assignments')
       .where('moduleId', '==', moduleId)
       .get();
-    const reaching = assignments.docs.find((d) => {
+    const reaching = assignments.docs.flatMap((d) => {
       const a = readAssignment(d.data());
-      return a !== null && assignmentReaches(a, me);
+      return a !== null && assignmentReaches(a, me) ? [{ id: d.id, a }] : [];
     });
-    if (reaching) {
-      assignmentId = reaching.id;
-    } else if ((await pathsWithModule(db, moduleId, me)).length === 0) {
+    for (const { a } of reaching) if (a.repeat) repeats.push(a.repeat);
+    if (reaching.length) {
+      assignmentId = reaching[0].id;
+    } else if (
+      !module.catalog &&
+      (await pathsWithModule(db, moduleId, me)).length === 0
+    ) {
       return fail('permission-denied', 'This module is not assigned to you.');
     }
   }
+  const cycle = (data: unknown) =>
+    currentCycle(readProgress(data), repeats, Date.now());
 
   const part = module.parts.find((p) => p.id === partId);
   const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
@@ -206,7 +216,7 @@ export async function recordPart(
       const checkedIn = await db.runTransaction(async (tx) => {
         const next = checkInEvent(
           module,
-          readProgress((await tx.get(ref)).data()),
+          cycle((await tx.get(ref)).data()),
           { moduleId, partId, assignmentId },
           Date.now()
         );
@@ -233,7 +243,7 @@ export async function recordPart(
 
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    const prior = readProgress(snap.data());
+    const prior = cycle(snap.data());
     const next = completePart(
       module,
       prior,

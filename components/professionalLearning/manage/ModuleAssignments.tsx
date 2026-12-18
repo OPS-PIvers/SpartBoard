@@ -16,8 +16,12 @@ import type { LearningModule } from '@/config/professionalLearningModules';
 import {
   dateText,
   dueAtFromDate,
+  REPEAT_AFTER_YEARS,
+  repeatText,
+  type AssignmentRepeat,
   type LearningAssignment,
 } from '@/config/professionalLearningDelivery';
+import { Select } from '@/components/common/Select';
 import {
   addAssignment,
   removeAssignment,
@@ -54,6 +58,8 @@ export const ModuleAssignments: React.FC<Props> = ({
   const [emails, setEmails] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
   const [due, setDue] = useState('');
+  const [repeat, setRepeat] = useState('none');
+  const [reopens, setReopens] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,11 +84,25 @@ export const ModuleAssignments: React.FC<Props> = ({
   const nothing =
     positionIds.length === 0 && buildingIds.length === 0 && emails.length === 0;
 
+  const repeatRule = (): AssignmentRepeat | null => {
+    if (repeat === 'yearly') {
+      const [, m, d] = reopens.split('-').map(Number);
+      return m && d ? { kind: 'yearly', month: m, day: d } : null;
+    }
+    const years = Number(repeat);
+    return years ? { kind: 'after', months: years * 12 } : null;
+  };
+
   const assign = async () => {
     if (nothing) {
       setError('Select positions, buildings or people first.');
       return;
     }
+    if (repeat === 'yearly' && !reopens) {
+      setError('Select the date it reopens each year.');
+      return;
+    }
+    const rule = repeatRule();
     setBusy(true);
     setError(null);
     try {
@@ -94,11 +114,14 @@ export const ModuleAssignments: React.FC<Props> = ({
         emails,
         dueAt: dueAtFromDate(due),
         createdAt: Date.now(),
+        ...(rule ? { repeat: rule } : {}),
       });
       setPositionIds([]);
       setBuildingIds([]);
       setEmails([]);
       setDue('');
+      setRepeat('none');
+      setReopens('');
     } catch (err) {
       logError('ProfessionalLearning assign', err, { moduleId: module.id });
       setError(
@@ -131,6 +154,7 @@ export const ModuleAssignments: React.FC<Props> = ({
       a.buildingIds.map(buildingName).join(', '),
       a.emails.join(', '),
       a.dueAt !== null ? `Due ${dateText(a.dueAt)}` : 'No due date',
+      a.repeat ? repeatText(a.repeat) : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -247,6 +271,40 @@ export const ModuleAssignments: React.FC<Props> = ({
             </div>
           </div>
         </FieldShell>
+        {kind === 'module' && (
+          <div className="grid items-end gap-4 sm:grid-cols-2">
+            <FieldShell label="Repeat">
+              <Select
+                value={repeat}
+                onChange={setRepeat}
+                options={[
+                  { value: 'none', label: 'Doesn’t repeat' },
+                  { value: 'yearly', label: 'Every year on a date' },
+                  ...REPEAT_AFTER_YEARS.map((y) => ({
+                    value: String(y),
+                    label: `${y} year${y === 1 ? '' : 's'} after finishing`,
+                  })),
+                ]}
+                label="Repeat"
+                labelHidden
+                className="w-full"
+                anchor={tourAttr('learning.assign-repeat')}
+              />
+            </FieldShell>
+            {repeat === 'yearly' && (
+              <FieldShell label="Reopens on">
+                <input
+                  type="date"
+                  value={reopens}
+                  onChange={(e) => setReopens(e.target.value)}
+                  aria-label="Reopens on"
+                  className={fieldClass()}
+                  {...tourAttr('learning.assign-reopens')}
+                />
+              </FieldShell>
+            )}
+          </div>
+        )}
         <div className="grid items-end gap-4 sm:grid-cols-2">
           <FieldShell label="Due date">
             <input
