@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { TextField, type TextFieldProps } from '@/components/common/TextField';
+
 const SAVE_DELAY_MS = 500;
 
 /** Saves only what the teacher types, so a name another tab saved is shown and never sent back. */
@@ -7,7 +9,7 @@ export const TeamNameInput: React.FC<
   {
     value: string;
     onUpdate: (val: string) => void;
-  } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>
+  } & Omit<TextFieldProps, 'value' | 'onChange'>
 > = ({ value, onUpdate, onFocus, onBlur, ...rest }) => {
   // Non-null while focused: the typed text wins over incoming saves until blur.
   const [draft, setDraft] = useState<string | null>(null);
@@ -34,15 +36,16 @@ export const TeamNameInput: React.FC<
   );
 
   return (
-    <input
+    <TextField
       {...rest}
+      variant="inline"
+      size="xs"
       value={draft ?? value}
       onFocus={(e) => {
         setDraft(value);
         onFocus?.(e);
       }}
-      onChange={(e) => {
-        const next = e.target.value;
+      onChange={(next) => {
         setDraft(next);
         pendingRef.current = next;
         if (timerRef.current) clearTimeout(timerRef.current);

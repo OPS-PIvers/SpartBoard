@@ -582,7 +582,7 @@ export const ScoreboardSettings: React.FC<{
               <TeamNameInput
                 value={team.name}
                 onUpdate={(val) => updateTeamName(team.id, val)}
-                className="flex-1 text-xs font-bold text-slate-700 bg-transparent outline-hidden"
+                className="flex-1 font-bold"
                 placeholder={t('widgetSettings.scoreboard.teamNamePlaceholder')}
                 {...tourFieldAttr(
                   'widget-settings.scoreboard.team-name',
