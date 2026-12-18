@@ -104,6 +104,10 @@ export const ModuleAssignments: React.FC<Props> = ({
       setError('Enter a full email address.');
       return;
     }
+    if (people.length > MAX_PEOPLE) {
+      setError(`${MAX_PEOPLE} people limit reached. Remove someone first.`);
+      return;
+    }
     if (nothing) {
       setError('Select positions, buildings or people first.');
       return;
@@ -121,7 +125,7 @@ export const ModuleAssignments: React.FC<Props> = ({
         ownerEmail: module.ownerEmail,
         positionIds,
         buildingIds,
-        emails: people.slice(0, MAX_PEOPLE),
+        emails: people,
         dueAt: dueAtFromDate(due),
         createdAt: Date.now(),
         ...(rule ? { repeat: rule } : {}),

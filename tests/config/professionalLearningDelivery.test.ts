@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { eventCodeUrl } from '@/config/professionalLearning';
+import {
+  eventCodeUrl,
+  learningItemUrl,
+  learningReturnHref,
+} from '@/config/professionalLearning';
 import * as server from '@/functions/src/plProgressLogic';
 import {
   assignmentCycle,
@@ -348,5 +352,32 @@ describe('repeating assignments', () => {
       progress: done,
       dueAt: null,
     });
+  });
+});
+
+describe('Professional Learning links', () => {
+  it('shares a module or path by id', () => {
+    expect(learningItemUrl('https://x.app', 'module', 'm 1')).toBe(
+      'https://x.app/learning?module=m%201'
+    );
+    expect(learningItemUrl('https://x.app', 'path', 'p1')).toBe(
+      'https://x.app/learning?path=p1'
+    );
+  });
+
+  it('sends a module activity back to its module and Part', () => {
+    expect(learningReturnHref({ plModuleId: 'm/1', plPartId: 'q&1' })).toBe(
+      '/learning?module=m%2F1&part=q%261'
+    );
+    expect(learningReturnHref({ plModuleId: 'm1' })).toBe(
+      '/learning?module=m1'
+    );
+  });
+
+  it('leaves every other session on its own back link', () => {
+    expect(learningReturnHref(null)).toBeNull();
+    expect(learningReturnHref({})).toBeNull();
+    expect(learningReturnHref({ plModuleId: '' })).toBeNull();
+    expect(learningReturnHref({ plModuleId: 42 })).toBeNull();
   });
 });

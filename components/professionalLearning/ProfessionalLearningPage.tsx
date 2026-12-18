@@ -221,6 +221,7 @@ export const ProfessionalLearningPage: React.FC = () => {
       else url.searchParams.delete(name);
     }
     url.searchParams.delete(RETURN_PART_PARAM);
+    url.searchParams.delete('code');
     window.history.pushState(null, '', url);
     setOpened(next);
   };
