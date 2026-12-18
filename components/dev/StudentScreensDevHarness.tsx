@@ -56,6 +56,12 @@ export const StudentScreensDevHarness: React.FC = () => {
           <StudentPeriodPausedOverlay />
         </div>
       );
+    case 'overlay-alone':
+      return (
+        <div className="relative h-screen bg-slate-200">
+          <StudentPeriodPausedOverlay alone />
+        </div>
+      );
     case 'quiz-join':
       return (
         <StudentPinJoinCard
