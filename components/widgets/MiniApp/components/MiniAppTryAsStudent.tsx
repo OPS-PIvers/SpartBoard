@@ -1,4 +1,3 @@
-// Runs a draft app with the real helper and grades each submit locally; nothing is saved (MINI_APP_RESULTS.md D12).
 import React, {
   useEffect,
   useEffectEvent,

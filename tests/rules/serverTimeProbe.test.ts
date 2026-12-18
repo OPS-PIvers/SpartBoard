@@ -1,11 +1,3 @@
-// Firestore security-rules tests for `/server_time_probe/{uid}` (M17 §5 C2 /
-// utils/serverTime.ts). Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-//
-// Contract: any signed-in user may read/write only their own scratch doc —
-// used solely to derive a clock-skew offset from a serverTimestamp()
-// round-trip. No cross-user access, teacher or student.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

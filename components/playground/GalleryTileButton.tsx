@@ -1,4 +1,3 @@
-// One gallery tile: the real piece drawn small, added on click or dragged onto a Frame.
 import React, { useLayoutEffect, useRef } from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { CopyImageButton } from './CopyImageButton';
@@ -22,7 +21,6 @@ const drawsBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
   (cs.borderTopStyle !== 'none' && cs.borderTopWidth !== '0px') ||
   ['svg', 'IMG', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
 
-/** Moves a preview so what it actually draws sits in the middle of its tile. */
 const centerDrawing = (box: HTMLElement): void => {
   box.style.translate = '';
   const outer = box.getBoundingClientRect();
@@ -63,7 +61,6 @@ export const PiecePreview: React.FC<{
   spec: NewPiece;
   maxW: number;
   maxH: number;
-  /** The full-size piece inside the scaled preview, for Copy image. */
   pieceRef?: React.Ref<HTMLDivElement>;
 }> = ({ spec, maxW, maxH, pieceRef }) => {
   const piece = buildPiece(spec, PREVIEW_BASE);
@@ -115,7 +112,6 @@ const PAD = 16;
 const TILE_H = 60;
 const WIDE_MAX_H = 140;
 
-/** Preview area height: small tiles stay even; wide tiles grow so the piece keeps a readable size. */
 const tileHeight = (spec: NewPiece, wide: boolean, w: number): number => {
   if (!wide) return TILE_H;
   const size = buildPiece(spec, PREVIEW_BASE);
@@ -127,7 +123,6 @@ export const GalleryTileButton: React.FC<{
   tile: GalleryTile;
   disabled: boolean;
   onAdd: (spec: NewPiece) => void;
-  /** Width of one tile's preview area; wide tiles get the whole row. */
   cellW: number;
 }> = ({ tile, disabled, onAdd, cellW }) => {
   const w = tile.wide ? cellW * 2 + 8 : cellW;
@@ -136,7 +131,6 @@ export const GalleryTileButton: React.FC<{
     if (!disabled) onAdd(tile.spec);
   };
   const pieceRef = useRef<HTMLDivElement>(null);
-  // A div, not a button: the preview holds real buttons, which can't nest in one.
   return (
     <div
       {...tourFieldAttr('playground.add-piece', 'playground', tile.id)}

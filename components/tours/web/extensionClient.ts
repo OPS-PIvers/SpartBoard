@@ -16,10 +16,8 @@ import {
   type WebTourSuggestPost,
 } from './extensionProtocol';
 
-/** The protocol that added web tour playback. */
 export const WEB_TOUR_PROTOCOL = 2;
 
-/** The protocol that added Fix on site (`recorder/repick`). */
 export const REPICK_PROTOCOL = 3;
 
 export type WebTourPortEvent = WebTourProgressMessage | WebTourSuggestPost;
@@ -55,7 +53,6 @@ interface ChromeRuntime {
 
 const PING_TIMEOUT_MS = 1500;
 
-/** The listing id for this build, or null when the build has none. */
 export const extensionId = (): string | null => {
   const id: unknown = import.meta.env.VITE_SPART_EXTENSION_ID;
   return typeof id === 'string' && /^[a-p]{32}$/.test(id) ? id : null;
@@ -72,7 +69,6 @@ const runtime = (): ChromeRuntime | null => {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Sends one message; resolves null when the extension is missing, silent or slow. */
 function send(message: unknown, timeoutMs: number): Promise<unknown> {
   const id = extensionId();
   const rt = runtime();
@@ -82,7 +78,6 @@ function send(message: unknown, timeoutMs: number): Promise<unknown> {
     try {
       rt.sendMessage(id, message, (reply) => {
         clearTimeout(timer);
-        // Reading lastError marks it handled; a non-listed origin gets no reply.
         resolve(rt.lastError ? null : reply);
       });
     } catch {
@@ -92,7 +87,6 @@ function send(message: unknown, timeoutMs: number): Promise<unknown> {
   });
 }
 
-/** Reads a ping reply; anything malformed counts as no extension. */
 export function parsePing(reply: unknown): ExtensionStatus {
   if (!isRecord(reply) || reply.ok !== true) return { kind: 'none' };
   const { protocol, version, profile, install } = reply;
@@ -114,13 +108,11 @@ export async function pingExtension(): Promise<ExtensionStatus> {
   return parsePing(await send({ type: 'ping' }, PING_TIMEOUT_MS));
 }
 
-/** Whether this extension can play a web tour for this browser profile. */
 export const canPlayWebTours = (status: ExtensionStatus): boolean =>
   status.kind === 'ready' &&
   status.protocol >= WEB_TOUR_PROTOCOL &&
   status.profile === 'staff';
 
-/** Whether this extension can play a draft in check mode (C12) for this browser profile. */
 export const canCheckWebTours = (status: ExtensionStatus): boolean =>
   canPlayWebTours(status) &&
   status.kind === 'ready' &&
@@ -129,15 +121,12 @@ export const canCheckWebTours = (status: ExtensionStatus): boolean =>
 export type StartResult =
   { ok: true; tabId: number } | { ok: false; error: string };
 
-/** Hands the tour over and opens its site; a start for the same set replaces the old one. */
 export async function startWebTour(
   tour: WebTourStartTour,
   startUrl: string,
   stepIndex: number,
-  // A check run id plays in check mode, which only a protocol 6 extension knows; callers gate on canCheckWebTours.
   checkRunId?: string
 ): Promise<StartResult> {
-  // Only a check may press for itself; a learner's tour never carries what to press.
   const {
     press: _press,
     fastTo: _fastTo,
@@ -167,13 +156,11 @@ export async function startWebTour(
   return { ok: false, error };
 }
 
-/** Whether this extension loads and opens a tour from its id alone (protocol 8), so the page needs no sign-in. */
 export const canOpenWebTours = (status: ExtensionStatus): boolean =>
   canPlayWebTours(status) &&
   status.kind === 'ready' &&
   status.protocol >= OPEN_PROTOCOL;
 
-/** Asks the extension to load the published tour and open it; any failure means the page hands the tour over itself. */
 export async function openWebTour(setId: string): Promise<StartResult> {
   const reply = await send({ type: 'web-tour/open', setId }, 60_000);
   if (isRecord(reply) && reply.ok === true && Number.isInteger(reply.tabId)) {
@@ -188,7 +175,6 @@ export async function openWebTour(setId: string): Promise<StartResult> {
   };
 }
 
-/** Asks the extension to update itself (X15); null when it didn't answer, as when it reloads first. */
 export async function updateExtension(): Promise<ExtensionUpdateStatus | null> {
   const reply = await send({ type: 'extension/update' }, 30_000);
   return isRecord(reply) &&
@@ -200,7 +186,6 @@ export async function updateExtension(): Promise<ExtensionUpdateStatus | null> {
     : null;
 }
 
-/** Whether a staff profile's extension can be signed in from the page (protocol 11). */
 export const canConnectSchoology = (status: ExtensionStatus): boolean =>
   status.kind === 'ready' &&
   status.profile === 'staff' &&
@@ -211,22 +196,18 @@ const signedInReply = (reply: unknown): boolean | null =>
     ? reply.signedIn
     : null;
 
-/** Whether the extension holds a Google sign-in; null when it didn't answer. */
 export async function extensionSignedIn(): Promise<boolean | null> {
   return signedInReply(
     await send({ type: 'schoology/signed-in' }, PING_TIMEOUT_MS)
   );
 }
 
-/** Has the extension show Google's sign-in prompt; true once it holds a sign-in. */
 export async function connectExtension(): Promise<boolean> {
-  // The teacher may take a while in Google's window.
   return (
     signedInReply(await send({ type: 'schoology/connect' }, 300_000)) === true
   );
 }
 
-/** Listens to the tour's progress until the returned cleanup runs; onGone fires if the port drops. */
 export function watchWebTour(
   setId: string,
   onEvent: (event: WebTourPortEvent) => void,
@@ -242,7 +223,6 @@ export function watchWebTour(
   );
 }
 
-/** Listens to a check run's results; only a protocol 6 extension sends them, and only to a page that says it reads them. */
 export function watchWebTourCheck(
   setId: string,
   onEvent: (event: WebTourCheckEvent) => void,
@@ -285,7 +265,6 @@ function openWatch<E>(
   port.onDisconnect.addListener(() => {
     if (!closed) onGone();
   });
-  // Only a protocol 4 extension accepts the extra key.
   port.postMessage(
     extensionProtocol >= SCORED_MATCH_PROTOCOL
       ? { type: 'web-tour/watch', setId, protocol: EXTENSION_PROTOCOL_VERSION }
@@ -299,7 +278,6 @@ function openWatch<E>(
 
 const CHECK_RESULTS = ['found', 'weak', 'ambiguous', 'none'] as const;
 
-/** A suggestion for this set; a check run's carries its run id, a playing run's none. */
 export function parseWebTourSuggest(
   message: unknown,
   setId: string
@@ -311,7 +289,6 @@ export function parseWebTourSuggest(
   if (typeof stepId !== 'string' || !stepId || stepId.length > 200) return null;
   if (runId !== undefined && !isCheckRunId(runId)) return null;
   const raw = message.locator;
-  // The extension sends one frame's clues; frames stay the step's own.
   if (isRecord(raw) && 'frames' in raw) return null;
   const locator = parseWebTourLocator(raw);
   if (!locator) return null;
@@ -325,7 +302,6 @@ export function parseWebTourSuggest(
   };
 }
 
-/** Validates one check-run message from the extension for this set, or null. */
 export function parseWebTourCheckEvent(
   message: unknown,
   setId: string
@@ -363,7 +339,6 @@ export function parseWebTourCheckEvent(
   };
 }
 
-/** Validates one port message from the extension for this set, or null. */
 export function parseWebTourPortEvent(
   message: unknown,
   setId: string
@@ -395,7 +370,6 @@ export function parseWebTourPortEvent(
     case 'web-tour/done':
       return { type: 'web-tour/done', setId };
     case 'web-tour/suggest':
-      // A check run's suggestion is the editor's, never a run's.
       return message.runId === undefined
         ? parseWebTourSuggest(message, setId)
         : null;

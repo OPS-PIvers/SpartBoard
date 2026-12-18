@@ -1,18 +1,6 @@
-/**
- * Reads an .rtf into lines, per docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D2.
- *
- * RTF is plain text with the formatting written inline, so unlike a PDF there
- * is nothing to guess about where a paragraph ends — and unlike a Word file
- * there is no zip to open. What matters is keeping bold, underline and
- * highlight, because that is how a teacher marks the right answer, and
- * throwing away the groups that hold fonts, colours and pictures rather than
- * letting their contents fall into the text.
- */
-
 import type { DocLine, DocSegment } from './types';
 import type { RtfPicture, RtfPictureKind } from './rtfPictures';
 
-/** Groups whose contents are never document text. */
 const IGNORED_DESTINATIONS = new Set([
   'fonttbl',
   'colortbl',
@@ -46,7 +34,6 @@ const IGNORED_DESTINATIONS = new Set([
   'upr',
 ]);
 
-/** Windows-1252's own slots; `\'92` is a curly apostrophe, not U+0092. */
 const CP1252_HIGH: Record<number, string> = {
   0x80: '€',
   0x82: '‚',
@@ -77,7 +64,6 @@ const CP1252_HIGH: Record<number, string> = {
   0x9f: 'Ÿ',
 };
 
-/** The byte each Windows-1252 character came from, to undo the decode for `in` data. */
 const CP1252_BYTE = new Map(
   Object.entries(CP1252_HIGH).map(([byte, char]) => [
     char.charCodeAt(0),
@@ -87,7 +73,6 @@ const CP1252_BYTE = new Map(
 const rawByte = (code: number): number =>
   code < 0x100 ? code : (CP1252_BYTE.get(code) ?? 0x3f);
 
-/** WHATWG labels for the double-byte codepages `\ansicpg` can name. */
 const DBCS_LABELS: Record<number, string> = {
   932: 'shift_jis',
   936: 'gbk',
@@ -95,7 +80,6 @@ const DBCS_LABELS: Record<number, string> = {
   950: 'big5',
 };
 
-/** A decoder for `\ansicpg`, or null to keep the built-in Windows-1252 table. */
 function codepageDecoder(codepage: number): TextDecoder | null {
   if (codepage === 1252) return null;
   try {
@@ -105,7 +89,6 @@ function codepageDecoder(codepage: number): TextDecoder | null {
   }
 }
 
-/** Control words that stand in for a character. */
 const LITERALS: Record<string, string> = {
   emdash: '—',
   endash: '–',
@@ -116,17 +99,14 @@ const LITERALS: Record<string, string> = {
   bullet: '•',
 };
 
-/** Control words that end a paragraph; inside a table cell they only add a space. */
 const PARAGRAPH_BREAKS = new Set(['par', 'line', 'sect', 'page']);
 
-/** Column gaps: a new segment on the same line (R2). */
 const SEGMENT_BREAKS = new Set(['tab', 'cell', 'nestcell']);
 
 interface State {
   bold: boolean;
   underline: boolean;
   highlighted: boolean;
-  /** Characters to skip after a `\uN`, set by `\ucN`. */
   uc: number;
   ignore: boolean;
 }
@@ -136,7 +116,6 @@ const isAlpha = (c: string): boolean =>
 const isDigit = (c: string): boolean => c >= '0' && c <= '9';
 const isOff = (param: number | null): boolean => param === 0;
 
-/** The `\pict` control word naming the picture's format. */
 const PICTURE_KINDS: Record<string, RtfPictureKind> = {
   pngblip: 'png',
   jpegblip: 'jpeg',
@@ -158,7 +137,6 @@ const HEX_VALUE = (() => {
   return table;
 })();
 
-/** A picture's hex text as bytes, skipping the line breaks RTF wraps it with. */
 function hexBytes(chunks: readonly string[]): Uint8Array {
   const total = chunks.reduce((n, c) => n + c.length, 0);
   const out = new Uint8Array(Math.ceil(total / 2));
@@ -180,12 +158,10 @@ function hexBytes(chunks: readonly string[]): Uint8Array {
   return out.subarray(0, length);
 }
 
-/** The text of an RTF file, one `DocLine` per paragraph or table row. */
 export function parseRtf(rtf: string): DocLine[] {
   return parseRtfDocument(rtf).lines;
 }
 
-/** The lines of an RTF file and the pictures anchored to them (E11). */
 export function parseRtfDocument(rtf: string): {
   lines: DocLine[];
   pictures: RtfPicture[];
@@ -194,9 +170,7 @@ export function parseRtfDocument(rtf: string): {
   const pictures: RtfPicture[] = [];
   let segments: DocSegment[] = [{ text: '' }];
   let lineImageIds: string[] = [];
-  /** Set by `\intbl`, cleared by `\pard` and `\row`. */
   let inTable = false;
-  /** The `\pict` group being read, closed at its own depth. */
   let pict: {
     depth: number;
     kind: RtfPictureKind;
@@ -240,9 +214,7 @@ export function parseRtfDocument(rtf: string): {
     ignore: false,
   };
   const stack: State[] = [];
-  /** Set when a group opened with `\*`, so an unknown destination is dropped. */
   let pendingStar = false;
-  /** Non-zero while inside a group we are throwing away. */
   let skipDepth = 0;
   let depth = 0;
   let decoder: TextDecoder | null = null;
@@ -286,11 +258,9 @@ export function parseRtfDocument(rtf: string): {
 
     if (char === '\\') {
       const next = rtf[i + 1] ?? '';
-      // A control symbol: one non-alphabetic character, never parameterised.
       if (!isAlpha(next)) {
         i += 2;
         if (next === '*') {
-          // `{\*\foo` marks a destination the reader may drop whole.
           pendingStar = true;
           continue;
         }
@@ -299,7 +269,6 @@ export function parseRtfDocument(rtf: string): {
         else if (next === '~') append('\u00a0');
         else if (next === '_') append('-');
         else if (next === "'") {
-          // Adjacent escapes are one run, so a double-byte character decodes whole.
           const bytes: number[] = [];
           for (;;) {
             const code = Number.parseInt(rtf.slice(i, i + 2), 16);
@@ -319,8 +288,6 @@ export function parseRtfDocument(rtf: string): {
         continue;
       }
 
-      // A control word, optionally negative-parameterised, with one optional
-      // space as its delimiter.
       let j = i + 1;
       while (j < rtf.length && isAlpha(rtf[j])) j += 1;
       const word = rtf.slice(i + 1, j);
@@ -343,13 +310,11 @@ export function parseRtfDocument(rtf: string): {
         pendingStar = false;
         continue;
       }
-      // Word's `{\*\shppict` holds the real picture; its `\nonshppict` twin is skipped.
       if (skipDepth === 0 && wasGroupStart && word === 'shppict') {
         pendingStar = false;
         continue;
       }
 
-      // `{\*\foo` and `{\fonttbl` alike: the whole group goes.
       if (
         skipDepth === 0 &&
         wasGroupStart &&
@@ -380,7 +345,6 @@ export function parseRtfDocument(rtf: string): {
       if (word === 'u') {
         if (param !== null)
           append(String.fromCodePoint(param < 0 ? param + 65536 : param));
-        // The substitute character that follows is the same glyph again.
         let skipped = 0;
         while (skipped < state.uc && i < rtf.length) {
           if (rtf[i] === '\\') {
@@ -419,7 +383,6 @@ export function parseRtfDocument(rtf: string): {
       }
       if (word === 'row') {
         inTable = false;
-        // Every cell ends in `\cell`, so the row's last segment is always empty.
         const last = segments[segments.length - 1];
         if (segments.length > 1 && !last.text.trim()) segments.pop();
         endLine();
@@ -463,7 +426,6 @@ export function parseRtfDocument(rtf: string): {
         state = { ...state, highlighted: param !== null && param > 0 };
         continue;
       }
-      // Every other control word is layout we have no use for.
       continue;
     }
 
@@ -492,9 +454,7 @@ export function parseRtfDocument(rtf: string): {
   return { lines, pictures };
 }
 
-/** RTF's own bytes are ASCII; anything else it writes as a `\'hh` escape. */
 function blobText(file: Blob): Promise<string> {
-  // `FileReader` rather than `Blob.text`, which older Safari does not have.
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('That file could not be read.'));

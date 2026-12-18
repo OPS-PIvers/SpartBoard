@@ -1,5 +1,3 @@
-// One-shot migrations of `config.activities` and orphaned session docs into the library.
-
 import { useEffect, useRef } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -79,7 +77,6 @@ export const useLegacyActivityWallMigration = ({
   useEffect(() => {
     if (!uid || libraryLoading || viewAsSuppressesBackgroundWrites()) return;
     const flagKey = `aw_library_recovery_v1_${uid}`;
-    // Any wall we have already seen proves the library exists; deleting the last one must not resurrect it.
     if (libraryCount > 0 || (config.activities ?? []).length > 0) {
       recoveryRanRef.current = true;
       if (typeof localStorage !== 'undefined') {

@@ -1,4 +1,3 @@
-/** Highlight colors shared by grader annotations and student stimulus highlights. */
 export const ANNOTATION_COLORS = ['yellow', 'green', 'pink', 'blue'] as const;
 export type AnnotationColor = (typeof ANNOTATION_COLORS)[number];
 

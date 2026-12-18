@@ -1,5 +1,3 @@
-/** Live view of `admin_settings/roster_groups_integration`; the default (off) stands in until the doc exists. */
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -16,7 +14,6 @@ export function useRosterGroupsIntegrationSettings(
   return useRosterGroupsIntegrationSettingsState(enabled).settings;
 }
 
-/** The same view plus whether the doc has answered yet, for callers that must not act on the stand-in default. */
 export function useRosterGroupsIntegrationSettingsState(
   enabled: boolean = true
 ): { settings: RosterGroupsIntegrationSettings; loaded: boolean } {
@@ -36,7 +33,6 @@ export function useRosterGroupsIntegrationSettingsState(
             : DEFAULT_ROSTER_GROUPS_INTEGRATION_SETTINGS,
           loaded: true,
         }),
-      // An unreadable doc must hide the feature, never strand it half-on.
       () =>
         setState({
           settings: DEFAULT_ROSTER_GROUPS_INTEGRATION_SETTINGS,

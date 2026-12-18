@@ -1,4 +1,3 @@
-// Kept scan pages through the shared Drive archive core (docs/plans/shipped/QUIZ_PAPER_KEPT_PAGES.md §3.1, K13).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 
@@ -197,7 +196,6 @@ describe('archiving a kept page', () => {
       driveFileId: 'drive-9',
       sourcePath: PATH,
     });
-    // Archiving is retention hygiene, never gated on the feature.
     expect(d.isFeatureGranted).not.toHaveBeenCalled();
   });
 

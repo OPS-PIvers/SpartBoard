@@ -1,15 +1,3 @@
-// Firestore security-rules tests for the `isSubMonitor` read branch
-// (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.6, D7). Requires a running Firestore
-// emulator; invoke via `pnpm run test:rules`.
-//
-// Contract: a substitute who launched a run from a sub share may read that one
-// run's student work — and only until the share expires. Every other reader is
-// unchanged: another named sub of the same share, the same sub after expiry,
-// and any sub against a session the teacher started themselves are all denied.
-//
-// Reads, not writes: the sub monitors, and `controlSubAssignmentV1` carries
-// pause and end, so no update rule was widened.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -35,15 +23,12 @@ const SUB_UID = 'sub-uid-1';
 const OTHER_SUB_UID = 'sub-uid-2';
 const STUDENT_UID = 'student-uid-1';
 
-/** The run the sub launched, monitorable until the share expires. */
 const LAUNCHED = 'session-sub-launched';
-/** The same run, but the share has expired. */
 const EXPIRED = 'session-share-expired';
-/** A run the teacher started themselves — no monitor fields at all. */
 const TEACHERS_OWN = 'session-teacher-own';
 
-const PAST = 1_000_000_000_000; // 2001 — safely behind request.time
-const FUTURE = 4_000_000_000_000; // 2096 — safely ahead of request.time
+const PAST = 1_000_000_000_000;
+const FUTURE = 4_000_000_000_000;
 
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
@@ -73,7 +58,6 @@ const asTeacher = () =>
     })
     .firestore();
 
-/** The monitor stamp `launchSubAssignmentV1` writes, per session fixture. */
 function monitorFields(sessionId: string): Record<string, unknown> {
   if (sessionId === LAUNCHED) {
     return {
@@ -109,7 +93,6 @@ beforeAll(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await seedDistrictStaff(db, ['teacher@orono.k12.mn.us']);
-    // The live share the run was launched from, and the switch that allows it.
     await setDoc(doc(db, 'shared_collections/share-1'), {
       hostUid: TEACHER_UID,
       intendedMode: 'substitute',
@@ -125,8 +108,6 @@ beforeAll(async () => {
         teacherUid: TEACHER_UID,
         status: 'active',
         classIds: [],
-        // The video activity update rule pins these, so they belong on every
-        // fixture the ordinary-edit case writes to.
         createdAt: PAST,
         ...monitorFields(id),
       };
@@ -180,7 +161,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-/** Every read the sub's monitor makes, one per assignment kind. */
 const READS: {
   kind: string;
   read: (db: ReturnType<typeof asSub>, sessionId: string) => Promise<unknown>;
@@ -196,8 +176,6 @@ const READS: {
       getDoc(doc(db, `video_activity_sessions/${id}/responses/${STUDENT_UID}`)),
   },
   {
-    // The monitor grades from this doc, so without it a sub-launched run
-    // shows every answer as ungraded.
     kind: 'video activity answer key',
     read: (db, id) =>
       getDoc(doc(db, `video_activity_sessions/${id}/key/answers`)),
@@ -236,8 +214,6 @@ const READS: {
 ];
 
 describe('admin_settings/sub_launch_as_teacher', () => {
-  // The sub's board reads the switch to decide whether to offer Launch, so a
-  // signed-in reader must get it; only a super admin may flip it.
   it('is readable by a signed-in caller and writable only by a super admin', async () => {
     const ref = (db: ReturnType<typeof asSub>) =>
       doc(db, 'admin_settings/sub_launch_as_teacher');
@@ -246,10 +222,6 @@ describe('admin_settings/sub_launch_as_teacher', () => {
   });
 });
 
-// The read branch is only as good as the stamp being unforgeable. The callable
-// writes it through the Admin SDK, which skips these rules, so a client write
-// that sets or moves it has to be refused — otherwise a session owner could
-// hand any uid a standing read of their students' work.
 describe('the monitor stamp is not a client’s to write', () => {
   const OWNED = [
     'quiz_sessions',
@@ -295,9 +267,6 @@ describe('the monitor stamp is not a client’s to write', () => {
         );
       });
 
-      // The pin must not cost the teacher their ordinary edits. Flashcards
-      // only accept 'active' or 'ended' as a status, so each collection gets
-      // an edit its own update rule already allows.
       it('still lets the teacher change the rest of the session', async () => {
         const db = asTeacher();
         await assertSucceeds(
@@ -333,8 +302,6 @@ describe('isSubMonitor read branch', () => {
         await assertFails(read(asSub(), TEACHERS_OWN));
       });
 
-      // The point of the branch is that it adds a reader, not that it replaces
-      // one: the teacher still reads their own session's work.
       it('leaves the teacher’s own read working', async () => {
         await assertSucceeds(read(asTeacher(), TEACHERS_OWN));
       });

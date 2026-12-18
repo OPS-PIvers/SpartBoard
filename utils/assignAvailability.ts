@@ -11,11 +11,9 @@ import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { StudentOverride } from '@/types';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 
-/** 'bell' follows the class period's bell; otherwise a local 'HH:MM'. */
 export type AvailabilityTime = string;
 
 export interface AvailabilityPoint {
-  /** Local 'YYYY-MM-DD'. */
   day: string;
   time: AvailabilityTime;
 }
@@ -25,36 +23,25 @@ export interface AvailabilitySpec {
   closes: AvailabilityPoint;
 }
 
-/** The Availability & Due Date section's state; `byRoster` present means "Each class". */
 export interface AssignAvailability {
   all: AvailabilitySpec;
   byRoster?: Record<string, AvailabilitySpec>;
   allowLate: boolean;
-  /** Study Resource only: no close date, the resource stays available. */
   noEnd?: boolean;
-  /** Study Resource only: no open date, students see it as soon as it's assigned. */
   opensNow?: boolean;
-  /** Submit work only: opens when assigned; ignored with a window per class. */
   opensOnAssign?: boolean;
-  /** Submit work only: no close or due date, open until the teacher ends it; ignored with a window per class or student. */
   closesManually?: boolean;
-  /** Manual only: due when the teacher ends it, or at a set time that closes it; absent saves no due date. */
   manualDue?: ManualDue;
-  /** "Each student", keyed by student target key; counts only while the host offers the picked students. */
   byStudent?: Record<string, AvailabilitySpec>;
 }
 
-/** A picked student the When step can give their own time; the host offers them only when every checked class is narrowed. */
 export interface AvailabilityStudent {
   key: string;
   rosterId: string;
-  /** "Last, First". */
   name: string;
-  /** The roster's standing accommodations, kept under the student's own times. */
   defaultOverride?: StudentOverride;
 }
 
-/** True when the value holds a time per student and the host offers students to time. */
 export function timesEachStudent(
   availability: Pick<AssignAvailability, 'byStudent'>,
   students: readonly AvailabilityStudent[] | undefined
@@ -70,22 +57,18 @@ export function specForStudent(
 }
 
 export type ManualDue =
-  /** `time` is the last Date & time pick, so switching back to a date keeps it. */
   | { kind: 'ended'; time?: string }
   | { kind: 'date'; day: string; time: string };
 
-/** A saved Manual due date back as a date and time. */
 export function manualDueFromMs(ms: number): ManualDue {
   const d = new Date(ms);
   return { kind: 'date', day: getLocalIsoDate(d), time: localTime(d) };
 }
 
-/** A Manual due date as epoch ms; null when it's due whenever the teacher ends it. */
 export function manualDueAt(due: ManualDue | undefined): number | null {
   return due?.kind === 'date' ? combineDateAndTime(due.day, due.time) : null;
 }
 
-/** True when a Scheduled window for submit work stays open until the teacher ends it. */
 export function closesWhenEnded(
   availability: Pick<AssignAvailability, 'closesManually' | 'byRoster'>,
   rosterCount: number,
@@ -98,13 +81,11 @@ export function closesWhenEnded(
   );
 }
 
-/** The kind's default, and whether the teacher may change it. */
 export interface WorkKindSetting {
   default: WorkKind;
   locked?: boolean;
 }
 
-/** The kind the assignment will save as; undefined when the setting is off. */
 export function chosenWorkKind(
   value: Pick<AssignTargetingValue, 'workKind'>,
   setting: WorkKindSetting | undefined
@@ -128,7 +109,6 @@ const dayDate = (day: string): Date => {
   return new Date(y, (m ?? 1) - 1, d ?? 1);
 };
 
-/** Today, start to end of class when bells are known and no checked class has ended, else now to 11:59 PM. */
 export function defaultAvailability(
   now: Date,
   bellAvailable: boolean,
@@ -155,7 +135,6 @@ export function defaultAvailability(
   };
 }
 
-/** One point as epoch ms; a bell the roster can't resolve that day falls back to the whole day. */
 export function resolvePoint(
   point: AvailabilityPoint,
   side: 'opens' | 'closes',
@@ -171,14 +150,10 @@ export function resolvePoint(
 
 export interface ResolvedAvailability {
   openAt?: number;
-  /** Absent when late work is allowed: the window never shuts. */
   closeAt?: number;
-  /** Latest close across the classes. */
   dueAt?: number;
-  /** Each class's close, when there is more than one class. */
   dueAtByRosterId?: Record<string, number>;
   periodPlan?: PeriodPlan;
-  /** "Each student": every picked student's own window, by target key. */
   studentWindows?: Record<string, { openAt: number; closeAt: number }>;
 }
 
@@ -189,7 +164,6 @@ export function specForRoster(
   return availability.byRoster?.[rosterId] ?? availability.all;
 }
 
-/** True when the spec closes at or before it opens for any of the classes (or with none checked). */
 export function closesBeforeOpens(
   spec: AvailabilitySpec,
   rosters: readonly PeriodRoster[],
@@ -202,7 +176,6 @@ export function closesBeforeOpens(
   });
 }
 
-/** The spec with its open moved to this minute, for a window that opens now. */
 export function opensFromNow(
   spec: AvailabilitySpec,
   now: Date = new Date()
@@ -213,7 +186,6 @@ export function opensFromNow(
   };
 }
 
-/** True when the targeting's window closes at or before it opens for any checked class; Assign stays off until it's fixed. */
 export function availabilityBackwards(
   value: Pick<AssignTargetingValue, 'availability' | 'workKind'>,
   rosters: readonly PeriodRoster[],
@@ -227,7 +199,6 @@ export function availabilityBackwards(
     return (students ?? []).some((s) => {
       const roster = rosters.find((r) => r.id === s.rosterId);
       const spec = specForStudent(availability, s.key);
-      // A student with no time that resolves would never get in, so Assign waits.
       if (!roster) return true;
       const open = resolvePoint(spec.opens, 'opens', roster, bellWindow);
       const close = resolvePoint(spec.closes, 'closes', roster, bellWindow);
@@ -259,7 +230,6 @@ export function availabilityBackwards(
     : closesBeforeOpens(spec(availability.all), rosters, bellWindow);
 }
 
-/** True when the spec has already closed for any of the classes. */
 export function closesInPast(
   spec: AvailabilitySpec,
   rosters: readonly PeriodRoster[],
@@ -272,13 +242,11 @@ export function closesInPast(
   });
 }
 
-/** Epoch windows for the selected classes; with none selected, bells fall back to the whole day. */
 export function resolveAvailability(
   availability: AssignAvailability,
   rosters: readonly PeriodRoster[],
   bellWindow: BellWindowFn | undefined,
   workKind?: WorkKind,
-  /** When a window that opens now opens. */
   now: Date = new Date(),
   students?: readonly AvailabilityStudent[]
 ): ResolvedAvailability {
@@ -292,20 +260,16 @@ export function resolveAvailability(
     );
   const resource = workKind === 'resource';
   const noEnd = resource && !!availability.noEnd;
-  // "Each class" only applies while two or more classes are checked, as the section shows it.
   const eachClass = rosters.length > 1;
   const opensNow = resource
     ? !!availability.opensNow
     : !!availability.opensOnAssign && !(eachClass && availability.byRoster);
-  // Open until the teacher ends it: no close and no due date.
   const endedByTeacher = closesWhenEnded(
     availability,
     rosters.length,
     workKind
   );
-  // A resource has no due date and no late work; its close is where it leaves the student view.
   const keepsOpen = resource ? noEnd : endedByTeacher || availability.allowLate;
-  // A resource keeps no due date to mark the cushion by, so it closes on the bell.
   const cushioned: BellWindowFn | undefined =
     bellWindow && !resource
       ? (roster, date) => {
@@ -362,7 +326,6 @@ export function resolveAvailability(
   return out;
 }
 
-/** "Each student": the session spans every student's window and each student keeps their own. */
 function resolveStudentTimes(
   availability: AssignAvailability,
   rosters: readonly PeriodRoster[],
@@ -423,7 +386,6 @@ function resolveStudentTimes(
   };
 }
 
-/** Each student's own window on their override, the same Opens and Closes Modifications sets; standing accommodations stay. */
 function withStudentWindows(
   overridesByKey: AssignTargetingValue['overridesByKey'],
   windows: ResolvedAvailability['studentWindows'],
@@ -438,7 +400,6 @@ function withStudentWindows(
   return out;
 }
 
-/** The targeting value a host saves: windows, due date and period plan resolved, the section state dropped. */
 export function applyAvailability(
   value: AssignTargetingValue,
   {
@@ -449,15 +410,11 @@ export function applyAvailability(
     now = new Date(),
     students,
   }: {
-    /** False leaves the value untouched, e.g. a view-only link. */
     enabled: boolean;
-    /** The checked classes. */
     rosters: readonly PeriodRoster[];
     bellWindow: BellWindowFn | undefined;
-    /** The host's work kind setting; absent saves no work kind. */
     workKind?: WorkKindSetting;
     now?: Date;
-    /** The picked students the When step offers a time each. */
     students?: readonly AvailabilityStudent[];
   }
 ): {
@@ -499,7 +456,6 @@ const pointAt = (ms: number): AvailabilityPoint => {
   return { day: getLocalIsoDate(d), time: localTime(d) };
 };
 
-/** The section's state for a saved assignment, every point a set time; per-class closes come from its per-class due dates. */
 export function availabilityFromStored(
   stored: {
     openAt?: number | null;
@@ -507,7 +463,6 @@ export function availabilityFromStored(
     dueAt?: number | null;
     dueAtByRosterId?: Record<string, number>;
     createdAt: number;
-    /** Per-class windows of an assignment-mode session, by period key. */
     periodAccess?: Record<string, PeriodAccess>;
   },
   rosterIds: readonly string[]
@@ -520,14 +475,12 @@ export function availabilityFromStored(
     stored.openAt ??
       (rowOpens.length > 0 ? Math.min(...rowOpens) : stored.createdAt)
   );
-  // Class rows that all close together stand in for the shared close they replace.
   const rowCloses = new Set(
     Object.values(stored.periodAccess ?? {}).map((r) => r.closeAt ?? null)
   );
   const storedClose =
     stored.closeAt ??
     (rowCloses.size === 1 ? ([...rowCloses][0] ?? null) : null);
-  // A close one cushion past the due time is the class bell, so show the bell.
   const cushioned =
     storedClose != null &&
     stored.dueAt != null &&
@@ -557,7 +510,6 @@ export function availabilityFromStored(
           ),
         }
       : {}),
-    // A class row that closes means late work is off, even when the classes close at different times.
     allowLate:
       storedClose == null &&
       stored.dueAt != null &&
@@ -565,7 +517,6 @@ export function availabilityFromStored(
   };
 }
 
-/** Like availabilityFromStored, but a study resource that nothing closes reads as Manually ended instead of a made-up 11:59 PM. */
 export function storedResourceAvailability(
   stored: Parameters<typeof availabilityFromStored>[0],
   rosterIds: readonly string[],
@@ -581,13 +532,11 @@ export function storedResourceAvailability(
   if (!openEnded) return value;
   const rowOpens = new Set(rows.map((row) => row.openAt ?? null));
   const { byRoster, ...rest } = value;
-  // Classes that only differ by a close the resource never had share one Opens.
   return rowOpens.size <= 1 || !byRoster
     ? { ...rest, noEnd: true }
     : { ...rest, byRoster, noEnd: true };
 }
 
-/** Like storedResourceAvailability, but submit work that nothing closes or makes due reads as closing when ended. */
 export function storedWhenAvailability(
   stored: Parameters<typeof availabilityFromStored>[0],
   rosterIds: readonly string[],
@@ -604,7 +553,6 @@ export function storedWhenAvailability(
   if (!openEnded) return value;
   const rowOpens = new Set(rows.map((row) => row.openAt ?? null));
   const { byRoster, ...rest } = value;
-  // Classes that only differ by a close the work never had share one Opens.
   return rowOpens.size <= 1 || !byRoster
     ? { ...rest, closesManually: true }
     : { ...rest, byRoster, closesManually: true };
@@ -619,13 +567,11 @@ const rowsByRosterId = (
     )
   );
 
-/** Changed window fields per `periodAccess` row key. */
 export type PeriodAccessWindowEdits = Record<
   string,
   { openAt?: number | null; closeAt?: number | null }
 >;
 
-/** A new close one cushion past its class bell when the stored close was one cushion past the one it replaces. */
 export function keepCushion(
   next: number,
   stored: number | null | undefined,
@@ -636,7 +582,6 @@ export function keepCushion(
     : next;
 }
 
-/** Window edits for each class row whose window the edit changed. */
 export function periodAccessWindowEdits(
   periodAccess: Record<string, PeriodAccess>,
   before: ResolvedAvailability,
@@ -664,11 +609,9 @@ export interface WindowEdit {
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
-  /** Present with undefined to clear the per-class dates. */
   dueAtByRosterId?: Record<string, number>;
 }
 
-/** Only the stored fields an edit actually changed, so an untouched section writes nothing. */
 export function changedWindow(
   before: ResolvedAvailability,
   after: ResolvedAvailability
@@ -685,12 +628,10 @@ export function changedWindow(
   return out;
 }
 
-/** An edit of a saved assignment: only the window fields the section changed, the section state dropped. */
 export function applyWindowEdit(
   value: AssignTargetingValue,
   stored: Parameters<typeof availabilityFromStored>[0],
   withDue: boolean,
-  /** 'resource' keeps a close the teacher left as Manually ended unwritten. */
   workKind?: WorkKind
 ): AssignTargetingValue {
   const { availability, ...rest } = value;
@@ -705,7 +646,6 @@ export function applyWindowEdit(
     before,
     resolveAvailability(availability, [], undefined, workKind)
   );
-  // Class rows gate a per-class session; a shared close on top would add a second gate.
   const rowGated =
     stored.closeAt == null &&
     Object.values(stored.periodAccess ?? {}).some((r) => r.closeAt != null);
@@ -719,10 +659,8 @@ export function applyWindowEdit(
   };
 }
 
-/** The assign stepper's When choice: Manual starts paused, Scheduled follows the dates. */
 export type AssignWhenMode = 'manual' | 'scheduled';
 
-/** The stepper's saved targeting: Manual closes every class with no window or due date, Scheduled resolves the dates. */
 export function applyWhen(
   value: AssignTargetingValue,
   {
@@ -735,13 +673,11 @@ export function applyWhen(
     students,
   }: {
     mode: AssignWhenMode;
-    /** The surface offers Manual; staff and edit flows that can't start a class pass false. */
     manualAvailable: boolean;
     rosters: readonly PeriodRoster[];
     bellWindow: BellWindowFn | undefined;
     workKind?: WorkKindSetting;
     now?: Date;
-    /** The picked students the When step offers a time each. */
     students?: readonly AvailabilityStudent[];
   }
 ): {
@@ -765,7 +701,6 @@ export function applyWhen(
       targeting: {
         ...rest,
         ...(workKind ? { workKind } : {}),
-        // Late work allowed keeps the class open past the due, as a Scheduled close does.
         ...(dueAt == null
           ? {}
           : value.availability?.allowLate

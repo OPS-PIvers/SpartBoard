@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Runs inside `firebase emulators:exec` for `pnpm run test:rules`; RULES_SHARD=I/N runs one Vitest shard (CI merges the counts).
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -23,7 +22,9 @@ export function rulesTestCommands(shardEnv) {
     ...(match ? [`--shard=${shardEnv}`] : []),
   ];
   return [
-    ...(index === null || index === 1 ? [['node', 'scripts/checkRulesSize.mjs']] : []),
+    ...(index === null || index === 1
+      ? [['node', 'scripts/checkRulesSize.mjs']]
+      : []),
     vitest,
     ...(match ? [] : [['node', 'scripts/checkTestCounts.mjs', 'rules']]),
   ];

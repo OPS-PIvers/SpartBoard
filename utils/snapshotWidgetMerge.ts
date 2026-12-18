@@ -17,7 +17,6 @@ const pickFields = (
   return acc;
 };
 
-// Field groups changed locally since `saved` keep local, the rest take the server's; also returns the baseline to record.
 export function mergeSnapshotWidget(
   lw: WidgetData,
   sw: WidgetData,
@@ -44,7 +43,6 @@ export function mergeSnapshotWidget(
   const keepLocalLayout = LAYOUT_FIELDS.some((f) => lw[f] !== saved[f]);
   const keepLocalStyle = STYLE_FIELDS.some((f) => lw[f] !== saved[f]);
   const keepLocalInstance = INSTANCE_FIELDS.some((f) => lw[f] !== saved[f]);
-  // Key-stable, or a reordered-but-unchanged echo reads as a local edit and clobbers a genuine remote stroke.
   const keepLocalAnnotation = (() => {
     const la = lw.annotation;
     const sa = saved.annotation;
@@ -72,7 +70,6 @@ export function mergeSnapshotWidget(
     ...(keepLocalLayout
       ? {
           ...pickFields(lw, LAYOUT_FIELDS),
-          // Pixels are derived from the proportions kept above; taking sw's would paint the stale server size until the next hydration.
           x: lw.x,
           y: lw.y,
           w: lw.w,
@@ -101,7 +98,6 @@ export function mergeSnapshotWidget(
 
 const versionOf = (w: WidgetData) => w.version ?? 1;
 
-// With own writes pending, local wins except widgets another device moved to a higher version, and adds unless `addsFrom` is null or knows the id; null when nothing is newer.
 export function mergePendingSnapshotWidgets(
   local: readonly WidgetData[],
   server: readonly WidgetData[],

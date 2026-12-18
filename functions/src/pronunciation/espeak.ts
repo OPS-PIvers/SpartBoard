@@ -1,4 +1,3 @@
-// espeak-ng (GPL-3.0, WASM build) for server-side reference phonemes only; loaded on first use so other functions' cold starts don't pay for it.
 import type { SpeakDialect } from './types';
 
 const VOICES: Record<SpeakDialect, string> = {
@@ -19,13 +18,11 @@ interface EspeakModule {
 }
 
 export interface Phonemizer {
-  /** espeak IPA for one word, stress marks kept and phoneme separators removed. */
   phonemize(dialect: SpeakDialect, word: string): string;
 }
 
 let loading: Promise<Phonemizer> | null = null;
 
-// Mode 1 is IPA; this build separates phonemes with `_`, which the tokenizer doesn't need.
 const IPA_MODE = 1;
 
 export function loadPhonemizer(): Promise<Phonemizer> {

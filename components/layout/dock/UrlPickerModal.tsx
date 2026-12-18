@@ -56,10 +56,6 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
   const [shape, setShape] = useState<LinkShape>('rectangle');
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
 
-  // If the teacher uploads a background image but then closes the modal or
-  // switches back to QR without confirming, the upload would otherwise stay
-  // as an orphaned blob in Drive/Storage. Track the staged URL and delete on
-  // unmount unless `handleConfirm` claimed it first.
   const { deleteFile } = useStorage();
   const stagedImageRef = useRef<string | undefined>(undefined);
   const deleteFileRef = useRef(deleteFile);
@@ -89,9 +85,6 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
       : url;
 
   const handleConfirm = () => {
-    // The selected image is now owned by the caller (it gets persisted into a
-    // new URL widget). Clear the cleanup ref BEFORE notifying so the unmount
-    // effect can't race and delete a file the parent just took ownership of.
     stagedImageRef.current = undefined;
     onSelect({
       type: 'url',

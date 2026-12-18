@@ -10,7 +10,6 @@ interface Options<M extends { id: string }, D> {
   showQuiz: (data: D) => Promise<void>;
 }
 
-/** Opens one quiz in Preview when a To-Dos or Text link put its id on the widget. */
 export function usePendingQuizPreview<M extends { id: string }, D>({
   widgetId,
   pendingId,

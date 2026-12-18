@@ -7,21 +7,17 @@ import { IconButton } from '@/components/common/IconButton';
 
 interface ImportInboxNoticeProps {
   items: ImportInboxItem[];
-  /** True while the Add to board window is open. */
   suppressed: boolean;
   onOpen: () => void;
-  /** Discards the given Sends for good. */
   onDiscard: (ids: string[]) => void;
 }
 
-/** Corner notice for pages the extension sent that haven't been added yet. */
 export const ImportInboxNotice: React.FC<ImportInboxNoticeProps> = ({
   items,
   suppressed,
   onOpen,
   onDiscard,
 }) => {
-  // Hides at once while the deletes reach Firestore; an id that left the list is forgotten, so a re-send shows again.
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const stale = [...hidden].filter((id) => !items.some((i) => i.id === id));
   if (stale.length > 0)

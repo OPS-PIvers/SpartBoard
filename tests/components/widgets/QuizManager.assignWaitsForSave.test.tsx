@@ -1,4 +1,3 @@
-// QuizManager assign submit waits for the save before closing.
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import {

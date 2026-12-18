@@ -4,17 +4,12 @@ import type { WeatherDetailField } from '@/types';
 import { hexToRgba } from '@/utils/styles';
 import type { DetailRow } from './details';
 
-// Shares of the widget the temperature can take beside or above the readings.
 const SIDE_SHARES = [0.28, 0.36];
 const TOP_SHARES = [0.26, 0.34, 0.42];
 const STACKED_HERO_SHARE = 0.42;
-// A layout may shrink the temperature to this share of its biggest possible size, no more.
 const MIN_HERO_KEEP = 0.55;
-// The temperature's box stays at least this many times the reading size.
 const HERO_OVER_VALUE = 4.5;
-// The temperature face is about this many times wider than tall.
 const HERO_ASPECT = 2.2;
-// Sizes in units of the value text, which is the same in every tile.
 const LABEL_EM = 0.5;
 const LABEL_GAP_EM = 0.12;
 const VALUE_LINE = 1.08;
@@ -22,11 +17,9 @@ const UNIT_EM = 0.55;
 const ICON_EM = 1.1;
 const MAX_GROW = 1.6;
 const MAX_FIT_PASSES = 4;
-// Each tile leaves this much of its cell clear around it.
 const FILL_H = 0.82;
 const FILL_W = 0.88;
 
-// One tile per reading, in this order.
 const FIELD_ORDER: WeatherDetailField[] = [
   'sunrise',
   'sunset',
@@ -91,7 +84,6 @@ const Compass: React.FC<{
   </svg>
 );
 
-/** The moon as it looks tonight: lit side on the right while waxing. */
 const MoonGlyph: React.FC<{ phase: number; size: number }> = ({
   phase,
   size,
@@ -119,7 +111,6 @@ const MoonGlyph: React.FC<{ phase: number; size: number }> = ({
   );
 };
 
-/** How much the tightest tile can grow (above 1) or must shrink (below 1) to fill its cell. */
 const fitRatio = (grid: HTMLElement) => {
   let ratio = Infinity;
   grid.querySelectorAll<HTMLElement>('[data-cell]').forEach((cell) => {
@@ -134,7 +125,6 @@ const fitRatio = (grid: HTMLElement) => {
   return ratio;
 };
 
-/** One tile per reading beside or under the weather face, every value the same size. */
 export const WeatherDetailsLayout: React.FC<{
   rows: DetailRow[];
   lat: number;
@@ -165,7 +155,6 @@ export const WeatherDetailsLayout: React.FC<{
   const label = (field: WeatherDetailField) =>
     t(`widgets.weather.details.${field}`);
 
-  // Wind direction joins the label so the value is just the speed.
   const tiles = FIELD_ORDER.flatMap((field) => {
     const row = rows.find((r) => r.field === field);
     if (!row) return [];
@@ -193,7 +182,6 @@ export const WeatherDetailsLayout: React.FC<{
   const hasIcon = (tile: Tile) =>
     tile.row.field === 'moon' ||
     (tile.row.field === 'windAvg' && tile.row.direction !== undefined);
-  // The moon's phase name wraps onto two lines only when that lets everything grow.
   const valueLines = (tile: Tile, wrapMoon: boolean) =>
     wrapMoon && tile.row.field === 'moon'
       ? tile.row.value.split(' ')
@@ -219,7 +207,6 @@ export const WeatherDetailsLayout: React.FC<{
       list.slice(i * cols, i * cols + cols)
     );
 
-  // Each layout is the temperature's spot plus rows of tiles; the one with the biggest values wins.
   type Layout = {
     kind: 'side' | 'top' | 'inline';
     share: number;
@@ -260,7 +247,6 @@ export const WeatherDetailsLayout: React.FC<{
     for (const share of TOP_SHARES)
       candidates.push({ kind: 'top', share, rows: chunk(tiles, cols) });
   }
-  // Inline sets the temperature in the first row beside the last few tiles, lined up with the columns below.
   for (let k = 1; k < count && k <= 3; k++) {
     const rest = tiles.slice(0, count - k);
     for (let below = 1; below <= 3; below++) {
@@ -275,7 +261,6 @@ export const WeatherDetailsLayout: React.FC<{
   }
   const heroFloor =
     MIN_HERO_KEEP * Math.max(0, ...candidates.map((l) => geometry(l).heroSize));
-  // Readings never grow past a fraction of the temperature, so it stays the main thing.
   const capFor = (l: Layout) => geometry(l).heroSize / HERO_OVER_VALUE;
   const best = candidates
     .filter((l) => geometry(l).heroSize >= heroFloor - 0.01)
@@ -299,7 +284,6 @@ export const WeatherDetailsLayout: React.FC<{
   const fitKey = `${width}x${height}|${layoutKey}|${best.wrap}|${tiles.map((tile) => `${tile.title}=${tile.row.value}${tile.row.unit ?? ''}`).join(',')}`;
   const scale = fit.key === fitKey ? fit.scale : 1;
 
-  // The size estimate is close but not exact; measure, then grow or shrink until the tightest tile fills its cell.
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid || width === 0) return;

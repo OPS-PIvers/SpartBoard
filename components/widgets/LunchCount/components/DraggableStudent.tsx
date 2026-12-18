@@ -39,7 +39,6 @@ export const DraggableStudent: React.FC<DraggableStudentProps> = ({
       {...listeners}
       {...attributes}
       onClick={(e) => {
-        // Only trigger click if not dragging
         if (!transform) {
           onClick?.();
         }

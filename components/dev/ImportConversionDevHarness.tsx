@@ -1,5 +1,3 @@
-// DEV-ONLY: Import's AI Conversion steps (Import window, Flashcards, Activity Wall, Board) against fixtures; ?view=screen|flashcards|wall|board.
-
 import React, { useMemo, useState } from 'react';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
@@ -45,7 +43,6 @@ const dashboard = {
   activeDashboard: null,
 } as unknown as DashboardContextValue;
 
-// The real adapter's AI path with the callable stubbed; the harness reaches review through the JSON paste box.
 function viaPaste<T>(adapter: ImportAdapter<T>): ImportAdapter<T> {
   return {
     ...adapter,

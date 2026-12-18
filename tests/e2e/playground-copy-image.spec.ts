@@ -1,13 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Copy image must give the whole piece, never a blank or cropped PNG, for every gallery tile and canvas piece.
-
 interface Shot {
   imgW: number;
   imgH: number;
-  /** Drawn pixels: left, top, right, bottom, or null when the PNG is empty. */
   ink: [number, number, number, number] | null;
-  /** Everything the piece draws, in its own unscaled pixels. */
   need: { w: number; h: number };
 }
 
@@ -25,7 +21,6 @@ const stubClipboard = async (page: Page): Promise<void> => {
   });
 };
 
-/** Runs the copy, then measures the PNG against everything the element draws. */
 const copyAndMeasure = async (
   page: Page,
   click: () => Promise<void>,
@@ -93,7 +88,6 @@ const copyAndMeasure = async (
 
 const expectWhole = (label: string, shot: Shot): void => {
   expect(shot.ink, `${label}: the PNG is blank`).not.toBeNull();
-  // Pieces copy at 4x; every one is far below the 4000px cap.
   const ratio = 4;
   expect(
     shot.imgW / ratio,
@@ -105,7 +99,6 @@ const expectWhole = (label: string, shot: Shot): void => {
   ).toBeGreaterThanOrEqual(Math.floor(shot.need.h));
 };
 
-// A format-row control may sit in the More menu on narrower screens.
 const formatControl = async (page: Page, anchor: string) => {
   const shown = page.locator(`[data-tour="${anchor}"]:visible`);
   await expect(page.locator(`[data-tour="${anchor}"]`).first()).toBeAttached();

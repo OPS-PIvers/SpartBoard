@@ -7,7 +7,6 @@ import type {
 import { HARNESS_UID, defineFixtures } from './types';
 import { STRESS, makeRoster, range } from './stress';
 
-// Times are relative to page load, so the seeded session is always mid-run.
 const NOW = Date.now();
 const MIN = 60_000;
 
@@ -79,7 +78,6 @@ const studentState = (i: number): FocusStudentDoc => {
   }
 };
 
-/** A running session for `roster`, written to the offline cache the harness reads. */
 function liveSession(
   roster: ClassRoster,
   sessionId: string,
@@ -96,7 +94,6 @@ function liveSession(
     level: 'redirect',
     sites,
     studentUids,
-    // Started 4 minutes ago, so a student with no report shows Not connected.
     startedAt: NOW - 4 * MIN,
     endsAt: NOW + 21 * MIN + 30_000,
     endedAt: null,
@@ -113,7 +110,6 @@ function liveSession(
   return docs;
 }
 
-/** An ended session from yesterday, collapsed to summaries as the server leaves it (F11). */
 function pastSession(
   roster: ClassRoster,
   sessionId: string,
@@ -149,7 +145,6 @@ function pastSession(
   return docs;
 }
 
-/** Names the harness resolves for the seeded uids, standing in for the ClassLink lookup. */
 export const FOCUS_FIXTURE_NAMES: Record<string, string> = Object.fromEntries(
   [PERIOD_3, STRESS_CLASS].flatMap((r) =>
     r.students.map((s) => [`uid-${s.id}`, `${s.firstName} ${s.lastName}`])

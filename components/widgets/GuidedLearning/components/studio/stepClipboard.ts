@@ -3,7 +3,6 @@ import type { GuidedLearningStep } from '@/types';
 export const STEP_CLIPBOARD_KEY = 'spartboard.glStudio.stepClipboard';
 
 let memory: GuidedLearningStep[] | null = null;
-// True until a native copy or leaving the window may have put something newer on the system clipboard.
 let latest = false;
 let watching = false;
 const listeners = new Set<() => void>();
@@ -37,7 +36,6 @@ const markStale = () => {
   latest = false;
 };
 
-/** Steps on the Studio clipboard, shared by every set open in this browser session. */
 export function readStepClipboard(): GuidedLearningStep[] {
   memory ??= loadFromSession();
   return memory;
@@ -60,7 +58,6 @@ export function writeStepClipboard(steps: GuidedLearningStep[]): void {
   listeners.forEach((fn) => fn());
 }
 
-/** Whether a Cmd/Ctrl+V should paste steps rather than let the browser paste (an image, say). */
 export function stepClipboardIsLatest(): boolean {
   return latest && readStepClipboard().length > 0;
 }
@@ -70,7 +67,6 @@ export function subscribeStepClipboard(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-/** Test hook: forget the clipboard as a page reload would. */
 export function resetStepClipboardForTests(): void {
   memory = null;
   latest = false;

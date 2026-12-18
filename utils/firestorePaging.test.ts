@@ -6,11 +6,6 @@ vi.mock('firebase/firestore');
 
 type MockDoc = { id: string };
 
-/**
- * Build a fake page snapshot whose `.docs` array has the requested length.
- * `readAllDocsPaged` only reads `pageSnap.docs` (length + last element as the
- * cursor), so minimal stand-in docs are sufficient.
- */
 function makeSnap(docs: MockDoc[]): { docs: MockDoc[] } {
   return { docs };
 }
@@ -18,8 +13,6 @@ function makeSnap(docs: MockDoc[]): { docs: MockDoc[] } {
 describe('readAllDocsPaged', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // `query`/`orderBy`/`startAfter`/`limit`/`documentId` are only used to
-    // assemble the page query; return opaque tokens so the loop can run.
     (firestore.query as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       (...args: unknown[]) => ({ __query: args })
     );
@@ -43,20 +36,15 @@ describe('readAllDocsPaged', () => {
       firestore.getDocs as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce(makeSnap(docs));
 
-    const result = await readAllDocsPaged(
-      {} as firestore.Query,
-      /* pageSize */ 10
-    );
+    const result = await readAllDocsPaged({} as firestore.Query, 10);
 
     expect(firestore.getDocs).toHaveBeenCalledTimes(1);
     expect(result).toHaveLength(2);
-    // No cursor used on the first (and only) page.
     expect(firestore.startAfter).not.toHaveBeenCalled();
   });
 
   it('pages a large result set in bounded chunks and visits every doc', async () => {
     const pageSize = 3;
-    // 7 docs => pages of 3, 3, 1 (last page short => loop terminates).
     const all: MockDoc[] = Array.from({ length: 7 }, (_, i) => ({
       id: `d${i}`,
     }));
@@ -68,15 +56,11 @@ describe('readAllDocsPaged', () => {
 
     const result = await readAllDocsPaged({} as firestore.Query, pageSize);
 
-    // One getDocs per page — proves reads are chunked, not one unbounded read.
     expect(getDocs).toHaveBeenCalledTimes(3);
-    // Every doc is still visited and accumulated in order.
     expect(result.map((d) => (d as unknown as MockDoc).id)).toEqual(
       all.map((d) => d.id)
     );
-    // Each page request is capped at the page size.
     expect(firestore.limit).toHaveBeenCalledWith(pageSize);
-    // Pages after the first advance the cursor with startAfter.
     expect(firestore.startAfter).toHaveBeenCalledTimes(2);
   });
 

@@ -1,4 +1,3 @@
-// `*` matches within one path segment or one query value; a pattern's query keys must be present, extra keys are ignored.
 const globToRegExp = (glob: string, within: string) =>
   new RegExp(
     `^${glob
@@ -51,7 +50,6 @@ export function matchesUrlPattern(pattern: string, url: string): boolean {
   return true;
 }
 
-/** The address a tour opens: the pattern with each wildcard dropped; null when the result isn't an https page. */
 export function startUrlFromPattern(pattern: string): string | null {
   if (pattern.includes('*')) return null;
   try {

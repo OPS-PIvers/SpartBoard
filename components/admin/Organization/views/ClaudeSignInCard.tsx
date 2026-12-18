@@ -17,7 +17,6 @@ interface Props {
   onUpdate: (patch: Partial<OrgRecord>) => void;
 }
 
-/** Enterprise Managed Auth: the issuer Claude signs this org's staff in with, so they skip the Connect step. */
 export const ClaudeSignInCard: React.FC<Props> = ({
   org,
   canEdit,

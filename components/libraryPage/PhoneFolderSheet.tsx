@@ -1,4 +1,3 @@
-// Phones: the section's folder list opens as a bottom sheet from a Folders bar.
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, Folder, X } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -8,7 +7,6 @@ export const PhoneFolderSheet: React.FC<{
 }> = ({ setSlot }) => {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
-  // The list is portaled in from the section, so React clicks never reach this sheet.
   useEffect(() => {
     if (!sheet) return undefined;
     const close = (e: MouseEvent) => {

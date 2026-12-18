@@ -106,7 +106,6 @@ vi.mock('@/utils/serverTime', () => ({
   syncServerTime: vi.fn(),
 }));
 
-// 2026-10-02 is a Friday.
 const at = (h: number, m: number) => new Date(2026, 9, 2, h, m).getTime();
 
 beforeEach(() => {
@@ -240,7 +239,6 @@ describe('MyAssignmentsPage bell period', () => {
     render(<MyAssignmentsPage />);
     expect(courseLinkArgs[0]?.[0]).toBe('link-1');
     expect(heading()).toBe('Art');
-    // Grades are off, so the class stays out of the URL as elsewhere on the page.
     expect(window.location.pathname).toBe('/my-assignments');
   });
 

@@ -313,7 +313,6 @@ describe('completion record and certificate', () => {
       score: 90,
       certificateCode: 'ABCDEFGHJKMN',
     });
-    // The public certificate holds no email, uid, answers or score.
     expect(Object.keys(docs?.certificate ?? {}).sort()).toEqual(
       [
         'category',
@@ -328,7 +327,6 @@ describe('completion record and certificate', () => {
         'topics',
       ].sort()
     );
-    // A second call on the finished module is refused, so no second record.
     expect(completePart(module, progress, input('quiz'), 200)).toBe(
       'already-completed'
     );

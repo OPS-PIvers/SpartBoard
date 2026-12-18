@@ -56,7 +56,6 @@ const rubric: Rubric = {
   updatedAt: 0,
 };
 
-// Question 3 is written and graded by the rubric.
 const quiz: QuizData = {
   ...base,
   questions: base.questions.map((q, i) =>
@@ -213,7 +212,6 @@ const setup = () => {
       onError={vi.fn()}
       rasterize={rasterizer([
         answers(1),
-        // Two levels bubbled for Ideas.
         rubricPage(
           1,
           [
@@ -224,7 +222,6 @@ const setup = () => {
           'cw'
         ),
         answers(2),
-        // The copier stood this one upright.
         rubricPage(
           2,
           [
@@ -262,7 +259,6 @@ describe('PaperImportModal with rubric pages', () => {
       await screen.findByAltText('Question 3 Ideas as scanned')
     ).toBeInTheDocument();
 
-    // The parked review carries the rubric reads.
     await waitFor(() => expect(onSavePending).toHaveBeenCalled());
     const parked = onSavePending.mock.calls.at(-1)?.[1] as PaperPendingReview;
     expect(parked.written?.rubrics).toEqual(
@@ -284,7 +280,6 @@ describe('PaperImportModal with rubric pages', () => {
     });
     fireEvent.click(level);
     expect(level).toHaveAttribute('aria-pressed', 'true');
-    // The row stays listed once settled.
     expect(screen.getByText('3. Ideas')).toBeInTheDocument();
     expect(screen.queryByText(/rubric category to/)).toBeNull();
 

@@ -10,17 +10,14 @@ export interface VideoActivityLiveControls {
   openQuestion: (questionId: string, playheadSeconds: number) => Promise<void>;
   resume: (playheadSeconds: number) => Promise<void>;
   showResults: (shown: boolean) => Promise<void>;
-  /** Writes the key for students to see while revealed, and clears it on hide. */
   revealAnswer: (
     revealed: boolean,
     correctAnswer?: string | null
   ) => Promise<void>;
   skip: (questionIds: string[], playheadSeconds: number) => Promise<void>;
-  /** Closes any open question and ends the session; the caller runs the assignment finalize path. */
   end: (playheadSeconds: number) => Promise<void>;
 }
 
-/** Board pacing writes for a teacher-paced session: small single-doc updates (plan §5.2). */
 export function useVideoActivityLiveControls(
   sessionId: string | null | undefined
 ): VideoActivityLiveControls {

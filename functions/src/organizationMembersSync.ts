@@ -10,20 +10,10 @@ import {
   holdsRevokedInDistricts,
 } from './memberDeactivationClaim';
 
-// Ensure admin is initialized exactly once. `index.ts` also calls
-// `initializeApp()`; guarding on `admin.apps.length` makes this module
-// safe whether it's loaded standalone (tests) or alongside the main bundle.
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
-/**
- * Subset of `types/organization.ts` MemberRecord needed for admin-mapping.
- * Kept local because the `functions/tsconfig.json` `rootDir` is `src`, so we
- * cannot import the canonical type from the repo root. Keep the field names
- * in lockstep with `types/organization.ts` — the regression guard depends
- * on reading `roleId` and `status` verbatim from the stored member doc.
- */
 export interface MemberDocFields {
   roleId?: string;
   status?: string;
@@ -31,8 +21,6 @@ export interface MemberDocFields {
   uid?: string;
 }
 
-/** Roles that mirror into `/admins/{emailLower}`. */
-/** Whether an address has a live member doc in this org. */
 async function liveOperatorMember(
   orgId: string,
   emailLower: string
@@ -64,7 +52,6 @@ function isAdminEligible(
   );
 }
 
-/** Provenance marker written on every CF-created admin doc. */
 export const PROVENANCE_SOURCE = 'organizationMembersSync';
 
 export interface AdminCreatePayload {
@@ -87,16 +74,6 @@ export type AdminAction =
   | { type: 'delete' }
   | { type: 'noop'; reason: string };
 
-/**
- * Pure transition helper that maps a member-doc change (plus the current
- * state of `/admins/{emailLower}`) to the action the CF should take. Kept
- * pure so the full regression matrix can be unit-tested without an
- * emulator. See `organizationMembersSync.test.ts` for the case list.
- *
- * CRITICAL: any branch that would mutate or delete `/admins/{emailLower}`
- * MUST check for `existingAdmin?.source === PROVENANCE_SOURCE`. Pre-Phase-4
- * admin docs carry no marker and must never be touched by this CF.
- */
 export function computeAdminAction(
   before: MemberDocFields | null,
   after: MemberDocFields | null,
@@ -106,13 +83,11 @@ export function computeAdminAction(
   now: string,
   operatorMember: MemberDocFields | null = null
 ): AdminAction {
-  // /admins grants site-wide admin, so only the operator org's roles mirror; another org's own stale mirror is removed.
   if (orgId !== OPERATOR_ORG_ID) {
     if (
       existingAdmin?.source === PROVENANCE_SOURCE &&
       existingAdmin.orgId === orgId
     ) {
-      // Someone who is also an active operator-org admin keeps the doc, retargeted to their operator role.
       if (isAdminEligible(operatorMember)) {
         return {
           type: 'update',
@@ -144,7 +119,6 @@ export function computeAdminAction(
     before.status === 'active';
 
   if (shouldBeAdmin) {
-    // `after` is non-null here and `after.roleId` is a string in ADMIN_ROLES.
     const afterRoleId = after.roleId as string;
 
     if (!existingAdmin) {
@@ -161,10 +135,6 @@ export function computeAdminAction(
     }
 
     if (existingAdmin.source === PROVENANCE_SOURCE) {
-      // Only update fields we own. Don't clobber a pre-existing admin doc
-      // even if it somehow already has a matching source marker plus extra
-      // operator-managed fields — `update()` only touches the three keys
-      // we write here.
       return {
         type: 'update',
         payload: {
@@ -193,36 +163,19 @@ export function computeAdminAction(
           'Admin doc exists without organizationMembersSync provenance marker; refusing to delete.',
       };
     }
-    // Was an admin by role+status, but no admin doc exists. Nothing to do.
     return {
       type: 'noop',
       reason: 'Member lost admin-eligible role/status but no admin doc exists.',
     };
   }
 
-  // Neither before nor after qualifies as an admin — nothing to mirror.
   return { type: 'noop', reason: 'No admin-status transition.' };
 }
 
-/**
- * Firestore trigger that mirrors organization membership into `/admins/{emailLower}`.
- *
- * CRITICAL INVARIANT — DO NOT REMOVE:
- *   This function MUST NEVER delete or modify a `/admins/{emailLower}` doc
- *   that lacks `source: 'organizationMembersSync'`. Pre-Phase-4 admins (the
- *   six emails migrated into `/admins/*` before this CF existed) do not
- *   carry the provenance marker. If this invariant is violated, a mapping
- *   bug in member-doc transitions could silently demote production admins.
- *
- *   Before changing the guard logic below, re-read the Phase 4 decision
- *   entry dated 2026-04-19 in docs/organization_wiring_implementation.md.
- */
 export const organizationMembersSync = onDocumentWritten(
   { document: 'organizations/{orgId}/members/{emailLower}', retry: true },
   async (event) => {
     const { orgId, emailLower: rawEmail } = event.params;
-    // Defensive normalization. Phase 1 rules enforce lowercase doc ids, but
-    // lowercasing again is cheap insurance against a future rule relaxation.
     const emailLower = rawEmail.toLowerCase();
 
     const change = event.data;
@@ -241,7 +194,6 @@ export const organizationMembersSync = onDocumentWritten(
       ? (change.after.data() as MemberDocFields)
       : null;
 
-    // The claim follows the doc's live status, so a late or retried event cannot undo a newer change; a failure is rethrown after the mirror.
     let claimError: Error | undefined;
     if (deactivationClaimSyncNeeded(orgId, beforeData, afterData)) {
       try {
@@ -291,7 +243,6 @@ async function mirrorAdminDoc(
   emailLower: string,
   beforeData: MemberDocFields | null
 ): Promise<void> {
-  // The live doc, not the event snapshot, decides the mirror so a retried stale event cannot revert a newer change.
   let afterData: MemberDocFields | null;
   try {
     const liveSnap = await admin
@@ -305,14 +256,8 @@ async function mirrorAdminDoc(
       emailLower,
       error: err instanceof Error ? err.message : String(err),
     });
-    // Rethrow so the retrying trigger re-runs the mirror instead of failing open.
     throw err;
   }
-  // Short-circuit when the transition is irrelevant to admin mapping.
-  // Specifically: both the previous and next admin-eligibility evaluate
-  // to the same boolean AND the roleId is unchanged. A name-only change
-  // on an active domain_admin, for example, should NOT rewrite the admin
-  // doc's `updatedAt`.
   const beforeEligible =
     beforeData !== null &&
     typeof beforeData.roleId === 'string' &&
@@ -350,13 +295,9 @@ async function mirrorAdminDoc(
       emailLower,
       error: err instanceof Error ? err.message : String(err),
     });
-    // Bail without throwing — Firestore retries throws and a retry loop
-    // here could amplify the failure mode on transient infrastructure
-    // issues.
     return;
   }
 
-  // A stale non-operator mirror is retargeted, not deleted, when the person is also an operator-org admin.
   let operatorMember: MemberDocFields | null = null;
   if (
     orgId !== OPERATOR_ORG_ID &&
@@ -406,9 +347,6 @@ async function mirrorAdminDoc(
     }
 
     if (action.type === 'update') {
-      // Spread into a plain object so the Admin SDK's `UpdateData` index-
-      // signature requirement is satisfied without loosening our payload
-      // type.
       await adminRef.update({ ...action.payload });
       logger.info('organizationMembersSync: updated admin doc', {
         orgId,
@@ -427,17 +365,12 @@ async function mirrorAdminDoc(
       return;
     }
 
-    // noop
     logger.info('organizationMembersSync: noop', {
       orgId,
       emailLower,
       reason: action.reason,
     });
   } catch (err) {
-    // Log and swallow. NEVER throw — a thrown trigger is retried by
-    // Firestore, which could amplify a mapping bug into a loop that
-    // thrashes `/admins/{email}` (especially dangerous for the delete
-    // path). Operators watch the logs for these errors.
     logger.error('organizationMembersSync: admin write failed', {
       orgId,
       emailLower,

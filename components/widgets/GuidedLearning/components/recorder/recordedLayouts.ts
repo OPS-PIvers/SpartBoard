@@ -8,7 +8,6 @@ import type {
 import { pixelToProp } from '@/utils/proportionalLayout';
 import { pickAppearanceKeys } from '@/utils/widgetConfigPersistence';
 
-/** One widget's place on the board at a moment in the recording. */
 export interface RecordedBoardWidget {
   id: string;
   type: WidgetType;
@@ -21,10 +20,8 @@ export interface RecordedBoardWidget {
   appearance?: Record<string, unknown>;
 }
 
-// Four decimals is well under a pixel on any screen and keeps the set small.
 const round = (n: number) => Math.round(n * 10000) / 10000;
 
-/** The board's widgets as recorded layouts; appearance keys only, never content. */
 export function boardLayoutOf(
   widgets: readonly WidgetData[],
   viewport: { w: number; h: number } = {
@@ -46,7 +43,6 @@ export function boardLayoutOf(
               viewport.w,
               viewport.h
             );
-      // Older boards can hold a widget with no config at all.
       const config = w.config as WidgetData['config'] | undefined;
       const appearance = pickAppearanceKeys(config ?? {});
       return {
@@ -93,15 +89,11 @@ export type RecordedStepLayout = Pick<
 >;
 
 export interface RecordedLayouts {
-  /** Setup slots: the board at record start, in z-order. */
   layouts: TourWidgetLayout[];
-  /** Spawns and keyframes, one entry per step. */
   steps: RecordedStepLayout[];
-  /** Widget id to its slot, for binding widget-scoped anchors. */
   slotOf: ReadonlyMap<string, number>;
 }
 
-/** Slots, spawns and keyframes from the board at record start and at each step's capture. */
 export function buildRecordedLayouts(
   start: readonly RecordedBoardWidget[],
   stepBoards: readonly (readonly RecordedBoardWidget[] | undefined)[],
@@ -127,7 +119,6 @@ export function buildRecordedLayouts(
         const fresh = nextSlot++;
         slotOf.set(w.id, fresh);
         last.set(w.id, w);
-        // Opened before the first click: part of the setup board.
         if (k === 0) layouts.push(layoutOf(w, fresh));
         else if (!steps[k - 1].spawns) steps[k - 1].spawns = layoutOf(w, fresh);
         continue;

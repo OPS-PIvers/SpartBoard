@@ -232,7 +232,6 @@ describe('markDirty', () => {
     await markDirty(stub.db as unknown as Db, 'plc-1', 'grp-1', session, NOW);
     expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
 
-    // A pending unclaimed mark already covers the next change: no write.
     await markDirty(
       stub.db as unknown as Db,
       'plc-1',
@@ -242,7 +241,6 @@ describe('markDirty', () => {
     );
     expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
 
-    // A recompute in flight negates the mark; the next change writes a fresh one it can't clear.
     stub.store.set('plcs/plc-1/assessments/grp-1', {
       syncGroupId: 'grp-1',
       dirtyAt: -NOW,

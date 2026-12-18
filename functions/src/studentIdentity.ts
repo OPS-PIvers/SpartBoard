@@ -64,38 +64,13 @@ import {
   recordClassMembers,
 } from './classlinkClassMembers';
 
-// Student identity (ClassLink-via-Google) — PII-free auth flow
-// ---------------------------------------------------------------------------
-//
-// Students launch SpartBoard from their ClassLink LaunchPad tile. Because
-// ClassLink is the district IdP and pushes identity into Google Workspace,
-// the student is already signed in with Google on the Chromebook. We use
-// Google Identity Services (GIS) client-side to obtain an ID token, verify
-// it server-side, then look up the student in ClassLink OneRoster and mint
-// a Firebase custom token whose UID is an HMAC pseudonym of the OneRoster
-// sourcedId. Email / name / sub / sourcedId are never persisted.
-//
-// Intentional design choices:
-//   - GIS + custom token (NOT signInWithPopup + GoogleAuthProvider) so that
-//     the Firebase Auth user record never receives email/displayName/photoURL.
-//   - Per-organization domain gating via existing
-//     /organizations/{orgId}/domains subcollection; a login with a domain
-//     not present (and verified) in any organization is rejected.
-//   - Per-assignment pseudonym = HMAC(SECRET, uid + assignmentId) so the
-//     server never needs the sourcedId after login. Teacher match-back
-//     recomputes it from the OneRoster roster at grading time.
-//   - NO PII logging. All catch blocks log class-of-failure only.
-
-// Server-only record of a student's full OneRoster section list, re-checked against rosters on each directory call.
 const STUDENT_SECTIONS_COLLECTION = 'student_sections';
 const STUDENT_SECTIONS_MAX = 100;
 
 type RosterSnap = FirebaseFirestore.QueryDocumentSnapshot;
 
-// Roster docs are client-written: reads are paged per class id, capped, and limited to the fields the directory shows.
 const ROSTER_PAGE_SIZE = 100;
 const ROSTER_MAX_PAGES_PER_CLASS = 50;
-// Sorts after every roster id (ids are at most 1,500 UTF-8 bytes), so one cursor skips an owner's remaining docs.
 const ROSTER_ID_CEILING = '\u{10FFFF}'.repeat(375);
 const AUTH_GET_USERS_MAX = 100;
 const ROSTER_DIRECTORY_FIELDS = [
@@ -108,10 +83,8 @@ const ROSTER_DIRECTORY_FIELDS = [
   'createdAt',
 ] as const;
 const ROSTER_OWNER_TTL_MS = 5 * 60 * 1000;
-// A ClassLink blip is re-asked soon, not held for the full TTL.
 const ROSTER_UNAVAILABLE_TTL_MS = 15 * 1000;
 
-// Every owner, staff included, counts only for sections ClassLink says they teach.
 type RosterOwnerKind =
   | { kind: 'candidate'; email: string; orgId: string | null }
   | { kind: 'rejected' };
@@ -119,7 +92,6 @@ const rosterOwnerCache = new BoundedLruMap<
   string,
   { owner: RosterOwnerKind; at: number }
 >(2000);
-// Classes ClassLink says an owner teaches; null when not a teacher, 'unavailable' when ClassLink could not answer.
 type TaughtClasses = ReadonlySet<string> | null | 'unavailable';
 const rosterTaughtCache = new BoundedLruMap<
   string,
@@ -127,14 +99,12 @@ const rosterTaughtCache = new BoundedLruMap<
 >(2000);
 const rosterTaughtInFlight = new Map<string, Promise<TaughtClasses>>();
 
-/** Test-only: forget cached roster-owner checks. */
 export function __resetRosterOwnerCache(): void {
   rosterOwnerCache.clear();
   rosterTaughtCache.clear();
   rosterTaughtInFlight.clear();
 }
 
-/** Each owner's standing, with Auth read 100 at a time. An Auth outage throws; it must not read as "not a teacher". */
 async function rosterOwnerKinds(
   db: FirebaseFirestore.Firestore,
   uids: Iterable<string>
@@ -162,7 +132,6 @@ async function rosterOwnerKinds(
   await Promise.all(
     chunk(unknown, AUTH_GET_USERS_MAX).map(async (uidChunk) => {
       const res = await admin.auth().getUsers(uidChunk.map((uid) => ({ uid })));
-      // No account, no verified email, a disabled, student or PIN account: not a teacher.
       const kinds = new Map<string, RosterOwnerKind>(
         uidChunk.map((uid): [string, RosterOwnerKind] => [
           uid,
@@ -201,7 +170,6 @@ async function rosterOwnerKinds(
   return out;
 }
 
-/** Classes ClassLink says an owner teaches; anything but a set rejects the owner, never a throw. */
 async function candidateTaughtClasses(
   uid: string,
   email: string
@@ -212,7 +180,6 @@ async function candidateTaughtClasses(
       ? ROSTER_UNAVAILABLE_TTL_MS
       : ROSTER_OWNER_TTL_MS;
   if (cached && Date.now() - cached.at < ttl) return cached.ids;
-  // A class signing in at once shares one ClassLink lookup per owner.
   const pending = rosterTaughtInFlight.get(uid);
   if (pending) return pending;
   const lookup = (async (): Promise<TaughtClasses> => {
@@ -224,7 +191,6 @@ async function candidateTaughtClasses(
         tenantUrl: CLASSLINK_TENANT_URL.value(),
       });
     } catch (err) {
-      // A list too long to read stays that way, so it rejects the owner instead of reading as an outage.
       if (isClassListTruncated(err)) ids = null;
     }
     rosterTaughtCache.set(uid, { ids, at: Date.now() });
@@ -234,7 +200,6 @@ async function candidateTaughtClasses(
   return lookup;
 }
 
-/** The district a student's roster owners must belong to, or '' to keep today's check: only a district with its own ClassLink has its own section ids. */
 async function rosterScopeDistrict(
   db: FirebaseFirestore.Firestore,
   studentOrgId: string
@@ -248,7 +213,6 @@ async function rosterScopeDistrict(
   return config.exists ? studentOrgId : '';
 }
 
-/** Whether a roster owner may count for a student scoped to `studentOrgId` (from rosterScopeDistrict); '' keeps today's check. */
 export function ownerInStudentDistrict(
   ownerOrgId: string | null,
   studentOrgId: string
@@ -257,7 +221,6 @@ export function ownerInStudentDistrict(
   return ownerOrgId === studentOrgId;
 }
 
-/** Roster docs whose owner ClassLink confirms teaches the section, grouped by `classlinkClassId`; `uncertain` when ClassLink could not answer for an owner, and `uncertainIds` the sections that owner had a roster for. Section ids repeat across districts, so only owners in the student's district count. */
 async function lookupRostersBySection(
   db: FirebaseFirestore.Firestore,
   ids: readonly string[],
@@ -272,7 +235,6 @@ async function lookupRostersBySection(
   const uncertainIds = new Set<string>();
   const scope = await rosterScopeDistrict(db, studentOrgId);
   const ownerOf = (doc: RosterSnap): string => doc.ref.parent.parent?.id ?? '';
-  // One Auth batch per page; ClassLink is asked about each owner once.
   const prepareOwners = async (docs: readonly RosterSnap[]) => {
     const kinds = await rosterOwnerKinds(db, docs.map(ownerOf));
     const taught = new Map<string, TaughtClasses>();
@@ -290,7 +252,6 @@ async function lookupRostersBySection(
     );
     return { kinds, taught };
   };
-  // Returns the page's owners that are not verified for this class.
   const keepVerified = async (
     classId: string,
     docs: readonly RosterSnap[]
@@ -335,7 +296,6 @@ async function lookupRostersBySection(
   const firstPages = await Promise.all(
     classIds.map((classId) => pageQuery(classId).get())
   );
-  // One Auth batch for every class's first page.
   await rosterOwnerKinds(
     db,
     firstPages.flatMap((page) => page.docs.map(ownerOf))
@@ -344,7 +304,6 @@ async function lookupRostersBySection(
     let page = firstPages[i];
     let pages = 1;
     let unverified = await keepVerified(classId, page.docs);
-    // An unverified owner's remaining docs are jumped in one page, so a doc flood can't use up the page cap.
     while (
       page.size === ROSTER_PAGE_SIZE &&
       pages < ROSTER_MAX_PAGES_PER_CLASS
@@ -361,7 +320,6 @@ async function lookupRostersBySection(
   return { matches: out, uncertain, uncertainIds };
 }
 
-/** The roster classIds this student's last SSO sign-in in this org claimed; null when no claim was recorded yet. */
 async function readPreviousClaim(
   db: FirebaseFirestore.Firestore,
   uid: string,
@@ -416,20 +374,6 @@ const sameIdSet = (a: readonly string[], b: readonly string[]): boolean => {
   return b.every((id) => set.has(id));
 };
 
-/**
- * studentLoginV1
- *
- * Input:  { idToken: string }  — Google ID token from GIS on the client.
- * Output: { customToken, orgId, classCount } — client then calls
- *         signInWithCustomToken(customToken).
- *
- * Failure codes:
- *   - unauthenticated / invalid-argument: ID token missing or invalid.
- *   - permission-denied: email domain not registered with any organization.
- *   - not-found: student email not present in ClassLink OneRoster, or no
- *                classes enrolled, or account role is not 'student'.
- *   - internal: ClassLink API unreachable or server misconfigured.
- */
 export const studentLoginV1 = onCall(
   {
     memory: '256MiB',
@@ -469,8 +413,6 @@ export const studentLoginV1 = onCall(
       throw new HttpsError('internal', 'Server configuration missing.');
     }
 
-    // 1. Verify the Google ID token signature and audience. The library also
-    //    validates `iss`, `exp`, and our expected `aud` in one call.
     const oauthClient = new OAuth2Client();
     let email: string;
     let hd: string | undefined;
@@ -490,7 +432,6 @@ export const studentLoginV1 = onCall(
       emailVerified = payload.email_verified === true;
       firstName = studentFirstName(payload.given_name, payload.name);
     } catch {
-      // Do not log token contents.
       console.warn('[studentLoginV1] ID token verification failed.');
       throw new HttpsError('unauthenticated', 'Invalid identity token.');
     }
@@ -498,7 +439,6 @@ export const studentLoginV1 = onCall(
       throw new HttpsError('unauthenticated', 'Email not verified by Google.');
     }
 
-    // 2-3. Org gate, the mock-class bypass, then the OneRoster user lookup.
     const db = admin.firestore();
     let student: Awaited<ReturnType<typeof resolveStudentByEmail>>;
     try {
@@ -558,7 +498,6 @@ export const studentLoginV1 = onCall(
       }
     }
 
-    // 3b. The student's classes from OneRoster, held in memory only.
     const sourcedId = student.sourcedId;
     let sectionIds: string[];
     try {
@@ -568,7 +507,6 @@ export const studentLoginV1 = onCall(
         { classlinkClientId, classlinkClientSecret },
         true
       );
-      // A cut-off list would sign the student in to only some classes, so fail as the teacher paths do.
       if (!classes) throw new Error('class list truncated');
       sectionIds = [
         ...new Set(
@@ -591,10 +529,6 @@ export const studentLoginV1 = onCall(
       throw new HttpsError('internal', 'Roster service unavailable.');
     }
 
-    // 4. Keep only sections a teacher has imported as a roster, so homeroom,
-    //    lunch and unimported sections never take a slot under the cap.
-    // 5. Compute the stable opaque UID and mint the custom token with
-    //    the classIds claim that gates Firestore reads.
     const uid = student.uid;
 
     let rosterMatches: Map<string, RosterSnap[]>;
@@ -610,7 +544,6 @@ export const studentLoginV1 = onCall(
       console.error('[studentLoginV1] roster lookup failed:', safeErr(err));
       throw new HttpsError('internal', 'Roster service unavailable.');
     }
-    // A section ClassLink couldn't confirm just now keeps its place from the last sign-in (or any, before one was recorded), so a blip never narrows the claim.
     const classIds = sectionIds
       .filter(
         (id) =>
@@ -619,8 +552,6 @@ export const studentLoginV1 = onCall(
       )
       .slice(0, STUDENT_LOGIN_CLASS_IDS_MAX);
 
-    // Best effort: without this record the directory call can't pick up a
-    // section a teacher imports later, but sign-in still works.
     try {
       await db.doc(`${STUDENT_SECTIONS_COLLECTION}/${uid}`).set({
         orgId,
@@ -653,18 +584,6 @@ export const studentLoginV1 = onCall(
   }
 );
 
-/**
- * getAssignmentPseudonymV1
- *
- * Called by the authenticated student client when opening a specific
- * assignment. Returns the opaque pseudonym to write into the response doc:
- *
- *   pseudonym = HMAC_SHA256(HMAC_SECRET, "asn:" + uid + ":" + assignmentId)
- *
- * Stable within (uid, assignmentId), unlinkable across assignments, and
- * unlinkable to a student without both the HMAC secret AND the OneRoster
- * roster.
- */
 export const getAssignmentPseudonymV1 = onCall(
   {
     memory: '256MiB',
@@ -702,40 +621,9 @@ export const getAssignmentPseudonymV1 = onCall(
   }
 );
 
-/**
- * getStudentClassDirectoryV1
- *
- * Returns the authenticated student's classes (name, teachers, subject, code)
- * so the `/my-assignments` sidebar shows "English 9 / Ms. Halverson" instead
- * of an opaque sourcedId. Classes are sorted by name.
- *
- * A class is listed only when it resolves:
- *   1. `collectionGroup('rosters').where('classlinkClassId', 'in', …)` —
- *      real ClassLink imports. Safe across orgs because ClassLink-issued
- *      sourcedIds are not admin-controlled. A co-taught section is one entry:
- *      its name, subject and code come from the most recently updated
- *      matching roster, and every matching teacher is listed.
- *   2. `organizations/{orgId}/testClasses/{classId}` — admin-managed test
- *      classes. Always read via the org-scoped doc path (never via a
- *      collectionGroup lookup on `testClassId`) because test class IDs are
- *      admin-chosen slugs that can collide across orgs.
- * Anything else is dropped; the client never renders a placeholder for it.
- *
- * Re-check: when `student_sections/{uid}` holds the student's OneRoster
- * sections from sign-in, they are re-matched against rosters on every call.
- * If the matched set differs from the token's `classIds` claim, the response
- * carries a fresh `customToken` (same uid, new claim) that the client signs
- * in with, so a class imported mid-day appears without signing out.
- *
- * PII: this function never returns student names, emails, or any field from
- * the per-roster Drive file. Only Firestore-side roster meta (which is
- * itself PII-free) plus the teacher's own `displayName` from Firebase Auth.
- * Teacher names are organizational data, not student PII.
- */
 export const getStudentClassDirectoryV1 = onCall(
   {
     memory: '256MiB',
-    // ClassLink confirms each roster owner teaches the section.
     secrets: [
       CLASSLINK_CLIENT_ID,
       CLASSLINK_CLIENT_SECRET,
@@ -769,7 +657,6 @@ export const getStudentClassDirectoryV1 = onCall(
 
     const db = admin.firestore();
 
-    // Stored sections widen the candidates, only for SSO tokens; a PIN token shares the uid but proves one class.
     let storedSectionIds: string[] | null = null;
     if (orgId && request.auth.token.sso === true) {
       const sectionsSnap = await db
@@ -788,8 +675,6 @@ export const getStudentClassDirectoryV1 = onCall(
       return { classes: [] };
     }
 
-    // Per-call cache: many classes may share a teacher; one Auth lookup
-    // suffices.
     const teacherNameCache = new Map<string, string>();
     const resolveTeacherName = async (teacherUid: string): Promise<string> => {
       const cached = teacherNameCache.get(teacherUid);
@@ -803,8 +688,6 @@ export const getStudentClassDirectoryV1 = onCall(
         teacherNameCache.set(teacherUid, displayName);
         return displayName;
       } catch {
-        // Auth lookup can fail for legacy / deleted teacher accounts. Caller
-        // falls back to an empty teacher name; the row still renders.
         teacherNameCache.set(teacherUid, '');
         return '';
       }
@@ -813,7 +696,6 @@ export const getStudentClassDirectoryV1 = onCall(
     interface DirectoryEntry {
       classId: string;
       name: string;
-      /** All teacher names joined with " & ", kept for older clients. */
       teacherDisplayName: string;
       teacherDisplayNames: string[];
       subject?: string;
@@ -868,9 +750,6 @@ export const getStudentClassDirectoryV1 = onCall(
       orgId
     );
 
-    // Test classes only ever arrive on the token (stored sections are real
-    // OneRoster ids). The org-scoped doc path is gated by the student's
-    // verified `orgId` claim, so it cannot cross org boundaries.
     const unresolvedTokenIds = tokenClassIds.filter(
       (id) => !rosterMatches.has(id)
     );
@@ -892,11 +771,8 @@ export const getStudentClassDirectoryV1 = onCall(
     const resolves = (id: string) =>
       rosterMatches.has(id) || testClassDocs.has(id);
 
-    // Token ids that still resolve keep their slots ahead of newly matched sections.
     let listedIds = tokenClassIds.filter(resolves);
     let customToken: string | undefined;
-    // A ClassLink outage must not narrow the claim, so the re-mint waits for a clean answer.
-    // A View as student preview never gets a fresh token: it would drop the read-only claim.
     if (storedSectionIds && !uncertain && !viewAs) {
       const nextClaim = [
         ...listedIds,
@@ -911,27 +787,23 @@ export const getStudentClassDirectoryV1 = onCall(
             orgId,
             classIds: nextClaim,
             sso: true,
-            // Carried over so the wall's name check still applies to the re-minted token.
             ...(typeof request.auth.token.firstName === 'string'
               ? { firstName: request.auth.token.firstName }
               : {}),
           });
           listedIds = nextClaim;
         } catch (err) {
-          // The current claim still works; the new class shows on next sign-in.
           console.error(
             '[getStudentClassDirectoryV1] createCustomToken failed:',
             safeErr(err)
           );
         }
-        // The next sign-in keeps an unconfirmed section only if the last claim had it.
         if (customToken) {
           const sectionsRef = db.doc(`${STUDENT_SECTIONS_COLLECTION}/${uid}`);
           const readIds = storedSectionIds;
           await db
             .runTransaction(async (tx) => {
               const cur = (await tx.get(sectionsRef)).data();
-              // A sign-in that rewrote the record since this call read it wins.
               if (
                 cur?.orgId !== orgId ||
                 !Array.isArray(cur.sectionIds) ||
@@ -981,28 +853,10 @@ export const getStudentClassDirectoryV1 = onCall(
   }
 );
 
-/**
- * getPseudonymsForAssignmentV1
- *
- * Called by a teacher's client when rendering the grading view for an
- * assignment. Returns both pseudonyms plus names for every student in the
- * targeted ClassLink class:
- *   { sourcedId -> { studentUid, assignmentPseudonym, givenName, familyName } }
- * so the teacher's client can join Firestore responses (keyed by either the
- * session-scoped studentUid for quiz/video/guided-learning or the
- * assignment-scoped pseudonym for mini-app submissions) back to roster
- * identity and display names. Names never touch Firestore — they stay in
- * teacher-browser memory for the session. The HMAC secret never leaves the
- * server.
- *
- * Only callable by a teacher who actually teaches the requested class
- * (ClassLink membership is re-verified on every call).
- */
 export const getPseudonymsForAssignmentV1 = onCall(
   {
     memory: '256MiB',
     timeoutSeconds: CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
-    // Warm in prod only; the CLI sets GCLOUD_PROJECT during deploy discovery, unset falls back to warm.
     minInstances: process.env.GCLOUD_PROJECT === 'spartboard-dev' ? 0 : 1,
     cors: ALLOWED_ORIGINS,
     secrets: [
@@ -1018,14 +872,10 @@ export const getPseudonymsForAssignmentV1 = onCall(
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
-    // Teachers authenticate with standard Firebase Auth (email present on
-    // token). Students never have email on their token, so this also keeps
-    // students out of the teacher-only endpoint.
     const teacherEmail = request.auth.token.email;
     if (!teacherEmail || request.auth.token.studentRole === true) {
       throw new HttpsError('permission-denied', 'Teacher account required.');
     }
-    // teacherEmail drives ClassLink/org authorization below, so it must be verified (same rail as isAdmin()).
     if (request.auth.token.email_verified !== true) {
       throw new HttpsError(
         'permission-denied',
@@ -1042,17 +892,11 @@ export const getPseudonymsForAssignmentV1 = onCall(
     const assignmentId =
       typeof data?.assignmentId === 'string' ? data.assignmentId : '';
     const classId = typeof data?.classId === 'string' ? data.classId : '';
-    // M17 D2: `targetMode:'students'` assignments span partial rosters, so the
-    // caller may send the assignment's target refs instead of a classId. Absent
-    // ⇒ the legacy whole-class path below, unchanged.
     const targetStudents = Array.isArray(data?.targetStudents)
       ? targetRefsFromAssignment({
           targetStudents: data.targetStudents.slice(0, MAX_TARGET_REFS),
         })
       : [];
-    // orgId is optional for backwards compatibility (older clients). The
-    // test-class branch only activates when it's provided AND the requested
-    // classId resolves to a `testClasses` doc under that org.
     const orgId = typeof data?.orgId === 'string' ? data.orgId : '';
     if (!assignmentId || (!classId && targetStudents.length === 0)) {
       throw new HttpsError(
@@ -1074,11 +918,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
       throw new HttpsError('internal', 'Server configuration missing.');
     }
 
-    // ── Target-refs branch (M17 D2) ──────────────────────────────────────
-    // Resolves exactly the refs the caller asked for, through the SAME
-    // authorization used by `setAssignmentTargetsV1`: a ref that maps to no
-    // class the caller teaches (and a `test` ref from a non-test-class
-    // authority) is reported in `skipped`, never name-resolved.
     if (targetStudents.length > 0) {
       const db = admin.firestore();
       const { ctx, namesByRefKey } = await loadTargetDirectory(
@@ -1134,15 +973,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
       return { pseudonyms, skipped };
     }
 
-    // ── Test-class branch ────────────────────────────────────────────────
-    // Test classes (admin-managed mocks under `organizations/{orgId}/testClasses`)
-    // bypass ClassLink entirely. Their students log in via the `studentLoginV1`
-    // test bypass, which mints UIDs as `HMAC("sid:test:{emailLower}", secret)`.
-    // ClassLink OneRoster has no record of them, so the standard branch returns
-    // an empty pseudonym map and the teacher monitor falls back to "Student".
-    // This branch resolves names from the `memberEmails` array on the test-class
-    // doc, using the email local-part as the display name (matching what
-    // `materializeTestClassStudents` shows in the import dialog).
     if (orgId) {
       const db = admin.firestore();
       const teacherEmailLower = teacherEmail.toLowerCase();
@@ -1162,7 +992,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
       );
       const testClassSnap = await testClassRef.get();
       if (testClassSnap.exists) {
-        // Same authority as reading the testClasses doc; a roster's testClassId is client-written.
         if (!(await isTestClassAuthority(db, teacherEmailLower, orgId))) {
           throw new HttpsError(
             'permission-denied',
@@ -1192,16 +1021,8 @@ export const getPseudonymsForAssignmentV1 = onCall(
         > = {};
         for (const rawEmail of memberEmails) {
           const emailLower = rawEmail.toLowerCase();
-          // Mirrors `studentLoginV1` test-bypass UID minting at
-          // functions/src/index.ts ~2868: HMAC over "sid:test:{emailLower}".
           const studentUid = computeTestStudentUid(emailLower, hmacSecret);
           const name = testMemberName(testClassData.memberNames, emailLower);
-          // Key by the lowercased email (no `sourcedId` exists for test
-          // students). The client-side hook only iterates `Object.values`
-          // and re-keys by `studentUid`, so the key choice is internal.
-          // `targetRefKey` mirrors `studentTargetRefKey()` (utils/studentTargetRef.ts)
-          // so the grader (C4) can resolve `overridesBySourcedId` without
-          // duplicating the namespacing rule client-side.
           pseudonyms[emailLower] = {
             studentUid,
             targetRefKey: `test:${emailLower}`,
@@ -1219,9 +1040,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
 
     const cleanTenantUrl = tenantUrl.replace(/\/$/, '');
 
-    // Verify the teacher actually teaches this class before disclosing the
-    // roster pseudonyms. A teacher can only retrieve pseudonyms for their
-    // own classes.
     try {
       if (!isSafeEmailForOneRosterFilter(teacherEmail)) {
         throw new HttpsError(
@@ -1265,7 +1083,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
         );
       }
 
-      // Now fetch the class's students and compute the pseudonym map.
       const students = await fetchOneRosterPages<ClassLinkStudent>(
         `${cleanTenantUrl}${ONEROSTER_BASE}/classes/${classId}/students`,
         'users',
@@ -1276,7 +1093,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
       const currentIds = students
         .map((st) => st.sourcedId)
         .filter((id): id is string => !!id);
-      // Students who left this teacher's class keep their names on older results.
       const db = admin.firestore();
       const now = Date.now();
       const teacherUid = request.auth.uid;
@@ -1298,7 +1114,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
           safeErr(err)
         );
       }
-      // A read-only View as session never writes.
       if (!viewAs && stored) {
         try {
           await recordClassMembers(
@@ -1317,15 +1132,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
         }
       }
 
-      // Return both pseudonyms so teacher viewers can match whichever one
-      // the response doc is keyed by:
-      //  - studentUid            — HMAC(sourcedId, secret); equals the
-      //                            ClassLink student's Firebase Auth UID.
-      //                            Used by quiz/video-activity/guided-learning
-      //                            response docs that key on auth.currentUser.uid.
-      //  - assignmentPseudonym   — HMAC(studentUid + assignmentId, secret).
-      //                            Used by mini-app submission docs that key
-      //                            on a per-assignment opaque id.
       const pseudonyms: Record<
         string,
         {
@@ -1345,9 +1151,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
         );
         pseudonyms[s.sourcedId] = {
           studentUid,
-          // Mirrors `studentTargetRefKey()` (utils/studentTargetRef.ts) so
-          // the grader (C4) can resolve `overridesBySourcedId` without
-          // duplicating the namespacing rule client-side.
           targetRefKey: `classlink:${s.sourcedId}`,
           assignmentPseudonym: computeAssignmentPseudonym(
             studentUid,
@@ -1358,7 +1161,6 @@ export const getPseudonymsForAssignmentV1 = onCall(
           familyName: s.familyName ?? '',
         };
       }
-      // Kept apart from `pseudonyms`, which screens treat as the class list; these are for names only.
       const formerPseudonyms: Record<
         string,
         {
@@ -1404,24 +1206,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
   }
 );
 
-// ─── PIN → SSO identity unification (Phase 3) ────────────────────────────────
-//
-// `pinLoginV1` lets a PIN-joining student authenticate with a custom token
-// whose uid is the same HMAC pseudonym `studentLoginV1` would mint for them
-// if they came in via SSO. Once they sign in with that token, the per-session
-// response doc keys by their `auth.uid` (= the SSO uid), so a student who
-// joins one launch via SSO and another via PIN converges on the same response
-// doc and the per-session attempt cap holds across both auth paths.
-//
-// `commitRosterPinIndexV1` is the teacher-side companion: when a teacher saves
-// a ClassLink-origin roster, the client posts the (period, pin, sourcedId)
-// tuples and this function writes the non-PII pin_index sidecar that
-// pinLoginV1 reads. PII (names, emails) never leaves Drive — the index holds
-// only opaque hashes and ids.
-
 const PIN_INDEX_SUBCOLLECTION = 'pin_index';
-/** Exported so the nightly sync caps its entries at the same value rather
- *  than mirroring the literal and silently drifting from it. */
 export const PIN_INDEX_MAX_ENTRIES = 200;
 
 type ClassLinkCreds = {
@@ -1442,7 +1227,6 @@ function assertClassLinkCreds(creds: ClassLinkCreds): void {
 
 const CLASS_LIST_TRUNCATED = 'class-list-truncated';
 
-/** True for the `unavailable` error `loadTeacherClassIds` throws when the class list runs past the page cap. */
 function isClassListTruncated(err: unknown): boolean {
   return (
     err instanceof HttpsError &&
@@ -1451,7 +1235,6 @@ function isClassListTruncated(err: unknown): boolean {
   );
 }
 
-/** Log a ClassLink failure by class only and surface it as `unavailable`. */
 function classLinkUnavailable(tag: string, err: unknown): never {
   if (err instanceof HttpsError) throw err;
   console.error(
@@ -1461,7 +1244,6 @@ function classLinkUnavailable(tag: string, err: unknown): never {
   throw new HttpsError('unavailable', 'Roster service unavailable.');
 }
 
-/** The classes ClassLink says this address teaches, or null when it is not a non-student ClassLink user. Throws `unavailable` when ClassLink can't answer. */
 export async function loadTeacherClasses(
   teacherEmail: string,
   creds: ClassLinkCreds
@@ -1488,7 +1270,6 @@ export async function loadTeacherClasses(
       }
     );
     const users: unknown = userResp.data?.users;
-    // A lookup without the list is an outage; reading it as "not staff" would empty the class list.
     if (!Array.isArray(users))
       throw new Error('OneRoster users lookup without a list');
     const teacher = (users as OneRosterUserWithRole[]).find(isOneRosterStaff);
@@ -1513,7 +1294,6 @@ export async function loadTeacherClasses(
   }
 }
 
-/** Ids of the classes ClassLink says this address teaches, or null when it is not a non-student ClassLink user. */
 export async function loadTeacherClassIds(
   teacherEmail: string,
   creds: ClassLinkCreds
@@ -1522,7 +1302,6 @@ export async function loadTeacherClassIds(
   return classes ? new Set(classes.map((c) => c.sourcedId)) : null;
 }
 
-/** Like `loadTeacherClassIds`, but a list too long to read is null (unconfirmed) and only an outage throws. */
 export async function loadConfirmableTeacherClassIds(
   teacherEmail: string,
   creds: ClassLinkCreds
@@ -1535,7 +1314,6 @@ export async function loadConfirmableTeacherClassIds(
   }
 }
 
-/** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */
 export async function loadClassStudentIds(
   classId: string,
   creds: ClassLinkCreds,
@@ -1562,11 +1340,6 @@ export async function loadClassStudentIds(
   }
 }
 
-/**
- * Sourced ids of the students ClassLink enrolls in `classId`, or null when the
- * caller is not a non-student ClassLink user who teaches it. Throws
- * `unavailable` when ClassLink can't answer, so a caller never prunes on an outage.
- */
 export async function loadTaughtClassEnrollment(
   teacherEmail: string,
   classId: string,
@@ -1581,14 +1354,12 @@ export interface CommitRosterPinIndexEntry {
   period: string;
   pin: string;
   classlinkSourcedId: string;
-  /** Replaced PINs; each lands in `users/{teacher}/retired_pins` so it can never seat an anonymous joiner. */
   formerPins?: string[];
 }
 
 const RETIRED_PINS_SUBCOLLECTION = 'retired_pins';
 const MAX_FORMER_PINS_PER_ENTRY = 10;
 
-/** Well-formed former PINs from an untrusted entry, or undefined. */
 function readFormerPins(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const pins = raw
@@ -1600,33 +1371,9 @@ function readFormerPins(raw: unknown): string[] | undefined {
   return pins.length > 0 ? pins : undefined;
 }
 
-/**
- * commitRosterPinIndexV1
- *
- * Input:
- *   {
- *     rosterId: string,
- *     entries: Array<{ period, pin, classlinkSourcedId }>
- *   }
- *
- * The caller MUST be the teacher who owns the roster (the function checks
- * `users/{auth.uid}/rosters/{rosterId}` exists). The full set of entries
- * replaces the existing pin_index for the roster — entries dropped from the
- * input list have their corresponding index docs deleted in the same batch,
- * so a student removed from the roster automatically loses their
- * pin_index entry.
- *
- * The function reads the roster doc to recover `classlinkClassId` (used as
- * the index entry's `classId`) and `classlinkOrgId` (used for telemetry —
- * not written into the index). Only ClassLink-origin rosters with a
- * `classlinkClassId` produce an index; legacy local rosters skip silently
- * (no error) so the client's "build the index after every save" hook is
- * idempotent across both kinds.
- */
 export const commitRosterPinIndexV1 = onCall(
   {
     memory: '256MiB',
-    // Several sequential ClassLink lookups can outrun the 60 s default.
     timeoutSeconds: 120,
     secrets: [
       CLASSLINK_CLIENT_ID,
@@ -1642,12 +1389,9 @@ export const commitRosterPinIndexV1 = onCall(
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
-    // Students cannot rebuild a teacher's index. The client-side caller is
-    // always the teacher who saved the roster.
     if (request.auth.token.studentRole === true) {
       throw new HttpsError('permission-denied', 'Teacher role required.');
     }
-    // The verified email is what ClassLink checks below; anonymous callers have none.
     const teacherEmail =
       typeof request.auth.token.email === 'string'
         ? request.auth.token.email
@@ -1667,7 +1411,6 @@ export const commitRosterPinIndexV1 = onCall(
       throw new HttpsError('invalid-argument', 'rosterId is required.');
     }
     if (rawData.rosterDeleted === true) {
-      // A deleted roster's retired PINs stop blocking anyone; only valid once the roster doc is gone.
       const gone = admin
         .firestore()
         .collection('users')
@@ -1709,11 +1452,6 @@ export const commitRosterPinIndexV1 = onCall(
         pin.length === 0 ||
         sourcedId.length === 0
       ) {
-        // Skip malformed entries; don't fail the whole rebuild. Counted
-        // and surfaced in the response so the client can warn the
-        // teacher when one student's row is silently dropped (a typo'd
-        // ClassLink id otherwise produces an unindexed student who
-        // bypasses the cross-launch cap on legacy PIN).
         skippedMalformed++;
         continue;
       }
@@ -1753,8 +1491,6 @@ export const commitRosterPinIndexV1 = onCall(
     let verifiedEntries = entries;
     let skippedNotEnrolled = 0;
     if (typeof classlinkClassId === 'string' && classlinkClassId.length > 0) {
-      // The roster doc is client-written, so ClassLink itself must confirm the
-      // caller teaches this class and each student is enrolled in it.
       const enrolled = await loadTaughtClassEnrollment(
         teacherEmail,
         classlinkClassId,
@@ -1790,11 +1526,9 @@ export const commitRosterPinIndexV1 = onCall(
       rosterData,
       verifiedEntries,
       hmacSecret,
-      // Enrollment above was read with the CLASSLINK_* keys.
       DEFAULT_CLASSLINK_ORG_ID
     );
     if (!result.skippedReason) {
-      // The owner's own list: a retired PIN only ever blocks joins on this teacher's sessions.
       await recordRetiredPins(
         db,
         rosterRef,
@@ -1808,19 +1542,12 @@ export const commitRosterPinIndexV1 = onCall(
   }
 );
 
-/**
- * Write the `pin_index` sidecar for a roster and delete entries no longer
- * desired. Extracted from `commitRosterPinIndexV1` so the nightly ClassLink
- * sync can reconcile the same sidecar with no teacher in the request — a
- * removed student whose entry survived would still pass the PIN→SSO gate.
- */
 export async function reconcileRosterPinIndex(
   db: admin.firestore.Firestore,
   rosterRef: admin.firestore.DocumentReference,
   rosterData: admin.firestore.DocumentData,
   entries: readonly CommitRosterPinIndexEntry[],
   hmacSecret: string,
-  /** The district whose ClassLink confirmed these sourcedIds. */
   sourceOrgId: string
 ): Promise<{
   wrote: number;
@@ -1833,19 +1560,11 @@ export async function reconcileRosterPinIndex(
       rosterData.classlinkClassId.length > 0
         ? rosterData.classlinkClassId
         : null;
-    // Optional on the roster doc; empty-string default keeps the
-    // pin_index entry shape stable so `pinLoginV1` can read a string
-    // field unconditionally. Stored alongside `classId` so the login
-    // path doesn't need a `collectionGroup` lookup to recover orgId.
     const classlinkOrgId =
       typeof rosterData.classlinkOrgId === 'string'
         ? rosterData.classlinkOrgId
         : '';
     if (!classlinkClassId) {
-      // Local rosters have no ClassLink class id and so can't bridge into
-      // the SSO uid space. Returning success (with `wrote: 0`) keeps the
-      // client's "save then commit index" hook idempotent across roster
-      // types — it doesn't have to special-case origin.
       return {
         wrote: 0,
         deleted: 0,
@@ -1853,7 +1572,6 @@ export async function reconcileRosterPinIndex(
       };
     }
 
-    // Compute the desired set of (indexKey -> doc payload) tuples.
     const desired = new Map<
       string,
       {
@@ -1866,14 +1584,12 @@ export async function reconcileRosterPinIndex(
       }
     >();
     const now = Date.now();
-    // The roster owner's district claim; ClassLink keys may still be Orono's for another district.
     const ownerUid = rosterRef.parent?.parent?.id;
     const ownerDistrict = ownerUid
       ? (await uidUsageDistrict(ownerUid, now)).orgId
       : undefined;
     for (const entry of entries) {
       const key = pinIndexKey(entry.period, entry.pin);
-      // Last-write-wins on intra-batch dupes (same encoded period+pin).
       desired.set(key, {
         pseudonym: computeStudentUid(
           entry.classlinkSourcedId,
@@ -1884,15 +1600,10 @@ export async function reconcileRosterPinIndex(
         orgId: classlinkOrgId,
         period: entry.period,
         updatedAt: now,
-        // orgId above is the ClassLink org; the rules read the district from districtId (none = Orono).
         ...(ownerDistrict ? { districtId: ownerDistrict } : {}),
       });
     }
 
-    // Read the current index so we know which docs to delete (entries that
-    // existed before but are not in `desired`). Bounded by
-    // PIN_INDEX_MAX_ENTRIES via `.limit()` — a roster with more entries
-    // would have been rejected on the input side already.
     const pinIndexCollection = rosterRef.collection(PIN_INDEX_SUBCOLLECTION);
     const existingSnap = await pinIndexCollection
       .limit(PIN_INDEX_MAX_ENTRIES + 1)
@@ -1918,7 +1629,6 @@ export async function reconcileRosterPinIndex(
   }
 }
 
-/** Add linked students' replaced PINs to the teacher's retired_pins; `prune` (a complete list) also drops ones no student holds. */
 export async function recordRetiredPins(
   db: admin.firestore.Firestore,
   rosterRef: admin.firestore.DocumentReference,
@@ -1935,7 +1645,6 @@ export async function recordRetiredPins(
       if (pin !== entry.pin) keys.add(retiredPinKey(entry.period, pin));
     }
   }
-  // A doc lists every roster that retired the PIN (`rosterIds`; older docs carry one `rosterId`), so rosters sharing a PIN never prune each other's.
   const id = rosterRef.id;
   const [modern, legacy] = await Promise.all([
     col.where('rosterIds', 'array-contains', id).get(),
@@ -1989,7 +1698,6 @@ export async function recordRetiredPins(
     ops.slice(i, i + 400).forEach((op) => op(batch));
     await batch.commit();
   }
-  // A sole-roster doc is deleted only if unchanged since the read, so a concurrent roster's arrayUnion survives.
   await Promise.all(
     soleDocs.map(async (d) => {
       try {
@@ -2005,10 +1713,8 @@ export async function recordRetiredPins(
   await stampRetiredPinTimes(rosterRef, keys, [...byId.values()], now, prune);
 }
 
-/** Retired-key doc id → its PIN segment (ids are `${period}__${seg}`, neither half holds `__`). */
 const retiredKeySegment = (key: string) => key.slice(key.indexOf('__') + 2);
 
-/** Keep `retiredPinsAt.<pin segment>` (first-seen ms) on the roster doc so quiz results can name a former PIN without the Drive file's `formerPinsAt`. */
 async function stampRetiredPinTimes(
   rosterRef: admin.firestore.DocumentReference,
   keys: ReadonlySet<string>,
@@ -2035,7 +1741,6 @@ async function stampRetiredPinTimes(
       const seg = retiredKeySegment(key);
       if (!has(seg) && !updates.has(seg)) updates.set(seg, now);
     }
-    // An empty list (owner no longer confirmed) clears access, not the display stamps.
     if (prune && keys.size > 0) {
       const kept = new Set([...keys].map(retiredKeySegment));
       for (const seg of Object.keys(existing)) {
@@ -2060,21 +1765,13 @@ async function stampRetiredPinTimes(
   }
 }
 
-// Per (session, caller uid) limits. Seat PINs are short, so a caller that keeps
-// missing, or keeps landing on different students, stops bridging and falls back
-// to the plain PIN join.
 const PIN_LOGIN_ATTEMPTS_COLLECTION = 'pin_login_attempts';
 const PIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const PIN_LOGIN_MAX_FAILURES = 10;
 export const PIN_LOGIN_MAX_IDENTITIES = 3;
-// Shared limits that fresh anonymous uids can't reset: misses from every caller of
-// the session, and of every session on the same roster, share one budget each, and
-// each student can be bridged from only a few uids.
 export const PIN_LOGIN_SESSION_MAX_FAILURES = 30;
-// A day-long budget too, so a roster can't be walked 15 minutes at a time or across old sessions.
 export const PIN_LOGIN_SESSION_MAX_DAILY_FAILURES = 150;
 const PIN_LOGIN_SESSION_DAY_MS = 24 * 60 * 60 * 1000;
-// Past the budgets above each caller gets one clean try; this hard daily cap is the backstop on fresh-uid guessing.
 export const PIN_LOGIN_SESSION_HARD_DAILY_FAILURES = 300;
 export const PIN_LOGIN_MAX_CALLERS_PER_STUDENT = 3;
 const PIN_LOGIN_CLAIM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -2155,7 +1852,6 @@ function pinLoginSessionBlocked(s: PinLoginSessionBudget): boolean {
 export function pinLoginExpireAt(
   windowStart: number
 ): admin.firestore.Timestamp {
-  // TTL field (firestore.indexes.json) so stale counters delete themselves.
   return admin.firestore.Timestamp.fromMillis(
     windowStart + 2 * PIN_LOGIN_WINDOW_MS
   );
@@ -2164,7 +1860,6 @@ export function pinLoginExpireAt(
 export interface PinLoginRefs {
   caller: admin.firestore.DocumentReference;
   claim: admin.firestore.DocumentReference;
-  /** The session's budget first, then one per roster on the session. */
   shared: admin.firestore.DocumentReference[];
 }
 
@@ -2189,7 +1884,6 @@ export function pinLoginRefs(
   };
 }
 
-/** Blocked by a caller limit, the hard cap, or a spent shared budget unless the caller rejoins or has a clean first try. */
 export function pinLoginLimited(
   a: PinLoginAttempts,
   shared: readonly PinLoginSessionBudget[],
@@ -2208,7 +1902,6 @@ export function pinLoginLimited(
   return !cleanTry || a.failures > 0 || a.indexKeys.length > 0;
 }
 
-/** Counts one miss on the caller and every shared budget; every miss is counted, even once blocked, so the stored total matches the probes made. */
 export function recordPinLoginMiss(
   tx: admin.firestore.Transaction,
   refs: Pick<PinLoginRefs, 'caller' | 'shared'>,
@@ -2243,10 +1936,6 @@ export type PinLoginDecision =
   | { outcome: 'miss' }
   | { outcome: 'rate-limited' };
 
-/**
- * Probes the roster index and records the attempt in ONE transaction, so every
- * hit and miss is decided against the shared budgets it is counted in.
- */
 export async function decidePinLogin(
   db: admin.firestore.Firestore,
   refs: PinLoginRefs,
@@ -2275,7 +1964,6 @@ export async function decidePinLogin(
       (rejoinOnly && !callers.includes(callerUid)) ||
       pinLoginLimited(a, shared, callers, callerUid, indexKey);
 
-    // A multi-roster session prefers the first hit in rosterIds order (see `resolvePinName`).
     let match: PinLoginMatch | null = null;
     for (const indexSnap of indexSnaps) {
       if (!indexSnap.exists) continue;
@@ -2303,7 +1991,6 @@ export async function decidePinLogin(
       return { outcome: 'rate-limited' };
     }
     if (!a.indexKeys.includes(indexKey)) a.indexKeys.push(indexKey);
-    // Rewritten on every mint so a student who keeps rejoining keeps the claim that lets a short PIN rejoin.
     tx.set(refs.claim, {
       callerUids: callers.includes(callerUid)
         ? callers
@@ -2325,32 +2012,6 @@ interface PinLoginRequestData {
   period?: unknown;
 }
 
-/**
- * pinLoginV1
- *
- * Input:
- *   {
- *     kind: 'quiz' | 'video-activity',
- *     sessionId?: string,    // required for video-activity; for quiz, which code match
- *     code?: string,         // required for quiz
- *     pin: string,
- *     period?: string,       // optional, picks one when the session has
- *                            // multiple rosters and the pin is ambiguous
- *   }
- *
- * Resolves the (session, period, pin) tuple to a roster-bound student
- * identity by reading the teacher's pin_index sidecar (built by
- * `commitRosterPinIndexV1`). On success returns a custom token whose uid
- * matches the same HMAC pseudonym `studentLoginV1` would mint for that
- * student over SSO, plus `studentRole: true` and `classIds: [classId]`
- * so the student passes the response-rule class gate.
- *
- * On no-match returns `{ matched: false }` so the client can fall back
- * to the existing anonymous PIN flow (legacy non-rostered sessions, or
- * rosters whose index hasn't been built yet).
- *
- * No PII logging — only class-of-failure counters.
- */
 export const pinLoginV1 = onCall(
   {
     memory: '256MiB',
@@ -2360,7 +2021,6 @@ export const pinLoginV1 = onCall(
   },
   async (request) => {
     await assertViewAsAllowed(request);
-    // Both join flows sign in anonymously first; the uid keys the attempt limit.
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
@@ -2379,7 +2039,6 @@ export const pinLoginV1 = onCall(
 
     const db = admin.firestore();
 
-    // Resolve the session.
     let sessionRef: admin.firestore.DocumentReference;
     if (kind === 'quiz') {
       const code =
@@ -2387,7 +2046,6 @@ export const pinLoginV1 = onCall(
       if (!code) {
         throw new HttpsError('invalid-argument', 'code is required for quiz.');
       }
-      // Filter status in the query itself — old non-joinable sessions sharing a reused code must never crowd the live one out of a capped page.
       const codeMatch = await db
         .collection('quiz_sessions')
         .where('code', '==', code)
@@ -2395,8 +2053,6 @@ export const pinLoginV1 = onCall(
         .limit(10)
         .get();
       if (codeMatch.empty) {
-        // Cheap existence check purely for log clarity: was this code never
-        // used, or did every session sharing it end?
         const anyMatch = await db
           .collection('quiz_sessions')
           .where('code', '==', code)
@@ -2410,12 +2066,10 @@ export const pinLoginV1 = onCall(
         });
         return { matched: false, reason: 'no-joinable-session' };
       }
-      // Only the code's owner's sessions count, so a colliding session can't take the bridge.
       const owner = await quizJoinCodeOwner(db, code);
       const owned = owner
         ? codeMatch.docs.filter((d) => d.data().teacherUid === owner)
         : codeMatch.docs;
-      // The token is scoped to one session, so bridge only the one the client resolved from this code.
       const wanted =
         typeof data.sessionId === 'string' && data.sessionId
           ? data.sessionId
@@ -2434,7 +2088,6 @@ export const pinLoginV1 = onCall(
     } else {
       const sessionId =
         typeof data.sessionId === 'string' ? data.sessionId : '';
-      // A single id segment only: a slash path would load a nested doc as the session.
       if (!sessionId || sessionId.includes('/')) {
         throw new HttpsError(
           'invalid-argument',
@@ -2455,8 +2108,6 @@ export const pinLoginV1 = onCall(
       return { matched: false, reason: 'session-not-found' };
     }
     const sessionData = sessionSnap.data() ?? {};
-    // Quiz codes only match joinable sessions; an ended self-paced video session must not be a PIN oracle either.
-    // A teacher-paced one stays bridgeable so its students can reopen their read-only results.
     if (
       kind === 'video-activity' &&
       sessionData.status === 'ended' &&
@@ -2470,7 +2121,6 @@ export const pinLoginV1 = onCall(
       });
       return { matched: false, reason: 'no-joinable-session' };
     }
-    // Stamped at create time from the teacher's `anonymous-join` access; absent = allowed.
     if (
       sessionData.allowAnonymousJoin === false &&
       sessionData.mode !== 'view-only'
@@ -2502,10 +2152,6 @@ export const pinLoginV1 = onCall(
         )
       : [];
     if (rosterIds.length === 0) {
-      // No roster on the session — can't bridge. Fall through to the
-      // legacy anonymous PIN flow on the client. Common for legacy
-      // PIN-only sessions; surface so we can spot a rostered session
-      // that lost its rosterIds via a bad write.
       console.warn('[pinLoginV1] fallback', {
         kind,
         reason: 'no-rosters-on-session',
@@ -2517,7 +2163,6 @@ export const pinLoginV1 = onCall(
     }
 
     const indexKey = pinIndexKey(period, pin);
-    // A short PIN only re-proves a student this caller already bridged as, so a pre-upgrade join keeps its response doc.
     const rejoinOnly = !isBridgeablePin(pin);
 
     const attemptRefs = pinLoginRefs(
@@ -2528,7 +2173,6 @@ export const pinLoginV1 = onCall(
       teacherUid,
       rosterIds
     );
-    // Cheap early exit only; decidePinLogin re-checks every limit inside its transaction.
     const counters = await Promise.all(
       [attemptRefs.caller, attemptRefs.claim, ...attemptRefs.shared].map((r) =>
         r.get()
@@ -2567,7 +2211,6 @@ export const pinLoginV1 = onCall(
       return { matched: false, reason: 'rate-limited' };
     }
 
-    // One index doc per roster; PIN + encoded period normally matches at most one.
     const indexRefs = rosterIds.map((rosterId) =>
       db
         .collection('users')
@@ -2578,7 +2221,6 @@ export const pinLoginV1 = onCall(
         .doc(indexKey)
     );
 
-    // Fail closed: a probe whose attempt couldn't be recorded never reveals or mints anything.
     const decision = await decidePinLogin(
       db,
       attemptRefs,
@@ -2600,13 +2242,6 @@ export const pinLoginV1 = onCall(
     }
 
     if (decision.outcome === 'miss') {
-      // The PIN+period tuple didn't resolve to any roster entry across
-      // the session's rosters. This is the most diagnostically valuable
-      // fallback — it usually means either (a) the teacher hasn't run
-      // commitRosterPinIndexV1 since the roster was last edited, or
-      // (b) the period the student entered doesn't match the roster's
-      // encoded period. Period is logged (not the PIN itself) so we can
-      // diff against the roster's period encoding.
       console.warn('[pinLoginV1] fallback', {
         kind,
         reason: 'no-index-entry',
@@ -2625,7 +2260,6 @@ export const pinLoginV1 = onCall(
         studentRole: true,
         orgId: matched.orgId,
         classIds: [matched.classId],
-        // Rules keep a PIN-proven token to this one session (see authUid in firestore.rules).
         pinLogin: true,
         pinSessionId: sessionRef.id,
       });

@@ -124,7 +124,6 @@ describe('decideDeviceCopy (D24)', () => {
   });
 
   it('never sends over a newer save, even from its own tab', () => {
-    // The copy's own save at base + 1 may have landed; anything past it is newer text.
     expect(decideDeviceCopy(copy(), { ...server, saveCount: 5 }, false)).toBe(
       'send'
     );

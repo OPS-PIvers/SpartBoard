@@ -1,12 +1,3 @@
-// Unit tests for `launchSubAssignmentV1` (SUB_SHARE_COLLECTIONS.md §3.6, D7).
-//
-// This callable writes into another teacher's account, so the tests are mostly
-// about refusal: who may call it, which share and board it will act on, and
-// what it will accept from the caller at all. Everything students read is
-// derived from the bundled key, so the content tests assert what the handler
-// built rather than what the caller sent. The stub Firestore mirrors only the
-// `doc().get()` and `batch().set()/commit()` surface the handler uses.
-
 import { describe, it, expect, vi } from 'vitest';
 import * as admin from './firebaseAdmin';
 
@@ -88,7 +79,6 @@ const VA_KEY_QUESTIONS = [
   },
 ];
 
-/** What `subLaunchRunSettings` sends for a video activity. */
 const vaSession = (over: Record<string, unknown> = {}) => ({
   status: 'active',
   mode: 'submissions',
@@ -161,7 +151,6 @@ const GL_SET_DOC = {
   steps: GL_KEY_STEPS,
 };
 
-/** What `subLaunchRunSettings` sends for a guided activity. */
 const glInput = (over: Record<string, unknown> = {}) => ({
   shareId: SHARE,
   boardId: BOARD,
@@ -191,7 +180,6 @@ const FC_SET_DOC = {
   publicShareId: 'public-link-1',
 };
 
-/** What `subLaunchRunSettings` sends for a flashcard set. */
 const fcInput = (over: Record<string, unknown> = {}) => ({
   shareId: SHARE,
   boardId: BOARD,
@@ -231,7 +219,6 @@ const KEY_QUESTIONS = [
   },
 ];
 
-/** Run settings only — the caller has nothing to say about content now. */
 const session = (over: Record<string, unknown> = {}) => ({
   status: 'waiting',
   sessionMode: 'live',
@@ -288,8 +275,6 @@ function stubDb(state: StubState = {}) {
       subEmails: ['sub@orono.k12.mn.us'],
       sharedRosters: [{ id: ROSTER, name: 'Period 3', driveFileId: 'd1' }],
     },
-    // Matches `SharedCollectionBoardDoc`: the frozen board sits under
-    // `dashboard`, which is what `useSharedCollection` writes.
     board = {
       boardId: BOARD,
       dashboard: { widgets: [{ id: WIDGET, type: 'quiz' }] },
@@ -330,7 +315,6 @@ function stubDb(state: StubState = {}) {
     [`users/${HOST}/video_activities/${ACTIVITY}`]: va,
     [`shared_collections/${SHARE}/keys/guidedLearning_${GL_SET}`]: glKey,
     [`users/${HOST}/guided_learning/${GL_SET}`]: gl,
-    // Flashcards bundle into `content/`, not `keys/`.
     [`shared_collections/${SHARE}/content/flashcards_${FC_SET}`]: fcContent,
     [`users/${HOST}/flashcard_sets/${FC_SET}`]: fc,
   };
@@ -406,9 +390,7 @@ describe('handleLaunchSubAssignment', () => {
       'quiz_join_codes/AB12CD',
       'quiz_join_codes/AB12CD/sessions/new-session-id',
     ]);
-    // The code's owner record names the host, so no other account can reuse it.
     expect(written[2].data).toEqual({ teacherUid: HOST, createdAt: NOW });
-    // The run belongs to the teacher, or their Results would never show it.
     for (const w of written.slice(0, 2)) {
       expect(w.data.teacherUid).toBe(HOST);
     }
@@ -427,8 +409,6 @@ describe('handleLaunchSubAssignment', () => {
     }
   });
 
-  // The stamp is what the `isSubMonitor` rule reads, and the tag the teacher
-  // sees in Results; the caller cannot supply either.
   it('stamps who launched it and how long they may watch', async () => {
     const { run, written } = launch();
 
@@ -455,12 +435,9 @@ describe('handleLaunchSubAssignment', () => {
     });
     expect(written[1].data.targetMode).toBe('class');
     expect(written[1].data.rosterIds).toEqual([ROSTER]);
-    // The session carries rosterIds too, so sign-in-length PINs go through pinLoginV1.
     expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
-  // A session reaches students by class id alone, so the caller names rosters
-  // the share lists and never a class id — there is nothing to enumerate.
   it('refuses a roster the share does not list', async () => {
     await expect(
       launch({}, SUB, input({ rosterIds: ['roster-9'] })).run()
@@ -501,8 +478,6 @@ describe('handleLaunchSubAssignment', () => {
     ).rejects.toThrow('verified district account');
   });
 
-  // D14: the switch is the kill switch, so off means off even for a sub the
-  // share names.
   it('refuses when the kill switch is off or its doc is missing', async () => {
     await expect(launch({ switchOn: false }).run()).rejects.toThrow(
       'turned off'
@@ -535,8 +510,6 @@ describe('handleLaunchSubAssignment', () => {
     ).rejects.toThrow('expired');
   });
 
-  // D10: any verified district account can read the boards, so being able to
-  // see the share is not being allowed to start anything from it.
   it('refuses a district reader the share does not name', async () => {
     await expect(
       launch({
@@ -559,8 +532,6 @@ describe('handleLaunchSubAssignment', () => {
         board: { boardId: BOARD, dashboard: { widgets: [{ id: 'other' }] } },
       }).run()
     ).rejects.toThrow('not on the shared board');
-    // A flat board doc is the shape this handler first assumed; it must not
-    // read as a board carrying the widget.
     await expect(
       launch({ board: { widgets: [{ id: WIDGET }] } }).run()
     ).rejects.toThrow('not on the shared board');
@@ -587,8 +558,6 @@ describe('handleLaunchSubAssignment', () => {
     );
   });
 
-  // A code is global across every teacher, so a caller's own could eclipse
-  // another teacher's live session for students typing it in.
   it('mints the join code itself rather than taking the caller’s', async () => {
     await expect(
       launch({}, SUB, input({ session: session({ code: 'ZZ99ZZ' }) })).run()
@@ -631,9 +600,6 @@ describe('handleLaunchSubAssignment', () => {
   });
 });
 
-// The allowlist is the trust boundary: anything the caller sends that is not on
-// it is refused by name rather than quietly dropped, so a field added to the
-// client without being reviewed fails loudly instead of reaching a student.
 describe('the payload allowlist', () => {
   const REFUSED_SESSION_FIELDS = [
     'teacherUid',
@@ -737,12 +703,6 @@ describe('the payload allowlist', () => {
   });
 });
 
-// The caller no longer supplies what students read, so these assert the
-// handler's own projection of the bundled key.
-// A mirror of what `subLaunchRunSettings` in utils/subLaunchRunSettings.ts
-// sends. Nothing under functions/ can import a root module, so this is the
-// only place the two sides meet: a key the client adds that this function does
-// not allow fails here by name.
 describe('the run settings the app actually sends', () => {
   const clientSession = {
     status: 'active',
@@ -815,8 +775,6 @@ describe('launching a video activity', () => {
     expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
-  // A video activity is reached by class, so there is no code to mint and
-  // none to collide with another teacher's live session.
   it('mints no join code', async () => {
     const { run, written } = launchVa();
 
@@ -848,7 +806,6 @@ describe('launching a video activity', () => {
     expect(key.questions[0]).toMatchObject({ correctAnswer: 'Light' });
   });
 
-  // A repeated id would otherwise inflate "Question X of N" for the class.
   it('dedupes the questions by id', async () => {
     const { run, written } = launchVa();
 
@@ -933,8 +890,6 @@ describe('launching a video activity', () => {
     expect(written[0].data.subMonitorUntil).toBe(NOW + 86_400_000);
   });
 
-  // The quiz allowlist is not this one: `revealedAnswers` and the rest have no
-  // meaning here, and `publicQuestions` is derived, never supplied.
   it('refuses a session field that is not a run setting', async () => {
     for (const field of [
       'publicQuestions',
@@ -1001,8 +956,6 @@ describe('the content the session carries', () => {
     expect(findAnswerField(written[1].data)).toBeNull();
   });
 
-  // Both need a gate that does not travel in a share, so a sub-launched run
-  // simply does without them.
   it('leaves media responses and learning targets off', async () => {
     const { run, written } = launch();
 
@@ -1399,8 +1352,6 @@ describe('resolveTargeting', () => {
     ).rejects.toThrow('not one the share covers');
   });
 
-  // A roster id is a document id, so a path on the share doc is dropped before
-  // it can be picked rather than read.
   it('never treats a path or a non-string as a listed roster', async () => {
     await expect(
       resolveTargeting(
@@ -1501,8 +1452,6 @@ describe('allocateJoinCode', () => {
     expect(out).toBe('FREE01');
   });
 
-  // A code is recycled once its sessions are over, so a pointer alone is not a
-  // collision — only a session a student could still join.
   it('reuses a code whose sessions have all ended', async () => {
     const out = await allocateJoinCode(
       stub({ OLD001: ['s1', 's2'] }, { s1: 'ended', s2: 'ended' }),
@@ -1524,7 +1473,6 @@ describe('allocateJoinCode', () => {
     expect(out).toBe('SPARE1');
   });
 
-  // A code has one owner for good, so even an ended one stays theirs.
   it('skips a code another account has claimed', async () => {
     const codes = ['OWNED1', 'SPARE2'];
     let i = 0;
@@ -1537,8 +1485,6 @@ describe('allocateJoinCode', () => {
     expect(out).toBe('SPARE2');
   });
 
-  // Never block a substitute from starting a lesson over a code clash; the
-  // teacher's own path makes the same trade.
   it('gives up after five tries rather than refusing the launch', async () => {
     let tries = 0;
 
@@ -1574,8 +1520,6 @@ describe('launching a guided activity', () => {
     for (const w of written) expect(w.data.teacherUid).toBe(HOST);
   });
 
-  // Students reach it from their assignments, the same way the teacher's own
-  // assign works, so there is no code to mint.
   it('mints no join code', async () => {
     const { run, written } = launchGl();
 
@@ -1587,9 +1531,6 @@ describe('launching a guided activity', () => {
     );
   });
 
-  // Unlike a quiz or a video activity, a guided session holds no key doc at
-  // all: the teacher grades against their own set, and a sub against the copy
-  // the share already bundled them.
   it('writes no answer key anywhere', async () => {
     const { run, written } = launchGl();
 
@@ -1611,8 +1552,6 @@ describe('launching a guided activity', () => {
     expect(steps[0].tour).toBeUndefined();
   });
 
-  // The same Drive-sync race the teacher's own path dedupes: a repeated id
-  // would inflate "Step X of N".
   it('counts a repeated step id once', async () => {
     const { run, written } = launchGl();
 
@@ -1637,8 +1576,6 @@ describe('launching a guided activity', () => {
     expect(written[0].data.createdAt).toBe(NOW);
   });
 
-  // A default the client also applies: an unrecognised play mode would leave
-  // the player with no way to render the set.
   it('falls back to guided when the set names no usable play mode', async () => {
     const { run, written } = launchGl({
       glKey: { payload: { set: { ...GL_SET_DOC, mode: 'nonsense' } } },
@@ -1725,8 +1662,6 @@ describe('launching a guided activity', () => {
     );
   });
 
-  // Publishing scores reveals the answers, so it stays the teacher's own
-  // decision however the run was started.
   it('refuses to publish scores on the sub’s behalf', async () => {
     await expect(
       launchGl(
@@ -1739,8 +1674,6 @@ describe('launching a guided activity', () => {
     ).rejects.toThrow('scoreVisibility is not yours to set on the assignment');
   });
 
-  // The quiz's allowlist has these; this one must not, or a sub could rename
-  // the class or re-point the run.
   it('refuses a field from another kind’s allowlist', async () => {
     await expect(
       launchGl({}, { assignment: { className: 'Not my class' } }).run()
@@ -1770,8 +1703,6 @@ describe('launching a flashcard set', () => {
     for (const w of written) expect(w.data.teacherUid).toBe(HOST);
   });
 
-  // The deck is the lesson, not a key, so it bundles where the board content
-  // does; reading `keys/` here would find nothing at all.
   it('reads the deck from the share’s content, not its keys', async () => {
     await expect(launchFc({ fcContent: null }).run()).rejects.toThrow(
       'did not leave this activity'
@@ -1793,8 +1724,6 @@ describe('launching a flashcard set', () => {
     );
   });
 
-  // `content/` is readable by anyone holding the share, so whatever a bundled
-  // card picked up must not ride onto a session doc students read.
   it('copies a card field by field', async () => {
     const { run, written } = launchFc();
 
@@ -1818,8 +1747,6 @@ describe('launching a flashcard set', () => {
     ).toEqual(['c1', 'c2']);
   });
 
-  // A graded Check brings a mastery threshold and a score visibility that can
-  // reveal answers; Study is the teacher's own default.
   it('starts a study run, never a graded check', async () => {
     const { run, written } = launchFc();
 
@@ -2054,7 +1981,6 @@ describe('liveSubLaunchDeps.hostAllowsAnonymousJoin', () => {
     await expect(
       liveSubLaunchDeps.hostAllowsAnonymousJoin(db, HOST, ['r-hs', 'r-ms'])
     ).resolves.toBe(true);
-    // A class with no building falls back to the host's selected buildings.
     await expect(
       liveSubLaunchDeps.hostAllowsAnonymousJoin(db, HOST, ['r-none'])
     ).resolves.toBe(false);

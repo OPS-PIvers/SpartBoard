@@ -36,7 +36,6 @@ describe('decideDrainClaim', () => {
       clientId: 'me',
       seq: 5,
     });
-    // A third tab took over first: the lease moved on, so this tab loses.
     expect(
       decideDrainClaim({ clientId: 'third', seq: 5 }, 'me', 4).claim.won
     ).toBe(false);
@@ -53,7 +52,6 @@ describe('decideDrainClaim', () => {
 
 const entry = (id: string) => ({ id });
 
-/** Session doc stand-in that serializes claims like a transaction. */
 function fakeSession() {
   let lease: NextUpDrainLease | undefined;
   return {
@@ -99,7 +97,6 @@ describe('Next Up drain controller across two tabs', () => {
 
     expect(drainA).toHaveBeenCalledTimes(1);
     expect(drainB).not.toHaveBeenCalled();
-    // The holder drained them, so the other tab never takes over.
     a.onEntries([]);
     b.onEntries([]);
     await vi.advanceTimersByTimeAsync(60_000);
@@ -118,7 +115,6 @@ describe('Next Up drain controller across two tabs', () => {
     });
     a.onEntries([entry('x')]);
     await flush();
-    // Tab A goes to sleep without releasing the lease.
     a.stop();
 
     const b = createNextUpDrainController({
@@ -130,14 +126,12 @@ describe('Next Up drain controller across two tabs', () => {
     await flush();
     expect(drainB).not.toHaveBeenCalled();
 
-    // More joins arriving don't take over early.
     b.onEntries([entry('y'), entry('z')]);
     await vi.advanceTimersByTimeAsync(9_000);
     expect(drainB).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1_500);
     expect(drainB).toHaveBeenCalledTimes(1);
-    // A fresh holder reloads before it drains.
     expect(drainB).toHaveBeenCalledWith([entry('y'), entry('z')], true);
     expect(session.lease()).toEqual({ clientId: 'b', seq: 2 });
     b.stop();
@@ -154,7 +148,6 @@ describe('Next Up drain controller across two tabs', () => {
     await flush();
     expect(a.holding()).toBe(true);
 
-    // Tab B took over while A slept.
     await session.claimFor('b')(1);
     a.onEntries([entry('y')]);
     await flush();
@@ -192,9 +185,7 @@ describe('Next Up drain controller across two tabs', () => {
     });
     a.onEntries([entry('x')]);
     await flush();
-    // A tab's first drain reloads, even on a lease it already held before a page reload.
     expect(drain).toHaveBeenCalledWith([entry('x')], true);
-    // A fallback is not a lease, so nothing is released on leave.
     expect(a.stop()).toBe(false);
   });
 
@@ -253,7 +244,6 @@ describe('Next Up tab id', () => {
     const id = await first.getNextUpTabId();
     expect(sessionStorage.getItem('nextUpTabId')).toBe(id);
 
-    // A duplicated tab copies sessionStorage while the first tab is still open.
     vi.resetModules();
     const duplicate = await import('./nextUpDrainLease');
     const dupId = await duplicate.getNextUpTabId();

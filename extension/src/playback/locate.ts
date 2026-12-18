@@ -6,21 +6,15 @@ import {
 import { headingsUnder, nearestHeading, stableAttrsOf } from './clues';
 import { ownRootsIn } from '../ownRoots';
 
-/** The clues a frame searches with; frames are matched by the service worker. */
 export type WebLocatorClues = Omit<WebTourLocator, 'frames'> & {
-  /** Every control like the target counts, so the learner can pick any of them. */
   any?: true;
-  /** Set once a pick-any step lit its options, so it never falls back to one control. */
   anyOnly?: true;
 };
 
 export interface LocatorMatch {
   el: Element;
-  /** A pick-any step's every option on the page, `el` first. */
   all?: Element[];
-  /** Cleared the floor but not the margin over the runner-up (C2). */
   weak: boolean;
-  /** 0-1, the share of the locator's clue weight this element matched. */
   score: number;
 }
 
@@ -54,7 +48,6 @@ export function roleOf(el: Element): string | null {
 export const normalizeText = (s: string) =>
   s.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Ids resolve in the element's own tree first, so labels inside a shadow root are found. */
 function byIdNear(el: Element, id: string): Element | null {
   const root = el.getRootNode();
   const near = root instanceof ShadowRoot ? root.getElementById(id) : null;
@@ -92,7 +85,6 @@ export function accessibleName(el: Element): string {
   return normalizeText(el.textContent ?? '');
 }
 
-// Native controls sites hide with opacity under their own styled label (custom checkboxes, Wikipedia's menus); still what a click lands on.
 const SEE_THROUGH_INPUTS = new Set(['checkbox', 'radio', 'file']);
 const seeThrough = (el: Element) =>
   el.tagName === 'SELECT' ||
@@ -113,7 +105,6 @@ export function isShown(el: Element): boolean {
 export const INTERACTIVE =
   'a[href],button,input,select,textarea,summary,[role],[tabindex],[onclick],[contenteditable="true"]';
 
-/** The document, every open shadow root inside it and the extension's own closed ones, found in one walk. */
 export function rootsOf(doc: Document): (Document | ShadowRoot)[] {
   const out: (Document | ShadowRoot)[] = [];
   const visit = (node: Document | ShadowRoot) => {
@@ -130,7 +121,6 @@ export function rootsOf(doc: Document): (Document | ShadowRoot)[] {
 const queryAll = (roots: (Document | ShadowRoot)[], selector: string) =>
   roots.flatMap((root) => [...root.querySelectorAll(selector)]);
 
-/** The innermost elements whose own text is the wanted text, so a wrapper doesn't win over its button. */
 export function byText(
   doc: Document,
   roots: (Document | ShadowRoot)[],
@@ -140,7 +130,6 @@ export function byText(
   if (!want) return [];
   const inBody = (el: Element) =>
     el.getRootNode() !== doc || (el !== doc.body && !!doc.body?.contains(el));
-  // Climb only from text that could be part of the wanted text, instead of reading every element's text.
   const hits = new Set<Element>();
   const seen = new Set<Element>();
   for (const root of roots) {
@@ -166,7 +155,6 @@ export function byText(
       }
     }
   }
-  // Drop a hit that holds another hit, marking each hit's ancestors once instead of comparing every pair.
   const holders = new Set<Element>();
   for (const el of hits) {
     for (
@@ -198,7 +186,6 @@ function matchesCss(el: Element, css: string): boolean {
   }
 }
 
-/** Center-to-center distance from the recorded box, in viewport fractions. */
 function distance(
   el: Element,
   box: NonNullable<WebLocatorClues['box']>
@@ -219,14 +206,12 @@ const bigrams = (s: string): string[] => {
   return out;
 };
 
-// Icon-font glyphs (private-use characters) change with the icon, not the control.
 const withoutGlyphs = (s: string) =>
   s
     .replace(/[\p{Co}�]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Scores text against `rawWant`: 1 for the same text, at most 0.9 for similar text (letter-pair overlap), 0 for none; icon glyphs are ignored. */
 export function similarityTo(rawWant: string): (rawA: string) => number {
   const want = withoutGlyphs(rawWant);
   const wantPairs = want ? bigrams(want) : [];
@@ -254,7 +239,6 @@ export function similarityTo(rawWant: string): (rawA: string) => number {
   };
 }
 
-/** Per-clue weights, Similo-style: what a site rarely changes counts most. */
 export const CLUE_WEIGHTS = {
   roleName: 4,
   name: 2,
@@ -270,13 +254,9 @@ export const CLUE_WEIGHTS = {
   box: 1,
 } as const;
 
-/** A winner needs this share of the clue weight. */
 export const SCORE_FLOOR = 0.15;
-/** A lead over the runner-up below this is a weak match. */
 export const SCORE_MARGIN = 0.1;
-/** A lead below this can't tell two elements apart, so nothing is picked. */
 export const SCORE_TIE = 0.02;
-/** Twins tied on every other clue: the nearest plays when the next is this much farther from the recorded box. */
 export const TWIN_GAP = 0.02;
 const SIMILAR = 0.7;
 const FUZZY_GATHER = 0.6;
@@ -309,13 +289,11 @@ interface Wanted {
   attrs: [AttrKey, string][];
   box?: WebLocatorClues['box'];
   total: number;
-  /** Similarity to the wanted name, text and heading, each prepared once per search. */
   nameSim: (s: string) => number;
   textSim: (s: string) => number;
   headingSim: (s: string) => number;
 }
 
-/** The tag the CSS path ends on, when it names one. */
 const tagOfCss = (css: string): string | undefined => {
   const last = css.split('>').pop()?.trim() ?? '';
   const m = /^[a-z][a-z0-9-]*/i.exec(last);
@@ -364,7 +342,6 @@ function wantedOf(clues: WebLocatorClues): Wanted {
   return w;
 }
 
-/** Per-call caches, so one `locate` reads each element's attributes and heading once. */
 interface Lookups {
   attrs: (el: Element) => WebTourStableAttrs;
   heading: (el: Element) => string;
@@ -375,7 +352,6 @@ function lookups(): Lookups {
   const attrs = new Map<Element, WebTourStableAttrs>();
   const headings = new Map<Element, string>();
   const names = new Map<Element, string>();
-  // Headings are listed once per document or shadow root; an ancestor's own are the few of those it contains.
   const rootHeadings = new Map<Node, Element[]>();
   const headingLists = new Map<Element, Element[]>();
   const headingsIn = (node: Element) => {
@@ -410,17 +386,12 @@ function lookups(): Lookups {
 
 interface Scored {
   el: Element;
-  /** Gather order, which breaks score ties. */
   index: number;
-  /** Clue weight matched before the heading and box, in the order the score adds them. */
   pre: number;
   boxPart: number;
-  /** Raw distance from the recorded box; Infinity without one. */
   dist: number;
-  /** Null until the heading is read. */
   headingPart: number | null;
   score: number;
-  /** Matched at least one identifying clue, so position alone never picks it. */
   identified: boolean;
 }
 
@@ -429,7 +400,6 @@ const finish = (s: Scored, w: Wanted) => {
   s.score = w.total > 0 ? got / w.total : 0;
 };
 
-/** Every clue but the heading, which costs a walk up the tree and is added later only where it can matter. */
 function scoreOf(el: Element, index: number, w: Wanted, look: Lookups): Scored {
   const C = CLUE_WEIGHTS;
   let got = 0;
@@ -478,7 +448,6 @@ function scoreOf(el: Element, index: number, w: Wanted, look: Lookups): Scored {
   return s;
 }
 
-/** Adds the heading clue to one candidate, once. */
 function readHeading(s: Scored, w: Wanted, look: Lookups): void {
   if (s.headingPart !== null || !w.heading) return;
   s.headingPart =
@@ -488,7 +457,6 @@ function readHeading(s: Scored, w: Wanted, look: Lookups): void {
 
 const byRank = (a: Scored, b: Scored) => b.score - a.score || a.index - b.index;
 
-/** The winner and its nearest rival among ranked candidates; a wrapper of the winner or a label inside it is the same control. */
 function pickOf(ranked: Scored[]): { best?: Scored; rival?: Scored } {
   const best = ranked.find((s) => s.identified);
   if (!best) return {};
@@ -498,7 +466,6 @@ function pickOf(ranked: Scored[]): { best?: Scored; rival?: Scored } {
   return { best, rival };
 }
 
-/** Adds the heading clue best-first, stopping once no unread candidate could still reach the winner or the rival. */
 function addHeadings(scored: Scored[], w: Wanted, look: Lookups): Scored[] {
   if (!w.heading) return [...scored].sort(byRank);
   const reach = CLUE_WEIGHTS.heading / w.total;
@@ -523,7 +490,6 @@ function addHeadings(scored: Scored[], w: Wanted, look: Lookups): Scored[] {
   return [...done, ...pending];
 }
 
-/** Every shown element some clue points at: role with a similar name, text, CSS path or a stable attribute. */
 function gather(
   doc: Document,
   roots: (Document | ShadowRoot)[],
@@ -538,7 +504,6 @@ function gather(
       if (w.nameSim(look.name(el)) >= FUZZY_GATHER) found.add(el);
     }
   }
-  // Exact hits on text, CSS path or an attribute are never cut by the cap.
   const exact = new Set<Element>();
   const hit = (el: Element) => {
     found.add(el);
@@ -559,7 +524,6 @@ function gather(
   }
   const shown = [...found].filter(isShown);
   if (shown.length <= MAX_CANDIDATES) return shown;
-  // Past the cap, the similar names nearest the recorded box stay, in page order.
   const others = shown.filter((el) => !exact.has(el));
   const room = Math.max(0, MAX_CANDIDATES - (shown.length - others.length));
   const box = w.box;
@@ -573,7 +537,6 @@ function gather(
   return shown.filter((el) => exact.has(el) || kept.has(el));
 }
 
-/** Twins every clue but position scores alike: the one clearly nearest the recorded box plays, weakly (as the old chain picked list rows). */
 function nearestTwin(
   scored: Scored[],
   best: Scored,
@@ -595,19 +558,15 @@ function nearestTwin(
   return { el: near.el, weak: true, score: near.score };
 }
 
-/** What a search came to: a match, a tie it refused to break (`ambiguous`), or nothing above the floor, with the closest identified element when one comes near (C14). */
 export type LocateOutcome =
   | { kind: 'match'; match: LocatorMatch }
   | { kind: 'ambiguous' }
   | { kind: 'none'; candidate?: Element };
 
-/** Below the floor, an identified element scoring at least this is still worth suggesting. */
 export const SUGGEST_FLOOR = SCORE_FLOOR / 2;
 
-/** Most options a pick-any step lights. */
 export const MAX_ANY = 100;
 
-/** A CSS path with only its deepest row position dropped, so the levels above still pin the list. */
 export const anyRowCss = (css: string): string => {
   const at = css.lastIndexOf(':nth-of-type(');
   if (at < 0) return css.trim();
@@ -615,7 +574,6 @@ export const anyRowCss = (css: string): string => {
   return (css.slice(0, at) + css.slice(end + 1)).trim();
 };
 
-/** Every shown control like a pick-any step's target: its CSS path with the row position dropped (else its role under its heading), kept to its role and heading. */
 export function assessAll(
   clues: WebLocatorClues,
   roots: (Document | ShadowRoot)[]
@@ -623,7 +581,6 @@ export function assessAll(
   const role = clues.role || undefined;
   const css = clues.css ? anyRowCss(clues.css) : '';
   const heading = clues.heading ? normalizeText(clues.heading) : '';
-  // A role alone would light every control of that kind on the page.
   const pool = css
     ? byCss(roots, css)
     : role && heading
@@ -639,7 +596,6 @@ export function assessAll(
         (!headingSim || headingSim(normalizeText(look.heading(el))) >= SIMILAR)
     )
   );
-  // A hit inside another hit is the same option.
   const out = [...hits].filter((el) => {
     for (let up = el.parentElement; up; up = up.parentElement)
       if (hits.has(up)) return false;
@@ -648,7 +604,6 @@ export function assessAll(
   return out.slice(0, MAX_ANY);
 }
 
-/** Scores every candidate on every recorded clue; the best plays above the floor, and is clear only by the margin (C1, C2). */
 export function assessTarget(
   doc: Document,
   clues: WebLocatorClues,
@@ -684,7 +639,6 @@ export function assessTarget(
   };
 }
 
-/** The element a step plays on, or null when nothing clears the floor or a tie can't be broken. */
 export function locate(
   doc: Document,
   clues: WebLocatorClues

@@ -22,10 +22,8 @@ import { registeredAnchorAt, type TourAnchorPick } from './pickAnchor';
 import { anchorArea, anchorName, toolName } from './anchorAreas';
 
 interface Props {
-  /** The step's current anchor ref, marked in the list. */
   value?: string;
   onPick: (pick: TourAnchorPick) => void;
-  /** Tour slot to widget id, so an on-screen widget control records its slot. */
   slots?: TourSlots;
 }
 
@@ -71,7 +69,6 @@ interface OnScreen {
 const SHOWN_PER_AREA = 6;
 const MAX_NAME = 40;
 
-// Controls in a widget are named for that widget; the rest by where they live.
 const areaOf = (id: TourAnchorId, el: HTMLElement) => {
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   const type =
@@ -87,7 +84,6 @@ const areaOf = (id: TourAnchorId, el: HTMLElement) => {
 const CONTROL =
   'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"]';
 
-// A control's own words, like "Start"; containers fall back to the registry name.
 const ownName = (el: HTMLElement): string | undefined => {
   const labelled =
     el.getAttribute('aria-label') ??
@@ -99,7 +95,6 @@ const ownName = (el: HTMLElement): string | undefined => {
   return clean.charAt(0).toUpperCase() + clean.slice(1);
 };
 
-/** Every registered control showing right now, top to bottom, named by its own text. */
 function scanScreen(slots: TourSlots | undefined): OnScreen[] {
   if (typeof document === 'undefined') return [];
   const found: OnScreen[] = [];
@@ -140,8 +135,6 @@ function scanScreen(slots: TourSlots | undefined): OnScreen[] {
       haystack: `${name} ${def.label} ${area} ${id}`.toLowerCase(),
     });
   });
-  // Widgets and open panels first, then the board's own chrome.
-  // The selected widget shows its toolbar, so its controls lead.
   const selected = found.find((o) => o.id === 'widget.toolbar')?.area;
   const rank = (o: OnScreen) =>
     o.area === selected
@@ -155,7 +148,6 @@ function scanScreen(slots: TourSlots | undefined): OnScreen[] {
     const byRank = rank(a) - rank(b);
     if (byRank) return byRank;
     if (a.area !== b.area) return a.area.localeCompare(b.area);
-    // Inside a widget, its own controls come before the shared window and toolbar.
     const chrome = (o: OnScreen) => (o.id.startsWith('widget.') ? 1 : 0);
     if (chrome(a) !== chrome(b)) return chrome(a) - chrome(b);
     const ra = a.element.getBoundingClientRect();
@@ -194,7 +186,6 @@ type Row =
       choose: () => void;
     };
 
-/** Controls on screen first, named by their own text, then every other control by area. */
 export const TourAnchorList: React.FC<Props> = ({ value, onPick, slots }) => {
   const { t } = useTranslation();
   const listId = useId();
@@ -206,7 +197,6 @@ export const TourAnchorList: React.FC<Props> = ({ value, onPick, slots }) => {
   const current = value ? parseTourAnchorRef(value) : undefined;
   const searching = query.trim().length > 0;
 
-  // A per-type anchor keeps the step's widget type; the card's Which widget sets it otherwise.
   const chooseEntry = (id: TourAnchorId) => {
     const def: TourAnchorDef = TOUR_ANCHORS[id];
     const same = current?.id === id;

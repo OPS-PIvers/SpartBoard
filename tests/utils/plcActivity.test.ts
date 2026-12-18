@@ -13,8 +13,6 @@ import { logError } from '@/utils/logError';
 import { callPlcTeamItems } from '@/utils/plcTeamItemsClient';
 import type { PlcActivityEvent } from '@/types';
 
-// The server call is stubbed so we can assert the exact payload. The REAL
-// `tsToMillis` from `@/utils/plc` is used, so `parseActivity` is exercised faithfully.
 vi.mock('@/utils/plcTeamItemsClient', () => ({
   callPlcTeamItems: vi.fn(),
 }));
@@ -41,17 +39,12 @@ function makeEvent(
 
 describe('plcActivity', () => {
   beforeEach(() => {
-    // resetAllMocks (not clearAllMocks) so a queued `mockRejectedValueOnce`
-    // from the failure test can never survive into the next test — the mock
-    // implementations below are re-established every run regardless.
     vi.resetAllMocks();
     mockCall.mockResolvedValue({ id: 'generated-doc-id' });
   });
 
   describe('target-type constants', () => {
     it('pins the mention and general comment sentinels', () => {
-      // The listener filter and unread derivation both key off these exact
-      // strings — a drift here would silently break mention privacy.
       expect(MENTION_ACTIVITY_TARGET_TYPE).toBe('comment:mention');
       expect(COMMENT_ACTIVITY_TARGET_TYPE).toBe('comment');
     });
@@ -77,7 +70,6 @@ describe('plcActivity', () => {
     });
 
     it('is false for a general comment event even when the target differs', () => {
-      // A non-mention event is surfaced to everyone regardless of targetId.
       const event = makeEvent({
         type: 'comment_added',
         targetType: COMMENT_ACTIVITY_TARGET_TYPE,
@@ -101,11 +93,6 @@ describe('plcActivity', () => {
     });
 
     it('treats a mention with no targetId as foreign (strict-inequality edge)', () => {
-      // The normal write path (buildCommentActivityEvents) always sets
-      // `targetId: mentionedUid`, so an absent targetId is an edge case — but
-      // pin the branch: `event.targetId !== uid` is `undefined !== uid`, which
-      // is true for EVERY uid (a real one or null). A malformed mention with no
-      // targetId is therefore classified as foreign (hidden), not surfaced.
       const event = makeEvent({
         type: 'comment_added',
         targetType: MENTION_ACTIVITY_TARGET_TYPE,
@@ -119,7 +106,6 @@ describe('plcActivity', () => {
   describe('parseActivity', () => {
     it('parses a full doc, using the passed id as authoritative', () => {
       const event = parseActivity('doc-42', {
-        // A stale/forged `id` in the body must be ignored in favor of the id arg.
         id: 'ignored-body-id',
         type: 'assessment_shared',
         actorUid: 'u9',
@@ -157,7 +143,6 @@ describe('plcActivity', () => {
         actorName: 'Alice',
         createdAt: 1234,
       });
-      // Optional keys are absent, not `undefined`.
       expect(event).not.toHaveProperty('targetType');
       expect(event).not.toHaveProperty('targetId');
       expect(event).not.toHaveProperty('targetTitle');
@@ -219,7 +204,6 @@ describe('plcActivity', () => {
         actorName: 'A',
         createdAt: 4321,
       });
-      // An unresolved pending serverTimestamp (undefined here) → 0.
       const fromMissing = parseActivity('c', {
         type: 'note_created',
         actorUid: 'u1',
@@ -256,8 +240,6 @@ describe('plcActivity', () => {
         makeEvent({ id: 'b', createdAt: 5 }),
         makeEvent({ id: 'c', createdAt: 100 }),
       ];
-      // lastSeenAt == null short-circuits the createdAt check, so even the
-      // pending (createdAt === 0) event counts here.
       expect(deriveUnreadCount(activity, null)).toBe(3);
     });
 
@@ -267,13 +249,11 @@ describe('plcActivity', () => {
         makeEvent({ id: 'b', createdAt: 20 }),
         makeEvent({ id: 'c', createdAt: 30 }),
       ];
-      // 20 is not strictly after 20; only 30 counts.
       expect(deriveUnreadCount(activity, 20)).toBe(1);
     });
 
     it('does not count a pending (createdAt 0) event against a numeric cursor', () => {
       const activity = [makeEvent({ id: 'a', createdAt: 0 })];
-      // 0 > 0 is false → a freshly written local event never inflates the badge.
       expect(deriveUnreadCount(activity, 0)).toBe(0);
     });
 
@@ -293,7 +273,6 @@ describe('plcActivity', () => {
           createdAt: 100,
         }),
       ];
-      // Only the general event counts for a viewer who was not mentioned.
       expect(deriveUnreadCount(activity, null, 'me')).toBe(1);
     });
 
@@ -320,7 +299,6 @@ describe('plcActivity', () => {
           createdAt: 100,
         }),
       ];
-      // No selfUid passed → signed-out semantics → mention excluded.
       expect(deriveUnreadCount(activity, null)).toBe(0);
     });
 
@@ -346,7 +324,6 @@ describe('plcActivity', () => {
         plcId: 'plc-1',
         event: { type: 'note_created', actorUid: 'u1', actorName: 'Alice' },
       });
-      // A minimal event carries no target keys (the server uses a closed key list).
       const { event } = mockCall.mock.calls[0][0] as {
         event: Record<string, unknown>;
       };
@@ -403,7 +380,6 @@ describe('plcActivity', () => {
       const failure = new Error('permission-denied');
       mockCall.mockRejectedValueOnce(failure);
 
-      // Fire-and-forget: the canonical write must never fail because of this.
       await expect(
         writePlcActivityEvent('plc-1', baseInput)
       ).resolves.toBeUndefined();

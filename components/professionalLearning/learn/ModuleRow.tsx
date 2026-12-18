@@ -24,15 +24,12 @@ export const StateBadge: React.FC<{ state: LearnerState }> = ({ state }) => (
 
 interface Props {
   module: { id: string; title: string; hours: number };
-  /** A path row gets a path mark and opens the path. */
   path?: boolean;
   state: LearnerState;
-  /** Extra facts after the hours, such as the due date. */
   meta?: string[];
   onOpen: () => void;
 }
 
-/** One module or path in a learner list: its title, hours and state. */
 export const ModuleRow: React.FC<Props> = ({
   module,
   path = false,

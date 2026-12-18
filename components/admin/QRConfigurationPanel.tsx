@@ -26,7 +26,6 @@ export const QRConfigurationPanel: React.FC<QRConfigurationPanelProps> = ({
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(

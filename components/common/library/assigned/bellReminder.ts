@@ -1,18 +1,15 @@
 import type { AssignmentKind } from '@/types';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 
-/** One assignment the bell reminder watches; `key` is unique across kinds. */
 export interface BellSource {
   key: string;
   kind: AssignmentKind;
   id: string;
   title: string;
   status: AssignedStatus;
-  /** The kind can schedule students for later after a close (M4). */
   canMakeUp: boolean;
 }
 
-/** One assignment and class on a card; a null class key is a single-line assignment. */
 export interface BellEntry {
   sourceKey: string;
   kind: AssignmentKind;
@@ -20,19 +17,15 @@ export interface BellEntry {
   title: string;
   classKey: string | null;
   classLabel: string;
-  /** Its dismissal key: Keep open, Dismiss, or left unticked on Close. */
   dismissKey: string;
 }
 
-/** B1 bell rang on open work, B3 a scheduled close, B4 open since an earlier day. */
 export type BellCardKind = 'bell' | 'clock' | 'stale';
 
 export interface BellCard {
   kind: BellCardKind;
-  /** The class the card is about; null on a stale card, which can span classes. */
   classLabel: string | null;
   entries: BellEntry[];
-  /** Stale only: every entry has been open since yesterday at the earliest. */
   sinceYesterday: boolean;
 }
 
@@ -43,7 +36,6 @@ const dayKey = (ms: number) => {
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 const DAY = 86_400_000;
 
-/** The card to show now, if any: bell first, then a scheduled close, then open from before. */
 export function bellCard(
   sources: readonly BellSource[],
   nowMs: number,
@@ -118,13 +110,11 @@ export function bellCard(
 export interface BellCardText {
   title: string;
   body: string | null;
-  /** The entry line, when the card lists its entries. */
   entryLine: (e: BellEntry) => string;
   primary: string;
   secondary: string;
 }
 
-/** The card's words (ASSIGNED_LIST_AND_PAGE B1, B3, B4). */
 export function bellCardText(card: BellCard): BellCardText {
   const one = card.entries.length === 1 ? card.entries[0] : null;
   const label = card.classLabel ?? '';

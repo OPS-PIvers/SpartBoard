@@ -1,5 +1,3 @@
-// Turns the S7 raw observations (extras.ts) into Measurement[] with the level each one implies.
-
 import type { CriterionId, Level, Measurement } from '../types';
 import type { Values } from './analyze';
 import type {
@@ -31,7 +29,6 @@ export interface ExtrasRaw {
   theming: Theming;
   settings: {
     hasPanel: boolean;
-    /** Share of the card the open settings panel covers. */
     panelOverlap: number;
     tried: { label: string; kind: string; changed: boolean }[];
   };
@@ -42,7 +39,6 @@ export interface ExtrasRaw {
     dragCommits: number | null;
     resizeCommits: number | null;
     fastIntervals: number[];
-    /** The face changed on its own over the timer window. */
     animates: boolean;
     chunkBytes: number | null;
   };
@@ -53,7 +49,6 @@ export interface ExtrasRaw {
   };
 }
 
-// axe rules that mean a control has no accessible name.
 export const UNNAMED_RULES = new Set([
   'button-name',
   'link-name',
@@ -65,15 +60,12 @@ export const UNNAMED_RULES = new Set([
   'aria-toggle-field-name',
 ]);
 
-// Raw error text that should never reach a teacher.
 export const RAW_ERROR =
   /\b(TypeError|ReferenceError|FirebaseError|permission-denied|undefined|NaN)\b|\[object Object\]|^Error\b/;
 
-// Commits allowed after a resize ends before the face counts as settled.
 const RESIZE_SETTLE_COMMITS = 2;
 const OPAQUE_LIMIT = 0.5;
 const FONT_MATCH_MIN = 0.8;
-// A tab stop more than this far above the previous one, and not to its right, is an inversion.
 const ROW_JUMP_PX = 40;
 
 interface Implied {
@@ -155,7 +147,6 @@ const i5 = (r: ExtrasRaw): Implied => {
   };
 };
 
-// Thresholds come from the first full sweep (plan open items), so V2 only records counts.
 const v2 = (r: ExtrasRaw): Implied => ({
   level: null,
   values: { ...r.clutter },
@@ -196,7 +187,6 @@ const c4 = (r: ExtrasRaw): Implied => {
     return { level: null, values: { applicable: false } };
   const tried = r.settings.tried;
   const dead = tried.filter((t) => !t.changed);
-  // A setting with no visible effect may still change behavior, so only the judge can give 0.
   return {
     level: tried.length > 0 && dead.length === 0 ? 3 : null,
     values: settingsValues(r),
@@ -260,7 +250,6 @@ const r3 = (r: ExtrasRaw): Implied => {
   ];
   const measured = budgets.filter(([, miss]) => miss !== null);
   const missed = measured.filter(([, miss]) => miss).map(([name]) => name);
-  // Listener counts and the chunk budget aren't scored until the first sweep sets the budgets.
   let level: Level | null = null;
   if (measured.length >= 2)
     level = missed.length >= 2 ? 1 : missed.length === 1 ? 2 : 3;

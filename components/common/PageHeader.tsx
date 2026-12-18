@@ -1,4 +1,3 @@
-// The brand bar across the top of a full page (Caseload, Student supports, Professional Learning).
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -8,10 +7,8 @@ export const PageHeader: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   onBack: () => void;
   anchor: TourAnchorAttrs;
-  /** The back button's name; "Back" unless it leaves for a named place. */
   backLabel?: string;
   titleId?: string;
-  /** Right side of the bar. */
   actions?: React.ReactNode;
 }> = ({
   title,

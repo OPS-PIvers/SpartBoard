@@ -94,7 +94,6 @@ const grantFailText = (err: unknown): string => {
     : "That attempt couldn't be given. Try again.";
 };
 
-/** How many people are out of attempts, and a way to give one person another (L15). */
 const AttemptsCard: React.FC<{
   moduleId: string;
   stuck: number;
@@ -166,7 +165,6 @@ const remindText = (r: { sent: number; open: number }): string => {
   return 'Nobody has this module left to finish.';
 };
 
-/** Emails assigned staff who haven't finished, at most once a day each (L29). */
 const RemindCard: React.FC<{
   moduleId: string;
   open: number;
@@ -213,7 +211,6 @@ const RemindCard: React.FC<{
   );
 };
 
-/** A published module's report (L28, L36): where assigned staff are, and each scored Part's group results. */
 export const ModuleReport: React.FC<{
   module: Pick<LearningModule, 'id' | 'title'>;
   onClose: () => void;

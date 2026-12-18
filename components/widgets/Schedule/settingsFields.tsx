@@ -95,7 +95,6 @@ const buildDefaultSchedule = (items: ScheduleItem[]): DailySchedule => ({
   days: [],
 });
 
-// Starter and older items carry no id, which hid them from the editor; the first edit saves these ids.
 const withItemIds = (schedule: DailySchedule): DailySchedule =>
   schedule.items.every((item) => item.id)
     ? schedule
@@ -337,7 +336,6 @@ export const ScheduleListField: React.FC<{
       days: [],
     };
     if (config.items?.length && !config.schedules?.length) {
-      // 'default' is the legacy sentinel; a persisted schedule needs a real id.
       const migrated: DailySchedule = {
         ...buildDefaultSchedule(config.items),
         id: crypto.randomUUID(),

@@ -3,7 +3,6 @@ import path from 'path';
 import { createHash } from 'crypto';
 import type { Plugin } from 'vite';
 
-// Serves and builds the tesseract and background-removal runtime files from our own origin, so no third-party code runs in the app.
 const ROOT = path.resolve(__dirname, '..');
 const nm = (...p: string[]) => path.join(ROOT, 'node_modules', ...p);
 
@@ -44,7 +43,6 @@ interface ImglyManifest {
   resources: Record<string, { chunks: ImglyChunk[]; [k: string]: unknown }>;
 }
 
-// The manifest is copied verbatim from upstream, including its 'application/octet-steam' mime typo.
 function loadImglyManifest(): ImglyManifest {
   const manifest = JSON.parse(
     fs.readFileSync(
@@ -70,7 +68,6 @@ function loadImglyManifest(): ImglyManifest {
 
 const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
 
-// Chunks are fetched once, checked against the pinned sha256, and cached on disk.
 async function imglyChunk(
   manifest: ImglyManifest,
   chunk: ImglyChunk

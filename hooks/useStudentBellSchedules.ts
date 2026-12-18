@@ -7,7 +7,6 @@ import type { ScheduleLookup } from '@/utils/studentClassOrder';
 
 type ScheduleConfig = Partial<ScheduleGlobalConfig> | null;
 
-// Module cache so a remount doesn't refetch; the schedule is org-wide, not per student.
 let cached: ScheduleConfig | undefined;
 
 export interface StudentBellSchedules {
@@ -29,7 +28,6 @@ const lookupFrom =
 
 const NO_SCHEDULES = lookupFrom(null);
 
-/** The admin's building bell schedules, read once; idle until `enabled`. */
 export function useStudentBellSchedules(
   enabled: boolean
 ): StudentBellSchedules {

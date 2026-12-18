@@ -1,8 +1,3 @@
-/**
- * Helper function to get Tailwind color classes for routine colors.
- * This is needed because Tailwind's JIT compiler cannot detect dynamically
- * constructed class names using template literals.
- */
 export const getRoutineColorClasses = (
   color: string
 ): { bg: string; text: string } => {
@@ -33,9 +28,6 @@ export const getRoutineColorClasses = (
   return colorMap[color] ?? colorMap.blue;
 };
 
-/**
- * Helper function to get Tailwind border color classes for routine step colors.
- */
 export const getRoutineStepBorderClass = (color: string): string => {
   const borderMap: Record<string, string> = {
     blue: 'border-blue-100',

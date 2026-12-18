@@ -17,13 +17,9 @@ import { pingExtension } from '@/components/tours/web/extensionClient';
 import { logError } from '@/utils/logError';
 
 export interface UseInputSignalsArgs {
-  /** Record: the session asks for it and the attempt is in progress. */
   enabled: boolean;
-  /** The response has loaded, so `serverSignals` holds any earlier page load's counts. */
   ready: boolean;
-  /** Completed attempts; counters are kept per attempt. */
   attempt: number;
-  /** The question on screen; counters are filed under its id. */
   questionId: string | undefined;
   serverSignals: unknown;
   save:
@@ -35,7 +31,6 @@ export interface UseInputSignalsArgs {
 }
 
 const FLUSH_MS = 20_000;
-/** Past this many bytes of edit log, timed saves slow to one a minute so an essay isn't re-sent every 20 s. */
 const BIG_LOG_BYTES = 30_000;
 const BIG_LOG_FLUSH_MS = 60_000;
 const SCRIPT_TARGETS =
@@ -48,7 +43,6 @@ const isAnswerBox = (target: EventTarget | null): target is HTMLElement => {
   return target instanceof HTMLElement && target.isContentEditable;
 };
 
-/** Long answers keep an edit log for playback; one-line blanks only keep counts. */
 const isLongAnswer = (el: HTMLElement): boolean =>
   el instanceof HTMLTextAreaElement || el.isContentEditable;
 
@@ -68,7 +62,6 @@ const BLOCK_TAGS = new Set([
   'PRE',
 ]);
 
-/** An answer box's text with one newline per line break; `innerText` doubles paragraph breaks. */
 export function editorPlainText(root: Node): string {
   let out = '';
   const walk = (node: Node) => {
@@ -77,7 +70,6 @@ export function editorPlainText(root: Node): string {
         out += child.nodeValue ?? '';
       } else if (child instanceof Element) {
         if (child.tagName === 'BR') {
-          // A block's last <br> only holds its line open.
           if (child.nextSibling || !BLOCK_TAGS.has(node.nodeName)) out += '\n';
         } else if (BLOCK_TAGS.has(child.tagName)) {
           if (out !== '' && !out.endsWith('\n')) out += '\n';
@@ -98,13 +90,11 @@ const answerText = (el: HTMLElement): string =>
     ? el.value
     : editorPlainText(el);
 
-/** A side panel takes at least this much width, in px. */
 const PANEL_MIN_PX = 200;
 
 const isControl = (target: EventTarget | null): boolean =>
   target instanceof Element && target.closest(SCRIPT_TARGETS) !== null;
 
-/** Counts how answers are entered and logs edits to written answers, saved to the response; never keys pressed outside an answer box. */
 export function useInputSignals(args: UseInputSignalsArgs): void {
   const { enabled, ready, attempt, questionId } = args;
   const argsRef = useRef(args);
@@ -113,7 +103,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
   });
   const collectorRef = useRef<InputSignalCollector | null>(null);
   const flushRef = useRef<(() => void) | null>(null);
-  // Outlives a pause and resume, where the response snapshot can lag the last save.
   const writtenRef = useRef<{
     attempt: number;
     counts: Record<string, InputSignalCounts>;
@@ -140,7 +129,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
     collector.setQuestion(argsRef.current.questionId);
     const visible = () => document.visibilityState === 'visible';
     collector.clock(performance.now(), visible());
-    // `isExtended` is Chrome and Edge only; elsewhere this sign is never raised.
     const screen = window.screen as Screen & {
       isExtended?: boolean;
       addEventListener?: EventTarget['addEventListener'];
@@ -157,7 +145,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
       (err: unknown) => logError('useInputSignals.environment', err)
     );
     let lastSaved = performance.now();
-    // Only a turn-in, pagehide and unmount skip the large-log throttle (AB-201); the rest stay dirty for a later save.
     const flush = (e?: Event, throttled = false) => {
       const save = argsRef.current.save;
       const now = performance.now();
@@ -192,7 +179,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!isTrustedEvent(e)) return;
-      // An on-screen accent key types its letter, so the text it adds is keyed.
       if (e.target instanceof Element && e.target.closest('[data-typing-key]'))
         collector.keyDown({
           code: '',
@@ -283,7 +269,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
         );
       }
     };
-    // Speech to text edits the box without an input event, so the box announces it.
     const onDictation = (e: Event) => {
       if (!isAnswerBox(e.target)) return;
       const detail = (e as CustomEvent<DictationEventDetail>).detail;
@@ -303,7 +288,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
       if (visible()) collector.clock(performance.now(), true);
       else flush(undefined, true);
     };
-    // Closing or leaving the page is the last chance to save, so it skips the throttle.
     const onPageHide = () => flush();
     let size = {
       inner: window.innerWidth,
@@ -316,7 +300,6 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
         outer: window.outerWidth,
         zoom: window.devicePixelRatio,
       };
-      // Zooming and resizing the window narrow the page too; neither is a panel.
       if (
         finePointer &&
         size.inner - next.inner >= PANEL_MIN_PX &&
@@ -360,14 +343,12 @@ export function useInputSignals(args: UseInputSignalsArgs): void {
       screen.removeEventListener?.('change', onScreenChange);
       window.clearInterval(id);
       document.removeEventListener(INPUT_SIGNALS_FLUSH_EVENT, onFlushEvent);
-      // Once the attempt moves on (a turn-in), the rules refuse its key; the awaited pre-turn-in flush already saved it.
       if (argsRef.current.attempt === attempt) flush();
       collectorRef.current = null;
       flushRef.current = null;
     };
   }, [enabled, ready, attempt]);
 
-  // Save the question just left, then count under the new one.
   useEffect(() => {
     flushRef.current?.();
     collectorRef.current?.setQuestion(questionId);

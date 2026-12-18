@@ -7,8 +7,6 @@ import { SubShareContentContext } from '@/context/SubShareContentContextValue';
 import type { WidgetData } from '@/types';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
-// The preview is the teacher's own component; this suite is about which of it
-// a substitute gets, not how it draws a question.
 vi.mock('./components/QuizPreview', () => ({
   QuizPreview: ({
     quiz,
@@ -23,8 +21,6 @@ vi.mock('./components/QuizPreview', () => ({
   ),
 }));
 
-// Launching has its own suite; here it only matters that the widget hands the
-// panel the quiz and widget it is looking at.
 vi.mock('@/components/subs/SubLaunchPanel', () => ({
   SubLaunchPanel: ({
     kind,
@@ -96,7 +92,6 @@ describe('SubShareQuizWidget', () => {
     expect(panel).toHaveTextContent('q-1');
   });
 
-  // Nothing on screen to start, so nothing to start it with.
   it('offers no launch when the quiz did not come along', async () => {
     render(
       <SubShareQuizWidget
@@ -113,8 +108,6 @@ describe('SubShareQuizWidget', () => {
     expect(screen.queryByTestId('sub-launch')).not.toBeInTheDocument();
   });
 
-  // The share's keys are readable only by the subs it names; anyone else with
-  // the link should be told that, not told the teacher forgot the quiz.
   it('says so when the share does not name this reader', async () => {
     render(
       <SubShareQuizWidget

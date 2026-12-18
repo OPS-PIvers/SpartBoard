@@ -1,4 +1,3 @@
-// Start page and Step page: the pages an admin sets for where a web tour opens.
 import { describe, expect, it, vi } from 'vitest';
 import type { WebTourMessageStep } from '@/types';
 import type { WebTourStep } from '@/components/widgets/GuidedLearning/utils/liveTour';

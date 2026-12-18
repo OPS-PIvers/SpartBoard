@@ -146,7 +146,6 @@ describe('layoutSheetStimuli', () => {
     expect(scale).toBeLessThan(1);
     expect(items[0].rect.h).toBeCloseTo(items[1].rect.h, 6);
     expect(items[0].rect.w).toBeCloseTo(STIMULUS_RECT_MM.w * scale, 6);
-    // Centred in the band, so the shrunk stack is not hugging the bubbles.
     const leftGap = items[0].rect.x - STIMULUS_RECT_MM.x;
     const rightGap =
       STIMULUS_RECT_MM.x +

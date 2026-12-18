@@ -12,13 +12,11 @@ export interface StarterText {
   text: string;
 }
 
-// "Widget settings button" reads "Clock settings button" once the widget type is known.
 const nounOf = (label: string, widgetType?: string): string => {
   let noun = label.replace(/^(A|An|The) /, '').split(/, by /)[0];
   if (widgetType) noun = noun.replace(/^Widget\b/, toolName(widgetType));
   const name = noun.split(/ (?:in|inside|on|for) /)[0];
   const [first = '', ...rest] = name.split(' ');
-  // Keep a control's own name ("the Open Tools button"), acronyms and widget names; lower the rest.
   const keep =
     /^(\S+ ){1,5}(button|tab|link|toggle|switch|checkbox|option)$/.test(name) ||
     rest.some((w) => /^[A-Z]/.test(w)) ||
@@ -28,7 +26,6 @@ const nounOf = (label: string, widgetType?: string): string => {
   return keep ? noun : noun.charAt(0).toLowerCase() + noun.slice(1);
 };
 
-/** A select step's option text for its stored value, when the dropdown is on screen. */
 export type ChoiceLabel = (value: string) => string | undefined;
 
 const sentenceFor = (
@@ -57,7 +54,6 @@ const sentenceFor = (
   }
 };
 
-/** A starting title and text for a step bound to `binding`, or null when there is nothing to say. */
 export function starterStepText(
   binding: GuidedLearningTourBinding | undefined,
   labelOf?: ChoiceLabel
@@ -86,13 +82,11 @@ export function starterStepText(
 const untouched = (value: string | undefined, starter: string | undefined) =>
   !value?.trim() || value === starter;
 
-/** A step patch with the new binding, refreshing a title or text that is empty or still the previous starter. */
 export function bindWithStarterText(
   step: GuidedLearningStep,
   tour: GuidedLearningTourBinding,
   labelOf?: ChoiceLabel
 ): Partial<GuidedLearningStep> {
-  // Older starter text quoted the raw value, so it still counts as untouched.
   const befores = [
     starterStepText(step.tour, labelOf),
     starterStepText(step.tour),

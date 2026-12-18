@@ -32,16 +32,13 @@ const iconStyle = {
 
 export interface PeriodBarProps {
   periodAccess: Record<string, PeriodAccess>;
-  /** The period key the monitor shows, or '' for every class. */
   selected: string;
   onSelect: (key: string) => void;
   onStart: (key: string) => Promise<void>;
   onPause: (key: string) => Promise<void>;
   onExtend: (key: string, by: number | null) => Promise<void>;
   extendMs: number;
-  /** A passed Manual due makes a live class late. */
   dueAt?: number | null;
-  /** Live-tour anchors for the bar's controls. */
   anchors?: {
     select?: TourAnchorAttrs;
     start?: TourAnchorAttrs;
@@ -87,7 +84,6 @@ const statusText = (
 
 type Row = ReturnType<typeof useEntries>[number];
 
-/** Class picker; each option carries its class's state, so the picked one reads at a glance. */
 const PeriodPicker: React.FC<
   Pick<PeriodBarProps, 'selected' | 'onSelect' | 'anchors'> & { rows: Row[] }
 > = ({ rows, selected, onSelect, anchors }) => {
@@ -130,18 +126,14 @@ const PeriodPicker: React.FC<
   );
 };
 
-/** Class picker for classes that share one Pause, with that shared state and its Pause or Resume. */
 export const ClassPicker: React.FC<{
   names: string[];
-  /** The class name shown, or '' for every class. */
   selected: string;
   onSelect: (name: string) => void;
   status: QuizSessionStatus;
-  /** Pause or Resume for every class at once; omitted when the session can't be paused here. */
   onToggle?: () => Promise<void>;
   toggleAnchor?: TourAnchorAttrs;
   selectAnchor?: TourAnchorAttrs;
-  /** Option labels for each class, when they differ from `names`. */
   labelFor?: (name: string) => string;
 }> = ({
   names,
@@ -250,7 +242,6 @@ const barButtonStyle = {
   fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** More time for a live class with a close time, and its +N min or Until I pause menu. */
 const MoreTimeMenu: React.FC<{
   classLabel: string;
   extendMs: number;
@@ -293,7 +284,6 @@ const MoreTimeMenu: React.FC<{
   />
 );
 
-/** Start or Pause for the picked class, plus More time while it has a close time. */
 const PeriodAction: React.FC<
   Omit<PeriodBarProps, 'onSelect' | 'periodAccess'> & { rows: Row[] }
 > = ({ rows, selected, onStart, onPause, onExtend, extendMs, anchors }) => {
@@ -365,7 +355,6 @@ const PeriodAction: React.FC<
   );
 };
 
-/** One of the picked class's Open, Pause, Resume, Close or Reopen buttons (ASSIGNED_TAB.md D6). */
 export interface AssignedBarAction {
   kind: 'open' | 'pause' | 'resume' | 'close' | 'reopen';
   label: string;
@@ -382,9 +371,7 @@ const ACTION_ICON: Record<AssignedBarAction['kind'], React.ElementType> = {
   reopen: RotateCcw,
 };
 
-/** Class picker plus the picked class's own actions, for the Assigned tab's monitor (D7). */
 export const AssignedClassBar: React.FC<{
-  /** Omitted when there is only one class to show. */
   picker?: {
     value: string;
     options: { value: string; label: string }[];
@@ -392,7 +379,6 @@ export const AssignedClassBar: React.FC<{
     anchor?: TourAnchorAttrs;
   };
   actions: AssignedBarAction[];
-  /** More time for the picked class while it is open with a close time. */
   moreTime?: {
     classLabel: string;
     extendMs: number;
@@ -479,7 +465,6 @@ export const AssignedClassBar: React.FC<{
   );
 };
 
-/** Class picker and status with the picked class's Start or Pause, in one row. */
 export const PeriodBar: React.FC<PeriodBarProps> = ({
   periodAccess,
   ...props

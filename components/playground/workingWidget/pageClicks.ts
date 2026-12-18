@@ -1,4 +1,3 @@
-// Clicks inside a working widget's page: replaying a Frame's saved clicks and the Packed test click.
 import { clickableAncestor } from '@/utils/clickable';
 import {
   CLICK_AT_RESULT,
@@ -8,7 +7,6 @@ import {
 
 const POLL_MS = 100;
 const LOAD_TIMEOUT_MS = 15000;
-// A clicked button's view can open with a short animation; the next click waits for it.
 const SETTLE_MS = 400;
 const TARGET_TIMEOUT_MS = 3000;
 
@@ -36,7 +34,6 @@ const waitFor = async (ok: () => boolean, timeout: number) => {
   return true;
 };
 
-/** Clicks the page at a point as a mouse would; false when nothing there responds. */
 export function clickAt(doc: Document, x: number, y: number): boolean {
   const view = doc.defaultView;
   const el = doc.elementFromPoint(x, y);
@@ -73,21 +70,18 @@ const hitsControl = (doc: Document, x: number, y: number): boolean => {
 let replay: Promise<void> | null = null;
 let doneAt = 0;
 
-/** Replays the Frame's saved clicks once the widget loads, then marks the page done. */
 export const replayClicks = (params: WorkingWidgetParams): Promise<void> => {
   replay ??= (async () => {
     const doc = document;
     let landed = await waitFor(() => loaded(doc), LOAD_TIMEOUT_MS);
     for (const c of params.clicks ?? []) {
       if (!landed) break;
-      // Sample data can draw a moment after the page loads.
       await waitFor(() => hitsControl(doc, c.x, c.y), TARGET_TIMEOUT_MS);
       landed = clickAt(doc, c.x, c.y);
       await sleep(SETTLE_MS);
     }
     const done = doc.createElement('span');
     done.hidden = true;
-    // A missed click leaves the wrong view, so unpacking waits instead of reading it.
     done.setAttribute(CLICKS_DONE_ATTR, landed ? '' : 'missed');
     doc.body.appendChild(done);
     doneAt = performance.now();
@@ -97,7 +91,6 @@ export const replayClicks = (params: WorkingWidgetParams): Promise<void> => {
 
 const AUDIO_WAIT_MS = 100;
 
-/** A click made from the Frame can't start sound, so a widget that waits for sound to start goes on silently. */
 export const unblockAudio = (win: Window = window): void => {
   const Ctx = (win as Window & { AudioContext?: typeof AudioContext })
     .AudioContext;
@@ -113,7 +106,6 @@ export const unblockAudio = (win: Window = window): void => {
   };
 };
 
-/** Answers the Frame's test clicks once the saved clicks are done. */
 export const listenForTestClicks = (
   params: WorkingWidgetParams,
   inChat: boolean

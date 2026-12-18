@@ -1,13 +1,9 @@
-// window.__widgetGrader: render-settled flag and captured errors for the Playwright measurer.
-
 import type { ProfilerOnRenderCallback } from 'react';
 
 export interface WidgetGraderStatus {
   ready: boolean;
   errors: string[];
-  /** React Profiler commits per widget id (R3). */
   commits: Record<string, number>;
-  /** Delays of intervals still running, keyed by interval id (R3). */
   intervals: Record<number, number>;
 }
 

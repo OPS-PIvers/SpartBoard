@@ -50,14 +50,12 @@ export const useBackgrounds = () => {
     };
 
     if (isAdmin) {
-      // Admins can query everything active without permission errors
       getDocs(query(baseRef, where('active', '==', true)))
         .then((snap) => publish(toPresets(snap)))
         .catch((error) =>
           console.error('Error fetching admin backgrounds:', error)
         );
     } else {
-      // Non-admins need separate queries to avoid reading restricted documents (admin-only)
       const qPublic = query(
         baseRef,
         where('active', '==', true),
@@ -72,7 +70,6 @@ export const useBackgrounds = () => {
           )
         : null;
 
-      // Beta query errors are non-fatal; public backgrounds still load
       const betaLoad: Promise<BackgroundPreset[]> = qBeta
         ? getDocs(qBeta)
             .then(toPresets)
@@ -94,8 +91,6 @@ export const useBackgrounds = () => {
     };
   }, [user, isAdmin]);
 
-  // Preload featured thumbnails first, then fill up to 20 with non-featured.
-  // This ensures the sidebar overview (which only shows featured) feels instant.
   useEffect(() => {
     const featured = managedBackgrounds
       .filter((bg) => bg.featured)

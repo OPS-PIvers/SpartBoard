@@ -27,7 +27,6 @@ describe('LazyChunkErrorBoundary', () => {
       configurable: true,
       value: { ...originalLocation, reload: reloadSpy },
     });
-    // React logs caught errors to console.error; silence to keep test output readable.
     vi.spyOn(console, 'warn').mockImplementation(noop);
     vi.spyOn(console, 'error').mockImplementation(noop);
   });

@@ -128,11 +128,8 @@ const isUsableMaterial = (material?: MaterialDefinition): boolean =>
   Boolean(material?.id && material.label?.trim());
 
 export interface MaterialsCatalogOptions {
-  /** Teacher-owned materials from the user profile. Never filtered by the building allowlist. */
   teacherMaterials?: MaterialDefinition[];
-  /** Definitions carried on a widget config so ids absent from this account still resolve. */
   snapshots?: MaterialDefinition[];
-  /** Building allowlist. Applies to built-ins and admin customs only. */
   allowedIds?: string[];
 }
 
@@ -159,7 +156,6 @@ export const getMaterialDefinitions = (
     });
   }
 
-  // Snapshots only fill gaps — a live definition always wins over a stored copy.
   (options?.snapshots ?? []).forEach((material) => {
     if (!isUsableMaterial(material) || merged.has(material.id)) return;
     merged.set(material.id, material);

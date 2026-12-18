@@ -32,7 +32,6 @@ describe('WIDGET_CONFIG_MIGRATIONS', () => {
     expect(targetConfigVersion('clock')).toBe(0);
   });
 
-  // ~60 sequential dynamic imports; can exceed vitest's 5000ms default under CPU contention (measured).
   it('every schema configVersion matches its migration-table length', async () => {
     for (const [type, load] of Object.entries(WIDGET_SETTINGS_SCHEMAS)) {
       if (!load) continue;
@@ -94,7 +93,6 @@ describe('renameKeyStep / deleteKeyStep', () => {
   });
 
   it('delete step self-heals an old-shape config carrying a wrong stamp', () => {
-    // configVersion said the rename ran, but only the old key is present.
     const out = remove({ oldKey: 7 });
     expect(out).toEqual({ newKey: 7 });
   });

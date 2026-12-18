@@ -29,7 +29,6 @@ export interface SubmissionCardProps extends WallRenderActions {
   submission: ActivityWallSubmission;
   mode: WallRenderMode;
   showNames: boolean;
-  /** Timeline label / column chip rendered under the card body. */
   footnote?: string;
 }
 
@@ -50,7 +49,6 @@ const youTubeEmbedUrl = (url: string): string | null => {
   }
 };
 
-/** Drive preview URL for an archived video, derived from the stored file id. */
 const drivePreviewUrl = (driveFileId: string): string =>
   `https://drive.google.com/file/d/${driveFileId}/preview`;
 
@@ -132,7 +130,6 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
               src={mediaUrl}
               alt={alt}
               className="rounded-lg object-cover"
-              // Cap dimensions in every layout so full-width rows (table/timeline) don't blow the image up.
               style={{
                 ...wallImageDimensions(imageSize, isWidget),
                 width: '100%',

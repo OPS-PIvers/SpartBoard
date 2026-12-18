@@ -33,7 +33,6 @@ interface GroupViewModalProps {
 
 const noWrite = (): Promise<void> => Promise.resolve();
 
-/** One group's project as its students see it on `/project/:runId`, with step states editable by the teacher. */
 export const GroupViewModal: React.FC<GroupViewModalProps> = ({
   run,
   group,
@@ -44,7 +43,6 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
   const work = useProjectGroupWork(run.id, group.id, group.workLinks);
   const files = useProjectUploads(run.id, group.id, user?.uid, 'teacher');
   const { gradesByGroupId } = useProjectGrades(run.id);
-  // Students only ever read a released grade.
   const grade = gradesByGroupId[group.id];
   const releasedGrade = grade?.released ? grade : null;
 

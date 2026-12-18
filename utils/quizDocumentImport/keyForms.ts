@@ -1,10 +1,3 @@
-/**
- * The answer-key shapes a key file can take beyond a plain numbered list
- * (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R11, R12): publisher item blocks
- * (`ITEM 3 … Correct Answer: c`) read from their own table column, and
- * header-aware key tables (`# | Answer | Vocabulary word`).
- */
-
 import {
   isHeading,
   keySectionHeading,
@@ -23,11 +16,9 @@ import {
 
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
-/** `ITEM 3`, `Item 3`, `Question 3` opening a block. */
 const ITEM_OPEN = /^\s*(?:item|question)\s+(\d{1,3})\b\s*[:.)]?\s*(.*)$/i;
 const PART_SPLIT = /\bpart\s+([a-d])\b\s*[:.)]?/gi;
 const CORRECT = /\bcorrect\s+answers?\s*:\s*/i;
-/** Where the answer text stops inside a block. */
 const ANSWER_END =
   /\b(?:distractor|scoring|rationale|explanation|standards?|dok|part\s+[a-d]\b)/i;
 const POINTS = /\b(\d{1,2})\s*(?:points?|pts?)\b/i;
@@ -35,7 +26,6 @@ const NOT_SCORED = /\bnot\s+scored\b|\banswers?\s+(?:will|may)\s+vary\b/i;
 const RUBRIC =
   /\brubric\b|\bsample\s+(?:answer|response)\b|\b[0-4]\s*(?:points?|pts?)\s*[:\-–]/i;
 
-/** A column band per page (PDF) or a column index (Word, RTF). */
 type Column =
   | { kind: 'band'; bands: Map<number, number[]>; band: Map<number, number> }
   | { kind: 'index'; index: number };
@@ -44,7 +34,6 @@ function pageOf(line: DocLine): number {
   return line.page ?? 0;
 }
 
-/** The segment of `line` that sits in `column`, or null. */
 function cellIn(line: DocLine, column: Column): DocSegment | null {
   const segments = lineSegments(line);
   if (column.kind === 'index') return segments[column.index] ?? null;
@@ -58,10 +47,8 @@ function cellIn(line: DocLine, column: Column): DocSegment | null {
   return { text: inBand.map((s) => s.text).join(' ') };
 }
 
-/** Letters, `a, b`, or `c <text>` after "Correct Answer:". */
 function answerFrom(raw: string): Pick<KeyItem, 'answer' | 'ordering'> {
   const text = tidy(raw.split(ANSWER_END)[0] ?? '');
-  // `1 first event 2 second event …`: an ordering answer.
   const ordered = [
     ...text.matchAll(/(?:^|\s)(\d{1,2})[.)]?\s+(.+?)(?=\s+\d{1,2}[.)]?\s+|$)/g),
   ];
@@ -81,13 +68,7 @@ function answerFrom(raw: string): Pick<KeyItem, 'answer' | 'ordering'> {
   return { answer: text };
 }
 
-/** One item block's text into key items, one per part. */
-function itemsFromBlock(
-  item: number,
-  text: string,
-  /** The block's rows across every column, where a Scoring Rules column prints points. */
-  rows: string
-): KeyItem[] {
+function itemsFromBlock(item: number, text: string, rows: string): KeyItem[] {
   const points = POINTS.exec(text) ?? POINTS.exec(rows);
   const flags = {
     ...(points ? { points: Number(points[1]) } : {}),
@@ -105,7 +86,6 @@ function itemsFromBlock(
             parts[i + 1]?.index ?? text.length
           ),
         }));
-  // A block's points are the whole item's when it has parts (R12).
   const shared =
     pieces.length > 1 && flags.points !== undefined
       ? { pointsForItem: true }
@@ -113,7 +93,6 @@ function itemsFromBlock(
   const items: KeyItem[] = [];
   for (const piece of pieces) {
     const correct = CORRECT.exec(piece.text);
-    // "Question 3: B" with nothing else is a list entry in block form.
     const bare = /^\s*[:.)\-–]?\s*([a-f]|true|false)\s*$/i.exec(piece.text);
     const answer = correct
       ? answerFrom(piece.text.slice((correct.index ?? 0) + correct[0].length))
@@ -131,11 +110,6 @@ function itemsFromBlock(
   return items;
 }
 
-/**
- * Publisher item blocks (R11.3): an `ITEM n` column holding the stem and the
- * correct answer, beside Distractor Analysis and Scoring Rules columns that
- * are ignored. Only the column the ITEM lines sit in is read.
- */
 export function itemBlockKey(lines: readonly DocLine[]): KeyItem[] {
   const opens = lines
     .map((line, i) => ({
@@ -189,7 +163,6 @@ export function itemBlockKey(lines: readonly DocLine[]): KeyItem[] {
     open = null;
   };
   for (const line of lines) {
-    // "Section 2" printed across the table, or in the ITEM column.
     const heading = keySectionHeading(tidy(lineSegments(line)[0]?.text ?? ''));
     if (heading && !ITEM_OPEN.test(line.text)) {
       close();
@@ -220,10 +193,6 @@ const NUMBER_HEADER =
 const ANSWER_HEADER = /^(?:answers?|keys?|correct(?:\s+answers?)?|ans\.?)$/i;
 const POINTS_HEADER = /^(?:points?|pts\.?|score|value)$/i;
 
-/**
- * Header-aware key tables (R11.4): a header row naming a number column and an
- * answer column, repeated side by side or not. Other columns are ignored.
- */
 export function tableKey(lines: readonly DocLine[]): KeyItem[] {
   const items: RawKeyItem[] = [];
   for (let i = 0; i < lines.length; i += 1) {
@@ -254,7 +223,6 @@ export function tableKey(lines: readonly DocLine[]): KeyItem[] {
       if (positions.every((x) => x === undefined)) {
         return segments.map((s) => tidy(s.text));
       }
-      // A PDF row: each segment goes to the header column it starts under.
       const cells = header.map(() => '');
       for (const s of segments) {
         if (s.x === undefined) continue;
@@ -293,10 +261,6 @@ export function tableKey(lines: readonly DocLine[]): KeyItem[] {
   return withKeySections(items);
 }
 
-/**
- * Every answer a key file gives (R11): a test bank's answer section, publisher
- * item blocks, a headed key table, or a numbered list, in that order of trust.
- */
 export function readKeyItems(
   lines: readonly DocLine[],
   options: ReaderOptions = {}

@@ -45,7 +45,6 @@ describe('meetsMinTier', () => {
     }
   });
 
-  // Full tier × minTier matrix: free < org < internal.
   const matrix: [UserTier, UserTier, boolean][] = [
     ['free', 'free', true],
     ['free', 'org', false],

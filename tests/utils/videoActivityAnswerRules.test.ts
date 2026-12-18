@@ -5,7 +5,6 @@ import { videoActivityAnswerRules } from '@/utils/videoActivityAnswerRules';
 import { questionOptions } from '@/utils/videoActivityOptions';
 import type { VideoActivitySession } from '@/types';
 
-// Same cases the server check (functions/src/videoActivityGrade.ts) runs, so the two can't drift.
 interface AnswerRulesCase {
   name: string;
   settings: VideoActivitySession['settings'];

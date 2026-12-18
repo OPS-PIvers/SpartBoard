@@ -1,4 +1,3 @@
-// Equations in the question prompt: the insert/edit panel and the drawn preview under the prompt box.
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { PromptText } from '@/components/common/PromptText';
@@ -8,7 +7,6 @@ const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
 
-/** An equation being written; `start`/`end` is the prompt range it replaces. */
 export interface PromptEquationDraft {
   start: number;
   end: number;
@@ -57,7 +55,6 @@ export const PromptEquationPanel: React.FC<{
   </div>
 );
 
-/** How the prompt looks to students, with each equation a button that opens it for editing. */
 export const PromptMathPreview: React.FC<{
   text: string;
   onEdit: (index: number) => void;

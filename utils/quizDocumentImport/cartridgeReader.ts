@@ -1,13 +1,3 @@
-/**
- * Reads a Common Cartridge (.imscc) — the export an LMS like Schoology gives
- * you — into the same `ExtractedQuiz` every other reader produces.
- *
- * A cartridge is not a document: it is a zip whose `imsmanifest.xml` points at
- * QTI 1.2 XML files, one `<item>` per question. That is a better source than a
- * printed test, because QTI records which choice is correct, so the answer key
- * comes with the questions rather than having to be found in the prose.
- */
-
 import { joinBlanks } from '@/utils/quizFibBlanks';
 import DOMPurify from 'dompurify';
 import JSZip from 'jszip';
@@ -32,7 +22,6 @@ import { ownEntry, rasterTypeOf, verifiedRaster } from './rasterPicture';
 const MANIFEST = 'imsmanifest.xml';
 const FILE_BASE = /\$IMS-?CC-?FILEBASE\$\/?/gi;
 
-/** Extensions Quiz can show as an image stimulus. */
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -57,7 +46,6 @@ const firstDescendant = (
 const childrenNamed = (root: Element, name: string): Element[] =>
   Array.from(root.children).filter((el) => localName(el) === name);
 
-/** `<mattext>` text; a stem keeps its line breaks, a choice or term is one line. */
 function materialText(
   root: Element | null,
   layout: 'lines' | 'inline' = 'inline'
@@ -68,7 +56,6 @@ function materialText(
   if (!root) return { text: '', imageSrcs: [] };
   const parts: string[] = [];
   const imageSrcs: string[] = [];
-  // QTI's own picture element, which some exports use instead of an <img> in the HTML.
   for (const matimage of descendants(root, 'matimage')) {
     const uri = matimage.getAttribute('uri')?.trim();
     if (uri) imageSrcs.push(uri);
@@ -100,7 +87,6 @@ function materialText(
   return { text, imageSrcs };
 }
 
-/** The `question_type` an LMS writes into the item's metadata. */
 function metadataField(item: Element, label: string): string {
   for (const field of descendants(item, 'qtimetadatafield')) {
     const name = firstDescendant(field, 'fieldlabel')?.textContent?.trim();
@@ -111,11 +97,6 @@ function metadataField(item: Element, label: string): string {
   return '';
 }
 
-/**
- * The idents a scoring condition accepts. QTI marks the right answer by
- * pointing a `respcondition` that sets a score at a choice's ident, so this is
- * where the answer key lives.
- */
 function correctIdents(item: Element, multi: boolean): Map<string, string[]> {
   const byResponse = new Map<string, string[]>();
   const processing = firstDescendant(item, 'resprocessing');
@@ -128,14 +109,11 @@ function correctIdents(item: Element, multi: boolean): Map<string, string[]> {
       return name.includes('score') && Number.isFinite(value) && value > 0;
     });
     if (!scores) continue;
-    // A condition under `<not>` names a wrong answer, not a right one.
     if (!multi && descendants(condition, 'not').length > 0) continue;
 
     for (const equal of descendants(condition, 'varequal')) {
-      // A choice-all item mixes right choices with wrong ones under `<not>`.
       if (underNot(equal, condition)) continue;
       const respident = equal.getAttribute('respident') ?? '';
-      // An empty value is kept: some exports give a choice the ident "".
       const value = (equal.textContent ?? '').trim();
       byResponse.set(respident, [...(byResponse.get(respident) ?? []), value]);
     }
@@ -158,7 +136,6 @@ interface Choice {
   imageSrcs: string[];
 }
 
-/** One `<response_lid>`: the prompt it belongs to and the choices under it. */
 function choicesOf(responseLid: Element): Choice[] {
   return descendants(responseLid, 'response_label').map((label) => {
     const { text, imageSrcs } = materialText(label);
@@ -166,13 +143,11 @@ function choicesOf(responseLid: Element): Choice[] {
   });
 }
 
-/** Quiz choices are words, so a choice's picture moves to the question and a picture-only choice gets a label. */
 function moveChoiceImages(
   choices: Choice[],
   imageSrcs: string[],
   warnings: string[]
 ): Choice[] {
-  // Letters count only the choices that will be offered, as blank ones are dropped.
   let shown = 0;
   return choices.map((choice) => {
     if (!choice.text && choice.imageSrcs.length === 0) return choice;
@@ -185,7 +160,6 @@ function moveChoiceImages(
   });
 }
 
-/** Drops an empty key ident unless a choice really carries the ident "". */
 const offered = (idents: readonly string[], choices: Choice[]): string[] =>
   idents.filter((id) => id !== '' || choices.some((c) => c.ident === ''));
 
@@ -195,7 +169,6 @@ const asOptions = (choices: Choice[]): ExtractedOption[] =>
     text: choice.text,
   }));
 
-/** Common Cartridge states the type as a `cc_profile`; Canvas writes `question_type`. */
 function typeFromProfile(
   profile: string,
   multi: boolean
@@ -215,7 +188,6 @@ function typeFromProfile(
   return null;
 }
 
-/** Question types an LMS writes; anything unknown is decided by its shape. */
 function typeOf(
   declared: string,
   profile: string,
@@ -245,7 +217,6 @@ function typeOf(
   return 'free-response';
 }
 
-/** Matching comes back as the pipe-separated pairs `QuizQuestion` stores. */
 function matchingPairs(
   item: Element,
   responseLids: Element[],
@@ -256,8 +227,6 @@ function matchingPairs(
   const imageSrcs: string[] = [];
   for (const [index, lid] of responseLids.entries()) {
     const ident = lid.getAttribute('ident') ?? '';
-    // The term is the material directly under the prompt; `descendants` would
-    // swallow the choice list with it.
     const termParts = childrenNamed(lid, 'material').map((m) =>
       materialText(m)
     );
@@ -297,7 +266,6 @@ function matchingPairs(
   return { answer: pairs.join('|'), warnings, imageSrcs };
 }
 
-/** Canvas "fill in multiple blanks": one response per `[name]` in the stem, which becomes `___`. */
 function fillInMultipleBlanks(
   responseLids: Element[],
   correct: Map<string, string[]>,
@@ -345,11 +313,9 @@ function toQuestion(
   const declared = metadataField(item, 'question_type');
   const profile = metadataField(item, 'cc_profile');
   const type = typeOf(declared, profile, responseLids, multi);
-  // Canvas "multiple dropdowns": each blank offers its own list of choices.
   const dropdown = declared.toLowerCase().includes('dropdown');
   let blankFields: ChoiceBlankFields = {};
 
-  // The stem is the material that is not inside a choice list.
   const stemHolders = presentation
     ? childrenNamed(presentation, 'material')
     : [];
@@ -378,7 +344,6 @@ function toQuestion(
       stem.imageSrcs,
       warnings
     );
-    // A choice with no words can't be offered to students.
     options = asOptions(choices.filter((c) => c.text));
     const ident = responseLids[0].getAttribute('ident') ?? '';
     const wanted = offered(
@@ -386,8 +351,6 @@ function toQuestion(
       choices
     );
     if (wanted.length > 1) {
-      // Quiz scores one right answer, so guessing which would mark students
-      // wrong on the others.
       warnings.push(
         'This question had more than one correct answer in the export, so none was kept — pick one in the editor.'
       );
@@ -468,7 +431,6 @@ const unzipCapped = (entry: JSZip.JSZipObject, budget: UnzipBudget) =>
 const unzipText = (entry: JSZip.JSZipObject, budget: UnzipBudget) =>
   unzipTextWith(entry, budget, CARTRIDGE_TOO_LARGE);
 
-/** Turns HTML-only named entities (`&iacute;`) into numeric ones, which XML accepts. */
 function defineHtmlEntities(xml: string): string {
   const decoder = new DOMParser();
   const decoded = new Map<string, string>();
@@ -489,7 +451,6 @@ function defineHtmlEntities(xml: string): string {
   });
 }
 
-/** Every QTI item in one XML file, in the order the file lists them. */
 function itemsIn(xml: string): { title: string; items: Element[] } | null {
   const doc = new DOMParser().parseFromString(
     defineHtmlEntities(xml),
@@ -504,7 +465,6 @@ function itemsIn(xml: string): { title: string; items: Element[] } | null {
   return { title: holder?.getAttribute('title')?.trim() ?? '', items };
 }
 
-/** A stray `%` in an export's path must not throw the whole import away. */
 function decodePath(raw: string): string {
   try {
     return decodeURIComponent(raw);
@@ -513,7 +473,6 @@ function decodePath(raw: string): string {
   }
 }
 
-/** `$IMS-CC-FILEBASE$/media/a.png` and `../web_resources/a.png` alike. */
 function zipPathFor(src: string, zip: JSZip): string | null {
   const cleaned = decodePath(src.replace(FILE_BASE, ''))
     .replace(/^\.{1,2}\//, '')
@@ -533,10 +492,8 @@ interface Picture {
   name: string;
 }
 
-/** A picture, or where it failed: inside the zip or on another website. */
 type PictureResult = { picture: Picture } | { failed: 'zip' | 'remote' };
 
-/** Types a linked picture may arrive as; SVG is left out because it can carry script. */
 const REMOTE_IMAGE_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -546,7 +503,6 @@ const REMOTE_IMAGE_TYPES: Record<string, string> = {
 
 const DATA_URI = /^data:(image\/(?:png|jpeg|gif|webp));base64,([\s\S]*)$/i;
 
-/** How many linked pictures are copied at once. */
 const REMOTE_CONCURRENCY = 4;
 
 function fromDataUri(src: string): Picture | null {
@@ -568,7 +524,6 @@ function fromDataUri(src: string): Picture | null {
   }
 }
 
-/** The file name a linked picture is labelled with. */
 function remoteName(src: string, contentType: string): string {
   const ext = REMOTE_IMAGE_TYPES[contentType] ?? 'png';
   try {
@@ -580,7 +535,6 @@ function remoteName(src: string, contentType: string): string {
   }
 }
 
-/** Finds each picture once, however many questions or banks point at it. */
 function pictureFinder(
   zip: JSZip,
   budget: UnzipBudget,
@@ -640,7 +594,6 @@ function pictureFinder(
       };
     } catch (err) {
       if (err instanceof DocumentTooLargeError) throw err;
-      // A picture that will not unzip is one row's note, not a failed import.
       console.warn('[quizDocumentImport] could not unzip a picture', err);
       return { failed: 'zip' };
     }
@@ -655,7 +608,6 @@ function pictureFinder(
   };
 }
 
-/** Starts the linked pictures a few at a time, so a big export doesn't wait on each in turn. */
 async function prefetchRemote(
   srcs: readonly string[],
   find: (src: string) => Promise<PictureResult>
@@ -677,7 +629,6 @@ const pictureNote = (count: number, where: 'zip' | 'remote'): string => {
     : `${what} linked from another website couldn’t be copied — add ${them} in the editor.`;
 };
 
-/** Swaps each question's picture `src`s for image ids, noting any picture that didn't come in. */
 async function attachCartridgeImages(
   questions: ExtractedQuestion[],
   find: (src: string) => Promise<PictureResult>
@@ -721,7 +672,6 @@ async function attachCartridgeImages(
 const NOT_A_CARTRIDGE =
   'That doesn’t look like an LMS export. Upload the .imscc file the LMS gave you, not a zip you made yourself.';
 
-/** Reads the one test in a cartridge; several means the first is taken. */
 export async function readCartridge(
   file: Blob,
   fallbackTitle: string,
@@ -772,27 +722,18 @@ export async function readCartridge(
   };
 }
 
-/* ─── Every question bank in a collection export ─────────────────────── */
-
-/** One question bank, or one quiz or test, in an LMS collection export. */
 export interface CartridgeBank {
-  /** The manifest's resource identifier, unique within the export. */
   id: string;
   title: string;
-  /** Folder names from the collection's top down to the bank, not including it. */
   folderPath: string[];
   questions: ExtractedQuestion[];
   images: ExtractedImage[];
 }
 
 export interface CartridgeBankCollection {
-  /** The collection's name, without the LMS's "Home : " breadcrumb. */
   title: string;
-  /** In the order the export lists them, empty banks included. */
   banks: CartridgeBank[];
-  /** Quizzes and tests in the export, which a bank import leaves out. */
   skippedTests: number;
-  /** Question banks in the export, which a quiz import leaves out. */
   skippedBanks: number;
 }
 
@@ -801,7 +742,6 @@ const isBankResource = (type: string): boolean => /question-?bank/i.test(type);
 const isTestResource = (type: string): boolean =>
   /imsqti/i.test(type) && /assessment/i.test(type);
 
-/** "Home : World History Tests" → "World History Tests". */
 export function collectionTitle(raw: string, fallback: string): string {
   const last =
     raw
@@ -817,7 +757,6 @@ interface ManifestBankRef {
   folderPath: string[];
 }
 
-/** The items the manifest's outline lists, each with the folders above it. */
 function outlinedBanks(
   manifest: Document,
   bankIds: ReadonlySet<string>
@@ -841,7 +780,6 @@ function outlinedBanks(
   return refs;
 }
 
-/** The file a manifest resource points at. */
 function resourceHref(resource: Element): string {
   return (
     resource.getAttribute('href') ??
@@ -850,7 +788,6 @@ function resourceHref(resource: Element): string {
   );
 }
 
-/** Reads every question bank (or every quiz, with `read: 'tests'`) in a collection export, keeping the folder each sat in. */
 export async function readCartridgeBanks(
   file: Blob,
   fallbackTitle: string,
@@ -894,7 +831,6 @@ export async function readCartridgeBanks(
     else if (isBank) skippedBanks += 1;
   }
 
-  // Items the outline leaves out still come in, at the top.
   const outlined = outlinedBanks(manifest, new Set(bankResources.keys()));
   const listed = new Set(outlined.map((r) => r.resourceId));
   const refs = [
@@ -957,25 +893,16 @@ export async function readCartridgeBanks(
   };
 }
 
-/* ─── Pages, files, links and discussions in a course export (IMPORT D19) ── */
-
 export type CourseMaterialKind = 'page' | 'file' | 'link' | 'discussion';
 
-/** One non-question item in a course export, in the folder it sat in. */
 export interface CourseMaterial {
-  /** The manifest's resource identifier, unique within the export. */
   id: string;
   kind: CourseMaterialKind;
   title: string;
-  /** Folder names from the course down to the item, not including it. */
   folderPath: string[];
-  /** A page's or discussion prompt's words, one line per paragraph. */
   text?: string;
-  /** A link's address (http or https only). */
   url?: string;
-  /** A file's name, as the teacher uploaded it. */
   fileName?: string;
-  /** A file's path inside the export, for `readCourseFile`. */
   zipPath?: string;
 }
 
@@ -991,7 +918,6 @@ const isWebContent = (type: string): boolean =>
   /learning-application-resource/i.test(type);
 const PAGE_FILE = /\.x?html?$/i;
 
-/** Every outline item that points at a resource, with the folders above it. */
 function outlinedRefs(manifest: Document): ManifestBankRef[] {
   const refs: ManifestBankRef[] = [];
   const visit = (item: Element, path: string[]): void => {
@@ -1008,7 +934,6 @@ function outlinedRefs(manifest: Document): ManifestBankRef[] {
   return refs;
 }
 
-// A parsed document never runs scripts or loads pictures, so the HTML is only read.
 const parseHtml = (html: string): Document =>
   new DOMParser().parseFromString(html, 'text/html');
 
@@ -1057,7 +982,6 @@ function manifestCourseTitle(manifest: Document, fallback: string): string {
   return collectionTitle(raw, fallback);
 }
 
-/** Reads the pages, files, links and discussion prompts in a course export; quizzes and banks come from `readCartridgeBanks`. */
 export async function readCourseMaterials(
   file: Blob,
   fallbackTitle: string,
@@ -1073,7 +997,6 @@ export async function readCourseMaterials(
 
   const outlined = outlinedRefs(manifest);
   const listed = new Set(outlined.map((r) => r.resourceId));
-  // Links and discussions the outline leaves out still come in, at the top; loose web files are page attachments.
   const loose = [...resources.entries()]
     .filter(([id, r]) => {
       const type = r.getAttribute('type') ?? '';
@@ -1146,13 +1069,11 @@ export async function readCourseMaterials(
   };
 }
 
-/** Reads files out of a course export one at a time, opening the zip once; each is refused past `maxBytes` unpacked. */
 export function courseFileReader(
   file: Blob
 ): (material: CourseMaterial, maxBytes: number) => Promise<File> {
   let opened: Promise<JSZip> | null = null;
   return async (material, maxBytes) => {
-    // A failed open is forgotten, so Retry opens the zip again.
     opened ??= new JSZip().loadAsync(file).catch((err: unknown) => {
       opened = null;
       throw err;

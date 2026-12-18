@@ -224,7 +224,6 @@ describe('GuidedLearningPlayer keyboard scope', () => {
       if (sel === ':hover') return this === rootA;
       return matches.call(this, sel);
     });
-    // Focus in B while the pointer rests on A, whose listener runs first.
     const nextB = within(rootB).getByRole('button', { name: /next step/i });
     nextB.focus();
     fireEvent.keyDown(nextB, { key: 'ArrowRight' });

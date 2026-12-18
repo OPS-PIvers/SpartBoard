@@ -38,7 +38,6 @@ const SECRETS = {
   tenantUrl: 'https://tenant.example',
 };
 
-/** A Firestore stub holding member docs by path and mock-class member emails. */
 function fakeDb(
   members: Record<string, admin.firestore.DocumentData>,
   mockMembers: string[] = []
@@ -97,7 +96,6 @@ describe('isDistrictStaffEmail', () => {
     expect(await isDistrictStaffEmail(db, 'Pat.Teacher@orono.k12.mn.us')).toBe(
       true
     );
-    // A student on the same domain has no member doc.
     expect(await isDistrictStaffEmail(db, '704522@orono.k12.mn.us')).toBe(
       false
     );

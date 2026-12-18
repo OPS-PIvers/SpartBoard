@@ -1,4 +1,3 @@
-// A Synced collaborator edits an Activity Wall another member of the shared board owns.
 import { isDistrictStaffEmail } from './districtStaff';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -56,16 +55,13 @@ export interface SharedWallEditInput {
   ownerUid: string;
   activityId: string;
   changes: Record<string, unknown>;
-  /** The caller's own classes on this wall; undefined leaves them alone. */
   myClassIds?: string[];
 }
 
 export interface SharedWallEditDeps {
   db: admin.firestore.Firestore;
   now?: () => number;
-  /** Staff member doc check; students share the district domain. */
   isStaff: (email: string) => Promise<boolean>;
-  /** The ids not on the caller's verified class list; defaults to verified_classes. */
   unverifiedClassIds?: (
     uid: string,
     ids: readonly string[]
@@ -137,13 +133,11 @@ const inRange = (
     ? value
     : invalid(`${field} is not valid.`);
 
-// Leaflet hands back unwrapped longitudes from a repeated world copy.
 const wrapLng = (lng: unknown): unknown =>
   typeof lng === 'number' && Number.isFinite(lng)
     ? ((((lng + 180) % 360) + 360) % 360) - 180
     : lng;
 
-// Background utilities only, so a colleague can't slip layout classes into the owner's library cards.
 const BACKGROUND_CLASSES =
   /^(?:(?:bg|from|via|to)-\S+|\[background-[^\]\s]+\])(?: (?:(?:bg|from|via|to)-\S+|\[background-[^\]\s]+\]))*$/;
 
@@ -170,7 +164,6 @@ const parseAppearance = (value: unknown) => {
   return { kind, value: raw };
 };
 
-/** Only the wall setup the editor changes; identity, timestamps and rosters stay the owner's. */
 export function parseWallChanges(raw: unknown): Record<string, unknown> {
   if (raw === undefined) return {};
   if (!isRecord(raw)) invalid('changes is not valid.');
@@ -224,7 +217,6 @@ export function parseWallChanges(raw: unknown): Record<string, unknown> {
           invalid('allowedTypes is not valid.');
         types[type] = on;
       }
-      // Text stays on unless turned off; a wall needs one way to post.
       if (types.text === false && !MEDIA_TYPES.some((t) => types[t] === true))
         invalid('allowedTypes is not valid.');
       out.allowedTypes = types;
@@ -325,7 +317,6 @@ export async function handleSaveSharedActivityWall(
     if (!sessionSnap.exists || !entrySnap.exists)
       throw new HttpsError('not-found', 'Wall not found.');
     const access: Record<string, unknown> = accessSnap.data() ?? {};
-    // Entries pin the share's host so a re-created share id grants nothing.
     const entryKey = `${input.shareId}/${String(share.originalAuthor)}`;
     if (!storedIds(access.boardShareIds).includes(entryKey))
       throw new HttpsError('permission-denied', 'Wall not on this board.');
@@ -340,14 +331,12 @@ export async function handleSaveSharedActivityWall(
 
     let classIds = effectiveWallClassIds(entry);
     if (input.myClassIds) {
-      // A colleague's classes sit beside the owner's, so they can never take the owner's off.
       if (ownerClassIds(entry).length === 0 && input.myClassIds.length > 0)
         throw new HttpsError(
           'failed-precondition',
           'Only the owner can turn on class targeting for this wall.'
         );
       const members = memberClassMap(entry.memberClassIds);
-      // Only a class the colleague is adding to their own list must be on their verified list.
       const mine = new Set(members[caller.uid] ?? []);
       const added = input.myClassIds.filter((id) => !mine.has(id));
       if ((await checkClasses(caller.uid, added)).length > 0)

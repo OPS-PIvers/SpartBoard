@@ -18,13 +18,11 @@ export interface TimedNotesListProps {
   onChange: (next: WrittenAnswerAnnotation[]) => void;
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
-  /** Moves the player to a note's moment, in ms. */
   onSeek: (ms: number) => void;
   disabled?: boolean;
   rubric?: Rubric;
 }
 
-/** Time-stamped grading notes under a take player, shared by audio and whiteboard. */
 export const TimedNotesList: React.FC<TimedNotesListProps> = ({
   annotations,
   onChange,

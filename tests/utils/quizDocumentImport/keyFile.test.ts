@@ -1,9 +1,3 @@
-/**
- * The separate answer key file (D8). A key that quietly half-applied would be
- * worse than none: the teacher would assign a test whose key is wrong on the
- * questions the match missed, and find out from a student's marked paper.
- * So every mismatch is a note on the row it belongs to.
- */
 import { describe, it, expect } from 'vitest';
 import {
   keyFromLines,
@@ -100,8 +94,6 @@ describe('keyFromLines', () => {
   });
 
   it('keeps the first answer when a number is listed twice', () => {
-    // A repeated block is likelier a header than a correction, and taking
-    // the later one silently would be invisible to the teacher.
     const key = keyFromLines([{ text: '1. B' }, { text: '1. C' }]);
     expect(key.get(1)).toBe('B');
   });

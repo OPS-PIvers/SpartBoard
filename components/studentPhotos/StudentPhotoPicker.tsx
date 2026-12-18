@@ -7,7 +7,6 @@ import {
   type StudentPhotoTarget,
 } from './useStudentPhotoPicker';
 
-/** One shared photo picker for a list of student rows, such as the Edit Class table. */
 export const StudentPhotoPickerProvider: React.FC<{
   tourScope: { type: string; field: string };
   notify?: StudentPhotoNotify;
@@ -22,7 +21,6 @@ export const StudentPhotoPickerProvider: React.FC<{
   );
 };
 
-/** A student's photo, or an add-photo icon when there is none; tapping it opens the shared picker. */
 export const StudentPhotoButton: React.FC<{
   target: StudentPhotoTarget;
   size?: number;

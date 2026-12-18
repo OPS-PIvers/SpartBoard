@@ -61,9 +61,7 @@ const categoryOfFolder = (
   folderId: string
 ) => categories.find((c) => c.folders.some((f) => f.id === folderId));
 
-/** Where a tour's FreshService article goes and how it is labelled, with a check of the steps before it is sent. */
 export const FreshserviceSendDialog: React.FC<{
-  /** The published copy. */
   set: GuidedLearningSet;
   labels: StepsLabels;
   kind?: FreshserviceTourKind;
@@ -96,7 +94,6 @@ export const FreshserviceSendDialog: React.FC<{
     loadFreshserviceCatalog(setId, kind)
       .then((c) => {
         if (cancelled) return;
-        // A live tour's first article goes to the SpartBoard folder, offered as a new one when the site lacks it.
         const named =
           kind === 'live' && !c.saved ? liveTourFolderOf(c.categories) : null;
         const offerNew = kind === 'live' && !c.saved && !named;
@@ -171,7 +168,6 @@ export const FreshserviceSendDialog: React.FC<{
         const made = await createFreshserviceCategory(name, kind);
         if (!made.id) throw new Error('FreshService is not set up');
         catId = made.id;
-        // Kept in the form, so a retry after a later failure doesn't make it twice.
         categories = [...categories, { id: catId, name, folders: [] }];
         setCatalog({ ...catalog, categories });
         setCategoryId(catId);

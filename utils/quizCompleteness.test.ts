@@ -41,9 +41,6 @@ describe('isQuestionAnswered', () => {
 });
 
 describe('countAnsweredQuestions', () => {
-  // Legacy shape: every production document written before this field
-  // existed has no `unresponded` key anywhere, so presence must still mean
-  // answered and absence must still mean unanswered.
   it('behaves exactly like presence-counting on legacy-shape answers', () => {
     const answers: CompletenessAnswer[] = [
       { questionId: 'q1' },

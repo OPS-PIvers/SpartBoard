@@ -1,11 +1,3 @@
-/**
- * QuizAssignmentSettingsModal — edit the settings for a single assignment.
- *
- * Behavior (attempts, shuffles, integrity, feedback, gamification) is editable
- * on a launched assignment; the session mode stays fixed. Also edits the due
- * date, targeting fields, and PLC results sharing (D12).
- */
-
 import {
   assignPasswordsFromSaved,
   editPasswordsRequest,
@@ -92,28 +84,19 @@ interface QuizAssignmentSettingsModalProps {
   assignment: QuizAssignment;
   rosters: ClassRoster[];
   onClose: () => void;
-  /** `overridesByKey` is set when the Modifications step changed someone's rules. */
   onSave: (
     patch: QuizAssignmentSettingsPatch,
     extra?: {
       overridesByKey?: Record<string, StudentOverride>;
-      /** Set when the students picked within a class changed. */
       classes?: AssignClassesValue;
     }
   ) => Promise<void> | void;
-  /** The assigned questions and the languages the session serves, for the Modifications step. */
   loadEditContext?: () => Promise<SettingsEditContext>;
-  /** The same, already in hand (the live monitor); skips the load. */
   editContext?: SettingsEditContext;
-  /** True when the teacher belongs to at least one PLC. */
   canShareWithPlc?: boolean;
-  /** Opens the "Share results with PLC…" picker (unlinked assignments). */
   onShareResults?: () => void;
-  /** Clears the PLC results link (linked assignments). */
   onStopSharing?: () => void | Promise<void>;
-  /** Renders the stepper in place (the live monitor's Settings screen) instead of a dialog. */
   inline?: boolean;
-  /** Translation index and source language of the quiz, for the language advisory. */
   translation?: { sourceLanguage?: string };
 }
 
@@ -127,36 +110,15 @@ const NO_EDIT_CONTEXT: SettingsEditContext = {
   servedLocales: [],
 };
 
-/** Options object driven through AssignModal's `options` generic. */
 interface SettingsOptions {
   className: string;
-  /** Unified roster picker state (rosterIds[]). */
   picker: AssignClassPickerValue;
 }
 
-/**
- * Hydrate the unified picker value from a (possibly legacy) assignment.
- *
- * Precedence:
- *   1. `a.rosterIds` — new post-unification assignments store these directly.
- *   2. legacy fallback — derive rosterIds from the stored `periodNames`
- *      (match against `roster.name`) so an existing assignment opens with the
- *      right classes preselected. Quiz assignments never carried `classIds`
- *      on the assignment doc (legacy ClassLink targeting lived on the session
- *      doc), so there's nothing to recover via `mapLegacyClassIdsToRosterIds`
- *      here — name-matching is the only legacy path.
- *
- * Unknown roster IDs / names simply drop out — the picker only shows rosters
- * the teacher still has, mirroring `resolveAssignmentTargets`.
- */
 function hydratePickerValue(
   a: QuizAssignment,
   rosters: ClassRoster[]
 ): AssignClassPickerValue {
-  // An explicit `rosterIds` (including `[]`) is authoritative and must
-  // short-circuit before the legacy periodNames path: `[]` means "no rosters
-  // selected", not "fall back to name-matching". Only an absent field
-  // (undefined) consults the legacy periodNames below.
   if (a.rosterIds !== undefined) {
     const existing = new Set(rosters.map((r) => r.id));
     const matched = a.rosterIds.filter((id) => existing.has(id));
@@ -215,7 +177,6 @@ export const QuizAssignmentSettingsModal: React.FC<
   const [targeting, setTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
-  // Only the Modifications step needs the questions, so only it waits for them.
   const needsContext =
     (!!givenContext || !!loadEditContext) &&
     getAssignmentWidgetKind(assignment) === 'quiz' &&
@@ -241,7 +202,6 @@ export const QuizAssignmentSettingsModal: React.FC<
   const editContext = !needsContext
     ? NO_EDIT_CONTEXT
     : (givenContext ?? loadedContext);
-  // Quiz passwords (flag `assignment-passwords`): loaded with whether this run can take one.
   const passwordsFlag =
     auth?.canAccessFeature?.('assignment-passwords') === true &&
     !isStaffAudience(assignment);
@@ -274,7 +234,6 @@ export const QuizAssignmentSettingsModal: React.FC<
       cancelled = true;
     };
   }, [assignment.id]);
-  // Until the teacher picks one, the Final score row shows the Gradebook's saved choice.
   const shownBehavior: QuizBehaviorSettings =
     behavior.finalScore === undefined && savedPolicy
       ? { ...behavior, finalScore: savedPolicy }
@@ -324,7 +283,6 @@ export const QuizAssignmentSettingsModal: React.FC<
     return out;
   };
 
-  // Null until the teacher changes a class's picked students.
   const [pickEdits, setPickEdits] = useState<
     AssignClassesValue['studentsByClass'] | null
   >(null);
@@ -339,11 +297,9 @@ export const QuizAssignmentSettingsModal: React.FC<
   const [initialClassIds] = useState(() =>
     options.picker.rosterIds.slice().sort()
   );
-  // A per-period session gates each class on its row, so a class change adds or removes rows.
   const hasPeriodRows =
     !!assignment.accessMode &&
     Object.keys(assignment.periodAccess ?? {}).length > 0;
-  // Clearing every class would open the quiz to any PIN and hide all work, so Save needs one.
   const classRequired = hasPeriodRows || initialClassIds.length > 0;
   const classRowFields = (
     selected: ClassRoster[]
@@ -366,23 +322,9 @@ export const QuizAssignmentSettingsModal: React.FC<
   const handleAssign = async (
     overridesByKey?: Record<string, StudentOverride>
   ) => {
-    // Intentionally pass empty strings (not undefined) so that clearing a
-    // field actually writes '' to Firestore. Using `|| undefined` would cause
-    // updateDoc to skip the field and leave the previous value in place.
-    // The PLC link is never part of this patch — the Share / Stop sharing
-    // actions write it through the widget's share hooks.
-
-    // Unified targeting: derive both `rosterIds` (new source of truth) and
-    // `periodNames` (back-compat read path) from the selected rosters. Writing
-    // BOTH keeps existing readers (period-name fallback) working while moving
-    // the assignment into roster-ID space — `deriveSessionTargetsFromRosters`
-    // is the same derivation the create flow uses, so the two paths stay in
-    // lock-step on dedup. Unknown picked IDs (roster deleted after selection)
-    // drop out via the lookup.
     const selectedRosters = resolveSelectedRosters(options.picker, rosters);
     const targets = deriveSessionTargetsFromRosters(selectedRosters);
 
-    // Targeting rides the patch only when the classes changed, so a settings-only save hides no work.
     const classesChanged =
       selectedRosters
         .map((r) => r.id)
@@ -405,7 +347,6 @@ export const QuizAssignmentSettingsModal: React.FC<
         : {}),
       ...windowFields(),
       ...classRowFields(selectedRosters),
-      // Behavior rides the patch only when edited; sessionMode never does.
       ...(Object.keys(sessionOptionEdits).length > 0
         ? { sessionOptionEdits }
         : {}),
@@ -418,7 +359,6 @@ export const QuizAssignmentSettingsModal: React.FC<
         overridesByKey &&
         JSON.stringify(overridesByKey) !==
           JSON.stringify(assignment.overridesBySourcedId ?? {});
-      // A group's answer-choice rule becomes hidden options on the assigned questions, as at assign.
       const withChoices =
         changed && editContext?.quizData
           ? withQuizAnswerChoices(
@@ -453,7 +393,6 @@ export const QuizAssignmentSettingsModal: React.FC<
         );
       if (passwordReq) await saveQuizPasswords(passwordReq);
       const picked = behavior.finalScore;
-      // Until the saved choice has loaded, any explicit pick is written.
       if (user?.uid && picked !== undefined && picked !== savedPolicy) {
         await saveAttemptPolicy(user.uid, assignment.id, 'quiz', picked);
       }
@@ -464,9 +403,7 @@ export const QuizAssignmentSettingsModal: React.FC<
     }
   };
 
-  // The stepper edits Assessment assignments only; Review and live ones keep the full modal.
   if (getAssignmentWidgetKind(assignment) === 'quiz') {
-    // A Manual start has no dates to edit: the teacher starts and pauses each class.
     const manualStart =
       assignment.accessMode === 'assessment' &&
       Object.keys(assignment.periodAccess ?? {}).length > 0 &&
@@ -476,7 +413,6 @@ export const QuizAssignmentSettingsModal: React.FC<
         (assignment.closeAt != null &&
           assignment.closeAt === assignment.dueAt &&
           assignment.dueLocks === true));
-    // A Manual due date locks each class at the due (`dueLocks`), or `false` when late work is allowed.
     const manualDue =
       manualStart && assignment.dueLocks != null && assignment.dueAt != null
         ? manualDueFromMs(assignment.dueAt)
@@ -552,7 +488,6 @@ export const QuizAssignmentSettingsModal: React.FC<
             },
           ]
         : [];
-    // The steps wait for the questions so Modifications opens on the saved groups.
     if (!editContext)
       return (
         <div
@@ -587,7 +522,6 @@ export const QuizAssignmentSettingsModal: React.FC<
         onWhenChange={(next) => setAvailability(next.availability)}
         behavior={shownBehavior}
         onBehaviorChange={setBehavior}
-        // A staff assignment has no students to modify.
         {...(quizData && !isStaffAudience(assignment)
           ? {
               modifications: {

@@ -1,10 +1,3 @@
-// Parameterized over the 4 exclusive-choice radiogroups (Mode, Display Style,
-// Number Style, Alert Sound): pins that ArrowRight moves roving tabIndex to
-// the next option AND writes that option's value via onChange, for each
-// group's own options array/config field/default. Catches a copy/paste slip
-// (wrong options array or wrong config field wired to one group) that no
-// existing test would notice, since each group is otherwise hand-wired.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   render,
@@ -27,7 +20,6 @@ const GROUPS = [
   {
     name: 'Default Mode',
     configField: 'mode',
-    // [defaultIndex, valueAfterArrowRight]
     defaultIndex: 0,
     nextValue: 'stopwatch',
   },
@@ -46,21 +38,18 @@ const GROUPS = [
   {
     name: 'Default Alert Sound',
     configField: 'selectedSound',
-    // Default sound is 'Gong', the 3rd of ['Chime', 'Blip', 'Gong', 'Alert'].
     defaultIndex: 2,
     nextValue: 'Alert',
   },
   {
     name: 'Accent Color',
     configField: 'themeColor',
-    // Nothing selected by default — roving tabindex falls back to swatch 0 (slate, #1e293b).
     defaultIndex: 0,
     nextValue: '#ef4444', // red, the 2nd WIDGET_PALETTE entry
   },
   {
     name: 'Timer-End Traffic Light Color',
     configField: 'timerEndTrafficColor',
-    // Default is null, matching the 'None' option at index 0.
     defaultIndex: 0,
     nextValue: 'green',
   },

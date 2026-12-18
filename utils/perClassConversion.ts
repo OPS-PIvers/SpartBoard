@@ -1,4 +1,3 @@
-// Turns a whole-quiz gate (session status + openAt/closeAt) into per-class rows, so every quiz runs on one gate.
 import type {
   AccessMode,
   PauseSpan,
@@ -31,11 +30,9 @@ export interface WholeQuizSession extends PeriodAccessSessionFields {
 export interface PerClassConversion {
   accessMode: AccessMode;
   periodAccess: Record<string, PeriodAccess>;
-  /** A paused run becomes a running one whose classes are paused, so only the rows gate it. */
   resume: { pauseSpans: PauseSpan[] | null } | null;
 }
 
-/** Whether this session can move to per-class rows: a student-paced quiz with classes that is not ended. */
 export function canConvertToPerClass(
   session: WholeQuizSession | null | undefined
 ): boolean {
@@ -50,7 +47,6 @@ export function canConvertToPerClass(
   );
 }
 
-/** The per-class rows a whole-quiz session gets: its window on each class, its pause on each class. */
 export function perClassConversion(
   session: WholeQuizSession,
   rosters: readonly PeriodRoster[],
@@ -82,7 +78,6 @@ export function perClassConversion(
         : {}),
     };
   };
-  // Each assigned roster keys its row as a new assign would; class ids no roster explains keep their own.
   for (const id of session.rosterIds ?? []) {
     const roster = rosters.find((r) => r.id === id);
     if (roster) add(periodKeyForRoster(roster), roster);
@@ -96,7 +91,6 @@ export function perClassConversion(
   }
   if (Object.keys(periodAccess).length === 0) return null;
   return {
-    // Assignment mode keeps PIN joins working; rows that are not open still wait for Start.
     accessMode: 'assignment',
     periodAccess,
     resume: running
@@ -111,12 +105,10 @@ export function perClassConversion(
   };
 }
 
-/** The class row a response without one follows: its period name, else a signed-in student's first class (all start with the same gate). */
 export function backfillClassId(
   periodAccess: Record<string, PeriodAccess>,
   response: { classId?: unknown; classPeriod?: unknown; pin?: unknown }
 ): string | null {
-  // Only a missing class can be filled in; one already set stays.
   if (typeof response.classId === 'string' && response.classId !== '')
     return null;
   const keys = Object.keys(periodAccess);
@@ -130,7 +122,6 @@ export function backfillClassId(
   return keys.find((k) => periodAccess[k].verified) ?? null;
 }
 
-/** Whether a student can work now, reading a whole-quiz session as the per-class rows it would move to. */
 export function studentCanEnterAnyGate(
   session: WholeQuizSession,
   periodKeys: readonly string[],
@@ -147,7 +138,6 @@ export function studentCanEnterAnyGate(
   return studentCanEnter(gated, keys, uid, nowMs);
 }
 
-/** After an Unlock or Reopen: the quiz, its due or the student's class has closed for them, and no pass of theirs is still to come. */
 export function needsLetInToResume(
   session: WholeQuizSession & { dueLocks?: boolean; dueAt?: number | null },
   classId: string | null | undefined,
@@ -164,7 +154,6 @@ export function needsLetInToResume(
   );
 }
 
-/** An Unlock or Reopen pass lasts the rest of the teacher's day, so the student isn't timed out mid-attempt. */
 export function resumePassUntil(nowMs: number): number {
   const end = new Date(nowMs);
   end.setHours(23, 59, 59, 999);

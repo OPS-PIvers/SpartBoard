@@ -12,10 +12,8 @@ const targetOf = (thumb: ReturnType<typeof tourThumbnail>): FracRect | null => {
   return t && t.w > 0 && t.h > 0 ? t : null;
 };
 
-/** A Live tour's steps as the Steps view draws them, with each step's thumbnail (or legacy slide) as its picture. */
 export function stepsFromLiveTour(set: GuidedLearningSet): {
   steps: StepsViewStep[];
-  /** Each step's picture address, by step id. */
   urls: Record<string, string>;
 } {
   const urls: Record<string, string> = {};

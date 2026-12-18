@@ -366,7 +366,6 @@ describe('quoteInWriting', () => {
       let html = '';
       const len = next() % 12;
       for (let k = 0; k < len; k += 1) html += pieces[next() % pieces.length];
-      // The whole stripped text, wrapped in markers, matches only when every character agrees.
       const visible = legacyStrip(html)
         .replace(/&nbsp;/g, ' ')
         .replace(/&lt;/g, '<')

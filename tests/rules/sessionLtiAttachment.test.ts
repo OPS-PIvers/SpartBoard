@@ -1,5 +1,3 @@
-// Firestore rules regression: only the Schoology launch handler sets a session's ltiAttachment, which grade push trusts. Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

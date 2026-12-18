@@ -242,7 +242,6 @@ describe('who can save', () => {
       classlinkClassId: null,
       set: { timeMultiplier: 2 },
     });
-    // c2 belongs to another staff member's grant.
     await expect(
       save(stub, STAFF, {
         teacherUid: 't2',
@@ -250,7 +249,6 @@ describe('who can save', () => {
         set: { readAloud: true },
       })
     ).rejects.toThrow(/Not attached/);
-    // Staff can't pose as the teacher by leaving teacherUid out.
     await expect(
       save(stub, STAFF, { set: { readAloud: true } })
     ).rejects.toThrow(/No support staff/);

@@ -53,8 +53,6 @@ import type {
   QuizSession,
 } from '@/types';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 function makeQuestion(
   id: string,
   correctAnswer: string,
@@ -136,8 +134,6 @@ function makeRoster(
     })),
   };
 }
-
-// ─── Tests ──────────────────────────────────────────────────────────────────
 
 describe('quizScoreboard', () => {
   describe('canScoreResponse', () => {
@@ -258,7 +254,6 @@ describe('quizScoreboard', () => {
           { questionId: 'q1', answer: 'A', answeredAt: 100 },
           { questionId: 'q2', answer: 'B', answeredAt: 200 },
         ]);
-        // q1: 1pt * 1x = 1, q2: 1pt * 1.5x = 1.5 → total 2.5 → rounds to 3
         expect(getEarnedPoints(response, questions, session)).toBe(3);
       });
 
@@ -274,7 +269,6 @@ describe('quizScoreboard', () => {
           { questionId: 'q2', answer: 'B', answeredAt: 200 },
           { questionId: 'q3', answer: 'C', answeredAt: 300 },
         ]);
-        // q1: 1*1 = 1, q2: 1*1.5 = 1.5, q3: 1*2 = 2 → 4.5 → rounds to 5
         expect(getEarnedPoints(response, questions, session)).toBe(5);
       });
 
@@ -290,7 +284,6 @@ describe('quizScoreboard', () => {
           { questionId: 'q2', answer: 'wrong', answeredAt: 200 },
           { questionId: 'q3', answer: 'C', answeredAt: 300 },
         ]);
-        // q1: 1*1 = 1, q2: wrong (streak resets), q3: 1*1 = 1 → 2
         expect(getEarnedPoints(response, questions, session)).toBe(2);
       });
 
@@ -305,11 +298,6 @@ describe('quizScoreboard', () => {
       });
 
       it('partial credit holds the streak — neither extends nor resets it', () => {
-        // Override gradeAnswer for this test so q2 returns the
-        // partial-credit branch (`isCorrect: false, pointsEarned > 0`)
-        // that the default correct-vs-zero mock can't reach. Uses
-        // mockImplementationOnce per call so the default mock takes
-        // over again for subsequent tests in the file.
         const mocked = vi.mocked(gradeAnswer);
         mocked.mockImplementationOnce(
           (q: { points?: number }) =>
@@ -347,10 +335,6 @@ describe('quizScoreboard', () => {
           { questionId: 'q2', answer: 'partial', answeredAt: 200 },
           { questionId: 'q3', answer: 'C', answeredAt: 300 },
         ]);
-        // q1: 1pt × 1.0 = 1 (streak=1)
-        // q2: 0.5pt × 1.0 = 0.5 (streak HELD at 1, partial doesn't extend)
-        // q3: 1pt × 1.5 = 1.5 (streak advances to 2; multiplier = 1.5)
-        // total = 3.0 → Math.round → 3
         expect(getEarnedPoints(response, questions, session)).toBe(3);
       });
     });
@@ -363,7 +347,6 @@ describe('quizScoreboard', () => {
         const response = makeResponse('01', [
           { questionId: 'q1', answer: 'A', answeredAt: 100, speedBonus: 50 },
         ]);
-        // 1pt * (1 + 50/100) = 1.5 → rounds to 2
         expect(getEarnedPoints(response, questions, session)).toBe(2);
       });
 
@@ -379,7 +362,6 @@ describe('quizScoreboard', () => {
 
       it('ignores speed bonus when timeLimit is 0', () => {
         const questions = [makeQuestion('q1', 'A')];
-        // timeLimit defaults to 0
         const session = makeSession({ speedBonusEnabled: true });
         const response = makeResponse('01', [
           { questionId: 'q1', answer: 'A', answeredAt: 100, speedBonus: 50 },
@@ -392,13 +374,10 @@ describe('quizScoreboard', () => {
       it('computes streak based on chronological answeredAt order', () => {
         const questions = [makeQuestion('q1', 'A'), makeQuestion('q2', 'B')];
         const session = makeSession({ streakBonusEnabled: true });
-        // Answers stored in reverse order but answeredAt determines real order
         const response = makeResponse('01', [
           { questionId: 'q2', answer: 'B', answeredAt: 200 },
           { questionId: 'q1', answer: 'A', answeredAt: 100 },
         ]);
-        // Sorted: q1 first (100), q2 second (200) → streak = 2 on q2
-        // q1: 1*1 = 1, q2: 1*1.5 = 1.5 → 2.5 → rounds to 3
         expect(getEarnedPoints(response, questions, session)).toBe(3);
       });
 
@@ -407,22 +386,17 @@ describe('quizScoreboard', () => {
         const response = makeResponse('01', [
           { questionId: 'q1', answer: 'A' },
         ]);
-        // answeredAt defaults from helper, should not throw
         expect(getEarnedPoints(response, questions)).toBe(1);
       });
     });
 
     describe('duplicate answer deduplication (arrayUnion race)', () => {
       it('credits a question only once when the answers array contains duplicate questionIds', () => {
-        // Firestore arrayUnion races (or Drive-sync double-writes) can produce
-        // two identical answer entries for the same questionId. Without dedup
-        // the question is graded twice and the student's score is inflated.
         const questions = [makeQuestion('q1', 'A', 5)];
         const response = makeResponse('01', [
           { questionId: 'q1', answer: 'A', answeredAt: 100 },
           { questionId: 'q1', answer: 'A', answeredAt: 101 }, // duplicate
         ]);
-        // Should earn 5 pts (one question, answered correctly once), not 10.
         expect(getEarnedPoints(response, questions)).toBe(5);
       });
 
@@ -432,16 +406,10 @@ describe('quizScoreboard', () => {
           { questionId: 'q1', answer: 'A', answeredAt: 100 },
           { questionId: 'q1', answer: 'A', answeredAt: 101 }, // duplicate
         ]);
-        // Without dedup: earned=2, max=1 → 200%. With dedup: earned=1, max=1 → 100%.
         expect(getResponseScore(response, questions)).toBe(100);
       });
 
       it('keeps the chronologically-first answer when duplicates disagree', () => {
-        // The earlier answer is the "real" one; the later duplicate may be a
-        // stale autosave echo. The first (by answeredAt) should win.
-        // Use streakBonusEnabled to expose the duplicate: without dedup the
-        // second (wrong) duplicate resets the streak to 0 before q2 is scored,
-        // turning q2's 1.5x multiplier into 1x → total differs.
         const questions = [
           makeQuestion('q1', 'A', 2),
           makeQuestion('q2', 'B', 2),
@@ -452,13 +420,6 @@ describe('quizScoreboard', () => {
           { questionId: 'q1', answer: 'wrong', answeredAt: 150 }, // duplicate, wrong — resets streak without dedup
           { questionId: 'q2', answer: 'B', answeredAt: 200 }, // correct
         ]);
-        // With dedup (only answeredAt=100 for q1 counted):
-        //   q1: 2pts × 1.0 = 2 (streak=1)
-        //   q2: 2pts × 1.5 = 3 (streak=2) → total = 5
-        // Without dedup:
-        //   q1(correct): 2pts × 1.0 = 2 (streak=1)
-        //   q1(wrong duplicate): 0pts, streak resets to 0
-        //   q2: 2pts × 1.0 = 2 (streak=1, not 2) → total = 4
         expect(getEarnedPoints(response, questions, session)).toBe(5);
       });
 
@@ -468,13 +429,10 @@ describe('quizScoreboard', () => {
           { questionId: 'q1', answer: 'wrong', answeredAt: 200, takeIndex: 0 },
           { questionId: 'q1', answer: 'A', answeredAt: 100, takeIndex: 1 },
         ]);
-        // Take 1 wins even though it was answered earlier and appears second.
         expect(getEarnedPoints(response, questions)).toBe(5);
       });
 
       it('equal takeIndex ties are broken by earliest answeredAt (same-index race)', () => {
-        // A race-created duplicate carries the SAME takeIndex as the original —
-        // must resolve exactly like the legacy no-takeIndex case above.
         const questions = [makeQuestion('q1', 'A', 5)];
         const response = makeResponse('01', [
           { questionId: 'q1', answer: 'A', answeredAt: 100, takeIndex: 0 },
@@ -513,10 +471,6 @@ describe('quizScoreboard', () => {
     });
 
     it('is not inflated when the answers array contains a duplicate questionId (arrayUnion race)', () => {
-      // Live per-question scoreboard mode divides getEarnedPoints (which
-      // dedupes via selectRepresentativeAnswers) by this denominator. Without
-      // the same dedup here, a raced duplicate answer for q1 counts its
-      // points twice, deflating the displayed running-accuracy percentage.
       const questions = [makeQuestion('q1', 'A', 5)];
       const response = makeResponse('01', [
         { questionId: 'q1', answer: 'A', answeredAt: 100 },
@@ -546,17 +500,8 @@ describe('quizScoreboard', () => {
     });
 
     it('is not deflated when the questions array contains duplicate question ids (Drive-sync race)', () => {
-      // Drive-sync duplication / arrayUnion races can write the same question
-      // id twice into the `questions` array. `getEarnedPoints` correctly
-      // deduplicates the *answer* side via `seenQuestionIds`, but the old
-      // `maxPoints` denominator in `getResponseScore` iterated the raw
-      // `questions` array and counted each duplicate entry — inflating maxPoints
-      // while earned stayed correct. A student who answered the only real
-      // question correctly would score 50% instead of 100%.
-      const dupQuestions = [makeQuestion('q1', 'A'), makeQuestion('q1', 'A')]; // same id twice
+      const dupQuestions = [makeQuestion('q1', 'A'), makeQuestion('q1', 'A')];
       const response = makeResponse('01', [{ questionId: 'q1', answer: 'A' }]);
-      // maxPoints must be 1 (one unique question worth 1 pt), not 2.
-      // earned = 1 → score should be 100%, not 50%.
       expect(getResponseScore(response, dupQuestions)).toBe(100);
     });
 
@@ -582,7 +527,6 @@ describe('quizScoreboard', () => {
         { questionId: 'q2', answer: 'wrong' },
         { questionId: 'q3', answer: 'wrong' },
       ]);
-      // 1/3 = 33.33... -> 33
       expect(getResponseScore(response, questions)).toBe(33);
     });
   });
@@ -642,10 +586,7 @@ describe('quizScoreboard', () => {
         { questionId: 'q1', answer: 'A', answeredAt: 100, speedBonus: 50 },
         { questionId: 'q2', answer: 'B', answeredAt: 200, speedBonus: 50 },
       ]);
-      // Each: 5 * 1.5 = 7.5 → total 15 → rounds to 15
-      // As percentage this would be 150%, but getDisplayScore returns raw 15
       expect(getDisplayScore(response, questions, session)).toBe(15);
-      // Confirm getResponseScore would exceed 100%
       expect(getResponseScore(response, questions, session)).toBe(150);
     });
 
@@ -661,8 +602,6 @@ describe('quizScoreboard', () => {
         { questionId: 'q2', answer: 'B', answeredAt: 200 },
         { questionId: 'q3', answer: 'C', answeredAt: 300 },
       ]);
-      // q1: 1*1=1, q2: 1*1.5=1.5, q3: 1*2=2 → 4.5 → rounds to 5
-      // As percentage: 167%, but getDisplayScore returns raw 5
       expect(getDisplayScore(response, questions, session)).toBe(5);
     });
   });
@@ -693,7 +632,6 @@ describe('quizScoreboard', () => {
         ]),
       ];
       const map = buildPinToNameMap(rosters, ['Period 1']);
-      // Both zero-padded and stripped forms work
       expect(resolvePinName(map, 'Period 1', '01')).toBe('Alice Smith');
       expect(resolvePinName(map, 'Period 1', '1')).toBe('Alice Smith');
       expect(resolvePinName(map, 'Period 1', '02')).toBe('Bob Jones');
@@ -852,8 +790,6 @@ describe('quizScoreboard', () => {
       ];
       const map = buildPinToNameMap(rosters, ['Period 1']);
       expect(resolvePinName(map, 'Period 1', '02')).toBe('Bob Jones');
-      // The empty-PIN student is not reachable from any path. Exhaustive
-      // assertion: Alice's name appears nowhere in the resulting map.
       expect(Object.values(map)).toEqual(['Bob Jones', 'Bob Jones']);
     });
 
@@ -869,9 +805,6 @@ describe('quizScoreboard', () => {
     });
 
     it('disambiguates same PIN across multiple periods', () => {
-      // The bug this fix addresses: each roster numbers its students 01, 02,
-      // 03... so PIN 01 exists in every section. The map must scope lookups
-      // by classPeriod or all PIN-1 students collapse onto roster #1's row.
       const rosters = [
         makeRoster('Period 1', [
           { firstName: 'Alice', lastName: 'Smith', pin: '01' },
@@ -885,16 +818,11 @@ describe('quizScoreboard', () => {
       expect(resolvePinName(map, 'Period 1', '01')).toBe('Alice Smith');
       expect(resolvePinName(map, 'Period 2', '01')).toBe('Alice2 Smith2');
       expect(resolvePinName(map, 'Period 2', '03')).toBe('Charlie Brown');
-      // Stripped form works the same way
       expect(resolvePinName(map, 'Period 1', '1')).toBe('Alice Smith');
       expect(resolvePinName(map, 'Period 2', '1')).toBe('Alice2 Smith2');
     });
 
     it('period-scoped tier short-circuits before any fallback', () => {
-      // Defensive: if a future refactor reorders the fallback ladder so
-      // the suffix scan runs before the period-scoped lookup, this test
-      // would catch it. Period 1's Alice must win even though Period 2
-      // also has someone at PIN 01.
       const rosters = [
         makeRoster('Period 1', [
           { firstName: 'Alice', lastName: 'Smith', pin: '01' },
@@ -909,11 +837,6 @@ describe('quizScoreboard', () => {
     });
 
     it('returns undefined when classPeriod is provided but does not match any roster', () => {
-      // Wrong-period responses (typo, deleted roster, drift between
-      // periodNames and rosters) used to silently fall through to the
-      // legacy suffix scan and resolve to whichever student happens to
-      // share the PIN. The fix returns `undefined` so the UI renders
-      // `PIN <n>` and the mismatch is visible.
       const rosters = [
         makeRoster('Period 1', [
           { firstName: 'Alice', lastName: 'Smith', pin: '01' },
@@ -928,9 +851,6 @@ describe('quizScoreboard', () => {
     });
 
     it('falls back to suffix scan when classPeriod is missing (legacy path)', () => {
-      // SSO joiners and pre-period-scoping responses may have no
-      // `classPeriod`. Behave like the old "first match wins" lookup so
-      // those paths keep working.
       const rosters = [
         makeRoster('Period 1', [
           { firstName: 'Alice', lastName: 'Smith', pin: '01' },
@@ -982,8 +902,6 @@ describe('quizScoreboard', () => {
         /* suppress */
       });
       try {
-        // Five lookups for the same ambiguous (pin, candidates) pair —
-        // simulates one render pass over five anonymous PIN joiners.
         for (let i = 0; i < 5; i++) {
           resolvePinName(map, undefined, '01');
         }
@@ -1157,9 +1075,6 @@ describe('quizScoreboard', () => {
         makeResponse('05', [{ questionId: 'q1', answer: 'A' }]),
       ];
       const teams = buildScoreboardTeams(responses, questions, 'pin', {});
-      // PIN 00 -> index 0 % 4 = 0 -> 'bg-blue-500'
-      // PIN 05 -> index 5 % 4 = 1 -> 'bg-red-500'
-      // Note: order is by score (tie), then by original order
       expect(teams[0].color).toBe('bg-blue-500');
       expect(teams[1].color).toBe('bg-red-500');
     });
@@ -1191,7 +1106,6 @@ describe('quizScoreboard', () => {
         {},
         session
       );
-      // Each: 5 * 1.5 = 7.5 → total 15 (raw points, not 150%)
       expect(teams[0].score).toBe(15);
     });
   });
@@ -1242,10 +1156,6 @@ describe('quizScoreboard', () => {
         '01': 'Alice',
       });
 
-      // Roster-PIN match resolves to "Alice"; the unmapped row falls back to
-      // its literal `PIN <pin>` label rather than `undefined` so the student-
-      // side leaderboard always has something legible to render.
-      // `studentUid` is now also surfaced so SSO joiners can self-identify.
       expect(entries).toEqual([
         { pin: '01', studentUid: 'uid-01', name: 'Alice', score: 100, rank: 1 },
         {

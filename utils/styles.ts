@@ -4,7 +4,6 @@ export const getFontClass = (fontFamily: string, globalFont: string) => {
   return `font-${fontFamily}`;
 };
 
-/** Converts a hex color + alpha into an rgba() CSS string. */
 export const hexToRgba = (hex: string | undefined, alpha: number): string => {
   let clean = (hex ?? '#ffffff').replace('#', '');
   const a =

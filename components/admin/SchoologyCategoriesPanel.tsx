@@ -1,4 +1,3 @@
-// Admin card for `admin_settings/schoology_categories`: categories offered to a Schoology course that has none (SCHOOLOGY_TOOL_COLUMNS.md D13).
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useEffect, useState } from 'react';
@@ -53,7 +52,6 @@ export const SchoologyCategoriesPanel: React.FC = () => {
       })
       .catch((err: unknown) => {
         logError('SchoologyCategoriesPanel.load', err);
-        // Never show defaults on a failed read: saving would overwrite the real doc.
         if (!cancelled) setLoadFailed(true);
       });
     return () => {

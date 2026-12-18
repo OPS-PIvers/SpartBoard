@@ -1,6 +1,3 @@
-// Languages-tab hook (plan §8): Drive service and the callable are stubbed, so
-// only the hook's own merge/review/staleness decisions are under test.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
@@ -94,7 +91,6 @@ const metadata = (
   },
 });
 
-// The hook reads auth via context, so a provider-less host must not throw.
 const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(
     AuthContext.Provider,
@@ -138,7 +134,6 @@ describe('useQuizTranslations', () => {
         cap: { remaining: 1999, total: 2000 },
       },
     });
-    // No index row yet: the first generation for a locale needs no load.
     const { result } = renderHook(() => useQuizTranslations(quiz, null), {
       wrapper,
     });
@@ -249,7 +244,6 @@ describe('useQuizTranslations', () => {
         cap: { remaining: 1, total: 2 },
       },
     });
-    // No index row, and the metadata prop never updates during the test.
     const { result } = renderHook(() => useQuizTranslations(quiz, null), {
       wrapper,
     });
@@ -368,7 +362,6 @@ describe('useQuizTranslations', () => {
   });
 
   it('skips hashing entirely when disabled, so staleness is never computed', async () => {
-    // The sidecar hash is deliberately wrong: enabled would report q1 stale.
     loadTranslation.mockResolvedValue(translation());
     const { result } = renderHook(
       () => useQuizTranslations(quiz, metadata(), { enabled: false }),

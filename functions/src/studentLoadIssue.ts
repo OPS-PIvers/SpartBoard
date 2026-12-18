@@ -4,7 +4,6 @@ import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 
-// Collections the student assignments page listens to; anything else is dropped.
 const COLLECTIONS = new Set([
   'quiz_sessions',
   'video_activity_sessions',
@@ -31,7 +30,6 @@ export interface StudentLoadIssue {
 const str = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.slice(0, max) : '';
 
-/** Keeps only well-formed issues, trimmed to known values and short strings. */
 export function sanitizeLoadIssues(raw: unknown): StudentLoadIssue[] {
   if (!Array.isArray(raw)) return [];
   const out: StudentLoadIssue[] = [];
@@ -57,7 +55,6 @@ export function sanitizeLoadIssues(raw: unknown): StudentLoadIssue[] {
   return out;
 }
 
-/** Logs student assignment-list load failures so a "students couldn't see it" report has evidence. */
 export const reportStudentLoadIssueV1 = onCall(
   { memory: '256MiB', invoker: 'public', cors: ALLOWED_ORIGINS },
   async (request) => {

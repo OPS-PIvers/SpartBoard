@@ -22,9 +22,7 @@ interface ToolColumnPushDialogProps {
   sessionId: string;
   kind: ToolColumnKind;
   title: string;
-  /** How many students with no submission the push marks Missing. */
   missingCount: number;
-  /** YYYY-MM-DD to start the due date picker on; omitted hides the picker. */
   initialDueDate?: string;
   onCancel: () => void;
   onConfirm: (
@@ -49,7 +47,6 @@ let rowKey = 0;
 const toRows = (cats: RecommendedCategory[]): DraftRow[] =>
   cats.map((c) => ({ key: ++rowKey, title: c.title, weight: c.weight }));
 
-/** D9/D13 first-push confirmation: one category menu per section, and an offer to create categories. */
 export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
   data,
   sessionId,

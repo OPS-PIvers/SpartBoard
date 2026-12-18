@@ -54,26 +54,20 @@ export type OverlayMessage =
 
 export type ProgressPost = WebTourPortPost;
 
-/** The Chrome APIs playback needs, so the controller runs against a fake in tests. */
 export interface PlaybackHost {
   openTab(url: string): Promise<number>;
-  /** Brings an open tab and its window to the front; false when the tab is gone. */
   focusTab(tabId: number): Promise<boolean>;
-  /** A check started with `stopAt` reached that step's page and ended there: the tab is ready for the fix or recording waiting on it. */
   arrived?(tabId: number, setId: string): Promise<void>;
-  /** Starts a pick for this check's step in its own tab; false when nothing can take the fix. Absent = no Pick in a check. */
   pickHere?(
     tabId: number,
     setId: string,
     stepId: string,
     n: number
   ): Promise<boolean>;
-  /** An open tab's top address, or null when the tab is gone. */
   tabUrl(tabId: number): Promise<string | null>;
   navigate(tabId: number, url: string): Promise<void>;
   closeTab(tabId: number): Promise<void>;
   frames(tabId: number): Promise<HostFrame[]>;
-  /** Injects the locator script into frames (and the overlay into those listed), idempotently. */
   inject(tabId: number, frameIds: number[], overlay: boolean): Promise<void>;
   sendToFrame(
     tabId: number,
@@ -85,95 +79,60 @@ export interface PlaybackHost {
   remove(keys: string[]): Promise<void>;
   post(setId: string, msg: ProgressPost): void;
   setTimer(ms: number, cb: () => void): void;
-  /** A wake-up that survives a worker restart, after which `sweep` re-checks timeouts. */
   backstop(): void;
   now(): number;
 }
 
-/** A tour waiting for its start page (WEB_TOURS_HELP_PANEL.md H1-H3). */
 interface ArmState {
   since: number;
-  /** The start page's host, which a sign-in round trip leaves and comes back to. */
   host: string;
-  /** The tab left the host since it last loaded a page there. */
   leftHost: boolean;
-  /** The one automatic trip to the start page has been made (H2). */
   navigated: boolean;
-  /** The chip offers "Go to the start" instead of navigating again. */
   goStart: boolean;
-  /** The page it waits for when that isn't the tour's start, e.g. a start on a later site's step. */
   url?: string;
 }
 
 interface TabRecord {
   tabId: number;
   state: PlaybackState;
-  /** Changes on every new seek, so stale frame reports are ignored. */
   token: string;
   seq: number;
   targetFrameId: number | null;
-  /** A subframe whose overlay is mounted (drawing the spotlight, or waiting for it), so it can be cleared when the target moves. */
   litFrameId: number | null;
-  /** The one subframe the current step's target is sought in, whose overlay mounts while it searches. */
   idleFrameId?: number | null;
-  /** Subframes already running the overlay, by the address they loaded it at. */
   overlayFrames?: Record<number, string>;
   url: string;
-  /** When the current seek began, so a restarted worker can still time it out. */
   seekAt: number;
-  /** Last match posted per step, so an unchanged repeat isn't posted again. */
   posted: Record<string, FoundMatch | 'none'>;
-  /** Step index of the last step post, so a revisit found by the same clue still moves the hub's marker. */
   postedIndex: number;
-  /** Step index on which a page actually loaded and didn't match, so only a real wrong page counts as a miss. */
   wrongPageIndex?: number;
-  /** Check mode (C12): posts only check results, never a run's progress. */
   check?: boolean;
-  /** A check that does the steps carrying `press` itself and moves past messages. */
   auto?: boolean;
-  /** A check's SpartBoard tab, brought back to the front when the run ends. */
   editorTabId?: number;
-  /** A check hurries through the steps before this index. */
   fastTo?: number;
-  /** A check ends on reaching this step's page and hands its tab over. */
   stopAt?: number;
-  /** Check mode: the page's id for the run, echoed in every result. */
   runId?: string;
-  /** Check mode: the latest result posted per step. */
   results?: Record<string, WebTourCheckResult>;
-  /** Check mode: the step whose press the page could not do. */
   stuckStep?: string;
-  /** Check mode: the seek whose candidates tied. */
   ambiguousToken?: string;
-  /** The closest candidate a frame found for the current seek when nothing matched (C14). */
   candidate?: { token: string; fix: WebTourLocator };
-  /** The fix last suggested per step, replayed to a page that reconnects; the same clues aren't posted twice. */
   fixes?: Record<string, WebTourLocator>;
-  /** Set while the tour is armed. */
   arm?: ArmState;
-  /** Top-frame addresses this run loaded, newest last, for Take me back (TOURS_10X.md P5). */
   visited?: string[];
-  /** Steps whose Take me back was used; it navigates once per step so it can't loop. */
   tookBack?: string[];
-  /** The tab this run last used on each of the tour's sites, so a switch back reuses it (X3). */
   siteTabs?: Record<string, number>;
 }
 
-/** How long a step looks for its target before the tip folds into the waiting chip (P4). */
 export const FALLBACK_MS = WEB_WAITING_AFTER_MS;
-/** A step that plays only if its target shows up waits as long as every step used to before it is left out (E6); it never shows the chip. */
 export const CONDITION_WAIT_MS = FALLBACK_MS;
 const waitFor = (step: PlaybackStep | undefined) =>
   step && skipsWhenMissing(step) ? CONDITION_WAIT_MS : FALLBACK_MS;
-/** Addresses kept for Take me back. */
 const VISITED_KEPT = 30;
-/** How long an armed tour waits for its site before it stops (H3). */
 export const ARM_MS = 10 * 60 * 1000;
 const tabKey = (tabId: number) => `wt:tab:${tabId}`;
 const picKey = (tabId: number, stepId: string) => `wt:pic:${tabId}:${stepId}`;
 const TABS_KEY = 'wt:tabs';
 const CHECK_ENDS_KEY = 'wt:checkEnds';
-/** Ended check runs kept for an editor that reconnects late. */
 export const CHECK_ENDS_KEPT = 5;
 export const CHECK_END_KEEP_MS = 10 * 60 * 1000;
 
@@ -183,11 +142,9 @@ interface EndedCheck {
   at: number;
   posts: ProgressPost[];
 }
-// Not a real tab id: the queue that keeps two starts from racing.
 const START_QUEUE = -1;
 const TABS_QUEUE = -2;
 const CHECK_ENDS_QUEUE = -3;
-/** The session store holds 10 MB; one tour's record and pictures stay under this. */
 export const SESSION_BUDGET = 9 * 1024 * 1024;
 const MAX_TITLE = 200;
 const isWebPage = (url: string) => /^https?:\/\//.test(url);
@@ -203,7 +160,6 @@ const statusOf = (rec: { state: PlaybackState }) => rec.state.status;
 const finishedStatus = (s: PlaybackState) =>
   s.status === 'done' || s.status === 'exited';
 
-/** A step's check result from how it was found; an unfound step whose candidates tied is `ambiguous`. */
 export const checkResultOf = (
   match: FoundMatch | 'none',
   tied: boolean
@@ -216,14 +172,12 @@ export const checkResultOf = (
         ? 'ambiguous'
         : 'none';
 
-/** The frame ids whose chain of addresses matches the step's recorded frames; empty when none do. */
 export function framesForStep(
   frames: HostFrame[],
   path: { urlPattern: string; index: number }[]
 ): number[] {
   if (path.length === 0) return [0];
   const byId = new Map(frames.map((f) => [f.frameId, f]));
-  // Null when a parent isn't listed yet, so a partial chain never passes for a shorter path.
   const chain = (f: HostFrame): HostFrame[] | null => {
     const out: HostFrame[] = [];
     let c: HostFrame | undefined = f;
@@ -242,7 +196,6 @@ export function framesForStep(
     );
   });
   if (hits.length <= 1) return hits.map((f) => f.frameId);
-  // Several frames match: prefer chains whose frames sit at the recorded positions among their parents' frames.
   const position = (f: HostFrame) =>
     frames.filter((o) => o.parentFrameId === f.parentFrameId).indexOf(f);
   const score = (f: HostFrame) =>
@@ -254,7 +207,6 @@ export function framesForStep(
 }
 
 export function createPlaybackController(host: PlaybackHost) {
-  // One event at a time per tab, so two frame reports can't overwrite each other's saved state.
   const queues = new Map<number, Promise<unknown>>();
   const serial = <T>(tabId: number, fn: () => Promise<T>): Promise<T> => {
     const run = (queues.get(tabId) ?? Promise.resolve()).then(fn, fn);
@@ -276,7 +228,6 @@ export function createPlaybackController(host: PlaybackHost) {
       await host.save({ [TABS_KEY]: [...tabs] });
     });
 
-  /** The step picture for the overlay, with its markup when it has some (E5). */
   async function pictureAndMarkup(rec: TabRecord): Promise<{
     picture: WebTourPictureBytes | null;
     markup?: TourMarkupShape[];
@@ -328,7 +279,6 @@ export function createPlaybackController(host: PlaybackHost) {
       state.status === 'shown'
         ? switchAfter(state.tour.steps, state.index)
         : null;
-    // A message before a switch whose site the learner is already on keeps plain Next.
     const go = switching
       ? patternHost(step.urlPattern)
       : ahead && hostOf(rec.url) !== ahead
@@ -364,7 +314,6 @@ export function createPlaybackController(host: PlaybackHost) {
         ...(go ? { go } : {}),
       },
     });
-    // While seeking inside one subframe, its overlay mounts early so the spotlight there needn't wait for it.
     const mounted =
       shownIn ??
       (state.status === 'seeking' ? (rec.idleFrameId ?? null) : null);
@@ -389,7 +338,6 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  /** Where Take me back would go for the current step, or null when it isn't offered (P5). */
   function takeBackFor(rec: TabRecord): string | null {
     const { state } = rec;
     const step = state.tour.steps[state.index];
@@ -405,7 +353,6 @@ export function createPlaybackController(host: PlaybackHost) {
     );
   }
 
-  /** The next step's tip, for an overlay whose frame finds it before the worker answers. */
   function aheadOf(rec: TabRecord): OverlayAhead | undefined {
     const cmd = seekCommand(rec);
     const after = rec.state.tour.steps[rec.state.index + 1];
@@ -418,7 +365,6 @@ export function createPlaybackController(host: PlaybackHost) {
     };
   }
 
-  /** The chip state for an armed, moved or stopped tour. */
   function notice(
     rec: TabRecord,
     status: 'armed' | 'moved' | 'stopped'
@@ -438,7 +384,6 @@ export function createPlaybackController(host: PlaybackHost) {
     };
   }
 
-  /** The tour's own start url ends the wait, so a wildcard first step opened at the site root still plays. */
   function leavesArm(rec: TabRecord, url: string) {
     if (!rec.arm || rec.state.status !== 'armed') return false;
     const trim = (u: string) => u.replace(/\/$/, '');
@@ -448,13 +393,11 @@ export function createPlaybackController(host: PlaybackHost) {
     );
   }
 
-  /** An armed tab loaded a page that isn't the start page: a trip off the site and back goes to the start once (H2). */
   async function armedPage(rec: TabRecord, url: string) {
     const arm = rec.arm;
     if (!arm) return;
     const { steps } = rec.state.tour;
     const first = steps[targetedFrom(steps, rec.state.index)];
-    // A start page on another host (vids.new) redirects to the step's own site, which counts as the site too.
     const site = hostOf(url);
     if (
       site !== arm.host &&
@@ -469,7 +412,6 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  /** Stops a tour that waited too long for its site; the page can start it again. */
   async function expire(rec: TabRecord) {
     for (const f of await host.frames(rec.tabId)) {
       host.sendToFrame(rec.tabId, f.frameId, { type: 'wt:stop' });
@@ -487,7 +429,6 @@ export function createPlaybackController(host: PlaybackHost) {
     rec.state.status === 'armed' &&
     host.now() - rec.arm.since >= ARM_MS;
 
-  /** Stops every armed tour past its wait; true while one is still waiting. */
   async function expireArmed(): Promise<boolean> {
     let waiting = false;
     for (const tabId of (await host.load<number[]>(TABS_KEY)) ?? []) {
@@ -501,7 +442,6 @@ export function createPlaybackController(host: PlaybackHost) {
     return waiting;
   }
 
-  /** The armed tour waiting for this url's site in another tab, if any. */
   async function armedTabFor(tabId: number, url: string) {
     const site = hostOf(url);
     for (const other of (await host.load<number[]>(TABS_KEY)) ?? []) {
@@ -518,7 +458,6 @@ export function createPlaybackController(host: PlaybackHost) {
     return null;
   }
 
-  /** Moves the run's pictures to another tab one at a time, so two full copies never share the session quota; false if it failed and was undone. */
   async function movePictures(
     rec: TabRecord,
     toTabId: number
@@ -546,7 +485,6 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  /** Hands the run to another tab; the tab left behind shows the moved notice (H3, X3). Runs inside the old tab's queue. */
   async function moveRun(
     rec: TabRecord,
     toTabId: number,
@@ -584,20 +522,17 @@ export function createPlaybackController(host: PlaybackHost) {
     return moved;
   }
 
-  /** Moves an armed tour to the tab that reached its site, e.g. one LaunchPad opened (H3). */
   function adopt(fromTabId: number, toTabId: number) {
     return serial(fromTabId, async (): Promise<TabRecord | null> => {
       const rec = await load(fromTabId);
       if (!rec?.arm || rec.state.status !== 'armed' || armedOut(rec))
         return null;
-      // Arriving from elsewhere counts as a trip off the site, so a landing page goes to the start once.
       return moveRun(rec, toTabId, {
         arm: { ...rec.arm, leftHost: true, navigated: false, goStart: false },
       });
     });
   }
 
-  /** The site a running tour moves on to next: the switch tip's, or the one after the Message steps it is on (X4). */
   function nextSiteOf(rec: TabRecord): { host: string; index: number } | null {
     const { state } = rec;
     const step = state.tour.steps[state.index];
@@ -610,7 +545,6 @@ export function createPlaybackController(host: PlaybackHost) {
     const goStep = state.tour.steps[index];
     if (!goStep) return null;
     const site = patternHost(goStep.urlPattern);
-    // Only Message steps sit between this and the step before the switch.
     const before = state.tour.steps
       .slice(0, state.index)
       .filter((s) => !isMessage(s))
@@ -620,7 +554,6 @@ export function createPlaybackController(host: PlaybackHost) {
       : null;
   }
 
-  /** The running tour whose next site this tab just opened, if any (X4). */
   async function switchTabFor(tabId: number, url: string) {
     const site = hostOf(url);
     for (const other of (await host.load<number[]>(TABS_KEY)) ?? []) {
@@ -632,7 +565,6 @@ export function createPlaybackController(host: PlaybackHost) {
     return null;
   }
 
-  /** Moves a running tour to the tab the learner opened on its next site, on that site's first step (X4). */
   function follow(fromTabId: number, toTabId: number, url: string) {
     return serial(fromTabId, async (): Promise<TabRecord | null> => {
       const rec = await load(fromTabId);
@@ -649,7 +581,6 @@ export function createPlaybackController(host: PlaybackHost) {
     });
   }
 
-  /** What a check that runs itself adds to the tip: why it stopped on a found step, or that a problem step can be picked here. */
   function checkExtras(
     rec: TabRecord,
     step: PlaybackStep,
@@ -669,7 +600,6 @@ export function createPlaybackController(host: PlaybackHost) {
     return result && host.pickHere ? { canPick: true } : {};
   }
 
-  /** Go to {host} (X2, X3, X6): finishes a message before a switch, then reuses the run's tab on that site or opens one. */
   async function goSite(given: TabRecord): Promise<void> {
     let rec = given;
     if (
@@ -677,7 +607,6 @@ export function createPlaybackController(host: PlaybackHost) {
       switchAfter(rec.state.tour.steps, rec.state.index)
     ) {
       await dispatch(rec, { type: 'next' });
-      // A check run may already have crossed inside that dispatch (X5), leaving this tab.
       const now = await load(rec.tabId);
       if (!now) return;
       rec = now;
@@ -698,7 +627,6 @@ export function createPlaybackController(host: PlaybackHost) {
           await host.navigate(known, url);
           return;
         }
-        // In the reused tab's own queue, so a find reported there sees this seek; not awaited, so the two queues never wait on each other.
         void serial(known, async () => {
           const there = await load(known);
           if (!there) return;
@@ -718,7 +646,6 @@ export function createPlaybackController(host: PlaybackHost) {
     await host.navigate(tabId, url);
   }
 
-  /** Posts a candidate's clues for a step that missed or played weak; pages before protocol 7 never get it. */
   function postSuggest(rec: TabRecord, index: number, fix: WebTourLocator) {
     const step = rec.state.tour.steps[index];
     if (!step) return;
@@ -729,7 +656,6 @@ export function createPlaybackController(host: PlaybackHost) {
     if (post) host.post(rec.state.tour.id, post);
   }
 
-  /** The step's last suggested fix as a post, or null. */
   function suggestPost(rec: TabRecord, index: number): ProgressPost | null {
     const setId = rec.state.tour.id;
     const step = rec.state.tour.steps[index];
@@ -745,14 +671,12 @@ export function createPlaybackController(host: PlaybackHost) {
     };
   }
 
-  /** Every step's last suggested fix, in step order. */
   const suggestPosts = (rec: TabRecord): ProgressPost[] =>
     rec.state.tour.steps.flatMap((_s, i) => {
       const post = suggestPost(rec, i);
       return post ? [post] : [];
     });
 
-  /** A fix from a frame on the step's own frame path, with its box only from the top frame, whose viewport the box is measured in. */
   async function fixFrom(
     rec: TabRecord,
     frameId: number,
@@ -763,7 +687,6 @@ export function createPlaybackController(host: PlaybackHost) {
     if (!step || !parsed || parsed.frames) return null;
     const ids = framesForStep(await host.frames(rec.tabId), step.frames);
     if (!ids.includes(frameId)) return null;
-    // A teacher's run keeps only the site's own clues; page words stay the step's (C15).
     const fix = (rec.check ? checkFixClues : runFixClues)(parsed, step.clues);
     if (frameId === 0) return fix;
     const { box: _box, ...rest } = fix;
@@ -777,7 +700,6 @@ export function createPlaybackController(host: PlaybackHost) {
     rec.posted = { ...rec.posted, [step.id]: match };
     rec.postedIndex = index;
     postProgressStep(rec, setId, index, step.id, match);
-    // After the miss itself, so the page has the miss to attach it to.
     if (match === 'none' && rec.candidate?.token === rec.token)
       postSuggest(rec, index, rec.candidate.fix);
   }
@@ -811,7 +733,6 @@ export function createPlaybackController(host: PlaybackHost) {
     });
   }
 
-  /** How a run ended; a check run reports only `web-tour/check-end`, so it is never logged as a teacher's run. */
   function postEnd(
     rec: TabRecord,
     kind: 'done' | 'exit' | 'closed',
@@ -833,7 +754,6 @@ export function createPlaybackController(host: PlaybackHost) {
         ...suggestPosts(rec),
         end,
       ]);
-      // The results are waiting in SpartBoard, so the author is taken back to them.
       if (refocus && rec.editorTabId !== undefined)
         void host.focusTab(rec.editorTabId).catch(() => false);
     } else if (kind === 'done') {
@@ -845,7 +765,6 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  /** Every result of a check run so far, in step order. */
   function checkResultPosts(rec: TabRecord): ProgressPost[] {
     const setId = rec.state.tour.id;
     return rec.state.tour.steps.flatMap((s, i): ProgressPost[] => {
@@ -870,7 +789,6 @@ export function createPlaybackController(host: PlaybackHost) {
       (e) => host.now() - e.at < CHECK_END_KEEP_MS
     );
 
-  /** Keeps an ended check run's results and end, so an editor that reconnects late still gets them. */
   function rememberCheck(setId: string, runId: string, posts: ProgressPost[]) {
     void serial(CHECK_ENDS_QUEUE, async () => {
       const kept = [
@@ -881,7 +799,6 @@ export function createPlaybackController(host: PlaybackHost) {
     }).catch(() => undefined);
   }
 
-  /** Check mode: a new seek of a step drops what an earlier visit found, so its result comes from this seek only. */
   function forgetCheckResult(rec: TabRecord, stepId: string) {
     const { [stepId]: _posted, ...posted } = rec.posted;
     const { [stepId]: _result, ...results } = rec.results ?? {};
@@ -892,7 +809,6 @@ export function createPlaybackController(host: PlaybackHost) {
     rec.state = { ...rec.state, matched };
   }
 
-  /** A step left while still on the wrong page counts as a miss, so a broken page pattern shows in tour health. */
   function postWrongPageMiss(rec: TabRecord, before: PlaybackState) {
     const step = before.tour.steps[before.index];
     if (before.status !== 'wrong-page' || !step) return;
@@ -930,7 +846,6 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  /** The subframes any step's target is in. */
   function targetFrames(rec: TabRecord, frames: HostFrame[]): Set<number> {
     const out = new Set<number>();
     for (const s of rec.state.tour.steps)
@@ -939,7 +854,6 @@ export function createPlaybackController(host: PlaybackHost) {
     return out;
   }
 
-  /** Loads the overlay into subframes that don't run it yet, so lighting a target there never waits on a 300 KB script; true when any were loaded. */
   async function preloadOverlay(
     rec: TabRecord,
     frames: HostFrame[],
@@ -962,7 +876,6 @@ export function createPlaybackController(host: PlaybackHost) {
     return true;
   }
 
-  /** The seek command for the current step, with the step after it when a frame can safely seek that one on its own. */
   function seekCommand(
     rec: TabRecord
   ): Extract<FrameCommand, { type: 'wt:seek' }> | null {
@@ -970,7 +883,6 @@ export function createPlaybackController(host: PlaybackHost) {
     const step = state.tour.steps[state.index];
     if (!step) return null;
     const after = state.tour.steps[state.index + 1];
-    // The next seek's token, so a frame that moves on by itself reports what the service worker will be waiting for.
     const sameFrames = (s: PlaybackStep) =>
       JSON.stringify(s.frames) === JSON.stringify(step.frames);
     const next =
@@ -992,7 +904,6 @@ export function createPlaybackController(host: PlaybackHost) {
               : {}),
           }
         : undefined;
-    // Later steps on this page and frame, watched for a learner who gets ahead (TOURS_10X.md P2).
     const ahead: AheadStep[] = lookaheadIndices(
       state.index,
       state.tour.steps.length,
@@ -1040,16 +951,13 @@ export function createPlaybackController(host: PlaybackHost) {
     rec.seq += 1;
     rec.token = `${state.index}:${rec.seq}`;
     const matched = framesForStep(frames, step.frames);
-    // A target whose frames moved is still worth looking for anywhere in the tab.
     const ids = matched.length > 0 ? matched : frames.map((f) => f.frameId);
-    // A frame given the new seek drops its old one itself, keeping a target it already found for this token.
     for (const f of frames)
       if (!ids.includes(f.frameId))
         host.sendToFrame(rec.tabId, f.frameId, { type: 'wt:stop' });
     await host.inject(rec.tabId, ids, false);
     const cmd = seekCommand(rec);
     if (cmd) for (const id of ids) host.sendToFrame(rec.tabId, id, cmd);
-    // A target inside a frame is lit by that frame's own overlay, normally loaded with the frame; if not, while it searches.
     if (step.frames.length > 0) await preloadOverlay(rec, frames, matched);
     rec.idleFrameId =
       step.frames.length > 0 && matched.length === 1 ? matched[0] : null;
@@ -1065,7 +973,6 @@ export function createPlaybackController(host: PlaybackHost) {
     });
   }
 
-  /** Hands the current seek to a frame that appeared after it began, without restarting it. */
   async function seekInNewFrame(rec: TabRecord, frameId: number) {
     const step = rec.state.tour.steps[rec.state.index];
     if (!step || !rec.token) return;
@@ -1116,7 +1023,6 @@ export function createPlaybackController(host: PlaybackHost) {
     } else if (moved) {
       await seek(rec);
     }
-    // A run that was only playing up to a step ends on that step's page, and its tab goes to the fix or recording.
     if (
       rec.check &&
       rec.stopAt !== undefined &&
@@ -1135,7 +1041,6 @@ export function createPlaybackController(host: PlaybackHost) {
       await forget(rec);
     } else {
       await store(rec);
-      // A check run crosses to the next site by itself, so one Check tour covers every site (X5).
       if (rec.check && rec.state.status === 'switch') await goSite(rec);
       // A check that runs itself has nothing to do on a message but move on.
       else if (
@@ -1156,7 +1061,6 @@ export function createPlaybackController(host: PlaybackHost) {
     await forget(rec);
   }
 
-  /** A finished tour lets go of the tab once the learner leaves its last targeted step's page (T8). */
   const leftFinished = (rec: TabRecord, url: string) => {
     const last = rec.state.tour.steps.filter((s) => !isMessage(s)).at(-1);
     return (
@@ -1174,7 +1078,6 @@ export function createPlaybackController(host: PlaybackHost) {
     await trackTab(rec.tabId, false);
   }
 
-  /** `inPlace`: the tab is already where the run starts, so nothing is opened; the caller reports its page. */
   async function startNow(
     parsed: ParsedStart,
     inTab?: number,
@@ -1186,18 +1089,14 @@ export function createPlaybackController(host: PlaybackHost) {
         if (!rec) return;
         if (rec.state.status !== 'done') {
           postWrongPageMiss(rec, rec.state);
-          // A run replaced by a new start must not pull the editor over the new site tab.
           postEnd(rec, 'exit', rec.state.index, false);
         }
         await stopTab(rec);
       });
     }
-    // The record is saved before the page loads, so its first commit always finds it.
     const tabId = inTab ?? (await host.openTab('about:blank'));
-    // A start on a later site's step waits on that site instead of the tour's start (X8).
     const firstIndex = targetedFrom(parsed.tour.steps, parsed.stepIndex);
     const first = parsed.tour.steps[firstIndex];
-    // The tour's own first step opens the start url as given, which may be a start page on another host.
     const later =
       first &&
       firstIndex !== targetedFrom(parsed.tour.steps, 0) &&
@@ -1280,19 +1179,16 @@ export function createPlaybackController(host: PlaybackHost) {
   }
 
   const controller = {
-    /** Opens the tour's first page in a new tab, or `inTab` (H5), and starts playing there; one tour plays at a time. */
     start(parsed: ParsedStart, inTab?: number): Promise<number> {
       return serial(START_QUEUE, () => startNow(parsed, inTab));
     },
 
-    /** Starts at `parsed.stepIndex` in `inTab` as it stands, without opening anything: an author's run resuming where the last one left the site. */
     async resume(parsed: ParsedStart, inTab: number, url: string) {
       await serial(START_QUEUE, () => startNow(parsed, inTab, true));
       await controller.committed(inTab, 0, url);
       return inTab;
     },
 
-    /** A new document committed in a frame of the tab (navigation, reload or a new frame). */
     committed: (tabId: number, frameId: number, url: string) =>
       serial(tabId, async () => {
         if (!isWebPage(url)) return;
@@ -1312,7 +1208,6 @@ export function createPlaybackController(host: PlaybackHost) {
           return;
         }
         await host.inject(tabId, [frameId], frameId === 0);
-        // A frame some step's target is in gets its overlay as it loads, not when the step is reached.
         let preloaded = false;
         if (
           frameId !== 0 &&
@@ -1330,7 +1225,6 @@ export function createPlaybackController(host: PlaybackHost) {
           rec.url = url;
           await dispatch(rec, { type: 'page', url });
         } else if (frameId === rec.targetFrameId) {
-          // The frame holding the target loaded a new document, so the target is gone.
           await dispatch(rec, { type: 'lost' });
         } else if (
           rec.state.status === 'seeking' ||
@@ -1343,7 +1237,6 @@ export function createPlaybackController(host: PlaybackHost) {
         }
       }),
 
-    /** A single-page app changed its address without loading a new document. */
     historyChanged: (tabId: number, frameId: number, url: string) =>
       serial(tabId, async () => {
         if (frameId !== 0) return;
@@ -1353,7 +1246,6 @@ export function createPlaybackController(host: PlaybackHost) {
           await stopTab(rec);
           return;
         }
-        // A reused tab whose start URL changed only the fragment never commits, so it needs the overlay here.
         if (rec.url === 'about:blank') await host.inject(tabId, [0], true);
         rec.url = url;
         await dispatch(rec, { type: 'page', url });
@@ -1371,7 +1263,6 @@ export function createPlaybackController(host: PlaybackHost) {
             report.weak && report.fix
               ? await fixFrom(rec, frameId, report.fix)
               : null;
-          // The spotlight is drawn inside the frame that holds the target, by its overlay (usually preloaded with the seek).
           if (frameId !== 0 && !report.overlay)
             await host.inject(tabId, [frameId], true);
           await dispatch(
@@ -1391,17 +1282,14 @@ export function createPlaybackController(host: PlaybackHost) {
           const fix = await fixFrom(rec, frameId, report.fix);
           if (!fix || rec.state.status === 'shown') return;
           rec.candidate = { token: report.token, fix };
-          // A step that already fell back gets the fix now.
           const step = rec.state.tour.steps[rec.state.index];
           if (step && rec.posted[step.id] === 'none')
             postSuggest(rec, rec.state.index, fix);
           await store(rec);
         } else if (report.type === 'wt:ahead') {
-          // The learner did this step, or one after the current, before the tour lit it (P2).
           if (rec.state.tour.steps[report.index]?.id !== report.stepId) return;
           await dispatch(rec, { type: 'ahead', index: report.index });
         } else if (report.type === 'wt:auto') {
-          // The frame did the step for an author's check; only such a run moves on from it.
           if (
             !rec.check ||
             !rec.auto ||
@@ -1426,7 +1314,6 @@ export function createPlaybackController(host: PlaybackHost) {
         } else if (report.type === 'wt:ambiguous') {
           if (!rec.check || rec.ambiguousToken === report.token) return;
           rec.ambiguousToken = report.token;
-          // A step that already timed out is re-reported as ambiguous.
           if (rec.state.status === 'fallback') {
             postStep(rec, rec.state.index, 'none');
             await render(rec);
@@ -1477,7 +1364,6 @@ export function createPlaybackController(host: PlaybackHost) {
             rec.state.index + 1
           );
           if (!taken) return;
-          // The author stays on the site to pick; the check runs again once the fix lands.
           delete rec.editorTabId;
           await dispatch(rec, { type: 'exit' });
           return;
@@ -1496,7 +1382,6 @@ export function createPlaybackController(host: PlaybackHost) {
         await forget(rec);
       }),
 
-    /** What a page that starts watching mid-tour has missed: the current step's latest match, or done; a check run's every result and its end. */
     async replay(setId: string): Promise<ProgressPost[]> {
       const out: ProgressPost[] = [];
       const live = new Set<string>();
@@ -1507,7 +1392,6 @@ export function createPlaybackController(host: PlaybackHost) {
         const step = state.tour.steps[state.index];
         const match = step ? rec.posted[step.id] : undefined;
         if (rec.check) {
-          // An ended run (done or exited) replays from the ended list below.
           if (state.status === 'done' || state.status === 'exited') continue;
           live.add(rec.runId ?? '');
           out.push(...checkResultPosts(rec), ...suggestPosts(rec));
@@ -1521,7 +1405,6 @@ export function createPlaybackController(host: PlaybackHost) {
             stepId: step.id,
             match,
           });
-          // After the step, so the page has its miss to attach the fix to.
           out.push(...suggestPosts(rec));
         }
       }
@@ -1532,7 +1415,6 @@ export function createPlaybackController(host: PlaybackHost) {
       return out;
     },
 
-    /** Times out seeks and armed waits whose timers died with a restarted worker. */
     async sweep() {
       if (await expireArmed()) host.backstop();
       for (const tabId of (await host.load<number[]>(TABS_KEY)) ?? []) {

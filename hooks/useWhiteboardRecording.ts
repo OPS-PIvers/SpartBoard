@@ -15,11 +15,6 @@ import {
 } from '@/config/quizRecordingDefaults';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
 
-/**
- * Whiteboard take state machine: mic and canvas share one clock. Mirrors
- * `useAudioRecording` (no pause, nothing leaves memory until `commit()`), but a
- * denied or missing mic arms the canvas alone instead of ending the question.
- */
 export type WhiteboardRecordingPhase =
   | 'prep'
   | 'requesting-permission'
@@ -30,34 +25,26 @@ export type WhiteboardRecordingPhase =
 
 export type WhiteboardMicState = TakeMicState;
 
-/** Why the take ended; `cutoff` is a tab-away or quiz time limit (D16). */
 export type WhiteboardStopReason = 'user' | 'limit' | 'budget' | 'cutoff';
 
-/** The log half of the take; the canvas pushes commands into the same recorder. */
 export interface WhiteboardLogSink {
   start: (t0: number) => void;
   toLog: () => WhiteboardLog;
-  /** D14: a full log ends the take exactly like the time limit. */
   readonly budgetReached?: boolean;
 }
 
 export interface WhiteboardCapturedTake {
-  /** Absent when draw-only or when the mic never came on. */
   audio: { blob: Blob; mimeType: string } | null;
   log: WhiteboardLog;
   durationMs: number;
-  /** Absent for draw-only questions, which never ask for the mic. */
   micState?: WhiteboardMicState;
   stopReason: WhiteboardStopReason;
   startedAt: number;
 }
 
-/** What the student app turns into the take's three artifacts (D19). */
 export interface WhiteboardTake {
   audio: { blob: Blob; mimeType: string } | null;
-  /** 3200x2400 PNG with the starting page baked in (D20). */
   picture: Blob;
-  /** The serialized drawing log, `application/json`. */
   log: Blob;
   durationMs: number;
   micState?: WhiteboardMicState;
@@ -72,21 +59,15 @@ export interface WhiteboardRecordingDeps {
 
 export interface UseWhiteboardRecordingOptions {
   config: RecordingConfig;
-  /** Blocks arming until the notice is acknowledged and a take is allowed. */
   enabled: boolean;
   logSink: WhiteboardLogSink;
-  /** `auto-advance` / `unanswered` bubble up; `armed` and `auto-start` do not. */
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
-  /** Fires once per take, the moment it is complete in memory. */
   onTakeReady?: (take: WhiteboardCapturedTake) => void;
-  /** Fires at t0 with the audio format (empty when the mic is off). */
   onStarted?: (info: {
     mimeType: string;
     micState?: WhiteboardMicState;
   }) => void;
-  /** Runs as the take ends, before the log is read (closes an open text box). */
   onBeforeStop?: () => void;
-  /** Fires on every recorder chunk so crash recovery can mirror it. */
   onAudioChunk?: (chunk: Blob, mimeType: string) => void;
   deps?: WhiteboardRecordingDeps;
 }
@@ -96,27 +77,20 @@ export interface UseWhiteboardRecordingResult {
   prepSecondsLeft: number | null;
   recordSecondsLeft: number | null;
   wrapUpWarning: boolean;
-  /** Mic state of the take in progress or under review. */
   micState: WhiteboardMicState | null;
   take: WhiteboardCapturedTake | null;
-  /** Object URL for the take's audio; revoked on discard/commit. */
   audioUrl: string | null;
-  /** Whether this question asks for narration (D2). */
   narrated: boolean;
   start: () => Promise<void>;
-  /** Ends the take; resolves with it once the audio is flushed. */
   stop: (
     reason?: WhiteboardStopReason
   ) => Promise<WhiteboardCapturedTake | null>;
   discard: () => void;
   commit: () => WhiteboardCapturedTake | null;
-  /** Loads a take recovered from local storage straight into review (D17). */
   restore: (take: WhiteboardCapturedTake) => void;
 }
 
-/** Same 32 kbps speech target as spoken answers (D15). */
 export const WHITEBOARD_AUDIO_BITS_PER_SECOND = 32_000;
-/** Chunk cadence for crash-recovery mirroring. */
 export const WHITEBOARD_CHUNK_MS = 1_000;
 
 const CANDIDATE_MIME_TYPES = [
@@ -150,7 +124,6 @@ function pickMimeType(deps: WhiteboardRecordingDeps): string {
   return '';
 }
 
-/** A recovered record becomes a take only when its log survived; audio alone can't replay. */
 export function toCapturedTake(
   found: RecoveredTake
 ): WhiteboardCapturedTake | null {
@@ -287,7 +260,6 @@ export function useWhiteboardRecording(
         recorder !== null ||
         (startedAtRef.current > 0 && takeRef.current === null);
       if (!isRecording) return Promise.resolve(takeRef.current);
-      // The take ends when stop is asked for, not when the encoder flushes.
       const endedAt = depsRef.current.now();
       optionsRef.current.onBeforeStop?.();
       if (mountedRef.current) setPhase('stopping');
@@ -342,7 +314,6 @@ export function useWhiteboardRecording(
             nextMic = 'on';
           }
         } catch (err) {
-          // D12: a refused mic arms the canvas alone.
           nextMic = micStateFromError(err);
         }
         if (!mountedRef.current) {
@@ -378,14 +349,12 @@ export function useWhiteboardRecording(
         }
       }
 
-      // One clock: the log and the audio both start at t0.
       const t0 = deps.now();
       startedAtRef.current = t0;
       logSink.start(t0);
       try {
         recorder?.start(WHITEBOARD_CHUNK_MS);
       } catch {
-        // A recorder that won't start leaves a drawing-only take.
         recorder = null;
         stream?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -465,7 +434,6 @@ export function useWhiteboardRecording(
   }, [setAudioObjectUrl]);
 
   const discard = useCallback(() => {
-    // Zero writes: the discard IS the refusal (D13).
     dropTake();
     setPhase('armed');
   }, [dropTake]);

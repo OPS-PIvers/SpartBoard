@@ -1,4 +1,3 @@
-// "Assign to my classes" on a teammate's PLC quiz: the Quiz assign stepper before anything is created.
 import React, { useRef, useState } from 'react';
 import type { QuizBehaviorSettings } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
@@ -20,7 +19,6 @@ interface PlcQuizPickupStepperProps {
   title: string;
   initialBehavior: QuizBehaviorSettings;
   onClose: () => void;
-  /** Creates the assignment; a rejection keeps the stepper open for a retry. */
   onAssign: (
     plan: PlcQuizStepperPlan,
     behavior: QuizBehaviorSettings
@@ -48,7 +46,6 @@ export const PlcQuizPickupStepper: React.FC<PlcQuizPickupStepperProps> = ({
       bellAvailable: !!periodAccess,
       manualAvailable: true,
     });
-  // Whole-class read aloud starts off, as on every other assign.
   const [behavior, setBehavior] = useState<QuizBehaviorSettings>(() => ({
     ...initialBehavior,
     sessionOptions: { ...initialBehavior.sessionOptions, readAloudAll: false },

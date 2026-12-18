@@ -42,7 +42,6 @@ import { Spinner } from '@/components/common/Spinner';
 interface Props {
   onClose: () => void;
   onGenerated: (set: GuidedLearningSet) => void;
-  /** Where uploaded images go; matches the set they will join. */
   mediaHome: GuidedLearningMediaHome;
 }
 
@@ -57,7 +56,7 @@ interface GeneratorImage {
 }
 
 const MAX_IMAGES = 10;
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB (matches HotspotImageSettings)
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 interface SortableImageRowProps {
   image: GeneratorImage;
@@ -175,9 +174,6 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
           disabled={disabled}
           style={{
             padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
-            // Editable text a teacher types into, not display text — floor
-            // it at 10px instead of letting cqmin shrink it unbounded on a
-            // narrowed widget.
             fontSize:
               'calc(clamp(10px, 4cqmin, 11px) * var(--widget-text-scale, 1))',
           }}
@@ -204,7 +200,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  // Focus starts inside so Ctrl+V reaches this dialog's image picker.
   useEffect(() => {
     overlayRef.current?.focus();
   }, []);
@@ -295,7 +290,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
 
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
-      // The image picker already took a drop on it.
       if (e.defaultPrevented) return;
       e.preventDefault();
       const files = Array.from(e.dataTransfer.files).filter((f) =>
@@ -330,8 +324,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const handleGenerate = async () => {
     if (images.length === 0 || outward.locked) return;
     if (outward.active && !(await outward.confirm('Generate with AI'))) return;
-    // Snapshot the image order at kickoff so a late reorder or remove can't
-    // desync the `imageIndex` values Gemini sees from the final `imageUrls`.
     const snapshot = images;
     setGenerating(true);
     setError('');

@@ -1,4 +1,3 @@
-// Turns Package file entries into library content (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
 import type {
   QuestionBankData,
   QuestionTargetTag,
@@ -38,11 +37,9 @@ export const libraryKindFor = (
   entry: DistrictPackageEntry
 ): DistrictLibraryKind => (entry.kind === 'quiz' ? 'quiz' : 'bank');
 
-/** One picture folder per upload attempt, so a retry never overwrites pictures a live session already loads. */
 export const pictureFolderFor = (version: number, attemptId: string): string =>
   `v${version}-${attemptId}`;
 
-/** Storage path for one picture inside an attempt's folder. */
 export function pictureStoragePath(
   itemId: string,
   folder: string,
@@ -54,7 +51,6 @@ export function pictureStoragePath(
   return `district_library/${itemId}/${folder}/${name}`;
 }
 
-/** Firestore refuses arrays inside arrays; find one before any write. */
 export function hasNestedArray(value: unknown, inArray = false): boolean {
   if (Array.isArray(value)) {
     if (inArray) return true;
@@ -66,13 +62,11 @@ export function hasNestedArray(value: unknown, inArray = false): boolean {
   return false;
 }
 
-/** A Firestore doc holds at most 1 MiB; leave room for field names and the header. */
 export const CANONICAL_BYTE_LIMIT = 900_000;
 
 export const approxDocBytes = (value: unknown): number =>
   new TextEncoder().encode(JSON.stringify(value)).length;
 
-/** Question ids a replace removes and adds. */
 export function diffQuestionIds(
   before: readonly string[],
   after: readonly string[]
@@ -85,7 +79,6 @@ export function diffQuestionIds(
   };
 }
 
-/** Drops removed questions from each locale; a locale left with nothing is dropped too. */
 export function pruneTranslations(
   translations: Record<string, QuizTranslation> | undefined,
   removed: readonly string[]
@@ -114,7 +107,6 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** Fills the fields every saved question has, keeping everything else the package sent. */
 export function asQuizQuestion(q: DistrictPackageQuestion): QuizQuestion {
   return {
     ...q,
@@ -137,7 +129,6 @@ function asStimuli(list: unknown): QuizStimulus[] | undefined {
   });
 }
 
-/** Library questions carry their item id so every copy, merge and share check can trace them (M30). */
 export const markQuestions = (
   questions: QuizQuestion[],
   itemId: string
@@ -146,7 +137,6 @@ export const markQuestions = (
 const listOrUndefined = <T>(v: unknown): T[] | undefined =>
   Array.isArray(v) && v.length > 0 ? (v as T[]) : undefined;
 
-/** A package bank as a `QuestionBankData` with its pictures pointing at uploaded URLs. */
 export function bankFromPackage(
   file: DistrictPackageBankFile,
   urls: ReadonlyMap<string, string>,
@@ -178,7 +168,6 @@ export interface LibraryBankRef {
   title: string;
 }
 
-/** A package quiz as `QuizData`; its random slots draw from the library banks in `banks` (by entry id). */
 export function quizFromPackage(
   file: DistrictPackageQuizFile,
   urls: ReadonlyMap<string, string>,
@@ -225,7 +214,6 @@ export function quizFromPackage(
   return stripUndefined(quiz);
 }
 
-/** Behavior settings a packaged quiz carries, if any. */
 export function behaviorFromPackage(
   file: DistrictPackageQuizFile
 ): QuizBehaviorSettings | undefined {
@@ -234,7 +222,6 @@ export function behaviorFromPackage(
     : undefined;
 }
 
-/** Attribution and results picture per question, keyed by question id. */
 export function questionNotesFrom(
   entry: DistrictPackageEntry,
   urls: ReadonlyMap<string, string>
@@ -254,7 +241,6 @@ export function questionNotesFrom(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** Full `synced_quizzes/{groupId}` doc for a library quiz; keys match the rules allowlist. */
 export function syncedQuizDocFor(
   quiz: QuizData,
   input: {
@@ -288,7 +274,6 @@ export function syncedQuizDocFor(
   return stripUndefined(group);
 }
 
-/** A new item's first header: a draft nobody sees, holding the random canonical id every later upload reuses. */
 export function draftHeaderFor(
   entry: DistrictPackageEntry,
   input: { syncGroupId: string; uid: string; now: number }
@@ -312,7 +297,6 @@ export function draftHeaderFor(
   };
 }
 
-/** Optional header fields a package owns; a newer package that drops one clears it. */
 export const PACKAGE_OWNED_OPTIONAL_KEYS = [
   'description',
   'tags',
@@ -322,7 +306,6 @@ export const PACKAGE_OWNED_OPTIONAL_KEYS = [
   'questionNotes',
 ] as const;
 
-/** The header fields an upload owns; status, targeting, syncGroupId and createdAt belong to the item and are never touched. */
 export function packageFieldsFor(
   entry: DistrictPackageEntry,
   manifest: DistrictPackageManifest,
@@ -354,7 +337,6 @@ export function packageFieldsFor(
   return stripUndefined(fields);
 }
 
-/** Entries in publish order: banks first so quizzes can draw from them. */
 export function publishOrder(
   entries: readonly DistrictPackageEntry[]
 ): DistrictPackageEntry[] {
@@ -364,7 +346,6 @@ export function publishOrder(
   ];
 }
 
-/** What an upload will do to each entry, for the review step. */
 export function planPackageUpload(
   entries: readonly DistrictPackageEntry[],
   existing: ReadonlyMap<string, DistrictLibraryItem>
@@ -387,7 +368,6 @@ export interface UploadProblem {
   message: string;
 }
 
-/** Everything that could fail mid-upload, checked before the first write: kind changes, missing banks, nested arrays and size. */
 export function checkPackageUpload(
   manifest: DistrictPackageManifest,
   files: Readonly<

@@ -1,4 +1,3 @@
-// PLC meeting, note, recording, note-doc and comment writes, checked here so firestore.rules can drop them.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { isDeactivatedOperatorMember } from './authz';
@@ -28,9 +27,7 @@ export interface PlcNotesWriteOp {
   id: string;
   op: 'create' | 'update';
   data: Data;
-  /** Fields the server stamps with its own time (the client's serverTimestamp()). */
   serverTime: string[];
-  /** Read-modify-write precondition: each stored field (number or timestamp millis, null when absent) must still match. */
   expect?: Record<string, number | null>;
 }
 
@@ -74,11 +71,8 @@ export class PlcNotesWriteError extends Error {
   }
 }
 
-/** Stands in for request.time while checking; becomes a server timestamp on write. Never built from JSON. */
 export class ServerTime {}
 const SERVER_TIME = new ServerTime();
-
-// ── Parsing ──
 
 const isPlainObject = (v: unknown): v is Data =>
   !!v && typeof v === 'object' && !Array.isArray(v);
@@ -140,11 +134,8 @@ export function parsePlcNotesWrite(raw: unknown): PlcNotesWriteInput {
   return { plcId: raw.plcId, writes: out };
 }
 
-// ── Value predicates, matching the rules' `is` checks ──
-
 const has = (d: Data, k: string) => Object.prototype.hasOwnProperty.call(d, k);
 const isStr = (v: unknown): v is string => typeof v === 'string';
-// Firestore stores only safe integers (and not -0) as int; anything else is a double the rules refuse.
 const isInt = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && !Object.is(v, -0);
 const isList = (v: unknown): v is unknown[] => Array.isArray(v);
@@ -164,12 +155,10 @@ function isTimestampLike(v: unknown): boolean {
   );
 }
 
-/** plcSubTimeFieldOk: get(field, 0) is timestamp || int. */
 const timeOk = (d: Data, k: string) => {
   const v = has(d, k) ? d[k] : 0;
   return isTimestampLike(v) || isInt(v);
 };
-/** plcSubDeletedAtOk: get('deletedAt', null) is null, timestamp or int. */
 const deletedAtOk = (d: Data) => {
   const v = has(d, 'deletedAt') ? d.deletedAt : null;
   return v === null || isTimestampLike(v) || isInt(v);
@@ -182,7 +171,6 @@ const optListMax = (d: Data, k: string, n: number) =>
 const keysOnly = (d: Data, keys: readonly string[]) =>
   Object.keys(d).every((k) => keys.includes(k));
 
-/** Firestore value equality: timestamps by instant, lists and maps by content. */
 export function valuesEqual(a: unknown, b: unknown): boolean {
   if (a instanceof ServerTime || b instanceof ServerTime) return false;
   if (isTimestampLike(a) || isTimestampLike(b)) {
@@ -205,11 +193,8 @@ export function valuesEqual(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-/** unchanged(k): both docs carry k (a missing key denies, as in rules) and the values match. */
 const unchanged = (next: Data, prev: Data, k: string) =>
   has(next, k) && has(prev, k) && valuesEqual(next[k], prev[k]);
-
-// ── Per-collection checks, one per rule branch ──
 
 const NOTE_KEYS = [
   'id', 'title', 'body', 'kind', 'meetingId', 'actionItems', 'createdBy',
@@ -246,7 +231,6 @@ const COMMENT_KEYS = [
   'createdAt', 'editedAt', 'deletedAt',
 ] as const; // prettier-ignore
 
-/** Fields shared by the notes create and update rules. */
 function noteShapeOk(d: Data): boolean {
   return (
     keysOnly(d, NOTE_KEYS) &&
@@ -262,7 +246,6 @@ function noteShapeOk(d: Data): boolean {
   );
 }
 
-/** Fields shared by the meetings create and update rules. */
 function meetingShapeOk(d: Data): boolean {
   return (
     keysOnly(d, MEETING_KEYS) &&
@@ -277,7 +260,6 @@ function meetingShapeOk(d: Data): boolean {
   );
 }
 
-/** plcRecordingLiveOk. */
 function recordingLiveOk(d: Data): boolean {
   return (
     isList(d.parts) &&
@@ -307,13 +289,11 @@ function commentShapeOk(d: Data): boolean {
 export interface CheckContext {
   uid: string;
   nowMs: number;
-  /** For recordings: whether plcs/{plcId}/notes/{noteId} exists. */
   noteExists?: boolean;
 }
 
 export type CheckResult = 'ok' | 'invalid' | 'versionConflict';
 
-/** The rule for one write: `next` is the post-merge document, `prev` the stored one (update only). */
 export function checkWrite(
   coll: PlcNotesCollection,
   docId: string,
@@ -330,7 +310,6 @@ export function checkWrite(
       next.lastEditedBy === ctx.uid &&
       timeOk(next, 'lastEditedAt');
     if (!rest) return 'invalid';
-    // A teammate's edit landed first: the client reloads.
     return noteVersionOk(prev, next) ? 'ok' : 'versionConflict';
   }
   return ruleAllows(coll, docId, prev, next, ctx) ? 'ok' : 'invalid';
@@ -346,7 +325,6 @@ function ruleAllows(
   const { uid } = ctx;
   switch (coll) {
     case 'notes':
-      // Updates are checked in checkWrite.
       return (
         !prev &&
         noteShapeOk(next) &&
@@ -400,7 +378,6 @@ function ruleAllows(
         recordingLiveOk(next)
       );
     case 'noteDocs':
-      // Create-only: the first teammate's doc wins.
       if (prev) return false;
       return (
         keysOnly(next, NOTE_DOC_KEYS) &&
@@ -433,7 +410,6 @@ function ruleAllows(
         unchanged(next, prev, 'authorName') &&
         unchanged(next, prev, 'createdAt') &&
         unchanged(next, prev, 'mentions') &&
-        // Only the author changes body or editedAt; anyone else may only flip deletedAt.
         (uid === prev.authorUid ||
           (unchanged(next, prev, 'body') &&
             valuesEqual(
@@ -444,7 +420,6 @@ function ruleAllows(
   }
 }
 
-/** The notes update version rule: new == old + 1, or both absent. */
 function noteVersionOk(prev: Data, next: Data): boolean {
   const inNext = has(next, 'version');
   const inPrev = has(prev, 'version');
@@ -458,7 +433,6 @@ function noteVersionOk(prev: Data, next: Data): boolean {
   );
 }
 
-/** request.resource.data.diff(resource.data).affectedKeys(). */
 function affectedKeys(prev: Data, next: Data): string[] {
   const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
   return [...keys].filter(
@@ -466,7 +440,6 @@ function affectedKeys(prev: Data, next: Data): string[] {
   );
 }
 
-/** plcCanEditContent: in memberUids, role not viewer. A malformed members map denies, as the rule's get() would. */
 export function canEditPlcContent(plc: Data, uid: string): boolean {
   if (!Array.isArray(plc.memberUids) || !plc.memberUids.includes(uid))
     return false;
@@ -478,7 +451,6 @@ export function canEditPlcContent(plc: Data, uid: string): boolean {
   return entry.role !== 'viewer';
 }
 
-/** Stored field value as millis for `expect`: number, timestamp millis, or null when absent. */
 function storedMillis(d: Data | null, k: string): number | null {
   if (!d || !has(d, k) || d[k] === null) return null;
   const v = d[k];
@@ -488,7 +460,6 @@ function storedMillis(d: Data | null, k: string): number | null {
   return null;
 }
 
-/** The write as checked (server-time fields as ServerTime) and as stored (server timestamps). */
 function materialize(
   w: PlcNotesWriteOp,
   serverTimestamp: unknown
@@ -508,7 +479,6 @@ export interface Caller {
   pinLogin: boolean;
 }
 
-/** Runs the writes in one transaction after the same checks the rules made; all or nothing. */
 export async function runPlcNotesWrite(
   db: admin.firestore.Firestore,
   caller: Caller,
@@ -518,7 +488,6 @@ export async function runPlcNotesWrite(
     nowMs = Date.now(),
   }: { serverTimestamp?: unknown; nowMs?: number } = {}
 ): Promise<{ ok: true }> {
-  // authUid() is noUid for a PIN token, and notDeactivated() refuses a revoked operator-org member.
   if (
     caller.pinLogin ||
     (caller.emailLower &&

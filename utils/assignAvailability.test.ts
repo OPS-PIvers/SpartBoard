@@ -954,7 +954,6 @@ describe('Different time for each student', () => {
       openAt: at('2026-12-04', '08:30'),
       closeAt: at('2026-12-04', '09:15'),
     });
-    // Late work and Now don't apply: every student has a fixed window.
     expect(targeting.openAt).toBe(at('2026-12-02', '10:00'));
     expect(targeting.closeAt).toBe(at('2026-12-04', '09:15'));
     expect(targeting.dueAt).toBe(at('2026-12-04', '09:15'));

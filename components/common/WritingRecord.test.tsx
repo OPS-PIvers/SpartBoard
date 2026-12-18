@@ -30,7 +30,6 @@ describe('WritingRecordView dictation (Speech to text)', () => {
     expect(screen.getByText('3 passages, 412 characters')).toBeInTheDocument();
     expect(screen.getAllByText('Dictated').length).toBeGreaterThan(0);
     expect(screen.getByText('said this aloud')).toBeInTheDocument();
-    // Pastes and untyped additions stay at none: dictated text is neither.
     expect(screen.getAllByText('None')).toHaveLength(3);
   });
 

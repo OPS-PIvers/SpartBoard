@@ -1,4 +1,3 @@
-// Backstop for the synced_bank_owners reservation clients write with each bank create and delete; never moves an owner.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -12,7 +11,6 @@ interface Change {
 
 export const SYNCED_BANK_OWNERS = 'synced_bank_owners';
 
-/** Writes the owner record once; a later write never moves it. */
 export async function recordSyncedBankOwner(
   db: admin.firestore.Firestore,
   groupId: string,

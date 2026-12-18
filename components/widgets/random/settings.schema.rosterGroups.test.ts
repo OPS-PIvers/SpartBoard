@@ -1,12 +1,3 @@
-/**
- * Both roster-groups settings cards are gated on the `roster-groups`
- * permission (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
- *
- * The lock card shipped without that check in a first pass while its sibling
- * had it, so a teacher without the permission saw a working-looking control
- * whose writes the widget then ignored. Asserting both together stops the two
- * from drifting again.
- */
 import { describe, it, expect } from 'vitest';
 import type { FieldCtx } from '@/components/settings/schema/types';
 import { isFieldVisible } from '@/components/settings/schema/types';
@@ -60,14 +51,10 @@ describe('random settings — roster-group cards', () => {
     const lock = fieldByLabel('lockedGroups');
     expect(isFieldVisible(lock, ctxWith(true, 'groups'))).toBe(true);
     expect(isFieldVisible(lock, ctxWith(true, 'jigsaw'))).toBe(true);
-    // Not a grouping mode — nothing to keep together.
     expect(isFieldVisible(lock, ctxWith(true, 'single'))).toBe(false);
   });
 
   it('hides every roster-group card in custom-names mode', () => {
-    // No roster behind the widget, so both cards could only render a dead
-    // control: the lock list has nothing to list and save-back has nowhere
-    // to write. Caught in review on PR 2, where only the lock card had it.
     for (const field of fields) {
       for (const mode of ['groups', 'jigsaw']) {
         expect(

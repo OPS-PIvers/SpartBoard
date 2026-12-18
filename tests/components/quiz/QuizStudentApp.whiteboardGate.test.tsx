@@ -1,7 +1,3 @@
-/**
- * Whiteboard capture reaches `/quiz` only through `session.whiteboardResponseEnabled`;
- * without it a whiteboard question degrades like an ungated spoken one.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -37,7 +33,6 @@ vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   }),
 }));
 
-// The pre-quiz mic check has its own suite; these tests start past it.
 vi.mock('@/components/quiz/recording/MicrophoneGate', async () => {
   const { useEffect } = await import('react');
   return {

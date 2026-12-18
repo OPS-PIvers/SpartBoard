@@ -38,13 +38,8 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
   const [showMenu, setShowMenu] = useState(false);
 
   const nodeRef = useRef<HTMLDivElement>(null);
-  // Active per-gesture listener cleanups. A Set (not a single slot) so
-  // concurrent gestures — e.g. a body-drag whose first pointermove hasn't
-  // fired yet plus a second-finger rotate/resize — are each tracked and torn
-  // down independently; each gesture removes only its own entry on end.
   const cleanupFnsRef = useRef<Set<() => void>>(new Set());
 
-  // Run every still-registered gesture cleanup on unmount.
   useEffect(() => {
     const cleanups = cleanupFnsRef.current;
     return () => {
@@ -62,9 +57,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
 
   const config = widget.config as StickerConfig;
   const rotation = config.rotation ?? 0;
-  // A sticker is locked (no delete/move) on per-widget-locked or read-only
-  // boards. Used to gate every delete affordance — keyboard shortcuts AND the
-  // floating menu Delete button — so they stay behaviourally consistent.
   const isLocked = (widget.isLocked ?? false) || isActiveBoardReadOnly;
 
   useEffect(() => {
@@ -102,7 +94,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
   }, [widget.id, isLocked, removeWidget]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    // If clicking menu or handles, don't drag
     if ((e.target as HTMLElement).closest('.sticker-control')) {
       return;
     }
@@ -110,27 +101,13 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     e.preventDefault();
     e.stopPropagation();
 
-    // Explicitly focus the sticker so it can receive keyboard events
     const captureTarget = e.currentTarget as HTMLElement;
     captureTarget.focus();
 
     setIsSelected(true);
 
-    // Locked / read-only stickers may be selected (to reveal the menu) but not
-    // dragged — skip bring-to-front, pointer capture, and the move wiring
-    // entirely. `bringToFront` now guards read-only boards at the context level,
-    // but a per-widget lock (`widget.isLocked`) on a *writable* board isn't
-    // covered there, so this local skip is still required to keep a locked
-    // sticker's z-order frozen.
-    //
-    // Tradeoff: because z-order is frozen, a locked sticker that has been buried
-    // under higher-z siblings can't be raised. Its Options menu renders inside
-    // this sticker's own stacking context (the root's `transform: rotate()`), so
-    // it stays visually behind the covering siblings and is unreachable by
-    // pointer or keyboard. Intended recovery is to unlock the sticker first.
     if (isLocked) return;
 
-    // Select and bring this sticker to the front on click or drag start.
     bringToFront(widget.id);
 
     captureTarget.setPointerCapture(e.pointerId);
@@ -164,7 +141,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-      // Flush final position so the last frame is never dropped
       if (hasMoved) {
         updateWidget(widget.id, { x: latestX, y: latestY });
       }
@@ -178,9 +154,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     };
 
     const cleanup = () => {
-      // Cancel any queued frame so it can't fire (and call updateWidget with
-      // stale coords) after an unmount-path teardown. On the normal pointerup
-      // path rafId is already null, so this is a no-op there.
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -206,19 +179,12 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
       return;
     }
 
-    // A focused locked sticker absorbs EVERY Delete/Backspace variant (plain,
-    // Shift, Alt, Ctrl, …) so none can fall through to DashboardView's window
-    // keydown listener — which treats Shift/Alt+Delete as "Clear Board" and
-    // calls deleteAllWidgets(), a bulk delete with no per-widget lock guard.
-    // This guard runs before the specific branches, so the lock is honoured for
-    // any modifier combination, not just the two we act on.
     if ((e.key === 'Delete' || e.key === 'Backspace') && isLocked) {
       e.preventDefault();
       e.stopPropagation();
       return;
     }
 
-    // Plain Delete/Backspace (no modifiers): remove just this sticker.
     if (
       (e.key === 'Delete' || e.key === 'Backspace') &&
       !e.shiftKey &&
@@ -231,7 +197,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
       return;
     }
 
-    // Alt + Delete or Alt + Backspace: Clear all widgets
     if ((e.key === 'Delete' || e.key === 'Backspace') && e.altKey) {
       e.preventDefault();
       e.stopPropagation();
@@ -278,7 +243,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-      // Flush final rotation
       updateWidget(widget.id, {
         config: { ...config, rotation: latestDeg },
       });
@@ -291,9 +255,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     };
 
     const cleanup = () => {
-      // Cancel any queued frame so it can't fire (and call updateWidget with
-      // stale coords) after an unmount-path teardown. On the normal pointerup
-      // path rafId is already null, so this is a no-op there.
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -307,8 +268,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
-    // Track this gesture's cleanup so the unmount effect removes its listeners
-    // if the component unmounts mid-rotate (dashboard switch / remote delete).
     cleanupFnsRef.current.add(cleanup);
   };
 
@@ -327,7 +286,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     let latestW = startW;
     let latestH = startH;
 
-    // Rotation in radians
     const rad = (rotation * Math.PI) / 180;
     const cos = Math.cos(rad);
     const sin = Math.sin(rad);
@@ -337,7 +295,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
 
-      // Project screen delta onto local axes
       const localDx = dx * cos + dy * sin;
       const localDy = -dx * sin + dy * cos;
 
@@ -356,7 +313,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-      // Flush final dimensions
       updateWidget(widget.id, { w: latestW, h: latestH });
       try {
         captureTarget.releasePointerCapture(startPointerId);
@@ -367,9 +323,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     };
 
     const cleanup = () => {
-      // Cancel any queued frame so it can't fire (and call updateWidget with
-      // stale coords) after an unmount-path teardown. On the normal pointerup
-      // path rafId is already null, so this is a no-op there.
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -383,8 +336,6 @@ export const DraggableSticker: React.FC<DraggableStickerProps> = ({
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
-    // Track this gesture's cleanup so the unmount effect removes its listeners
-    // if the component unmounts mid-resize (dashboard switch / remote delete).
     cleanupFnsRef.current.add(cleanup);
   };
 

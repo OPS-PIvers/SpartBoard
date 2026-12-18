@@ -83,7 +83,6 @@ describe('applyStepEvent', () => {
       2
     );
     expect(p.completed).toBe(false);
-    // The last step is a question: no click ever completes it.
     p = applyStepEvent(p, ev({ type: 'enter', stepId: 'q2' }), 2, 2);
     expect(p.completed).toBe(true);
   });

@@ -216,7 +216,6 @@ export const SURFACES: TourSurfaceMap = {
     widgetType: 'instructionalRoutines',
     needs: ['widget-on-stage'],
   },
-  // Opened from the routine library in Admin Settings.
   'widgets.instructional-routines.template-editor': {
     label: 'Instructional routine template editor',
     kind: 'panel',
@@ -888,7 +887,6 @@ export const SURFACES: TourSurfaceMap = {
   'widgets.writing.monitor': {
     label: 'Writing monitor',
     kind: 'panel',
-    // On the In Progress tab a live row's primary action is Monitor.
     files: ['components/widgets/Writing/components/monitor/WritingMonitor.tsx'],
     opensWith: 'library-shell.archive-primary-action:writing#row-1',
     parent: 'widgets.writing.face',
@@ -927,7 +925,6 @@ export const SURFACES: TourSurfaceMap = {
       'projects.group-delete-confirm': 'projects.group-delete',
     },
   },
-  // Opens this way only while a Group Maker import is pending; otherwise that button opens the groups manager.
   'widgets.projects.setup-groups': {
     label: 'Projects import groups dialog',
     kind: 'modal',

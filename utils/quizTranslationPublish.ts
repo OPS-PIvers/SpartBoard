@@ -1,8 +1,3 @@
-/**
- * Publish-time translation loading and the session-doc size budget (§4.2).
- * A locale that fails to load is dropped and logged; a publish is never blocked.
- */
-
 import type {
   QuizPublicQuestion,
   QuizQuestion,
@@ -13,13 +8,10 @@ import type {
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { hashQuestionForTranslation } from './quizTranslationHash';
 
-/** Serialized-UTF-8 ceiling; Firestore's hard limit is 1 MiB. */
 export const SESSION_DOC_BYTE_BUDGET = 900_000;
 
-/** Storage path + timing rows for one manifest part, rounded up. */
 export const READ_ALOUD_MANIFEST_BYTES_PER_PART = 260;
 
-/** Parts the read-aloud manifest will hold: one stem plus every listed option. */
 export function estimateReadAloudPartCount(
   questions: readonly {
     choices?: unknown;
@@ -42,11 +34,6 @@ export function estimateReadAloudPartCount(
   );
 }
 
-/**
- * Bytes `session.readAloud` will add after the publish write. The manifest is
- * written by the server outside this budget, so reserve it here or the session
- * fits at publish time and blows the 1 MiB limit once audio is prepared.
- */
 export function estimateReadAloudManifestBytes(
   partCount: number,
   localeCount: number
@@ -70,7 +57,6 @@ const EMPTY: PublishTranslations = {
   titleByLocale: {},
 };
 
-/** The union of `language` across the overrides this assignment actually targets. */
 export function targetedLocaleCounts(
   overrides: Record<string, StudentOverride> | undefined
 ): Record<string, number> {
@@ -83,7 +69,6 @@ export function targetedLocaleCounts(
   return counts;
 }
 
-/** A stalled sidecar load must never block a publish (§4.2). */
 export const TRANSLATION_LOAD_TIMEOUT_MS = 15000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -109,10 +94,6 @@ export interface TranslationLoader {
   loadTranslation(fileId: string): Promise<QuizTranslation>;
 }
 
-/**
- * Loads every needed sidecar in parallel and computes the reviewed+fresh id set
- * per locale. Bank-slot quizzes are never translated (D29), so callers skip them.
- */
 export async function loadTranslationsForPublish(
   loader: TranslationLoader | null,
   index: Record<string, QuizTranslationIndexEntry> | undefined,
@@ -159,14 +140,12 @@ export async function loadTranslationsForPublish(
     const payload = result.value;
     const fresh = new Set<string>();
     for (const q of questions) {
-      // An untranslatable type never serves a translation, so it never counts as fresh.
       if (!isTranslatableQuestionType(q.type)) continue;
       if (payload.sourceHashes?.[q.id] === liveHashes.get(q.id))
         fresh.add(q.id);
     }
     out.byLocale[code] = payload;
     out.freshQuestionIdsByLocale[code] = fresh;
-    // The sidecar title rides the same review gate as the questions (§4.2).
     const servesAnything = payload.reviewedQuestionIds.some((id) =>
       fresh.has(id)
     );
@@ -179,7 +158,6 @@ export async function loadTranslationsForPublish(
 const byteLength = (value: unknown): number =>
   new TextEncoder().encode(JSON.stringify(value)).length;
 
-/** Strips one locale from every question and from the localized title map. */
 function stripLocale<T extends { publicQuestions: QuizPublicQuestion[] }>(
   session: T & { quizTitleLocalized?: Record<string, string> },
   locale: string
@@ -197,10 +175,6 @@ function stripLocale<T extends { publicQuestions: QuizPublicQuestion[] }>(
   }
 }
 
-/**
- * Drops locales, fewest targeted students first, until the serialized session
- * fits the budget. Mutates in place and returns the codes it dropped.
- */
 export function enforceSessionSizeBudget<
   T extends {
     publicQuestions: QuizPublicQuestion[];
@@ -210,7 +184,6 @@ export function enforceSessionSizeBudget<
   session: T,
   targetedCountByLocale: Record<string, number>,
   budget: number = SESSION_DOC_BYTE_BUDGET,
-  /** Bytes a later write (the read-aloud manifest) will add to the same doc. */
   reservedBytes = 0
 ): string[] {
   const dropped: string[] = [];

@@ -14,7 +14,6 @@ describe('estimateFirestoreBytes', () => {
     expect(estimateFirestoreBytes(true)).toBe(1);
     expect(estimateFirestoreBytes(null)).toBe(1);
     expect(estimateFirestoreBytes(['a', 1])).toBe(2 + 8);
-    // "k" key (2) + "v" value (2)
     expect(estimateFirestoreBytes({ k: 'v' })).toBe(4);
     expect(estimateFirestoreBytes({ k: undefined })).toBe(0);
   });

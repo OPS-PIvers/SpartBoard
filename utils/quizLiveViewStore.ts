@@ -30,7 +30,6 @@ const logCollection = (teacherUid: string, assignmentId: string) =>
     'live_log'
   );
 
-/** Stamps or renews the watch; the student reports position while `until` is ahead. */
 export const stampLiveView = (
   sessionId: string,
   responseKey: string,
@@ -59,7 +58,6 @@ export const sendNudge = (
     'liveView.nudge': { at: getServerNow(), ...(noteId ? { noteId } : {}) },
   });
 
-/** The question a watched student is showing; null until they report one. */
 export const watchLiveState = (
   sessionId: string,
   responseKey: string,
@@ -80,7 +78,6 @@ export async function addLiveLogEntry(
   return { ...entry, id: ref.id };
 }
 
-/** One read per entry; pass a response key for one student's entries. */
 export async function loadLiveLog(
   teacherUid: string,
   assignmentId: string,
@@ -95,7 +92,6 @@ export async function loadLiveLog(
     .sort((a, b) => a.at - b.at);
 }
 
-/** Removes a student's entries, or every entry when the assignment itself goes. Drive images stay. */
 export async function deleteLiveLog(
   teacherUid: string,
   assignmentId: string,
@@ -112,7 +108,6 @@ export async function deleteLiveLog(
   }
 }
 
-/** The student's own position doc goes with their response. */
 export const deleteLiveState = (
   sessionId: string,
   responseKey: string

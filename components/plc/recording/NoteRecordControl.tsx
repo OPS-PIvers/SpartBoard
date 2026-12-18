@@ -10,20 +10,16 @@ import { RecordControl, type RecordControlLive } from './RecordControl';
 
 interface NoteRecordControlProps {
   recorder: UseMeetingRecorderResult;
-  /** Note the local recorder is attached to, if it is running. */
   recorderNoteId: string | null;
   noteId: string;
-  /** The note's live recording from Firestore, whoever is making it. */
   live: PlcRecording | null;
   members: PlcMember[];
-  /** Viewers see the badge only. */
   canRecord: boolean;
   onStart: () => void;
 }
 
 const ACTIVE_PHASES = new Set(['starting', 'recording', 'paused', 'stopping']);
 
-// A teammate's clock runs on from the last heartbeat, capped so a dropped recorder doesn't count up forever.
 const estimateElapsed = (r: PlcRecording, now: number): number => {
   if (r.status !== 'recording' || !r.lastHeartbeatAt) return r.durationMs;
   const since = Math.min(
@@ -33,7 +29,6 @@ const estimateElapsed = (r: PlcRecording, now: number): number => {
   return r.durationMs + since;
 };
 
-/** Record control for one note, joining the local recorder with the shared recording doc. */
 export const NoteRecordControl: React.FC<NoteRecordControlProps> = ({
   recorder,
   recorderNoteId,

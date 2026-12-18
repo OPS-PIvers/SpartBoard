@@ -27,7 +27,6 @@ import { dirname, join, resolve } from 'path';
 
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 const NOT_FOUND = 5;
-// Any changed field fires the row trigger; the next index rebuild drops it.
 export const TOUCH_FIELD = 'vouchedBackfillAt';
 
 const isRecord = (v) =>
@@ -41,7 +40,6 @@ export function unstampedEntries(projection) {
   for (const [sessionId, e] of Object.entries(entries)) {
     if (!isRecord(e) || e.vouched === true) continue;
     const ownerUid = str(e.ownerUid);
-    // An entry with no owner predates per-entry owners; its next projection claims and stamps it.
     if (ownerUid) out.push({ sessionId, ownerUid });
   }
   return out;

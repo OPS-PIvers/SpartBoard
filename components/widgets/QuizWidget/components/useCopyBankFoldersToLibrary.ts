@@ -8,7 +8,6 @@ interface FolderSlot {
   parentId: string | null;
 }
 
-// One copy at a time per teacher in this tab; the next snapshot finds nothing pending.
 const running = new Set<string>();
 
 export const pendingBankCopies = (
@@ -24,7 +23,6 @@ export const pendingBankCopies = (
   );
 };
 
-/** Copies each bank folder into the Quiz library (same name and nesting) and files its banks there. */
 export async function copyBankFoldersToLibrary(
   pending: readonly QuestionBankMetadata[],
   bankFolders: readonly LibraryFolder[],

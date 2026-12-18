@@ -1,4 +1,3 @@
-// Teacher focus-session actions (docs/plans/CHROME_EXTENSION.md F1, F6, F7, F8, F11); onCall wrappers are in sessionCallables.ts.
 import { isLiveAdmin } from '../authz';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isExcludedFrom } from '../permissionExclusion';
@@ -52,21 +51,15 @@ import { safeErr } from '../safeLog';
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
 
-/** The Focus widget's permission row (F15); a missing row passes admins only. */
 export const FOCUS_WIDGET_TYPE = 'focus';
-/** A real class is far smaller; this keeps a session doc and its conflict queries bounded. */
 export const FOCUS_MAX_STUDENTS = 300;
 const MAX_NAME_LENGTH = 100;
-/** `array-contains-any` takes at most 30 values. */
 const CONFLICT_CHUNK = 30;
 const BATCH_LIMIT = 450;
 const DAY_MS = 86_400_000;
-/** Per-class lock that makes "one running session per class" hold under concurrent starts. */
 export const FOCUS_CLASS_LOCKS_COLLECTION = 'focus_class_locks';
-/** How long the sweep keeps finishing ends that died partway. */
 const UNFINISHED_END_LOOKBACK_MS = 60 * 60_000;
 
-/** Expiry stamped at creation, so docs from a start or end that died partway are still deleted. */
 const provisionalExpiry = (startedAt: number) =>
   Timestamp.fromMillis(startedAt + (FOCUS_RETENTION_DAYS + 1) * DAY_MS);
 const finalExpiry = (endedAt: number) =>
@@ -74,21 +67,17 @@ const finalExpiry = (endedAt: number) =>
 
 export interface FocusCaller extends SubShareCaller {
   name: string | null;
-  /** ID-token claims or Auth custom claims, so a deactivated account fails the admin checks. */
   claims?: unknown;
 }
 
 export interface FocusDeps {
   now: () => number;
   hmacSecret: () => string;
-  /** ClassLink sourcedIds of the class's students, or null when the caller doesn't teach it (loadTaughtClassEnrollment). */
   taughtClassEnrollment: (
     teacherEmail: string,
     classId: string
   ) => Promise<Set<string> | null>;
-  /** Dev: any teacher who owns a roster for a mock class may use it; elsewhere only admins (F3). */
   mockClassesOpen: () => boolean;
-  /** F5: data-free push so these students' devices check now; must not throw. */
   wake?: (studentUids: readonly string[]) => Promise<unknown>;
 }
 
@@ -119,7 +108,6 @@ function cleanName(value: unknown, fallback: string): string {
   return text || fallback;
 }
 
-/** A verified district staff account; students, anonymous and unverified accounts are refused. */
 export function verifyTeacher(caller: FocusCaller | null): {
   caller: FocusCaller;
   email: string;
@@ -133,7 +121,6 @@ export function verifyTeacher(caller: FocusCaller | null): {
   return { caller, email };
 }
 
-/** Mirrors canAccessWidget for the `focus` row, except a missing row fails closed to admins. */
 export async function canUseFocusWidget(
   db: Firestore,
   emailLower: string,
@@ -149,7 +136,6 @@ export async function canUseFocusWidget(
   if (isExcludedFrom(data, emailLower)) return false;
   if (isAdmin || data.accessLevel === 'public') return true;
   if (data.accessLevel !== 'beta') return false;
-  // Lazy: quizMediaArchive pulls heavy deps the other focus paths don't need.
   const { isBetaTeacher } = await import('../featureGrant');
   const betaUsers: unknown[] = Array.isArray(data.betaUsers)
     ? (data.betaUsers as unknown[])
@@ -157,7 +143,6 @@ export async function canUseFocusWidget(
   return isBetaTeacher(db, betaUsers, emailLower);
 }
 
-/** Start, Extend and Add site follow the widget permission; Release and End never do, so a session can always be stopped. */
 async function requireFocusWidget(
   db: Firestore,
   email: string,
@@ -172,7 +157,6 @@ async function loadWindow(db: Firestore): Promise<FocusWindow> {
   return parseFocusWindow(snap.data()?.window);
 }
 
-/** Pseudonym uids of the class's students when the caller teaches it (ClassLink, or a mock class whose roster they own), else null. */
 export async function taughtClassStudentUids(
   db: Firestore,
   caller: { uid: string; email: string; claims?: unknown },
@@ -186,7 +170,6 @@ export async function taughtClassStudentUids(
   const hmac = deps.hmacSecret();
   if (!hmac) throw new HttpsError('internal', 'Server configuration missing.');
 
-  // Mock class (F3): dev has no ClassLink, so the class is the admin-managed testClasses doc, as in getPseudonymsForAssignmentV1.
   const testClass = await db
     .doc(`organizations/${org}/testClasses/${classId}`)
     .get();
@@ -232,7 +215,6 @@ function readSession(snap: admin.firestore.DocumentSnapshot): FocusSessionDoc {
   return snap.data() as FocusSessionDoc;
 }
 
-/** A teacher on the session, or a co-teacher of its class who is added to `teacherUids` on first use (F1). */
 async function authorizeSessionTeacher(
   db: Firestore,
   ref: DocRef,
@@ -257,7 +239,6 @@ async function authorizeSessionTeacher(
   });
 }
 
-/** A substitute with a live share from one of the session's teachers that covers its class (F8). */
 async function authorizeSessionSub(
   db: Firestore,
   session: FocusSessionDoc,
@@ -298,7 +279,6 @@ async function authorizeSessionSub(
   return { expiresAt };
 }
 
-/** Teachers act on their own; a substitute passes `shareId` and may only release and end (F8). */
 async function authorizeTeacherOrSub(
   db: Firestore,
   ref: DocRef,
@@ -337,7 +317,6 @@ interface ActiveHolding {
   session: FocusSessionDoc;
 }
 
-/** Every active session that lists any of `studentUids`. */
 async function activeSessionsWith(
   db: Firestore,
   studentUids: readonly string[],
@@ -360,10 +339,6 @@ async function activeSessionsWith(
 const byStart = (a: ActiveHolding, b: ActiveHolding) =>
   a.session.startedAt - b.session.startedAt || a.ref.id.localeCompare(b.ref.id);
 
-/**
- * F7: a student belongs to the earliest-started active session that lists them and hasn't released them;
- * later sessions mark them `other-session` until it ends, then `waiting`.
- */
 export async function refreshFocusConflicts(
   db: Firestore,
   studentUids: readonly string[],
@@ -385,7 +360,6 @@ export async function refreshFocusConflicts(
   const snaps = await Promise.all(pairs.map((p) => p.ref.get()));
   const holders = new Map<string, FocusSessionDoc>();
   const writes: OpenStudentPatch[] = [];
-  // `pairs` keeps each student's sessions in start order, so the first unreleased one holds them.
   pairs.forEach((pair, i) => {
     const student = snaps[i].data() as FocusStudentDoc | undefined;
     if (!student || student.status === 'released') return;
@@ -428,7 +402,6 @@ interface OpenStudentPatch {
   patch: (current: FocusStudentDoc) => Partial<FocusStudentDoc> | null;
 }
 
-/** Applies each patch to the student's current doc in its own transaction, skipping sessions that ended meanwhile so a collapsed summary is never rewritten. */
 async function patchOpenStudents(
   db: Firestore,
   patches: readonly OpenStudentPatch[]
@@ -470,7 +443,6 @@ const freshStudent = (expiresAt: Timestamp): FocusStudentDoc => ({
 const classLockRef = (db: Firestore, orgId: string, classId: string) =>
   db.collection(FOCUS_CLASS_LOCKS_COLLECTION).doc(`${orgId}__${classId}`);
 
-/** The class's running session id, read through its lock. */
 async function runningSessionFor(
   read: (ref: DocRef) => Promise<admin.firestore.DocumentSnapshot>,
   db: Firestore,
@@ -527,7 +499,6 @@ export async function handleFocusStart(
 
   const lockRef = classLockRef(db, orgId, classId);
   const running = 'That class already has a focus session running.';
-  // Cheap check first, so a refused start writes no student docs.
   if (await runningSessionFor((r) => r.get(), db, await lockRef.get(), now))
     precondition(running);
 
@@ -548,7 +519,6 @@ export async function handleFocusStart(
     endReason: null,
     [FOCUS_TTL_FIELD]: provisionalExpiry(now),
   };
-  // Students first, so a status check that finds the session also finds their doc.
   for (const part of chunks(studentUids, BATCH_LIMIT)) {
     const batch = db.batch();
     for (const uid of part)
@@ -625,7 +595,6 @@ export async function handleFocusExtend(
   return { endsAt };
 }
 
-/** Folds a running away stretch into the total. */
 function settleAway(student: FocusStudentDoc, now: number) {
   return {
     awaySince: null,
@@ -666,7 +635,6 @@ export async function handleFocusRelease(
             },
     }))
   );
-  // A student released here may now belong to a later session (F7).
   await refreshFocusConflicts(db, released, now);
   await deps.wake?.(released);
   return { released: released.length };
@@ -700,7 +668,6 @@ export async function handleFocusAddSite(
   return { sites };
 }
 
-/** F11: what a student's state collapses to when the session ends. */
 export function summarizeFocusStudent(
   student: Partial<FocusStudentDoc> | undefined,
   now: number,
@@ -719,7 +686,6 @@ export function summarizeFocusStudent(
   };
 }
 
-/** Ends a session once (later calls return the first end time), then finishes the end. */
 export async function endFocusSession(
   db: Firestore,
   ref: DocRef,
@@ -731,7 +697,6 @@ export async function endFocusSession(
     const fresh = readSession(await tx.get(ref));
     if (fresh.endedAt !== null)
       return { endedAt: fresh.endedAt, session: fresh };
-    // Ending after time ran out records when it ran out, not when the sweep noticed.
     const endedAt = Math.min(now, fresh.endsAt);
     tx.update(ref, { endedAt, endReason: reason });
     return { endedAt, session: fresh };
@@ -747,10 +712,6 @@ export async function endFocusSession(
   return ended.endedAt;
 }
 
-/**
- * Collapses every student doc (F11), frees students later sessions wait on (F7), and only then sets the
- * session's final expiry, which marks the end finished; safe to repeat, and the sweep repeats it until then.
- */
 async function finishFocusEnd(
   db: Firestore,
   ref: DocRef,
@@ -771,7 +732,6 @@ async function finishFocusEnd(
     await batch.commit();
   }
   await refreshFocusConflicts(db, studentUids, now);
-  // A repeat finish with nothing left to collapse changed nothing a device shows.
   if (open.length > 0) await wake?.(studentUids);
   await ref.update({ [FOCUS_TTL_FIELD]: expiresAt });
 }
@@ -801,14 +761,12 @@ export async function handleFocusEnd(
   return { endedAt: await endFocusSession(db, ref, reason, now, deps.wake) };
 }
 
-/** Why a still-open session should end now, or null (F6: time ran out, or the window closed or moved). */
 export function focusEndReasonAt(
   session: FocusSessionDoc,
   now: number,
   window: FocusWindow
 ): 'time' | 'window' | null {
   if (session.endsAt <= now) {
-    // A session cut short at the window's close ended because of the window.
     return focusWindowEndsAt(session.endsAt - 1000, window) === session.endsAt
       ? 'window'
       : 'time';
@@ -816,7 +774,6 @@ export function focusEndReasonAt(
   return focusWindowEndsAt(now, window) === null ? 'window' : null;
 }
 
-/** The scheduled ender: closes every open session whose time or window is up. */
 export async function sweepFocusSessions(
   db: Firestore,
   now: number,
@@ -824,7 +781,6 @@ export async function sweepFocusSessions(
 ): Promise<{ ended: number; failed: number }> {
   const window = await loadWindow(db);
   const open = await sessionsCol(db).where('endedAt', '==', null).get();
-  // One wake for every session ended or finished here, so a slow push service can't stall the loop.
   const toWake = new Set<string>();
   const collect = wake
     ? (uids: readonly string[]) => {
@@ -869,10 +825,6 @@ export async function sweepFocusSessions(
   return { ended, failed };
 }
 
-/**
- * Finds the class's running session for a co-teacher (added to `teacherUids`, F1) or a substitute
- * (stamped as a sub monitor until their share expires, F8), so the session rules let them read it.
- */
 export async function handleFocusOpen(
   db: Firestore,
   caller: FocusCaller | null,
@@ -922,7 +874,6 @@ export async function handleFocusOpen(
     tx.update(ref, {
       subMonitorUids: uids.includes(who.uid) ? uids : [...uids, who.uid],
       subMonitorUntil: Math.max(until, expiresAt),
-      // The rules read through this share, so ending it or removing the sub ends the read.
       subMonitorShares: { ...shares, [who.uid]: shareId },
     });
   });

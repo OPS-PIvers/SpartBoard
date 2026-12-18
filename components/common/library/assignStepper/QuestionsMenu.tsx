@@ -1,4 +1,3 @@
-// Questions rule for a modification group: which of the quiz's questions these students answer.
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { ChevronDown, ListChecks } from 'lucide-react';
@@ -21,7 +20,6 @@ const CountInput: React.FC<{
     if (draft === null) return;
     setDraft(null);
     const n = Math.min(total, Math.round(Number(draft)));
-    // Leaving the box unchanged keeps a hand-picked set.
     if (Number.isFinite(n) && n >= 1 && n !== value) onChange(n);
   };
   return (
@@ -48,7 +46,6 @@ const CountInput: React.FC<{
   );
 };
 
-/** Ids of the picked questions still in the quiz; every question when none is. */
 const pickedIds = (
   questions: OverrideEditorQuestion[],
   picked: readonly string[] | undefined
@@ -179,7 +176,6 @@ const QuestionsDialog: React.FC<{
                 const next = new Set(draft);
                 if (next.has(question.id)) next.delete(question.id);
                 else next.add(question.id);
-                // At least one question stays, so the students have something to answer.
                 if (next.size > 0) setDraft(next);
               }}
               anchor={tourFieldAttr(
@@ -205,7 +201,6 @@ const QuestionsDialog: React.FC<{
 
 export const QuestionsMenu: React.FC<{
   questions: OverrideEditorQuestion[];
-  /** Absent means every question. */
   picked: string[] | undefined;
   onChange: (next: string[] | undefined) => void;
 }> = ({ questions, picked, onChange }) => {

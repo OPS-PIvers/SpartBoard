@@ -1,5 +1,3 @@
-// A student reads only their own group, by membership, whatever the run doc says.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { onSnapshot } from 'firebase/firestore';

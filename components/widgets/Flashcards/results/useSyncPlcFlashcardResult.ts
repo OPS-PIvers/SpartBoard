@@ -12,7 +12,6 @@ import { logError } from '@/utils/logError';
 
 const SYNC_DELAY_MS = 3000;
 
-/** Keeps a PLC-shared results summary current while the teacher has results open. */
 export const useSyncPlcFlashcardResult = (
   assignment: FlashcardAssignment,
   session: FlashcardSession | null,

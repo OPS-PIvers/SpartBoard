@@ -1,18 +1,8 @@
-/**
- * useSpotifyWebPlayback — owns the Web Playback SDK connection.
- *
- * loadSpotifySdk is mocked: instead of injecting the real CDN script it
- * invokes the onReady callback synchronously with a fake window.Spotify.Player
- * we control, so we can assert event-handler wiring (ready → deviceId,
- * player_state_changed → currentTrack/isPlaying, account_error → sdkFailed)
- * without a browser.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useSpotifyWebPlayback } from '@/hooks/useSpotifyWebPlayback';
 import type { SpotifyPlayerState } from '@/utils/spotifyPlaybackSdk';
 
-// ── loadSpotifySdk mock ───────────────────────────────────────────────────────
 const loadSpotifySdkMock = vi.fn();
 vi.mock('@/utils/spotifyPlaybackSdk', async () => {
   const actual = await vi.importActual<
@@ -25,12 +15,6 @@ vi.mock('@/utils/spotifyPlaybackSdk', async () => {
   };
 });
 
-// ── spotifyAuth mock ──────────────────────────────────────────────────────────
-// The hook now starts the saved URI on first play via playOnDevice; keep the
-// real parseSpotifyResource (so payload selection is exercised) and stub the
-// network calls. waitForDeviceRegistration is also stubbed because the real
-// implementation polls /v1/me/player/devices over real timers — every test
-// that emits 'ready' would otherwise hit real fetch.
 const playOnDeviceMock = vi.fn().mockResolvedValue(undefined);
 const setRepeatModeMock = vi.fn().mockResolvedValue(undefined);
 const setShuffleMock = vi.fn().mockResolvedValue(undefined);
@@ -52,7 +36,6 @@ vi.mock('@/utils/spotifyAuth', async () => {
   };
 });
 
-// ── Fake Spotify.Player ───────────────────────────────────────────────────────
 type Listener = (payload: unknown) => void;
 
 class FakePlayer {
@@ -74,16 +57,12 @@ let fakePlayer: FakePlayer;
 
 function installFakeSdk() {
   fakePlayer = new FakePlayer();
-  // The hook does `new window.Spotify.Player(...)`, so Player must be a real
-  // constructor. Return the shared fakePlayer instance from the constructor
-  // so the test can drive its listeners.
   function PlayerCtor(this: unknown) {
     return fakePlayer as unknown as object;
   }
   (window as unknown as { Spotify: unknown }).Spotify = {
     Player: PlayerCtor as unknown,
   };
-  // loadSpotifySdk invokes onReady immediately with the fake SDK present.
   loadSpotifySdkMock.mockImplementation((onReady: () => void) => {
     void onReady();
   });
@@ -97,10 +76,6 @@ beforeEach(() => {
   playOnDeviceMock.mockClear();
   setRepeatModeMock.mockClear();
   setShuffleMock.mockClear();
-  // mockReset (not mockClear) is required here because individual tests
-  // override with mockImplementation/mockRejectedValue/mockResolvedValue(false).
-  // Without resetting, the override would leak into the next test. The
-  // mockResolvedValue(true) re-establishes the happy-path default.
   waitForDeviceRegistrationMock.mockReset();
   waitForDeviceRegistrationMock.mockResolvedValue(true);
 });
@@ -129,14 +104,11 @@ describe('useSpotifyWebPlayback', () => {
     );
 
     expect(loadSpotifySdkMock).toHaveBeenCalled();
-    // connect() resolves async; wait for the player to be wired up.
     await waitFor(() => expect(fakePlayer.connect).toHaveBeenCalled());
 
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-123' });
     });
-    // waitForDeviceRegistration is mocked to resolve(true) — the .then()
-    // callback still has to flush before deviceId is exposed.
     await waitFor(() => expect(result.current.deviceId).toBe('device-123'));
     expect(result.current.isReady).toBe(true);
     expect(waitForDeviceRegistrationMock).toHaveBeenCalledWith(
@@ -157,13 +129,8 @@ describe('useSpotifyWebPlayback', () => {
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-zzz' });
     });
-    // Registration never confirmed → caller is told the SDK is unusable so it
-    // can swap in the embed iframe instead of leaving play permanently broken.
     await waitFor(() => expect(result.current.sdkFailed).toBe(true));
     expect(result.current.deviceId).toBeNull();
-    // Crucially, the orphan SDK player must be disconnected too — otherwise
-    // it keeps a Spotify Connect device slot and can steal playback from
-    // the embed-iframe fallback when it eventually registers late.
     expect(fakePlayer.disconnect).toHaveBeenCalled();
   });
 
@@ -180,16 +147,12 @@ describe('useSpotifyWebPlayback', () => {
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-err' });
     });
-    // Belt-and-suspenders .catch must engage so the hook doesn't end up
-    // with deviceId=null AND sdkFailed=false (the silent-broken state).
     await waitFor(() => expect(result.current.sdkFailed).toBe(true));
     expect(result.current.deviceId).toBeNull();
   });
 
   it("cancels an in-flight registration poll when 'not_ready' fires before it resolves", async () => {
     installFakeSdk();
-    // Hold the registration mock open so we can race not_ready against its
-    // resolution.
     let resolveRegistration: ((v: boolean) => void) | null = null;
     waitForDeviceRegistrationMock.mockImplementation(
       () =>
@@ -205,13 +168,9 @@ describe('useSpotifyWebPlayback', () => {
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-A' });
     });
-    // Simulate the SDK losing the device mid-poll.
     act(() => {
       fakePlayer.emit('not_ready', { device_id: 'device-A' });
     });
-    // Now the racing poll finally resolves "registered". The bumped poll
-    // generation must make the .then() callback bail — otherwise it would
-    // resurrect device-A over the now-correct null state.
     act(() => {
       resolveRegistration?.(true);
     });
@@ -234,19 +193,14 @@ describe('useSpotifyWebPlayback', () => {
     );
     await waitFor(() => expect(fakePlayer.connect).toHaveBeenCalled());
 
-    // Two ready emissions: SDK reconnected with a new device_id.
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-A' });
       fakePlayer.emit('ready', { device_id: 'device-B' });
     });
-    // Poll-B resolves first with true — UI should show device-B.
     act(() => {
       resolvers[1]?.(true);
     });
     await waitFor(() => expect(result.current.deviceId).toBe('device-B'));
-    // Now poll-A (stale) finally resolves true. The generation bump from
-    // the second 'ready' must make it bail; otherwise the dead device-A
-    // would overwrite device-B and subsequent /play calls would 404.
     act(() => {
       resolvers[0]?.(true);
     });
@@ -315,8 +269,6 @@ describe('useSpotifyWebPlayback', () => {
     );
     await waitFor(() => expect(fakePlayer.connect).toHaveBeenCalled());
 
-    // Device ready AND a track is loaded → togglePlay() should pause/resume,
-    // not re-start the saved URI.
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-123' });
       fakePlayer.emit('player_state_changed', {
@@ -345,8 +297,6 @@ describe('useSpotifyWebPlayback', () => {
     );
     await waitFor(() => expect(fakePlayer.connect).toHaveBeenCalled());
 
-    // Device connected, but no player_state_changed yet → currentTrack stays
-    // null. First togglePlay() must start the target URI on the device.
     act(() => {
       fakePlayer.emit('ready', { device_id: 'device-123' });
     });
@@ -413,7 +363,6 @@ describe('useSpotifyWebPlayback', () => {
     const { result } = renderHook(() =>
       useSpotifyWebPlayback(false, getToken, null)
     );
-    // No player ever connected → calling these must not throw.
     await act(async () => {
       await result.current.next();
       await result.current.previous();
@@ -476,7 +425,6 @@ describe('useSpotifyWebPlayback', () => {
     });
     await waitFor(() => expect(result.current.deviceId).toBe('device-123'));
 
-    // Starts at off(0) → first cycle should request 'track'.
     await act(async () => {
       await result.current.cycleRepeat();
     });
@@ -486,7 +434,6 @@ describe('useSpotifyWebPlayback', () => {
       'track'
     );
 
-    // SDK reports the new mode (2 = track) → next cycle requests 'context'.
     act(() => {
       fakePlayer.emit('player_state_changed', {
         paused: false,
@@ -503,7 +450,6 @@ describe('useSpotifyWebPlayback', () => {
       'context'
     );
 
-    // SDK reports context (1) → next cycle requests 'off'.
     act(() => {
       fakePlayer.emit('player_state_changed', {
         paused: false,
@@ -532,13 +478,11 @@ describe('useSpotifyWebPlayback', () => {
     });
     await waitFor(() => expect(result.current.deviceId).toBe('device-123'));
 
-    // Default shuffle off → toggle requests true.
     await act(async () => {
       await result.current.toggleShuffle();
     });
     expect(setShuffleMock).toHaveBeenLastCalledWith('tok', 'device-123', true);
 
-    // SDK reports shuffle on → toggle requests false.
     act(() => {
       fakePlayer.emit('player_state_changed', {
         paused: false,
@@ -558,7 +502,6 @@ describe('useSpotifyWebPlayback', () => {
       useSpotifyWebPlayback(true, getToken, null)
     );
     await waitFor(() => expect(fakePlayer.connect).toHaveBeenCalled());
-    // No 'ready' event → deviceIdRef stays null.
     await act(async () => {
       await result.current.cycleRepeat();
       await result.current.toggleShuffle();
@@ -575,13 +518,11 @@ describe('useSpotifyWebPlayback', () => {
     );
     await waitFor(() => expect(fakePlayer.connect).toHaveBeenCalled());
 
-    // Fatal error → sdkFailed flips true.
     act(() => {
       fakePlayer.emit('account_error', { message: 'Premium required' });
     });
     expect(result.current.sdkFailed).toBe(true);
 
-    // Disable, then re-enable → init effect must clear the stale failure.
     rerender({ enabled: false });
     expect(result.current.sdkFailed).toBe(true);
     rerender({ enabled: true });

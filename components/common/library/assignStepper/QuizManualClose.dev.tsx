@@ -1,4 +1,3 @@
-// DEV-only: the Quiz assign stepper on Scheduled with Opens Now, for "Closes: When ended" on /assign-stepper-dev (?closes=ended).
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';

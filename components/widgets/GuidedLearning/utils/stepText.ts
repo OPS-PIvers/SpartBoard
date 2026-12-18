@@ -1,4 +1,3 @@
-/** Step text without its `**bold**` and `[label](url)` markup, for speech and screen readers. */
 export function plainStepText(text: string | undefined | null): string {
   if (!text) return '';
   return text
@@ -8,7 +7,6 @@ export function plainStepText(text: string | undefined | null): string {
     .trim();
 }
 
-/** "label. text" for a step, skipping whichever part is empty. */
 export function spokenStepText(step: {
   label?: string;
   text?: string;

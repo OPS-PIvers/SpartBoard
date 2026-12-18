@@ -58,7 +58,6 @@ const widgetLabel = (type: string | null) =>
   type ? (TOOLS.find((tool) => tool.type === type)?.label ?? type) : null;
 
 interface UnmappedAnchorsSectionProps {
-  /** Set titles by id, for the "clicked in" links; defaults to the building library's. */
   titles?: ReadonlyMap<string, string>;
   onOpenStep?: (setId: string, stepId: string) => void;
   loadSet?: (setId: string) => Promise<GuidedLearningSet | null>;
@@ -71,7 +70,6 @@ interface UnmappedAnchorsSectionProps {
 const openStepInEditor = (setId: string, stepId: string) =>
   requestEditTour({ setId, stepId, origin: 'help-center' });
 
-/** The Help Center's Unmapped controls view: untagged recorded clicks with status, PR, where they were clicked, and Rebind (H18). */
 export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
   titles: titlesProp,
   onOpenStep = openStepInEditor,

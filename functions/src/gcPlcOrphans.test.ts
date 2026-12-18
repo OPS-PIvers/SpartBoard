@@ -1,49 +1,17 @@
-// Unit tests for the nightly PLC GC sweep `gcPlcOrphans` (Wave 4 —
-// PRD §5.3 / §3.4 / §3.1 / §3.3, Decisions 5.3 / 3.4 / 3.1 / 2.1).
-//
-// Two layers, mirroring the established functions-test posture
-// (`mirrorPlcIndex.test.ts` / `detachPlcSyncLinkage.test.ts`):
-//
-//   1. PURE DECISION HELPERS — `isStalePresence` (>5min), `isExpiredTombstone`
-//      (>30d, null-safe), `isEmptyGroup`, `isStaleActivity`, and the tolerant
-//      `toMillis` parser. These carry the load-bearing invariants and run with
-//      no Firestore at all.
-//
-//   2. SWEEP — `runGcPlcOrphans` driven against an in-memory stub Firestore
-//      that emulates the Admin SDK surface the sweep uses (collection().limit()
-//      .get(), batched deletes, the versions subcollection). The stub proves
-//      the sweep DELETES empty groups + stale presence and LEAVES fresh data
-//      untouched — the one-category-minimum acceptance criterion, covered for
-//      multiple categories.
-//
-// The project's Firestore emulator can't boot in this environment (see project
-// notes); CI/dev-preview runs the rules-emulator suite. The Admin-SDK sweep is
-// pure I/O over a documented surface, so a faithful stub pins the same
-// behaviour without the emulator — identical to how the other functions tests
-// validate Admin-SDK transaction handlers.
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-// Mock firebase-admin so the module-level `functionsInit` side effect no-ops
-// (`admin.apps.length > 0`).
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  // The sweep paginates with admin.firestore.FieldPath.documentId(); expose it
-  // as the '__name__' sentinel so the stub ColRef.orderBy gets a stable value
-  // (the stub sorts a documentId()-ordered query by doc id — see makeStubDb).
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
   }),
 }));
 
-// `./functionsInit` calls `setGlobalOptions` at import time.
 vi.mock('firebase-functions/v2', () => ({
   setGlobalOptions: vi.fn(),
 }));
 
-// `onSchedule` returns the handler directly so the module imports without
-// registering a real scheduled trigger.
 vi.mock('firebase-functions/v2/scheduler', () => ({
   onSchedule: (_opts: unknown, handler: () => Promise<void>) => handler,
 }));
@@ -67,13 +35,8 @@ import {
   GROUP_SWEEP_CONCURRENCY,
 } from './gcPlcOrphans';
 
-// ===========================================================================
-// 1. Pure decision helpers
-// ===========================================================================
-
 const NOW = 1_700_000_000_000;
 
-/** A minimal Firestore Timestamp-like object (just `.toMillis()`). */
 function ts(ms: number) {
   return { toMillis: () => ms };
 }
@@ -98,7 +61,6 @@ describe('toMillis — tolerant parser', () => {
 
 describe('isStalePresence — >5min threshold (Decision 2.1)', () => {
   it('is FRESH at exactly the threshold boundary', () => {
-    // now - lastActiveAt === threshold → not strictly greater → fresh.
     expect(isStalePresence(NOW - STALE_PRESENCE_MS, NOW)).toBe(false);
   });
 
@@ -125,7 +87,6 @@ describe('isStalePresence — >5min threshold (Decision 2.1)', () => {
 
 describe('isExpiredTombstone — >30d, null-safe (Decision 3.1)', () => {
   it('NEVER expires a live doc (deletedAt null/absent)', () => {
-    // The load-bearing guard: GC must not eat active content.
     expect(isExpiredTombstone(null, NOW)).toBe(false);
     expect(isExpiredTombstone(undefined, NOW)).toBe(false);
   });
@@ -212,35 +173,17 @@ describe('isEmptyGroup', () => {
   });
 });
 
-// ===========================================================================
-// 2. Sweep against a stub Firestore (Admin SDK surface)
-// ===========================================================================
-
 interface StubDoc {
   id: string;
   data: Record<string, unknown>;
-  /** Server-observed last write (ms); defaults to 0 (long ago). */
   updateTime?: number;
-  /** Subcollections keyed by name → array of child docs. */
   sub?: Record<string, StubDoc[]>;
 }
 
-/**
- * In-memory Firestore mirroring the Admin SDK surface `runGcPlcOrphans` uses:
- *   db.collection(name).orderBy(FieldPath.documentId()).limit(n).startAfter(d).get()
- *   docSnap.ref.collection('versions').get()
- *   db.batch().delete(ref).commit()
- * Deletes mutate the backing arrays so post-sweep assertions read true state.
- * `orderBy`/`startAfter` mirror `plcWeeklyDigest.test.ts`'s stub: sort by doc
- * id ascending (the '__name__' sentinel the mocked FieldPath.documentId()
- * returns) and slice past the cursor doc — this is what actually exercises
- * cross-page pagination in the regression tests below.
- */
 function makeStubDb(seed: {
   plcs?: StubDoc[];
   synced_quizzes?: StubDoc[];
   synced_video_activities?: StubDoc[];
-  /** Subcollection whose reads take a tick, to measure how many run at once. */
   slowSub?: string;
 }) {
   const root: Record<string, StubDoc[]> = {
@@ -249,8 +192,6 @@ function makeStubDb(seed: {
     synced_video_activities: seed.synced_video_activities ?? [],
   };
 
-  // A ref carries the backing array + the doc it points at so delete() can
-  // splice it out of its parent collection.
   interface Ref {
     __doc: StubDoc;
     __parent: StubDoc[];
@@ -338,9 +279,6 @@ function makeStubDb(seed: {
         await new Promise((r) => setTimeout(r, 1));
         inFlight -= 1;
       }
-      // '__name__' (mocked FieldPath.documentId()) sorts by doc id, same as
-      // production. A real field name orders numerically on that field and —
-      // mirroring live Firestore — excludes docs where the field is absent.
       const byRealField =
         opts.ordered &&
         opts.orderField !== undefined &&
@@ -438,7 +376,7 @@ describe('runGcPlcOrphans — empty synced groups (category a)', () => {
 
     const counts = await runGcPlcOrphans(db, NOW);
 
-    expect(counts.emptyGroups).toBe(3); // empty-q, noparts-q, empty-va
+    expect(counts.emptyGroups).toBe(3);
     expect(root.synced_quizzes.map((d) => d.id)).toEqual(['live-q']);
     expect(root.synced_video_activities.map((d) => d.id)).toEqual(['live-va']);
   });
@@ -464,7 +402,7 @@ describe('runGcPlcOrphans — stale presence (category c, Decision 2.1)', () => 
 
     const counts = await runGcPlcOrphans(db, NOW);
 
-    expect(counts.presence).toBe(2); // stale + abandoned
+    expect(counts.presence).toBe(2);
     const remaining = root.plcs[0].sub!.presence.map((d) => d.id);
     expect(remaining).toEqual(['fresh']);
   });
@@ -493,7 +431,6 @@ describe('runGcPlcOrphans — expired tombstones (category d, Decision 3.1)', ()
 
     const counts = await runGcPlcOrphans(db, NOW);
 
-    // old-del (notes) + old-comment (comments) = 2
     expect(counts.tombstones).toBe(2);
     expect(root.plcs[0].sub!.notes.map((d) => d.id)).toEqual([
       'live',
@@ -533,7 +470,6 @@ describe('runGcPlcOrphans — expired tombstones (category d, Decision 3.1)', ()
   });
 
   it('sweeps every soft-deletable subcollection name', async () => {
-    // One expired tombstone in each soft-deletable subcollection.
     const sub: Record<string, StubDoc[]> = {};
     for (const name of SOFT_DELETE_SUBCOLLECTIONS) {
       sub[name] = [{ id: `${name}-old`, data: { deletedAt: NOW - 40 * day } }];
@@ -577,14 +513,11 @@ describe('runGcPlcOrphans — stale activity (category b, §3.4)', () => {
 
 describe('runGcPlcOrphans — version overflow (category e)', () => {
   it('keeps the newest VERSION_HISTORY_LIMIT snapshots and deletes the rest', async () => {
-    // 13 version snapshots keyed by numeric version id → 3 overflow.
     const versions: StubDoc[] = Array.from({ length: 13 }, (_, i) => ({
       id: String(i + 1),
       data: { version: i + 1 },
     }));
     const { db, root } = makeStubDb({
-      // group has a participant so it's NOT reaped as empty — we only test
-      // version trimming here.
       synced_quizzes: [
         {
           id: 'g1',
@@ -600,7 +533,6 @@ describe('runGcPlcOrphans — version overflow (category e)', () => {
     const remaining = root.synced_quizzes[0]
       .sub!.versions.map((d) => Number(d.id))
       .sort((a, b) => a - b);
-    // Newest 10 kept: versions 4..13.
     expect(remaining).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(remaining).toHaveLength(VERSION_HISTORY_LIMIT);
   });
@@ -628,16 +560,6 @@ describe('runGcPlcOrphans — version overflow (category e)', () => {
 });
 
 describe('runGcPlcOrphans — version overflow is bounded per group (MAX_VERSIONS_SCAN_PER_GROUP)', () => {
-  // Before the fix, `sweepVersionOverflow` read the ENTIRE `versions`
-  // subcollection with a single un-bounded `.get()` and sorted it in memory —
-  // the one sweep in this file with no per-run ceiling. A group whose backlog
-  // has grown large (client prune stuck failing) could blow past the
-  // function's pinned 256MiB budget or simply dominate the run, and — since
-  // this sweep runs BEFORE the per-PLC loop with no try/catch around it — a
-  // single pathological group could abort the whole run before any PLC's
-  // activity/presence/tombstone sweep even starts. This proves the fix caps
-  // deletions at MAX_VERSIONS_SCAN_PER_GROUP per run and leaves the rest for
-  // next run, exactly like every other ceiling in this file.
   it('caps deletions at MAX_VERSIONS_SCAN_PER_GROUP and leaves the remainder for next run', async () => {
     const overflowBeyondCap = 50;
     const totalOverflow = MAX_VERSIONS_SCAN_PER_GROUP + overflowBeyondCap;
@@ -658,14 +580,9 @@ describe('runGcPlcOrphans — version overflow is bounded per group (MAX_VERSION
 
     const counts = await runGcPlcOrphans(db, NOW);
 
-    // Un-bounded (pre-fix) behaviour deletes ALL overflow in one run
-    // (totalOverflow); the fix must cap it at MAX_VERSIONS_SCAN_PER_GROUP.
     expect(counts.versionOverflow).toBe(MAX_VERSIONS_SCAN_PER_GROUP);
     const remaining = root.synced_quizzes[0].sub!.versions;
-    // The un-swept remainder (newest kept + leftover overflow) stays behind
-    // for the next run to pick up — nothing is lost, just deferred.
     expect(remaining).toHaveLength(VERSION_HISTORY_LIMIT + overflowBeyondCap);
-    // The newest VERSION_HISTORY_LIMIT snapshots are never touched.
     const newestIds = Array.from({ length: VERSION_HISTORY_LIMIT }, (_, i) =>
       String(total - i)
     );
@@ -745,8 +662,6 @@ describe('runGcPlcOrphans — version overflow is bounded per group (MAX_VERSION
 
     const counts = await runGcPlcOrphans(db, NOW);
 
-    // Firestore's orderBy('version') excludes the fieldless doc from the
-    // query entirely — it's invisible to the sweep, not swept as overflow.
     expect(counts.versionOverflow).toBe(5);
     const remainingIds = root.synced_quizzes[0].sub!.versions.map((d) => d.id);
     expect(remainingIds).toContain('malformed');
@@ -775,7 +690,6 @@ describe('runGcPlcOrphans — full sweep summary', () => {
       staleHeaderMarkers: 0,
     });
 
-    // A second run on the now-clean DB still deletes nothing.
     const second = await runGcPlcOrphans(db, NOW);
     expect(second).toEqual(counts);
   });
@@ -817,7 +731,6 @@ describe('runGcPlcOrphans — meeting recordings of deleted notes', () => {
   });
 
   it('keeps a recording whose note was created after the notes scan', async () => {
-    // Empty to the scan, but a direct read finds the note, as when it lands between the two.
     const notes = Object.assign([] as StubDoc[], { some: () => true });
     const { db } = makeStubDb({
       plcs: [
@@ -870,20 +783,8 @@ describe('runGcPlcOrphans — meeting recordings of deleted notes', () => {
   });
 });
 
-// ===========================================================================
-// 3. Pagination regressions — a PLC/group past the first page must still be
-//    swept. Before the fix, `runGcPlcOrphans` read a single un-paginated
-//    `.limit()` page per collection, so anything past PLC_PAGE_SIZE /
-//    GROUP_PAGE_SIZE was silently never visited by ANY run, forever (the
-//    exact bug `plcWeeklyDigest` was already fixed for — see its "Fixes the
-//    prior single limit() page" comment).
-// ===========================================================================
-
 describe('runGcPlcOrphans — PLC pagination past the first page', () => {
   it('sweeps stale presence in a PLC beyond PLC_PAGE_SIZE, not just the first page', async () => {
-    // One PLC per id 'plc-000' .. 'plc-{PLC_PAGE_SIZE}', each with a single
-    // stale presence doc. Zero-padded ids sort lexicographically in doc-id
-    // order, matching the production orderBy(FieldPath.documentId()) cursor.
     const total = PLC_PAGE_SIZE + 5;
     const plcs = Array.from({ length: total }, (_, i) => ({
       id: `plc-${String(i).padStart(6, '0')}`,
@@ -898,8 +799,6 @@ describe('runGcPlcOrphans — PLC pagination past the first page', () => {
 
     const counts = await runGcPlcOrphans(db, NOW);
 
-    // Every PLC's stale presence doc must be pruned in a single run — not
-    // just the first PLC_PAGE_SIZE of them.
     expect(counts.presence).toBe(total);
     for (const plc of root.plcs) {
       expect(plc.sub!.presence).toHaveLength(0);
@@ -927,8 +826,6 @@ describe('runGcPlcOrphans — synced-group pagination past the first page', () =
       id: String(i + 1),
       data: { version: i + 1 },
     }));
-    // Pad the target group's version-overflow victim to the very end of the
-    // collection (past GROUP_PAGE_SIZE) with filler live groups ahead of it.
     const filler = Array.from({ length: GROUP_PAGE_SIZE + 5 }, (_, i) => ({
       id: `filler-${String(i).padStart(6, '0')}`,
       data: { participants: { uidA: { joinedAt: 1 } } },
@@ -951,18 +848,7 @@ describe('runGcPlcOrphans — synced-group pagination past the first page', () =
 });
 
 describe('runGcPlcOrphans — per-PLC category pagination past the first page', () => {
-  // Before the fix, `sweepPlc` read each of activity / presence / every
-  // soft-delete subcollection with a single un-paginated `.limit(500).get()`
-  // and NO `orderBy` — so once a subcollection held more than 500 docs, the
-  // fetched page was an arbitrary (doc-id-ordered, age-unrelated) slice, and
-  // any doc outside that slice was silently never visited by any run, ever.
-  // This is the identical bug class already fixed for cross-PLC iteration
-  // (PLC_PAGE_SIZE) and the synced-group sweep (GROUP_PAGE_SIZE), one level
-  // deeper: inside a single PLC's own subcollections.
-
   it('sweeps stale activity beyond the first category page, not just the first 500 docs', async () => {
-    // 500 fresh docs with doc ids sorting BEFORE the stale one, so they fill
-    // the entire first page and push the genuinely-stale doc out of it.
     const fresh = Array.from({ length: CATEGORY_PAGE_SIZE }, (_, i) => ({
       id: `fresh-${String(i).padStart(6, '0')}`,
       data: { createdAt: NOW - 1 * day },
@@ -1023,7 +909,6 @@ describe('gcPlcOrphans — scheduled wrapper', () => {
   });
 
   it('imports and exposes the onSchedule handler', async () => {
-    // The mocked onSchedule returns the handler; importing must not throw.
     const mod = await import('./gcPlcOrphans');
     expect(typeof mod.gcPlcOrphans).toBe('function');
   });

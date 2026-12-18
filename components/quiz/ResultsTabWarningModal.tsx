@@ -4,23 +4,12 @@ import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 
 interface ResultsTabWarningModalProps {
-  /** Visible only when the student just returned from a tab switch. */
   open: boolean;
   warningCount: number;
   threshold: number;
   onDismiss: () => void;
 }
 
-/**
- * Shown after the student returns to the results tab. Modal copy reveals the
- * current count and threshold ("Warning 2 of 3") so the student can self-correct
- * rather than treating lockout as a black-box gotcha.
- *
- * Backdrop click does NOT dismiss — the student must acknowledge the warning by
- * clicking the button. Focus trap is deliberately omitted (this is a notice-style
- * modal with nothing dangerous behind it), but the dismiss button receives
- * initial focus so keyboard users can confirm with Enter immediately.
- */
 export const ResultsTabWarningModal: React.FC<ResultsTabWarningModalProps> = ({
   open,
   warningCount,

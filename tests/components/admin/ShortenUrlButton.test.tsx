@@ -5,20 +5,16 @@ import userEvent from '@testing-library/user-event';
 import { ShortenUrlButton } from '@/components/admin/ShortenUrlButton';
 import type { CreateResult } from '@/hooks/useShortLinks';
 
-// Mutable auth value so each test can flip admin status.
 const authValue: { isAdmin: boolean } = { isAdmin: true };
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => authValue,
 }));
 
-// createShortLink is a spy whose resolution is staged per-test.
 const createShortLinkMock =
   vi.fn<
     (input: { destination: string; label?: string }) => Promise<CreateResult>
   >();
 vi.mock('@/hooks/useShortLinks', () => ({
-  // The button now uses the subscription-free `useCreateShortLink`; keep
-  // `useShortLinks` mocked too in case the shared module is imported elsewhere.
   useCreateShortLink: () => ({ createShortLink: createShortLinkMock }),
   useShortLinks: () => ({ createShortLink: createShortLinkMock }),
 }));

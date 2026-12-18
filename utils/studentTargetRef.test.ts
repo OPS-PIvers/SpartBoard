@@ -173,8 +173,6 @@ describe('buildSetAssignmentTargetsPayload', () => {
   });
 
   it('omits the key when an override round-trips through Firestore with reordered keys', () => {
-    // Firestore commonly echoes an object's keys back alphabetized; a raw
-    // JSON.stringify comparison would read that as a real change.
     const previous: AssignTargetingValue = {
       ...EMPTY_ASSIGN_TARGETING_VALUE,
       targetMode: 'students',
@@ -323,8 +321,6 @@ describe('expandClassTargeting', () => {
       classContext
     );
     expect(expanded.targetMode).toBe('class');
-    // Suppression, not erasure: SID-2 leaves the delivered set but keeps the
-    // override entry so grading and an un-skip can both find it.
     expect(expanded.targetStudents).toEqual([]);
     expect(expanded.overridesByKey).toEqual({
       'classlink:SID-2': { timeMultiplier: 2 },
@@ -405,8 +401,6 @@ describe('buildSetAssignmentTargetsPayload with a class context', () => {
     expect(payload.excludedTargets).toEqual([
       { kind: 'classlink', sourcedId: 'SID-2' },
     ]);
-    // The class channel keeps delivering to everyone else, including students
-    // with no SSO identity — the skip rides on a pointer doc instead.
     expect(payload.targetMode).toBe('class');
     expect(payloadRequiresCall(payload)).toBe(true);
   });

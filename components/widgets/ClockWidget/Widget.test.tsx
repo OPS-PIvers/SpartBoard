@@ -15,7 +15,6 @@ import {
 
 vi.mock('@/context/dashboardCanvasStore');
 
-// Helper to render widget
 const renderWidget = (widget: WidgetData) => {
   return render(<ClockWidget widget={widget} />);
 };
@@ -89,7 +88,6 @@ describe('ClockWidget', () => {
   });
 
   it('hides seconds when configured', () => {
-    // Let's set a specific time so we know what to look for
     const date = new Date('2023-01-01T14:30:45');
     vi.setSystemTime(date);
 
@@ -133,17 +131,12 @@ describe('ClockWidget', () => {
     expect(timeContainer.className).toContain('font-mono');
   });
 
-  // De-emphasized clock elements (colon separators, seconds, AM/PM, date) must
-  // stay above WCAG AA on a projector. They previously used opacity-30/40/60,
-  // which dropped legibility too far; guard against regressing below those
-  // raised floors.
   it('keeps de-emphasized elements above the low-contrast opacity floor', () => {
     const date = new Date('2023-01-01T14:30:45');
     vi.setSystemTime(date);
 
     renderWidget(createWidget({ format24: true, showSeconds: true }));
 
-    // Colon separators — raised from opacity-30 to opacity-60.
     const colons = screen.getAllByText(':');
     expect(colons.length).toBeGreaterThan(0);
     colons.forEach((colon) => {
@@ -151,14 +144,10 @@ describe('ClockWidget', () => {
       expect(colon.className).not.toContain('opacity-30');
     });
 
-    // Seconds — raised from opacity-60 to opacity-80.
     const seconds = screen.getByText('45');
     expect(seconds.className).toContain('opacity-80');
   });
 
-  // Seconds are rendered slightly smaller than the main time (em-based so they
-  // scale with it), but were bumped up from 0.7em to 0.85em for distance
-  // legibility on a projector. Guard against regressing back below that.
   it('renders seconds at a glanceable relative size', () => {
     const date = new Date('2023-01-01T14:30:45');
     vi.setSystemTime(date);
@@ -169,18 +158,6 @@ describe('ClockWidget', () => {
     expect(seconds.style.fontSize).toBe('0.85em');
   });
 
-  // Perf: when seconds aren't displayed, nothing on screen changes between
-  // minute boundaries, so a 1s tick just burns CPU/battery on an always-on
-  // classroom display for 59 out of every 60 renders. The widget should
-  // coalesce onto a minute-aligned schedule instead of ticking every second.
-  //
-  // Timers are advanced ONE SECOND AT A TIME, each in its own act(), because
-  // vi.advanceTimersByTime(60_000) fires all 60 setInterval callbacks inside
-  // a single synchronous flush — React 18's automatic batching then collapses
-  // every setState from that flush into one commit regardless of how many
-  // times setInterval actually fired, which would hide the bug entirely. In
-  // production each tick is its own macrotask (no batching across ticks), so
-  // one act() per simulated second reproduces that fairly.
   it('does not commit every second when seconds are hidden (perf)', () => {
     const date = new Date('2023-01-01T14:30:00.000');
     vi.setSystemTime(date);
@@ -195,7 +172,7 @@ describe('ClockWidget', () => {
         <ClockWidget widget={createWidget({ showSeconds: false })} />
       </Profiler>
     );
-    commitCount = 0; // ignore the mount commit
+    commitCount = 0;
 
     for (let i = 0; i < 60; i++) {
       act(() => {
@@ -203,8 +180,6 @@ describe('ClockWidget', () => {
       });
     }
 
-    // A full minute of 1s ticks passed with no seconds displayed: at most
-    // one re-render (the minute rollover), not ~60.
     expect(commitCount).toBeLessThanOrEqual(1);
   });
 
@@ -230,7 +205,6 @@ describe('ClockWidget', () => {
       });
     }
 
-    // 5 whole seconds elapsed — still ticks every second in this mode.
     expect(commitCount).toBe(5);
   });
 
@@ -242,7 +216,7 @@ describe('ClockWidget', () => {
     expect(screen.getByText('30')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(15_000); // 14:30:45 -> 14:31:00
+      vi.advanceTimersByTime(15_000);
     });
 
     expect(screen.getByText('31')).toBeInTheDocument();
@@ -274,8 +248,6 @@ describe('ClockWidget', () => {
       });
     }
 
-    // Still within the same minute after the toggle: the old 1s interval
-    // must have been torn down, not left running alongside the new one.
     expect(commitCount).toBe(0);
   });
 
@@ -287,20 +259,12 @@ describe('ClockWidget', () => {
     );
     expect(screen.getByText('30')).toBeInTheDocument();
 
-    // Crosses into the next minute before the toggle, but before the old
-    // 1s interval's next tick would have fired on its own.
     vi.setSystemTime(new Date('2023-01-01T14:31:00.050'));
     rerender(<ClockWidget widget={createWidget({ showSeconds: false })} />);
 
-    // The toggle must resync the display immediately, not leave the stale
-    // pre-toggle minute on screen until the next 60s-aligned tick.
     expect(screen.getByText('31')).toBeInTheDocument();
   });
 
-  // A free-running setInterval(60_000) never realigns: event-loop delay and
-  // background-tab throttling shift its phase off the minute boundary
-  // permanently, so an always-on display drifts further behind the wall clock
-  // the longer it runs. Each tick must re-derive its delay from Date.now().
   it('re-derives the minute delay from the wall clock on every tick', () => {
     vi.setSystemTime(new Date('2023-01-01T14:30:20.000'));
     const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
@@ -308,7 +272,6 @@ describe('ClockWidget', () => {
 
     renderWidget(createWidget({ showSeconds: false, format24: true }));
 
-    // Aligns to the boundary 40s out rather than waiting a full period.
     expect(setTimeoutSpy.mock.calls.at(-1)?.[1]).toBe(40_000);
 
     for (let minute = 31; minute <= 33; minute++) {
@@ -317,12 +280,9 @@ describe('ClockWidget', () => {
         vi.advanceTimersByTime(60_000);
       });
       expect(screen.getByText(String(minute))).toBeInTheDocument();
-      // Each tick schedules the next one afresh rather than free-running, so a
-      // late-firing tick pulls the schedule back onto the boundary.
       expect(setTimeoutSpy.mock.calls.length).toBe(scheduledBefore + 1);
     }
 
-    // A fixed-period interval is exactly what can't self-correct.
     expect(setIntervalSpy).not.toHaveBeenCalled();
   });
 
@@ -332,13 +292,11 @@ describe('ClockWidget', () => {
 
     renderWidget(createWidget({ format24: false }));
 
-    // AM/PM — raised from opacity-40 to opacity-70.
     const ampm = screen.getByText('PM');
     expect(ampm.className).toContain('opacity-70');
     expect(ampm.className).not.toContain('opacity-40');
   });
 
-  // Scales on cqmin (never cqh) with a cqw cap so the time can't clip in narrow clocks.
   it('time display scales on cqmin with a width cap', () => {
     for (const showSeconds of [true, false]) {
       const fontSize = getClockTimeFontSize(showSeconds);
@@ -349,11 +307,9 @@ describe('ClockWidget', () => {
   });
 
   it('fits the time to the narrower of width and height', () => {
-    // A default 12h card: width-bound, so the time fills 90% of it.
     const wide = fitClockText(400, 250, 3, 12);
     expect(wide.time * 3).toBeCloseTo(360);
     expect(wide.date).not.toBeNull();
-    // A short card is height-bound and the time grows past any fixed px cap on a big screen.
     const big = fitClockText(1900, 500, 3, 12);
     expect(big.time).toBeGreaterThan(160);
     expect(big.time * 3).toBeLessThan(1900 * 0.9);
@@ -440,8 +396,6 @@ describe('ClockWidget', () => {
     expect(fontSize).toMatch(/cqmin/);
   });
 
-  // The date label must never carry a fixed slate text class: the frame tint
-  // and transparency are user-controlled, so only a config-driven color is legible everywhere.
   it('date label follows the time color by default', () => {
     renderWidget(createWidget({ themeColor: 'rgb(255, 0, 0)' }));
 

@@ -1,6 +1,5 @@
 import React from 'react';
 
-// The dotted page with the brand-blue and brand-red glows every student page shares.
 export const StudentBrandBackdrop: React.FC<{ fixed?: boolean }> = ({
   fixed = true,
 }) => (

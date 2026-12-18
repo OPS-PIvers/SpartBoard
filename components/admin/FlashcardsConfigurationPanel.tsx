@@ -10,12 +10,6 @@ interface FlashcardsConfigurationPanelProps {
   onChange: (newConfig: Record<string, unknown>) => void;
 }
 
-/**
- * PR 1 intentionally has no building-level content defaults: sets belong to
- * individual teachers. Registering a real panel still gives administrators a
- * clear configuration surface while rollout is controlled by the permission
- * card's enabled/access-level controls.
- */
 export const FlashcardsConfigurationPanel: React.FC<
   FlashcardsConfigurationPanelProps
 > = () => {

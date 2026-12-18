@@ -10,31 +10,16 @@ import { Spinner } from '@/components/common/Spinner';
 const FILE_TEXT_LIMIT = 30_000;
 
 interface DriveFileAttachmentProps {
-  /** Called with extracted text content (or null when file is removed). */
   onFileContent: (content: string | null, fileName: string | null) => void;
-  /** Disable the attachment button (e.g. while generating). */
   disabled?: boolean;
-  /** Notified when extraction starts/stops so callers can gate Generate. */
   onExtractingChange?: (extracting: boolean) => void;
   className?: string;
-  /** Button label. Defaults to "Attach file from Drive". */
   label?: string;
-  /**
-   * Color palette. `'light'` (default) is slate-on-white for light
-   * containers; `'dark'` is slate-on-transparent for dark overlays.
-   */
   variant?: 'light' | 'dark';
   anchor?: TourAnchorAttrs;
   removeAnchor?: TourAnchorAttrs;
 }
 
-/**
- * Reusable component that lets users pick a file from Google Drive
- * and extracts its text content for use as AI context.
- *
- * No file data is stored in Firestore — text is extracted client-side
- * and passed to the parent via callback.
- */
 export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
   onFileContent,
   disabled = false,
@@ -81,7 +66,7 @@ export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
 
       try {
         const file = await openPicker({ mode: 'docs' });
-        if (!file) return; // User cancelled
+        if (!file) return;
 
         setSelectedFile(file);
         setIsExtracting(true);
@@ -127,7 +112,7 @@ export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
   }, [onFileContent]);
 
   if (!isConnected) {
-    return null; // Don't show anything if Drive is not connected
+    return null;
   }
 
   const isDark = variant === 'dark';

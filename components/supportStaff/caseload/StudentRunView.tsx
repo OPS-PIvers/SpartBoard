@@ -96,7 +96,6 @@ const WritingPiece: React.FC<{ piece: CaseloadRunWriting | null }> = ({
   );
 };
 
-/** One student's Quiz or Writing work as it happens, with the run controls (CASELOAD_REDESIGN.md C7 to C11). */
 export const StudentRunView: React.FC<{
   run: CaseloadRunSource;
   input: CaseloadRunInput;

@@ -16,7 +16,6 @@ import type {
   ResultsPrintStudent,
 } from '@/utils/quizStudentReportPrint';
 
-/** Stands in for a kept page's object URL. */
 export const PAGE_SRC = 'blob:https://spartboard.test/kept-page';
 
 const mc = (id: string, n: number): QuizQuestion => ({
@@ -56,7 +55,6 @@ export const SCAN_QUIZ: QuizData = {
   questions: SCAN_QUESTIONS,
 };
 
-/** Bubble order printed on the sheet: the right answer is B, C, A, D in turn. */
 export const CHOICE_ORDER: Record<string, string[]> = Object.fromEntries(
   MC_IDS.map((id, i) => {
     const n = i + 1;
@@ -68,7 +66,6 @@ export const CHOICE_ORDER: Record<string, string[]> = Object.fromEntries(
   })
 );
 
-/** The bubble each student row filled; null is a blank row. */
 export const FILLED: (number | null)[] = [1, 0, 0, 3, null, 2, 0, 2, 1, 2];
 
 function entries(): PaperSheetEntry[] {
@@ -86,11 +83,8 @@ function entries(): PaperSheetEntry[] {
 
 export interface ScanFixtureOptions {
   grid?: PaperGrid;
-  /** An older batch's item-free page printing w2's prompt before its box. */
   promptPage?: boolean;
-  /** Printed page numbers the response kept. */
   keptPages?: readonly number[];
-  /** Scan id on the written answers; the pages are always scan-A. */
   answerScanId?: string;
   markup?: Record<string, PaperMarkupItem[]>;
   imageMarkup?: boolean;
@@ -176,7 +170,6 @@ export function scanResponse(opts: ScanFixtureOptions = {}): QuizResponse {
     paperBatchId: 'batch-scan',
     paperSeat: 7,
     answers: [
-      // A blank row imports as no answer at all.
       ...MC_IDS.flatMap((id, i) =>
         FILLED[i] === null
           ? []
@@ -230,7 +223,6 @@ export function scanResponse(opts: ScanFixtureOptions = {}): QuizResponse {
   } as unknown as QuizResponse;
 }
 
-/** The written box of a question on the fixture's sheet. */
 export function scanBoxOf(questionId: string, opts: ScanFixtureOptions = {}) {
   for (const map of scanPageMaps(opts)) {
     for (const item of map.items) {
@@ -242,7 +234,6 @@ export function scanBoxOf(questionId: string, opts: ScanFixtureOptions = {}) {
   throw new Error(`no box for ${questionId}`);
 }
 
-/** Markup on w1: a highlight with a comment, a circle, a pin and a stamp. */
 export function scanMarkup(opts: ScanFixtureOptions = {}): PaperMarkupItem[] {
   const b = scanBoxOf('w1', opts);
   return [
@@ -272,7 +263,6 @@ export function scanMarkup(opts: ScanFixtureOptions = {}): PaperMarkupItem[] {
   ];
 }
 
-/** One paper student whose sheet can print on kept pages, plus one online student. */
 export function scanJob(
   opts: ScanFixtureOptions = {},
   keptPages?: Record<number, string | null>
@@ -318,7 +308,6 @@ function answerOf(response: QuizResponse, questionId: string) {
   return a;
 }
 
-/** A bubble-only quiz on an older two-column stack: no page map, rows by arithmetic. */
 export const BUBBLE_QUIZ: QuizData = {
   id: 'quiz-bubble',
   title: 'Unit 4 Vocabulary',
@@ -335,7 +324,6 @@ export const BUBBLE_ORDER: Record<string, string[]> = Object.fromEntries(
   })
 );
 
-/** The bubble each row of the bubble-only sheet filled. */
 export const BUBBLE_FILLED: (number | null)[] = [
   1,
   2,

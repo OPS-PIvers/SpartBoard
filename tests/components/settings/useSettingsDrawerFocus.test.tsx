@@ -88,7 +88,6 @@ describe('useSettingsDrawerFocus', () => {
     outside.focus();
     expect(document.activeElement).toBe(outside);
 
-    // Mirrors the host's render-time reassignment on a widget swap, before A's effect cleanup runs.
     openerRef.current = openerB;
     view.rerender(<Probe widgetId="B" open={false} openerRef={openerRef} />);
 

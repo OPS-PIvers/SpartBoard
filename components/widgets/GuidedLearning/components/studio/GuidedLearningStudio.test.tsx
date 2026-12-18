@@ -193,7 +193,6 @@ describe('GuidedLearningStudio', () => {
     });
     expect(frame().style.width).toBe('1366px');
     expect(frame().style.height).toBe('657px');
-    // The stage sits inside the player's own top bar and footer.
     expect(screen.getByTestId('gl-device-shell')).toContainElement(
       document.querySelector('[data-gl-stage]')
     );
@@ -406,7 +405,6 @@ describe('GuidedLearningStudio', () => {
 
   it('converts a legacy set’s spotlight radii once at load', async () => {
     restore?.();
-    // A 2:1 image in a square stage draws 520×260, so a legacy radius of 25 becomes 50.
     const handle = mockStageLayout({
       container: { w: 520, h: 520 },
       image: { w: 1040, h: 520 },
@@ -426,7 +424,6 @@ describe('GuidedLearningStudio', () => {
       },
     ];
     const { onSave, onClose } = renderStudio({ set });
-    // The conversion is async, so let it land before closing.
     await act(async () => {
       handle.fireResize();
       await Promise.resolve();
@@ -467,7 +464,6 @@ describe('GuidedLearningStudio', () => {
     });
     fireEvent.click(screen.getByText('Open classic editor'));
     await waitFor(() => expect(onOpenClassic).toHaveBeenCalledTimes(1));
-    // The pending edit is saved first, so the classic editor opens on it.
     expect(onSave).toHaveBeenCalled();
     expect(onOpenClassic.mock.calls[0][0]).toMatchObject({
       id: 'set-1',
@@ -553,7 +549,6 @@ describe('GuidedLearningStudio', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Mark reviewed' }));
       expect(screen.queryByText('AI draft')).toBeNull();
 
-      // Undo brings the marker back, since review is one history entry.
       fireEvent.click(screen.getByTestId('gl-studio-undo'));
       expect(screen.getByText('AI draft')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Mark reviewed' }));

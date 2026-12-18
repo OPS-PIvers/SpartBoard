@@ -1,8 +1,3 @@
-/**
- * The editor's warn-but-permit banner. Never blocks a save and never shares
- * the save-error styling — it states what the quiz as authored will do.
- */
-
 import React, { useMemo } from 'react';
 import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +11,6 @@ export interface QuizAuthoringAdvisoryProps {
   shuffleQuestionsEnabled?: boolean;
   stimuli?: readonly QuizStimulus[];
   translationAvailable?: boolean;
-  /** Restricts the banner to these lines; absent shows every line built. */
   ids?: readonly QuizAdvisoryId[];
 }
 

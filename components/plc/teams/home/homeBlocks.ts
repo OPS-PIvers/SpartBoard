@@ -1,5 +1,3 @@
-// Which PLC Home blocks show, in card order, packed into six-column rows.
-
 import type { TeamCardId } from '@/types';
 import { packCardRows } from '@/components/plc/teams/landing/landingRows';
 
@@ -39,7 +37,6 @@ export const BLOCK_COLUMNS: Record<PlcHomeBlock, number> = {
   calendar: 2,
 };
 
-/** Home's blocks in card order; a card with nothing to show is left out. */
 export function plcHomeBlocks(
   cards: readonly TeamCardId[],
   shows: (block: PlcHomeBlock) => boolean
@@ -52,7 +49,6 @@ export function plcHomeBlocks(
   return out;
 }
 
-/** Six-column rows of blocks; a row that doesn't fill shares its width evenly. */
 export function plcHomeRows(blocks: readonly PlcHomeBlock[]) {
   return packCardRows(blocks, (b) => BLOCK_COLUMNS[b]).map((row) => ({
     blocks: row,

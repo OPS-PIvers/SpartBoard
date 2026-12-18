@@ -16,7 +16,6 @@ import type {
 import { useAssignmentPageIntent } from './assignmentPageIntent';
 import { AssignmentPageHost } from './AssignmentPageHost';
 
-// Opens through the actions context, as the Activity Wall widget does.
 const FakeWall: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget } = useDashboardActions();
   const active = (widget.config as { activeActivityId?: string | null })

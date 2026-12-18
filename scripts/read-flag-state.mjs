@@ -1,4 +1,3 @@
-// Read-only: prints each global_permissions/<id> doc's enabled, accessLevel, buildings and beta count. Usage: scripts/cloud-run.sh scripts/read-flag-state.mjs <id>...
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 

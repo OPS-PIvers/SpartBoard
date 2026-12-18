@@ -1,4 +1,3 @@
-// Loads each printed group's language for its test paper, with the same review and freshness gate the device uses.
 import type {
   QuestionTranslation,
   QuizData,
@@ -14,13 +13,11 @@ import {
   type PrintedTranslation,
 } from './paperPrintedVersions';
 
-/** One entry per pick, in order; undefined where the group prints in English. */
 export async function printedGroupTranslations(
   quiz: QuizData,
   picks: readonly PrintedGroupPick[],
   index: Record<string, QuizTranslationIndexEntry> | undefined,
   loader: TranslationLoader | null,
-  /** Called with the languages that were asked for and could not load, so the sheets print in English. */
   onUnavailable?: (locales: string[]) => void
 ): Promise<(PrintedTranslation | undefined)[]> {
   const locales = [

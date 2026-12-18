@@ -1,4 +1,3 @@
-// Narration for connector tours (LIVE_TOUR_ONE_SHOT.md D11): every step with text gets a generated take on save.
 import * as admin from '../firebaseAdmin';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ToolContext } from './activity';
@@ -25,10 +24,8 @@ export interface NarrationDeps {
 }
 
 const CONCURRENCY = 4;
-// Mirrors GL_NARRATION_MAX_CHARS; longer text keeps the browser voice.
 const MAX_CHARS = 1500;
 
-/** Mirrors narrationSourceText in components/widgets/GuidedLearning/utils/narration.ts. */
 export function narrationSourceText(step: {
   label?: string;
   text?: string;
@@ -39,15 +36,12 @@ export function narrationSourceText(step: {
   return /[.!?:]$/.test(label) ? `${label} ${text}` : `${label}. ${text}`;
 }
 
-/** Same hash as narrationTextHash in guidedLearningNarration.ts, without loading the TTS module. */
 export const narrationHash = (text: string): string =>
   createHash('sha256').update(text, 'utf8').digest('hex');
 
-/** Ids of the steps that needed a take, for when narration can't run at all. */
 export const unnarratedIds = (steps: readonly Step[]): string[] =>
   stepsToNarrate(steps, narrationHash).map((i) => steps[i].id);
 
-/** Steps that need a new take: text and no narration, or a generated take whose words changed. A recorded take stays. */
 export function stepsToNarrate(
   steps: readonly Step[],
   hash: (text: string) => string
@@ -62,7 +56,6 @@ export function stepsToNarrate(
   });
 }
 
-/** Adds a take to each step that needs one; a step TTS fails on keeps its old take and is reported. */
 export async function narrateTourSteps(
   steps: readonly Step[],
   deps: NarrationDeps
@@ -94,7 +87,6 @@ export async function narrateTourSteps(
   return { steps: out, failed };
 }
 
-/** The same download URL the Studio's getDownloadURL gives: the object's token, minted once if it has none. */
 async function downloadUrl(storagePath: string): Promise<string> {
   const bucket = admin.storage().bucket();
   const file = bucket.file(storagePath);
@@ -111,7 +103,6 @@ async function downloadUrl(storagePath: string): Promise<string> {
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(storagePath)}?alt=media&token=${token}`;
 }
 
-/** Real TTS through the Studio's narration pipeline; the caller has already checked the admin. */
 export async function narrationDeps(ctx: ToolContext): Promise<NarrationDeps> {
   const {
     buildNarrationDeps,

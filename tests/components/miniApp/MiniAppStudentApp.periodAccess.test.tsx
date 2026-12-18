@@ -1,5 +1,3 @@
-// Per-period Mini-app sessions: the student is seated in their period, sees a locked card
-// (no app) until it opens, and a paused overlay that holds submissions if it closes mid-activity.
 import '@testing-library/jest-dom';
 import {
   act,

@@ -12,7 +12,6 @@ import {
   type AssignedStudentView,
 } from '@/utils/quizStudentViewSession';
 
-/** One-time read of a running assignment's frozen copy; null when the session is gone. */
 export async function loadAssignedStudentView(
   sessionId: string
 ): Promise<AssignedStudentView | null> {

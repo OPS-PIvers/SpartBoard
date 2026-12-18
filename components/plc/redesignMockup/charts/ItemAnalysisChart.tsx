@@ -1,5 +1,3 @@
-// Item analysis from buildItemAnalysis: percent correct, the most common wrong answer, the rest.
-
 import React from 'react';
 import type { ItemAnalysisQuestion } from '@/utils/plcDataOverview';
 import { BarRows } from './BarRows';

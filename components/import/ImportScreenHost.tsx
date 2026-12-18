@@ -59,11 +59,9 @@ import { withPollQuestions } from '@/utils/pollQuestions';
 import type { ImportInboxItem } from '@/utils/import/contract';
 import type { PollConfig } from '@/types';
 
-// A dropped link read on the server was never a Send, so nothing is removed for it.
 const sentIdOf = (source: PendingSource): string | undefined =>
   source.readFromLink ? undefined : source.inboxItem?.id;
 
-// The course checklist pulls in every library it saves to, so it loads only when opened.
 const CourseImportHost = lazy(() =>
   import('./course/CourseImportHost').then((m) => ({
     default: m.CourseImportHost,
@@ -72,7 +70,6 @@ const CourseImportHost = lazy(() =>
 
 const QUIZ_DOCUMENT = /\.(pdf|docx|odt|rtf|tst)$/i;
 
-// Without the Google Forms flag a sent form is just its page text.
 const withoutForm = (item: ImportInboxItem): ImportInboxItem => {
   if (!item.form) return item;
   const rest = { ...item };
@@ -107,7 +104,6 @@ interface BoardJob {
   sentId?: string;
 }
 
-/** Shows Import on the board and sends the teacher's pick to a review screen or onto the board (D3, D4). */
 export const ImportScreenHost: React.FC<ImportScreenHostProps> = (props) => {
   const request = useImportScreenRequest();
   const { user, canAccessFeature } = useAuth();
@@ -118,16 +114,13 @@ export const ImportScreenHost: React.FC<ImportScreenHostProps> = (props) => {
   const [boardJob, setBoardJob] = useState<BoardJob | null>(null);
   const [rubricJob, setRubricJob] = useState<RubricJob | null>(null);
   const { addToast } = useDashboard();
-  // The extension's "Open in SpartBoard" lands on /?importInbox=1 after a Send.
   useEffect(() => {
     const url = new URL(window.location.href);
-    // Kept on the address until the flag has loaded, so a late isAdmin still opens it.
     if (!sendOn || url.searchParams.get(IMPORT_INBOX_PARAM) !== '1') return;
     url.searchParams.delete(IMPORT_INBOX_PARAM);
     window.history.replaceState(window.history.state, '', url.toString());
     openImportScreen();
   }, [sendOn]);
-  // In a tab that is already open the extension fires this instead; cancelling it tells the extension it was heard.
   useEffect(() => {
     if (!sendOn) return;
     const onRequest = (event: Event) => {
@@ -239,7 +232,6 @@ const OpenImportScreen: React.FC<
   const outward = useViewAsOutward();
   const { settings, loaded: settingsLoaded } =
     useImportConversionSettingsState();
-  // AI Conversions: each widget's switch, the AI flag, and never from a read-only view-as tab (the server checks again).
   const aiReady = canAccessFeature('gemini-functions') && !outward.locked;
   const aiOn = (target: ImportTarget): boolean =>
     aiReady &&
@@ -265,7 +257,6 @@ const OpenImportScreen: React.FC<
       : null
   );
   const reading = droppedPage?.status === 'reading';
-  // A dropped public link is read on the server so its content can become more than an Embed (D17).
   useEffect(() => {
     if (!droppedLink || !reading) return;
     let live = true;
@@ -277,16 +268,13 @@ const OpenImportScreen: React.FC<
     };
   }, [droppedLink, reading]);
 
-  // The same gates the Quiz widget puts on its own import, so Import never offers what the review would refuse.
   const allowed = (target: ImportTarget, source: PendingSource): boolean => {
     const route = importRoute(target);
     if (!route) return false;
     if (!importTypeOn(target, canAccessFeature)) return false;
-    // What each import offers (Previews > Import anything).
     if (!importSourceOffers(settings, importSourceKind(source), target))
       return false;
     if (route.widgetType && !canAccessWidget(route.widgetType)) return false;
-    // A board from a page is Magic Layout's engine, so it follows that flag.
     if (target === 'board') return canAccessFeature('dashboard-layout');
     const name = source.file?.name ?? '';
     if (target === 'quiz' && (QUIZ_DOCUMENT.test(name) || isForm(source)))
@@ -320,14 +308,11 @@ const OpenImportScreen: React.FC<
     return true;
   };
 
-  // Hands a Source to a widget's review screen.
   const review = (source: PendingSource, target: ImportTarget): void => {
     const r = importRoute(target);
     if (!r?.widgetType) return;
     const widgetType = r.widgetType;
     const point = request.dropPoint;
-    // Outside a drop, reuse one on this board; a Notebook shows the review only in its library.
-    // An Activity Wall from a page gets its own widget, since one on the board may be showing a shared wall.
     const existing =
       point || target === 'activityWall'
         ? undefined
@@ -357,12 +342,10 @@ const OpenImportScreen: React.FC<
     });
   };
 
-  // Puts a Reference widget on the board without touching the window, which may have reopened meanwhile.
   const putReference = (
     widget: ReferenceWidget,
     source: PendingSource
   ): void => {
-    // The window only offers allowed widgets; this catches a permission change while it was open.
     if (!canAccessWidget(widget.type)) return;
     if (refuseReadOnly()) return;
     const defaults = WIDGET_DEFAULTS[widget.type];
@@ -376,7 +359,6 @@ const OpenImportScreen: React.FC<
     if (sentId) removeSent(sentId);
   };
 
-  // A Reference widget built by the Embed check.
   const placeReference = (
     widget: ReferenceWidget,
     source: PendingSource
@@ -393,20 +375,17 @@ const OpenImportScreen: React.FC<
     else addToast('That picture couldn’t be added.', 'error');
   };
 
-  // AI picks confirm in a view-as tab first, since importConvertV1 is outward.
   const convert = async (
     source: PendingSource,
     target: ImportTarget
   ): Promise<void> => {
     const r = importRoute(target);
     const input = conversionInputFor(source);
-    // A rubric's PDF, Word file or picture is read by the AI itself.
     const file =
       r?.landing === 'library' && isRubricFile(source)
         ? source.file
         : undefined;
     if (!r || (!input && !file)) return;
-    // A declined confirm leaves the window open, so the teacher keeps their list.
     if (outward.active && !(await outward.confirm('Import with AI'))) return;
     closeImportScreen();
     if (r.landing === 'library') {
@@ -455,7 +434,6 @@ const OpenImportScreen: React.FC<
     if (sentId) removeSent(sentId);
   };
 
-  // The consent popup is the first await, so the teacher's click still opens it.
   const importForm = async (
     source: PendingSource,
     target: 'quiz' | 'poll'
@@ -524,7 +502,6 @@ const OpenImportScreen: React.FC<
       return;
     }
     closeImportScreen();
-    // Slides become Notebook pages through the Notebook widget's own review.
     const slides = !!source.file && pageSourceKind(source.file) !== null;
     if (r.landing === 'review' || (target === 'notebook' && slides)) {
       review(source, target);

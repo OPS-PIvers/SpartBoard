@@ -1,26 +1,3 @@
-/**
- * Regression test: the firebase deploy retry wrapper must treat the
- * firebaserules `/releases` 409 as transient.
- *
- * Bug (2026-09-21): dev-paul deploys failed from 16:30Z onward, so the
- * preview channel kept serving a three-hour-old bundle and a merged UI
- * change (#3214) looked like it had never shipped. Every failure was the
- * same line —
- * `Request to https://firebaserules.googleapis.com/v1/projects/<id>/releases
- * had HTTP Error: 409, Requested entity already exists` — and the wrapper
- * classified it as a real error and exited without retrying. The
- * "Deploy to Firebase Preview Channel" step runs after the backend deploy,
- * so it was skipped on every one of those runs.
- *
- * The 409 is an echo, not a conflict: firebase-tools'
- * `updateOrCreateRelease` PATCHes the existing release and, on any thrown
- * error, falls back to POSTing a new one, which 409s precisely because the
- * release exists. The swallowed PATCH failure is the real error.
- *
- * The assertions run the pattern through the script's own assignment lines
- * and `grep -qiE`, so neither a quoting change nor a JS/ERE dialect
- * difference can make the test pass where the deploy would fail.
- */
 import { describe, it, expect } from 'vitest';
 import {
   chmodSync,
@@ -43,8 +20,6 @@ const scriptPath = resolve(
   '.github/scripts/firebase-deploy-with-retry.sh'
 );
 
-// The pattern is composed from four assignments, so evaluate them as bash
-// rather than reading either one as a literal.
 function patternAssignments(): string {
   const lines = readFileSync(scriptPath, 'utf-8')
     .split('\n')
@@ -59,7 +34,6 @@ function patternAssignments(): string {
   return lines.join('\n');
 }
 
-// Mirrors the script's own `grep -qiE "$TRANSIENT_PATTERN" "$LOG_FILE"`.
 function classifiedTransient(logLine: string): boolean {
   const result = spawnSync(
     'bash',
@@ -134,8 +108,6 @@ describe('firebase-deploy-with-retry.sh transient classification', () => {
   });
 });
 
-// Runs the script against stub pnpm/node/sleep that replay scripted deploy
-// outcomes, and returns each `--only` the script deployed.
 function runWithStubbedDeploys(
   outcomes: { exit: number; log: string }[],
   deployOnly?: string,
@@ -168,7 +140,6 @@ function runWithStubbedDeploys(
       `cat "${dir}/log$n" 2>/dev/null; exit $(cat "${dir}/exit$n" 2>/dev/null || echo 0)`,
     ].join('\n')
   );
-  // codebases.mjs runs for real (against `manifest`); the delete and label checks are recorded.
   stub(
     'node',
     [
@@ -361,8 +332,6 @@ describe('firebase-deploy-with-retry.sh quota wait summary', () => {
   });
 });
 
-// Runs only the rules release against a stub node that replays scripted
-// releaseFirestoreRules.mjs outcomes, and returns how many releases ran.
 function runRulesRelease(outcomes: { exit: number; log: string }[]): {
   status: number | null;
   releases: number;
@@ -472,7 +441,6 @@ describe('firebase-deploy-with-retry.sh rules release retry', () => {
   });
 });
 
-// Runs the CLI deploy and the rules release together against stubs; returns what each did.
 function runDeployAndRelease(
   deployExit: number,
   releaseExit: number,
@@ -485,7 +453,6 @@ function runDeployAndRelease(
     writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
     chmodSync(join(bin, name), 0o755);
   };
-  // The deploy waits until the release has started, which only works when the two run at once.
   stub(
     'pnpm',
     [
@@ -622,7 +589,6 @@ describe('firebase-deploy-with-retry.sh function codebases', () => {
       'functions',
       { checkExits: { pre: 3 } }
     );
-    // Every attempt fails to list, so nothing deploys and the job fails after the attempt budget.
     expect(status).toBe(1);
     expect(onlys).toEqual([]);
     expect(checks).toHaveLength(10);
@@ -655,7 +621,6 @@ const hostingScript = resolve(
   '.github/scripts/hosting-deploy-with-retry.sh'
 );
 
-// Runs the hosting wrapper against a stub pnpm that replays scripted outcomes.
 function runHosting(outcomes: { exit: number; log: string }[]) {
   const dir = mkdtempSync(join(tmpdir(), 'hosting-retry-'));
   const bin = join(dir, 'bin');

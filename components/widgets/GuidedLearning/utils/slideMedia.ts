@@ -6,13 +6,11 @@ const hostOf = (url: string): string => {
   }
 };
 
-/** The Drive file id behind an `lh3.googleusercontent.com/d/{id}` slide URL. */
 export function driveIdFromSlideUrl(url: string): string | null {
   if (hostOf(url) !== 'lh3.googleusercontent.com') return null;
   return /^\/d\/([^/?#=]+)/.exec(new URL(url).pathname)?.[1] ?? null;
 }
 
-/** The Storage object path behind a Firebase Storage download URL. */
 export function storagePathFromSlideUrl(url: string): string | null {
   if (hostOf(url) !== 'firebasestorage.googleapis.com') return null;
   const encoded = /\/o\/([^?#]+)/.exec(new URL(url).pathname)?.[1];
@@ -24,7 +22,6 @@ export function storagePathFromSlideUrl(url: string): string | null {
   }
 }
 
-/** What to queue for deletion when a slide image is replaced; never the shared TTS cache. */
 export function slideMediaRef(
   url: string
 ): { storagePath: string } | { driveFileId: string } | null {
@@ -36,7 +33,6 @@ export function slideMediaRef(
   return null;
 }
 
-/** Every string in `value` plus the Storage path or Drive id behind each slide URL. */
 export function fileRefsIn(
   value: unknown,
   into: Set<string> = new Set(),
@@ -63,7 +59,6 @@ interface StepMediaFields {
   narration?: { url?: string; storagePath?: string };
 }
 
-// Step audio, video and recorded narration in Storage; the shared TTS cache is not the set's.
 function stepMediaPaths(
   steps: readonly StepMediaFields[] | undefined
 ): string[] {
@@ -80,7 +75,6 @@ function stepMediaPaths(
   );
 }
 
-/** Stamps the files a set owns: every Storage path it lists or shows, its slides' Drive ids, and only live thumbnails. */
 export function withSlideFileRefs<
   T extends {
     imageUrls: string[];
@@ -113,7 +107,6 @@ export function withSlideFileRefs<
       return ref && 'storagePath' in ref ? [ref.storagePath] : [];
     }
   );
-  // Listed paths are kept: dropping one could let the sweep delete a file this set still uses.
   const imagePaths = [
     ...new Set(
       [

@@ -1,9 +1,3 @@
-// Anonymous PIN seats: one canonical key per PIN (leading zeros stripped), a PIN doc keeps
-// its key's period, a linked student's retired PIN seats no one on a ClassLink-rostered
-// session, and video activity refuses sign-in-length PIN keys on rostered sessions.
-//
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -136,7 +130,6 @@ beforeEach(async () => {
       mode: 'submissions',
       code: 'QJPE',
     });
-    // Rostered but not ClassLink-gated: a retired PIN still seats someone here.
     for (const col of ['quiz_sessions', 'video_activity_sessions']) {
       await setDoc(doc(db, `${col}/${NO_CLASS}`), {
         teacherUid: TEACHER,
@@ -146,7 +139,6 @@ beforeEach(async () => {
         rosterIds: ['roster-1'],
       });
     }
-    // Alice's old sequential PIN 01, retired when she got a 6-digit PIN.
     await setDoc(doc(db, `users/${TEACHER}/retired_pins/period_1__01`), {
       rosterIds: ['roster-1'],
       updatedAt: 1,
@@ -433,7 +425,6 @@ describe('video activity: retired roster PINs and backdated joins', () => {
   });
 
   it('refuses a key that does not carry the doc’s own PIN, however it is forged', async () => {
-    // Retired PIN in the body under a fresh period key, a sign-in PIN under a short key, and a mismatched PIN segment.
     const forged: [string, Record<string, unknown>][] = [
       ['pin-zz-99', vaJoinDoc(ANON, '01')],
       ['pin-zz-01', vaJoinDoc(ANON, '01')],

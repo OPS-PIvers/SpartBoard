@@ -76,10 +76,6 @@ describe('ScoreboardItem', () => {
   });
 
   it('applies fallback styles for unknown color', () => {
-    // Team labels render as white text on the team's solid color, so the
-    // fallback path just needs to still produce a readable label — the
-    // exact text-* class is brand-blue's white treatment, not a tinted
-    // text-{color}-600 variant from the old transparent-bg design.
     const unknownColorTeam = { ...mockTeam, color: 'bg-unknown-500' };
     render(
       <ScoreboardItem
@@ -129,10 +125,8 @@ describe('ScoreboardItem', () => {
       />
     );
 
-    // First render
     expect(plusSpy).toHaveBeenCalledTimes(1);
 
-    // Rerender with the EXACT same props (cloned object)
     const team2 = { ...team1 };
     rerender(
       <ScoreboardItem
@@ -142,10 +136,8 @@ describe('ScoreboardItem', () => {
       />
     );
 
-    // Memoization works: render is skipped, call count remains 1
     expect(plusSpy).toHaveBeenCalledTimes(1);
 
-    // Rerender with a change to linkedGroupId
     const team3 = { ...team1, linkedGroupId: 'new-group-id' };
     rerender(
       <ScoreboardItem
@@ -155,7 +147,6 @@ describe('ScoreboardItem', () => {
       />
     );
 
-    // Memoization busts: render occurs, call count becomes 2
     expect(plusSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -176,7 +167,6 @@ describe('ScoreboardItem', () => {
     expect(score.parentElement?.className).toContain(
       "[grid-template:'score_score'"
     );
-    // Landscape override restores the minus / score / plus row.
     expect(score.parentElement?.className).toContain(
       "[@container(min-aspect-ratio:1.4)]:[grid-template:'minus_score_plus'"
     );

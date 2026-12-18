@@ -57,7 +57,6 @@ describe('ViewAsGate', () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    // The mocked module survives resetModules, so reset its store by hand.
     (await import('@/utils/viewAsTab')).updateViewAsTabState({
       session: null,
       unlocked: false,

@@ -1,6 +1,3 @@
-// One-off: write poll_codes/{code} for joinable sessions, and park codes only retired sessions hold so their teacher can reopen them; dry run unless --apply.
-// Usage: node scripts/backfill-poll-code-pointers.mjs --project dev|prod [--apply]   (run right after the functions deploy)
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -11,7 +8,6 @@ const CODE_RE = /^[A-Z0-9]{1,16}$/;
 const BATCH_LIMIT = 400;
 const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
 
-// Mirrors functions/src/pollCodePointer.ts.
 export function codeOfSessionId(sessionId) {
   const at = sessionId.lastIndexOf('_');
   if (at <= 0) return null;
@@ -130,7 +126,6 @@ async function main() {
   for (let i = 0; i < missing.length; i += BATCH_LIMIT) {
     const batch = db.batch();
     for (const p of missing.slice(i, i + BATCH_LIMIT)) {
-      // create() fails the batch if the trigger wrote this code meanwhile; re-run the dry run then.
       batch.create(db.collection('poll_codes').doc(p.code), {
         ...(p.sessionId ? { sessionId: p.sessionId } : {}),
         teacherUid: p.teacherUid,

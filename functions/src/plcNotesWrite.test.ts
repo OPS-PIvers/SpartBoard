@@ -1,4 +1,3 @@
-// plcNotesWriteV1 checks, case by case against the notes, meetings, recordings, noteDocs and comments rules tests.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -51,8 +50,6 @@ const ctx = (
   ...extra,
 });
 const merge = (prev: StubData, patch: StubData) => ({ ...prev, ...patch });
-
-// ── notes ──
 
 const note = (o: StubData = {}): StubData => ({
   id: 'n1',
@@ -176,8 +173,6 @@ describe('notes update (rules: plcNotesVersion)', () => {
   });
 });
 
-// ── meetings ──
-
 const meeting = (o: StubData = {}): StubData => ({
   id: 'm1',
   heldAt: NOW,
@@ -251,8 +246,6 @@ describe('meetings (rules: plcMeetings)', () => {
     expect(upd(patch)).toBe('invalid');
   });
 });
-
-// ── recordings ──
 
 const recording = (o: StubData = {}): StubData => ({
   noteId: 'n1',
@@ -328,8 +321,6 @@ describe('recordings (rules: plcRecordings)', () => {
   });
 });
 
-// ── noteDocs ──
-
 describe('noteDocs (rules: plcNoteDocs)', () => {
   const nd = (o: StubData = {}): StubData => ({
     fileId: 'f',
@@ -359,8 +350,6 @@ describe('noteDocs (rules: plcNoteDocs)', () => {
     expect(checkWrite('noteDocs', 'n1', nd(), nd(), ctx())).toBe('invalid');
   });
 });
-
-// ── comments ──
 
 const comment = (o: StubData = {}): StubData => ({
   id: 'c1',
@@ -429,8 +418,6 @@ describe('comments (rules: plcComments)', () => {
     expect(upd(patch, 'alice')).toBe('invalid');
   });
 });
-
-// ── helpers ──
 
 describe('canEditPlcContent (plcCanEditContent)', () => {
   it('allows a member, a legacy array-only member and an unkeyed member', () => {
@@ -526,8 +513,6 @@ describe('parsePlcNotesWrite', () => {
     expect(() => parsePlcNotesWrite(raw)).toThrow(PlcNotesWriteError);
   });
 });
-
-// ── runner ──
 
 const PLC = {
   memberUids: ['alice', 'bob', 'val'],
@@ -685,7 +670,6 @@ describe('runPlcNotesWrite', () => {
     });
   });
   it('matches a sub-millisecond stored timestamp against the web SDK millis', async () => {
-    // Admin toMillis floors; the web SDK keeps the fraction.
     const stored = {
       seconds: 1764000000,
       nanoseconds: 123456000,

@@ -113,7 +113,6 @@ describe('Custom field', () => {
     expect(ctx.id).toBeTruthy();
     expect(ctx.labelId).toBe(`${ctx.id}-label`);
     expect(ctx.describedBy).toBe(`${ctx.id}-help`);
-    // The label row is a span (not a dangling <label for>) that the Custom root points at.
     expect(container.querySelector('label')).toBeNull();
     expect(document.getElementById(ctx.labelId)).toHaveTextContent('title');
     expect(

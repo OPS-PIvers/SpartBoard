@@ -55,7 +55,6 @@ const useWidgetConnectionSummary = (widgetId: string) => {
   };
 };
 
-/** Corner tab on a connected widget: its step numbers; opens Start/Stop and Edit steps, and a drag on it resizes. */
 const ConnectionBadgeInner: React.FC<{
   widget: WidgetData;
   onResizeStart?: (e: React.PointerEvent) => void;
@@ -128,7 +127,6 @@ const ConnectionBadgeInner: React.FC<{
             ? 'bg-brand-red-primary motion-safe:animate-pulse'
             : 'bg-brand-blue-primary'
         }`}
-        // Follows the widget's corner radius; sits above the corner resize zone and takes over its drag.
         style={{
           borderTopRightRadius: 'inherit',
           zIndex: Z_INDEX.widgetResize + 1,
@@ -227,14 +225,13 @@ const ConnectionBadgeInner: React.FC<{
   );
 };
 
-const MENU_MIN_WIDTH = 192; // min-w-48
+const MENU_MIN_WIDTH = 192;
 
 const findConnection = (
   getState: ReturnType<typeof useDashboardCanvasStateGetter>,
   id: string
 ) => getState().activeDashboard?.connections?.find((c) => c.id === id);
 
-/** Outlines the widget whose card is picked in the step editor. */
 const ConnectionWidgetHighlightInner: React.FC<{ widgetId: string }> = ({
   widgetId,
 }) => {
@@ -249,7 +246,6 @@ const ConnectionWidgetHighlightInner: React.FC<{ widgetId: string }> = ({
   );
 };
 
-/** Dims, numbers and highlights widgets while Connect mode is picking; it takes the tap so the widget underneath doesn't act. */
 const ConnectPickOverlayInner: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -308,7 +304,6 @@ const ConnectPickOverlayInner: React.FC<{ widget: WidgetData }> = ({
   );
 };
 
-/** Connect button on the widget toolbar; lists this widget's Connections when it already has some. */
 const ConnectToolbarButtonInner: React.FC<{
   widget: WidgetData;
   onAction: () => void;
@@ -423,7 +418,6 @@ const ConnectToolbarButtonInner: React.FC<{
   );
 };
 
-/** Extra line in the close-widget confirm when the widget is part of a Connection. */
 const ConnectionCloseWarningInner: React.FC<{ widgetId: string }> = ({
   widgetId,
 }) => {
@@ -445,7 +439,6 @@ const ConnectionCloseWarningInner: React.FC<{ widgetId: string }> = ({
   );
 };
 
-// With the flag off, widgets mount none of the Connections selectors, so the canvas does no extra work.
 export const ConnectionBadge: React.FC<{
   widget: WidgetData;
   onResizeStart?: (e: React.PointerEvent) => void;

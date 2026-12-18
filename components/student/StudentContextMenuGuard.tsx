@@ -54,7 +54,6 @@ const MenuBlock: React.FC = () => {
 
 const GrammarlyBlock: React.FC = () => {
   const grammarly = useStudentGrammarlyBlock();
-  // Until an admin saves the Grammarly switch, it stays on like right-click blocking.
   const enabled = grammarly.exists ? grammarly.enabled : true;
 
   useEffect(() => {
@@ -90,7 +89,6 @@ const GrammarlyBlock: React.FC = () => {
   return null;
 };
 
-/** Turns off the right-click menu on student pages, and Grammarly behind its admin switch. */
 export const StudentContextMenuGuard: React.FC = () => {
   const pathname = useSyncExternalStore(subscribePathname, getPathname);
   return isStudentFacingPath(pathname) ? (

@@ -1,5 +1,3 @@
-// Newer-data check for a pinned hero (T6): a later common assessment has results.
-
 import type {
   PlcAssessmentAggregate,
   PlcCommonAssessment,
@@ -41,7 +39,6 @@ export function selectNewerHeroData(
 
 const DISMISS_KEY = (plcId: string) => `teams.heroNudgeDismissed.${plcId}`;
 
-/** "Keep pinned" is remembered per viewer until even newer data arrives. */
 export function readNudgeDismissed(plcId: string): string | null {
   try {
     return window.localStorage.getItem(DISMISS_KEY(plcId));
@@ -58,7 +55,6 @@ export function writeNudgeDismissed(plcId: string, assessmentId: string): void {
   }
 }
 
-/** "Show latest" follows the default rule when it is the latest assessment, else pins the newer one. */
 export async function showLatestHero(
   plcId: string,
   layout: ResolvedTeamLayout,

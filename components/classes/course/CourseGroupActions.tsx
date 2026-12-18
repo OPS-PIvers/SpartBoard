@@ -1,4 +1,3 @@
-// Link, unlink and rename: the Edit Course button on a linked Course and the inline editor it opens (D4, D5).
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
@@ -24,7 +23,6 @@ export interface CourseEditButtonProps {
   courseName: string;
   open: boolean;
   onClick: () => void;
-  /** The Course's actions menu, in the slot the class rows' menu uses. */
   menu?: React.ReactNode;
 }
 
@@ -61,7 +59,6 @@ export const CourseEditButton: React.FC<CourseEditButtonProps> = ({
 
 export interface CourseEditorProps {
   groups: readonly CourseGroup<CourseRoster>[];
-  /** Null links classes into a new Course. */
   course: Course | null;
   initialName?: string;
   initialSelected?: readonly string[];
@@ -80,7 +77,6 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
   const { t } = useTranslation();
   const { addToast } = useDashboard();
   const nameId = useId();
-  // The Course as the editor opened it, so a change saved elsewhere since is refused, not overwritten.
   const [opened] = useState(course);
   const [name, setName] = useState(initialName ?? course?.name ?? '');
   const [selected, setSelected] = useState<string[]>(() => [
@@ -114,7 +110,6 @@ export const CourseEditor: React.FC<CourseEditorProps> = ({
 
   const handleSave = async () => {
     if (!canSave) return;
-    // Classes deleted since the editor opened are dropped by the server; keep them in the Course.
     const kept = opened
       ? [...picked, ...opened.rosterIds.filter((id) => !visible.has(id))]
       : picked;

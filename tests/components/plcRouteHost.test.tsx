@@ -1,46 +1,3 @@
-/**
- * Render / smoke test for PlcRouteHost (Wave 1 — T4 routing, T11 integration).
- *
- * PlcRouteHost is the `/plc...` route entry point: it reads the parsed
- * `{ plcId, section }` from the pathname, subscribes once to the user's live
- * PLC list via `usePlcs()`, and — for a deep-linked `/plc/:plcId/:section` —
- * resolves the live `Plc`, mounts `PlcProvider` (T3) with the resolved plc +
- * activeSection, and renders `PlcDashboard` with that section.
- *
- * This is the wave's integration smoke test (T11 acceptance point 2): it proves
- * that an existing PLC, deep-linked to a specific section, still renders that
- * section's body THROUGH the new PlcProvider + routing host — i.e. the new
- * provider/router did not break the shipped section surfaces.
- *
- * To isolate the host's own resolution logic from Firestore, we mock:
- *   - @/hooks/usePlcs (controllable {plcs, loading} — the list the host resolves
- *     the active PLC from).
- *   - @/context/useAuth (controllable user — drives userUid/userEmail threading).
- *   - react-i18next (t returns its defaultValue, so the loading / not-found
- *     copy is assertable without a real i18next runtime).
- *   - @/utils/plcPath (spaNavigate observed; the rest left real).
- *   - @/context/PlcContext → PlcProvider replaced with a pass-through sentinel
- *     that records the {plcId, plc.id, activeSection} props it was mounted with
- *     and renders its children (no Firestore listeners boot).
- *   - PlcDashboard / PlcIndexHub → section/hub sentinels exposing the props the
- *     host threads down, so we can assert the correct section reached the
- *     dashboard for a deep link.
- *
- * Coverage:
- *   (1) deep link `/plc/:id/:section` → resolves the live Plc, mounts
- *       PlcProvider with that plc + section, and the dashboard renders that
- *       section body (the integration smoke assertion).
- *   (2) the resolved plc + section are threaded into BOTH PlcProvider and
- *       PlcDashboard (provider+routing wiring intact).
- *   (3) bare `/plc` (no plcId) → renders the index hub (not the dashboard),
- *       threading the user's uid/email + the live list.
- *   (4) loading the list (PLC not yet resolved) → renders the loading state.
- *   (5) resolved-but-not-found (stale/bad deep link) → renders the not-found
- *       card and its back-to-board action calls spaNavigate('/').
- *   (6) home deep link (`/plc/:id`, section='home') still mounts the provider +
- *       dashboard at the home section.
- */
-
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -49,10 +6,6 @@ import { PlcRouteHost } from '@/components/plc/PlcRouteHost';
 import type { Plc } from '@/types';
 import type { PlcSectionId } from '@/components/plc/sections';
 import type { ParsedPlcPath } from '@/utils/plcPath';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 const mockSpaNavigate = vi.fn<(path: string) => void>();
 vi.mock('@/utils/plcPath', async () => {
@@ -64,7 +17,6 @@ vi.mock('@/utils/plcPath', async () => {
   };
 });
 
-// t returns its defaultValue so loading / not-found copy is assertable.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: { defaultValue?: string }): string =>
@@ -89,9 +41,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false, ...mockUseAuth() }),
 }));
 
-// PlcProvider pass-through sentinel: records the props it was mounted with and
-// renders its children (so PlcDashboard still renders) WITHOUT booting any
-// Firestore listeners.
 interface ProviderProps {
   plcId: string;
   plc: Plc | null;
@@ -115,8 +64,6 @@ vi.mock('@/context/PlcContext', () => ({
   },
 }));
 
-// PlcDashboard sentinel: surfaces the section it was handed (proves the section
-// reached the dashboard through the host + provider).
 vi.mock('@/components/plc/PlcDashboard', () => ({
   PlcDashboard: ({
     plc,
@@ -140,7 +87,6 @@ vi.mock('@/components/plc/PlcDashboard', () => ({
   ),
 }));
 
-// PlcIndexHub sentinel: surfaces the props the host threads into the `/plc` hub.
 vi.mock('@/components/plc/PlcIndexHub', () => ({
   PlcIndexHub: ({
     plcs,
@@ -168,10 +114,6 @@ vi.mock('@/components/plc/PlcIndexHub', () => ({
     </div>
   ),
 }));
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const fakePlc: Plc = {
   id: 'plc-42',
@@ -204,10 +146,6 @@ function setUser(uid: string | null) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wiring)', () => {
   beforeEach(() => {
     mockUsePlcs.mockReset();
@@ -221,13 +159,11 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
   it('renders the deep-linked section through PlcProvider + PlcDashboard', () => {
     render(<PlcRouteHost parsed={parsed({ section: 'settings' })} />);
 
-    // The section body reached the dashboard via the host + provider.
     expect(screen.getByTestId('section-settings')).toBeInTheDocument();
     expect(screen.getByTestId('plc-dashboard')).toHaveAttribute(
       'data-active-section',
       'settings'
     );
-    // No index hub on a /plc/:id route.
     expect(screen.queryByTestId('plc-index-hub')).not.toBeInTheDocument();
   });
 
@@ -245,7 +181,6 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
     expect(provider).toHaveAttribute('data-resolved-id', 'plc-42');
     expect(provider).toHaveAttribute('data-active-section', 'docs');
 
-    // The same resolved plc + section reach the dashboard underneath.
     expect(screen.getByTestId('plc-dashboard')).toHaveAttribute(
       'data-plc-id',
       'plc-42'
@@ -270,7 +205,6 @@ describe('PlcRouteHost (Wave 1 — deep-link resolution + provider/routing wirin
     expect(hub).toHaveAttribute('data-uid', 'uid-a');
     expect(hub).toHaveAttribute('data-email', 'alice@school.edu');
     expect(hub).toHaveAttribute('data-count', '1');
-    // Dashboard/provider are not mounted on the hub route.
     expect(screen.queryByTestId('plc-dashboard')).not.toBeInTheDocument();
     expect(screen.queryByTestId('plc-provider')).not.toBeInTheDocument();
   });

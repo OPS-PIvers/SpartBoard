@@ -1,4 +1,3 @@
-// Unit tests for building groups: creation, auto-roster backfill and the profile trigger.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -416,7 +415,6 @@ function rosterSeed(): Record<string, StubData> {
   };
 }
 
-// An unverified account, an unclaimed invite with no verified org domain, and a doc claimed by someone else.
 function forgedSeed(): Record<string, StubData> {
   const seed = rosterSeed();
   seed['organizations/orono/members/inv@orono.k12.mn.us'] = {
@@ -647,7 +645,6 @@ describe('createBuildingGroup lead binding', () => {
     autoRoster: false,
   };
 
-  // A tenant admin's invite for an address outside their verified domains, plus an Auth account with that email.
   function outsiderSeed(): Record<string, StubData> {
     const seed = rosterSeed();
     seed['organizations/orono/members/victim@elsewhere.org'] = {
@@ -754,7 +751,6 @@ describe('createBuildingGroup', () => {
       status: 'active',
     });
     expect(members.co).toMatchObject({ role: 'coLead', addedBy: 'admin' });
-    // t1 and t2 (legacy alias) join; off is inactive, outsider has no org doc.
     expect(added).toBe(2);
     expect(members.t1).toMatchObject({ role: 'viewer', addedBy: 'autoRoster' });
     expect(members.t2).toMatchObject({ role: 'viewer', addedBy: 'autoRoster' });
@@ -946,7 +942,6 @@ describe('applyProfileBuildingsChange', () => {
     expect((hs.members as Record<string, { addedBy: string }>).t1.addedBy).toBe(
       'autoRoster'
     );
-    // Off, non-building and other-org groups are untouched.
     expect(stub.get('plcs/hsOff')!.memberUids).toEqual(['co']);
     expect(stub.get('plcs/plc')!.memberUids).toEqual(['co']);
     expect(stub.get('plcs/other')!.memberUids).toEqual(['co']);

@@ -355,7 +355,6 @@ export const DailyHeatmapPanel: React.FC<{
 }> = ({ days: staffDays, studentDays }) => {
   const hasStudents = (studentDays?.length ?? 0) > 0;
   const [group, setGroup] = useState<HeatmapGroup>('all');
-  // Every view spans the combined dates so the grid keeps its size and columns when toggling.
   const days = useMemo(() => {
     if (!hasStudents) return staffDays;
     const all = combineDays(staffDays, studentDays ?? []);
@@ -390,7 +389,6 @@ export const DailyHeatmapPanel: React.FC<{
   const width = left + cols * (size + gap);
   const height = top + 7 * (size + gap);
   const monthStarts = cells.filter((c) => c.date.slice(8) === '01');
-  // The partial first month only gets a label when it has room before the next one.
   const monthLabels =
     cells.length > 0 &&
     cells[0].date.slice(8) !== '01' &&
@@ -603,7 +601,6 @@ export const NewUsersPanel: React.FC<{ months: MonthCount[] }> = ({
   );
 };
 
-// Heat colour for a percent, washed toward white when few teachers back it.
 const cohortCellStyle = (cell: RetentionCell): React.CSSProperties => {
   const w = cohortWeight(cell.n);
   const t = cell.pct / 100;
@@ -616,7 +613,6 @@ const cohortCellStyle = (cell: RetentionCell): React.CSSProperties => {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-  // White text only when it out-contrasts slate-900 (luminance ~0.0089).
   const dark = 1.05 / (lum + 0.05) > (lum + 0.05) / 0.0589;
   const stripe = dark ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.14)';
   return {
@@ -837,10 +833,8 @@ const ADOPTION_SERIES = [
   },
 ] as const;
 
-// Widest first so each narrower bar paints on top.
 const ADOPTION_BARS = [...ADOPTION_SERIES].reverse();
 
-// Narrow panels put the bar under the name and numbers; wide ones keep one line per building.
 const ADOPTION_GRID =
   'grid grid-cols-[minmax(0,1fr)_repeat(4,2.25rem)] [@container(min-width:36rem)]:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-2 [@container(min-width:36rem)]:gap-x-3 gap-y-1';
 

@@ -33,7 +33,6 @@ interface Props {
   onOpenModule: (moduleId: string) => void;
 }
 
-/** One path as a staff member takes it: the map of their route and the module to open next (L20, L21). */
 export const PathView: React.FC<Props> = ({
   path,
   modules,
@@ -59,7 +58,6 @@ export const PathView: React.FC<Props> = ({
     : 0;
   const needsRecord = walk.finished && state !== 'completed';
 
-  // The path id whose record request failed, so its Try again shows.
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const failed = failedFor === path.id;
   const requestRecord = (pathId: string) =>
@@ -68,7 +66,6 @@ export const PathView: React.FC<Props> = ({
       setFailedFor(pathId);
     });
   useEffect(() => {
-    // A route finished before the path reached this person still needs its record.
     if (needsRecord) void requestRecord(path.id);
   }, [needsRecord, path.id]);
   const retry = () => {

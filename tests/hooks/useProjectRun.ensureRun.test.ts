@@ -1,5 +1,3 @@
-// Regression: ensureRun's merge:true write never cleared a rubric/dueAt removed from the project definition after launch.
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -192,7 +190,6 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
       useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
     );
 
-    // Simulate the live run doc already carrying a rubric + due date.
     act(() => {
       runDocListener?.({
         exists: () => true,
@@ -215,7 +212,6 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
       });
     });
 
-    // Teacher removed the rubric/due date, then re-runs ensureRun.
     const projectWithoutRubric: ProjectDefinition = { ...baseProject };
 
     await act(async () => {
@@ -223,7 +219,6 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
     });
 
     const payload = mockSetDoc.mock.calls[0][1] as Record<string, unknown>;
-    // Pre-fix, these keys were simply absent and merge:true left them stale.
     expect(payload.rubric).toEqual({ __deleteFieldSentinel: true });
     expect(payload.rubricMaxPoints).toEqual({ __deleteFieldSentinel: true });
     expect(payload.dueAt).toEqual({ __deleteFieldSentinel: true });

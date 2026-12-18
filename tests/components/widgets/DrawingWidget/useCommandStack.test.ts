@@ -6,7 +6,6 @@ import {
   MAX_UNDO_DEPTH,
 } from '@/components/widgets/DrawingWidget/useCommandStack';
 
-// Tiny builder so each test reads as data, not setup boilerplate.
 const rect = (overrides: Partial<RectObject> = {}): RectObject => ({
   id: 'r1',
   kind: 'rect',
@@ -20,12 +19,6 @@ const rect = (overrides: Partial<RectObject> = {}): RectObject => ({
   ...overrides,
 });
 
-/**
- * Drive the hook end-to-end the way `Widget.tsx` does: hold the objects array
- * in a closure, re-render the hook on each `onObjectsChange` write so the
- * subsequent push/undo/redo sees the latest snapshot. This is the only way to
- * verify `canUndo`/`canRedo` actually flip — `useRef` writes wouldn't.
- */
 const renderStack = (initial: DrawableObject[] = [], pageKey = 'page-1') => {
   let objects: DrawableObject[] = initial;
   let key = pageKey;
@@ -85,9 +78,6 @@ describe('useCommandStack', () => {
     });
     sync();
     expect(getObjects()).toEqual([]);
-    // The critical assertion: with useRef, canUndo/canRedo would stay stuck
-    // at their pre-action values until something else triggered a re-render,
-    // and the toolbar buttons would lie to the user.
     expect(result.current.canUndo).toBe(false);
     expect(result.current.canRedo).toBe(true);
   });
@@ -158,8 +148,6 @@ describe('useCommandStack', () => {
       result.current.undo();
     });
     sync();
-    // Order preserved because applyCommand for clear-reverse returns the
-    // stored snapshot as-is.
     expect(getObjects()).toEqual([a, b, c]);
   });
 
@@ -176,17 +164,14 @@ describe('useCommandStack', () => {
     });
     sync();
     expect(result.current.canRedo).toBe(true);
-    // New action invalidates the redo branch — standard semantics.
     act(() => {
       result.current.push({ kind: 'add', object: b });
     });
     sync();
     expect(result.current.canRedo).toBe(false);
-    // And the redo no longer replays the originally-undone command.
     act(() => {
       result.current.redo();
     });
-    // canRedo stayed false → no re-emit happened.
     sync();
     expect(result.current.canRedo).toBe(false);
   });
@@ -265,7 +250,6 @@ describe('useCommandStack', () => {
   });
 
   it('per-page: undo on a different page does not touch the originating page', () => {
-    // Page 1: draw `a`.
     const a = rect({ id: 'a' });
     const b = rect({ id: 'b' });
     const t = renderStack([], 'page-1');
@@ -275,12 +259,10 @@ describe('useCommandStack', () => {
     t.sync();
     expect(t.result.current.canUndo).toBe(true);
 
-    // Switch to page 2 — its stack is empty.
     t.switchPage('page-2', []);
     expect(t.result.current.canUndo).toBe(false);
     expect(t.result.current.canRedo).toBe(false);
 
-    // Draw `b` on page 2, undo it — page 2 is now empty.
     act(() => {
       t.result.current.push({ kind: 'add', object: b });
     });
@@ -292,11 +274,8 @@ describe('useCommandStack', () => {
     expect(t.getObjects()).toEqual([]);
     expect(t.result.current.canRedo).toBe(true);
 
-    // Back to page 1 with its original objects intact — its stack still has
-    // the `add a` command queued for undo.
     t.switchPage('page-1', [a]);
     expect(t.result.current.canUndo).toBe(true);
-    // page-1's redo branch is unaffected by page-2's redo state.
     expect(t.result.current.canRedo).toBe(false);
     act(() => {
       t.result.current.undo();
@@ -315,14 +294,12 @@ describe('useCommandStack', () => {
     act(() => {
       t.result.current.forgetPage('page-1');
     });
-    // After forget, the active page's stack reads empty.
     t.sync();
     expect(t.result.current.canUndo).toBe(false);
     expect(t.result.current.canRedo).toBe(false);
   });
 
   it('rapid synchronous undo (Cmd+Z auto-repeat): two undo() calls in one tick apply distinct reverses', () => {
-    // Push three add commands so past = [add A, add B, add C], objects = [A,B,C].
     const a = rect({ id: 'a' });
     const b = rect({ id: 'b' });
     const c = rect({ id: 'c' });
@@ -341,26 +318,17 @@ describe('useCommandStack', () => {
     t.sync();
     expect(t.getObjects()).toEqual([a, b, c]);
     t.onObjectsChange.mockClear();
-    // Synchronous double undo — emulates Cmd+Z auto-repeat in one tick.
-    // Without the ref-based fix, both calls would share a stale closure
-    // `objects = [a,b,c]` and a stale closure `cmd = add C`, producing two
-    // onObjectsChange calls with the SAME reversed value [a,b] while
-    // past/future still chained correctly (past=[add A], future=[add C, add B]).
     act(() => {
       t.result.current.undo();
       t.result.current.undo();
     });
     t.sync();
-    // Both reverses must have landed on the actual objects array.
     expect(t.getObjects()).toEqual([a]);
-    // Two distinct onObjectsChange calls — first reverses C, then B.
     expect(t.onObjectsChange).toHaveBeenCalledTimes(2);
     expect(t.onObjectsChange.mock.calls[0][0]).toEqual([a, b]);
     expect(t.onObjectsChange.mock.calls[1][0]).toEqual([a]);
-    // Past/future stacks must reflect both reverses (not just the bookkeeping).
-    expect(t.result.current.canUndo).toBe(true); // add A still on past
-    expect(t.result.current.canRedo).toBe(true); // both add B and add C on future
-    // One more undo unwinds add A.
+    expect(t.result.current.canUndo).toBe(true);
+    expect(t.result.current.canRedo).toBe(true);
     act(() => {
       t.result.current.undo();
     });

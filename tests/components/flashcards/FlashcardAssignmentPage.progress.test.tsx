@@ -1,4 +1,3 @@
-// Tracked Flashcards progress: teacher resets re-seed the player, and flashcards-mode Checks rate through the server.
 import '@testing-library/jest-dom';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -322,11 +321,9 @@ describe('FlashcardAssignmentPage tab exits', () => {
     await leave();
     const open = exitWrites()[0]?.[0];
     expect(open).toMatchObject({ attempt: 0 });
-    // The exit log saves on its own, with nothing else.
     expect(Object.keys(h.updateDoc.mock.calls[0]?.[1] as object)).toEqual([
       'tabExits',
     ]);
-    // The pop-out tab closes the exit; this copy stops instead of timing out.
     pushProgress({
       ...h.progress,
       tabExits: [{ ...open, durationMs: 5000, outcome: 'returned' }],
@@ -376,7 +373,6 @@ describe('FlashcardAssignmentPage tab exits', () => {
   });
 
   it('keeps unsaved Speak results when a teacher reset lands after an exit', async () => {
-    // The rules refuse a new doc that starts with more than one exit.
     h.setDoc.mockImplementation((...args: unknown[]) => {
       const exits = (args[1] as { tabExits?: unknown[] }).tabExits;
       return exits && exits.length > 1

@@ -96,10 +96,9 @@ describe('migrateDrawingToSubcollection', () => {
     });
     expect(ran).toBe(true);
     expect(batches).toHaveLength(1);
-    expect(batches[0].set).toHaveBeenCalledTimes(2); // page + object
+    expect(batches[0].set).toHaveBeenCalledTimes(2);
     expect(batches[0].commit).toHaveBeenCalledTimes(1);
     expect(migratedConfig.subcollectionMigrated).toBe(true);
-    // Denormalized cache keeps id + background but strips objects.
     expect(migratedConfig.pages).toEqual([
       { id: 'p1', objects: [], background: 'grid' },
     ]);
@@ -134,12 +133,6 @@ describe('migrateDrawingToSubcollection', () => {
       config,
     });
     expect(ran).toBe(true);
-    // Total ops = 2 page docs + 1200 object docs = 1202. With a 450-op
-    // chunk size, that's ceil(1202 / 450) = 3 batches. The expected per-
-    // batch counts (450, 450, 302) rely on the WriteOp queue ordering
-    // (page-meta before its objects, page by page); a refactor that flips
-    // object-then-page ordering would still chunk correctly but the slice
-    // boundaries below would no longer split cleanly along page edges.
     expect(batches).toHaveLength(3);
     expect(batches[0].set).toHaveBeenCalledTimes(450);
     expect(batches[1].set).toHaveBeenCalledTimes(450);
@@ -189,7 +182,6 @@ describe('migrateDrawingToSubcollection', () => {
       widgetId: 'w',
       config,
     });
-    // Reset captured batches so we only count what the SECOND call writes.
     batches.length = 0;
     writeBatchMock.mockClear();
     const second = await migrateDrawingToSubcollection({
@@ -211,7 +203,6 @@ describe('migrateDrawingToSubcollection', () => {
         { id: 'p1', objects: [pathObj({ id: 'a' })], background: 'blank' },
       ],
     };
-    // Force first batch's commit to reject.
     writeBatchMock.mockImplementationOnce(() => ({
       set: vi.fn(),
       commit: vi.fn().mockRejectedValue(new Error('emulator down')),
@@ -226,8 +217,6 @@ describe('migrateDrawingToSubcollection', () => {
         config,
       })
     ).rejects.toThrow('emulator down');
-    // Config flag must NOT have been set (caller would otherwise persist a
-    // half-migrated state).
     expect(config.subcollectionMigrated).toBeUndefined();
   });
 
@@ -244,7 +233,6 @@ describe('migrateDrawingToSubcollection', () => {
       widgetId: 'wid-1',
       config,
     });
-    // Last doc() call is for the object — assert its path components.
     const objectDocCall = docMock.mock.calls.find((args) => {
       const path = args.slice(1) as unknown[];
       return path[path.length - 1] === 'obj-x';
@@ -266,11 +254,6 @@ describe('migrateDrawingToSubcollection', () => {
   });
 
   it('migrates a pre-Phase-2 legacy widget (objects[], no pages) through the full chain', async () => {
-    // Real-world legacy shape: a widget authored before PR 2.3 carries
-    // `objects[]` at the top level and has no `pages[]`. The kicker MUST
-    // run the synchronous DrawingConfig migration first; otherwise
-    // `needsSubcollectionMigration` returns false and the subcollection
-    // writes never fire. This test exercises the full chain.
     const legacyConfig = {
       objects: [pathObj({ id: 'legacy-1' }), pathObj({ id: 'legacy-2', z: 1 })],
       color: '#abc',
@@ -287,18 +270,11 @@ describe('migrateDrawingToSubcollection', () => {
     });
     expect(ran).toBe(true);
     expect(migratedConfig.subcollectionMigrated).toBe(true);
-    // One batch covers: 1 page-meta + 2 objects = 3 ops.
     expect(batches).toHaveLength(1);
     expect(batches[0].set).toHaveBeenCalledTimes(3);
   });
 
   it('is a no-op for a config with empty pages (no wasted batch, no flag flip)', async () => {
-    // `needsSubcollectionMigration` returns false for `pages: [{objects:[]}]`
-    // so the kicker won't call this function in production — but admin
-    // scripts and direct callers should also see a true no-op rather than
-    // a wasted batch commit. Matches the function docstring's idempotency
-    // claim: a call with nothing to relocate produces zero writes and
-    // returns `ran: false`.
     const config: DrawingConfig = {
       pages: [{ id: 'p1', objects: [], background: 'blank' }],
     };
@@ -311,7 +287,6 @@ describe('migrateDrawingToSubcollection', () => {
     });
     expect(ran).toBe(false);
     expect(batches).toHaveLength(0);
-    // Untouched config returned (no flag flip).
     expect(migratedConfig).toBe(config);
     expect(migratedConfig.subcollectionMigrated).toBeUndefined();
   });

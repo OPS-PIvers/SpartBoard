@@ -9,28 +9,20 @@ interface CountStepperProps {
   onChange: (next: number) => void;
   min?: number;
   max?: number;
-  /** Short label rendered above the value (e.g. "HOME", "EXPERT", "SIZE"). */
   label?: string;
-  /** Tooltip + accessible name for the whole control. */
   title: string;
-  /** When set, the label becomes a button that switches what the value means. */
   onLabelClick?: () => void;
-  /** Tooltip + accessible name for the label button. */
   labelTitle?: string;
   tourProps?: AttrBag;
-  /** Accessible names for the minus and plus buttons. */
   decreaseLabel: string;
   increaseLabel: string;
-  /** Tour anchors for the minus, plus and label buttons. */
   decreaseProps?: AttrBag;
   increaseProps?: AttrBag;
   labelButtonProps?: AttrBag;
   disabled?: boolean;
-  /** Shrinks further on small widget faces. */
   compact?: boolean;
 }
 
-/** Scaled minus / value / plus pill for widget faces. */
 export const CountStepper: React.FC<CountStepperProps> = ({
   value,
   onChange,

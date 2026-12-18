@@ -1,5 +1,3 @@
-// Mentoring workspace (T31, T33): required tasks, check-ins, action items and working docs for one pair.
-
 import React, { useId, useState } from 'react';
 import {
   ArrowLeft,
@@ -45,9 +43,7 @@ export interface WorkspaceActionRow {
 
 export interface WorkspaceViewProps {
   title: string;
-  /** Facilitators get a link back to the Workspaces list. */
   onBack?: () => void;
-  /** Mentor and mentee edit; facilitators view. */
   canEdit: boolean;
   tasks: WorkspaceTaskRow[];
   checkIns: { id: string; title: string; meta: string }[];

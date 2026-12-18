@@ -94,7 +94,6 @@ export const GradebookEmpty: React.FC<{ title: string; body?: string }> = ({
   </div>
 );
 
-/** The gradebook page for one class: header, sub-bar and the routed body (D4, D19). */
 export const GradebookPage: React.FC<{
   parsed: ParsedGradebookPath;
   onClose: () => void;

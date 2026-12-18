@@ -15,18 +15,14 @@ import type {
   SpeechEngineStartOptions,
 } from './types';
 
-/** How long one transcribe call may take before the browser's text stands. */
 export const TRANSCRIBE_TIMEOUT_MS = 8_000;
-/** While nobody is speaking a fresh recording starts this often, so a clip never opens with a long silence. */
 export const LEAD_IN_ROTATE_MS = 1_000;
 
 const PREFERRED_MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm'] as const;
 const MAX_CLIP_MS = SPEECH_CLIP_MAX_SECONDS * 1_000;
-// Well under the server's 128 kbps billing floor, so a clip is billed its spoken length.
 const DICTATION_BITS_PER_SECOND = 32_000;
 
 export interface HybridEngineOptions {
-  /** The student's assignment pointer id, sent with every clip. */
   assignmentId: string;
   transcribe?: TranscribeSpeechCall;
   timeoutMs?: number;
@@ -45,14 +41,11 @@ interface Take {
 }
 
 interface Tape {
-  /** A phrase has started: keep the recording that holds its first word. */
   hold: () => void;
-  /** The phrase finished: its clip, or null when there is nothing fit to send. */
   cut: () => Promise<Clip | null> | null;
   close: () => void;
 }
 
-/** True when this browser can record the microphone a second time, beside its own recognition. */
 export function canRecordSpeech(): boolean {
   return (
     typeof MediaRecorder !== 'undefined' &&
@@ -72,7 +65,6 @@ const stopTracks = (stream: MediaStream): void => {
   for (const track of stream.getTracks()) track.stop();
 };
 
-// Records short overlapping takes while idle, then keeps one take for the phrase.
 function createTape(stream: MediaStream): Tape {
   const mimeType = pickMimeType();
   let takes: Take[] = [];
@@ -95,7 +87,6 @@ function createTape(stream: MediaStream): Tape {
     takes.push(take);
   };
 
-  // The audio is dropped the moment a take is not needed (D11).
   const discard = (take: Take | undefined): void => {
     if (!take) return;
     take.recorder.ondataavailable = null;
@@ -205,7 +196,6 @@ const isInvalidArgument = (error: unknown): boolean =>
   error !== null &&
   (error as { code?: unknown }).code === 'functions/invalid-argument';
 
-/** A transcript far shorter or longer than what the browser heard is not trusted. */
 export function plausibleRevision(heard: string, revised: string): boolean {
   const before = wordCount(heard);
   const after = wordCount(revised);
@@ -221,13 +211,10 @@ interface HybridSession {
   tape: Tape | null;
   opening: boolean;
   ended: boolean;
-  /** Aborted: answers still on their way are dropped. */
   cancelled: boolean;
-  /** The `disposals` count when the session started; a later dispose cancels its clips. */
   epoch: number;
 }
 
-/** The paid engine (D8): the browser's words live, then each phrase heard again by the AI transcriber. */
 export function createHybridEngine(
   base: SpeechEngine,
   options: HybridEngineOptions
@@ -235,7 +222,6 @@ export function createHybridEngine(
   const transcribe = options.transcribe ?? callTranscribeSpeech;
   const timeoutMs = options.timeoutMs ?? TRANSCRIBE_TIMEOUT_MS;
   let session: HybridSession | null = null;
-  // Dispose cancels every session, an ended one with clips still on their way included.
   let disposals = 0;
   const cancelled = (current: HybridSession): boolean =>
     current.cancelled || current.epoch !== disposals;
@@ -266,7 +252,6 @@ export function createHybridEngine(
     }
   };
 
-  // D10: the free engine carries on and nothing more is recorded.
   const turnOff = (current: HybridSession): void => {
     markPaidTranscribeOff();
     if (session) closeTape(session);
@@ -306,7 +291,6 @@ export function createHybridEngine(
       if (!plausibleRevision(heard, text)) return;
       current.callbacks.onRevise?.(phrase, text);
     } catch (error) {
-      // Any failure keeps the browser's text; a recording type the server refuses also stops recording.
       if (isInvalidArgument(error)) turnOff(current);
     }
   };
@@ -342,9 +326,7 @@ export function createHybridEngine(
       onFinal: (text) => {
         const phrase = current.finals++;
         if (isPaidTranscribeOff()) closeTape(current);
-        // Cut before handing the text on: the caller may stop the engine from inside onFinal.
         const pending = current.tape?.cut();
-        // A phrase the caller dropped is never sent, so it spends none of the student's limits.
         const kept = callbacks.onFinal(text);
         if (pending && kept !== false)
           void revise(current, phrase, text, pending);

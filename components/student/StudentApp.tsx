@@ -28,13 +28,11 @@ const asyncNoopSession = (): Promise<LiveSession> =>
   });
 
 export const StudentApp = () => {
-  // preview mode — see hooks/usePreviewMode
   const previewMode = usePreviewMode();
   if (previewMode) return <StudentPreviewLobby />;
   return <StudentAppInner />;
 };
 
-/** The live-session join card for teachers, inert, under the preview banner. */
 const StudentPreviewLobby: React.FC = () => (
   <StudentLobby preview onJoin={() => undefined} isLoading={false} />
 );
@@ -56,20 +54,17 @@ const StudentAppInner: React.FC = () => {
       });
     };
 
-    // Ensure we have correct size on mount
     handleResize();
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // /join keeps going on a failed sign-in so useLiveSession can run its own fallback.
   const { ready: authInitialized } = useStudentAuthBootstrap({
     continueOnHydrationError: true,
     label: 'StudentApp',
   });
 
-  // Anonymous /join visitors are signed out when they leave.
   useEffect(
     () => () => {
       if (auth.currentUser?.isAnonymous) {
@@ -81,7 +76,6 @@ const StudentAppInner: React.FC = () => {
     []
   );
 
-  // Hook usage for 'student' role
   const {
     session,
     loading,
@@ -130,7 +124,6 @@ const StudentAppInner: React.FC = () => {
     }
   };
 
-  // Wait for auth to initialize before showing lobby
   if (view.kind === 'initializing') {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -145,7 +138,6 @@ const StudentAppInner: React.FC = () => {
     );
   }
 
-  // Joined, with no widget being broadcast (not started yet, or ended)
   if (view.kind === 'waiting' || !session) {
     return (
       <div
@@ -188,14 +180,11 @@ const StudentAppInner: React.FC = () => {
     );
   }
 
-  // We provide the widget with the current window dimensions.
-  // In student view, widgets are rendered full-screen without the draggable container.
   const activeWidgetStub: WidgetData = {
     id: view.widgetId,
     type: session.activeWidgetType ?? 'clock',
     x: 0,
     y: 0,
-    // Use full window dimensions instead of grid units
     w: windowSize.width,
     h: windowSize.height,
     z: 1,

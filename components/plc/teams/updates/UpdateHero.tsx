@@ -1,5 +1,3 @@
-// `update` hero renderer and the `newestPinnedUpdate` default (T5, T6, T27).
-
 import React from 'react';
 import { Pin } from 'lucide-react';
 import { HeroHead } from '@/components/plc/redesignMockup/DepartmentHubMock';
@@ -51,7 +49,6 @@ export const UpdateHeroView: React.FC<{
   );
 };
 
-/** Renders the pinned update, or with no pin the newest pinned update, else the newest update. */
 export default function UpdateHero({
   plc,
   heroRef,

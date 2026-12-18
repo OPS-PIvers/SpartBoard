@@ -5,7 +5,6 @@ import { RecordingConsentNotice } from './RecordingConsentNotice';
 const FOCUSABLE =
   'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/** The reminder layers ABOVE the live recorder; capture never unmounts. */
 export const NoticeReminderOverlay: React.FC<{
   onClose: () => void;
   light: boolean;

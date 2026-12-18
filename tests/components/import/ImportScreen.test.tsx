@@ -135,7 +135,6 @@ describe('targetChoices', () => {
   });
 
   it('guesses a Video activity for a sent Edpuzzle lesson (D32)', () => {
-    // Read back the way the Import screen reads a stored Send.
     const item = parseImportInboxItem('ep', {
       url: 'https://edpuzzle.com/media/603babc9e9387642b1bc2659',
       title: 'Climate',

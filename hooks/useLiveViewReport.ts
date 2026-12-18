@@ -3,22 +3,17 @@ import type { QuizLiveState } from '@/types';
 import { isTrustedEvent } from '@/utils/eventTrust';
 import { getServerNow } from '@/utils/serverTime';
 
-/** While watched, activity reaches the teacher at most this often. */
 export const LIVE_ACTIVITY_REPORT_MS = 5_000;
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'input', 'wheel'] as const;
 
 export interface UseLiveViewReportArgs {
-  /** Server-clock ms the teacher's Live view stamp runs to; 0 when nobody watches. */
   until: number;
   questionId: string | undefined;
-  /** The red tab warning is on screen. */
   warning: boolean;
-  /** The question-order shuffle this attempt latched on the student's device. */
   shuffle?: boolean;
   report: ((state: QuizLiveState) => Promise<void>) | undefined;
 }
 
-/** Reports the question on screen, the last real input and the tab warning while the teacher's Live view is open (QUIZ_LIVE_VIEW.md D12). */
 export function useLiveViewReport({
   until,
   questionId,
@@ -31,7 +26,6 @@ export function useLiveViewReport({
   const lastSentRef = useRef(Number.NEGATIVE_INFINITY);
   const trailingRef = useRef<number | null>(null);
 
-  // Arrival time stays fixed across renewals so "time on this question" doesn't reset.
   useLayoutEffect(() => {
     if (questionId && arrivalRef.current?.id !== questionId)
       arrivalRef.current = { id: questionId, at: getServerNow() };
@@ -56,7 +50,6 @@ export function useLiveViewReport({
     );
   });
 
-  // Each renewal re-reports, so a reopened panel never starts from a stale place.
   useEffect(() => {
     if (until > 0 && questionId) send();
   }, [until, questionId, warning, shuffle]);

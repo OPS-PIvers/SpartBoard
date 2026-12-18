@@ -1,5 +1,3 @@
-// The Schoology discussion reader (docs/plans/IMPORT.md D10): the teacher's prompt only, never the posts under it.
-
 import {
   IMPORT_MAX_DISCUSSION_CHARS,
   IMPORT_MAX_TITLE_CHARS,
@@ -21,7 +19,6 @@ export type DiscussionRead =
 const DISCUSSION =
   /^\/(?:course|group)\/\d+\/(?:materials\/)?discussion\/view\/(\d+)\/?$/;
 
-/** The discussion id on a course or group discussion page; null elsewhere. */
 export function schoologyDiscussionId(url: string): string | null {
   try {
     const u = new URL(url);
@@ -32,11 +29,9 @@ export function schoologyDiscussionId(url: string): string | null {
   }
 }
 
-/** Where students' posts and replies sit; nothing inside these is ever read. */
 export const POSTS =
   '#s_comments, .s_comments_level, .discussion-comments, .s-comments-post, .comment, [id^="comment-"], [id^="s_comment"]';
 
-// The prompt's container, most specific first; generic rich text is never guessed, since a post uses it too.
 const PROMPT_BOXES = [
   '.discussion-content',
   '.discussion-prompt',
@@ -44,7 +39,6 @@ const PROMPT_BOXES = [
   '#discussion-body',
 ];
 
-/** The prompt's element: the first prompt box with text that neither is nor holds a post. */
 export function promptElement(doc: Document): Element | null {
   for (const selector of PROMPT_BOXES)
     for (const el of Array.from(doc.querySelectorAll(selector)))

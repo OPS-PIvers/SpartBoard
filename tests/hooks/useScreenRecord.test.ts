@@ -2,8 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useScreenRecord } from '@/hooks/useScreenRecord';
 
-// Intercept onstop/ondataavailable assignments through getter/setters so we can
-// fire them manually in tests — without storing a `this` reference (no-this-alias).
 let recorderOnStop: (() => void) | null | undefined;
 let recorderOnDataAvailable: ((e: { data: Blob }) => void) | null | undefined;
 
@@ -32,8 +30,6 @@ class MockMediaRecorder {
 
   stop() {
     this.state = 'inactive';
-    // Simulate async onstop (microtask delay like real browsers).
-    // void is intentional: we don't need the caller to await this internal side-effect.
     void Promise.resolve().then(() => {
       this.onstop?.();
     });
@@ -98,7 +94,6 @@ describe('useScreenRecord', () => {
 
     unmount();
 
-    // Cleanup must call stop() so the MediaRecorder doesn't stay active
     expect(stopSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -132,19 +127,14 @@ describe('useScreenRecord', () => {
 
     expect(startSpy).toHaveBeenCalledTimes(1);
 
-    // Call again while state is 'recording' — guard should short-circuit
     await act(async () => {
       await result.current.startRecording();
     });
 
-    // start() must not have been called a second time
     expect(startSpy).toHaveBeenCalledTimes(1);
   });
 
   it('is a no-op for a concurrent second call during the getDisplayMedia await (isStartingRef gap)', async () => {
-    // Without the isStartingRef guard, two calls that overlap during the
-    // getDisplayMedia await both see mediaRecorderRef.current === null and
-    // both proceed, showing two permission dialogs and corrupting chunksRef.
     let resolveGetDisplayMedia!: (value: unknown) => void;
     const deferred = new Promise((resolve) => {
       resolveGetDisplayMedia = resolve;
@@ -164,23 +154,18 @@ describe('useScreenRecord', () => {
     const { result } = renderHook(() => useScreenRecord());
 
     await act(async () => {
-      // Fire both calls without awaiting the first — both see null ref
       const p1 = result.current.startRecording();
       const p2 = result.current.startRecording();
       resolveGetDisplayMedia(mockStream);
       await Promise.all([p1, p2]);
     });
 
-    // getDisplayMedia must only have been called once — the second call was
-    // blocked by isStartingRef before it could show a second permission dialog.
     expect(getDisplayMediaSpy).toHaveBeenCalledTimes(1);
   });
 
   it('stale onstop from a superseded recorder is a no-op (identity guard)', async () => {
     const onSuccess = vi.fn();
 
-    // Prevent MockMediaRecorder.stop() from firing onstop automatically so we
-    // can control exactly when it fires (simulating the async browser timing).
     const stopMock = vi
       .spyOn(MockMediaRecorder.prototype, 'stop')
       .mockImplementation(function (this: MockMediaRecorder) {
@@ -190,36 +175,28 @@ describe('useScreenRecord', () => {
 
     const { result } = renderHook(() => useScreenRecord({ onSuccess }));
 
-    // Start first recording — recorder1 stored in mediaRecorderRef.current.
     await act(async () => {
       await result.current.startRecording();
     });
 
-    // Capture recorder1's onstop handler before stopping.
     const staleOnStop = recorderOnStop;
     expect(staleOnStop).toBeTruthy();
 
-    // Stop recorder1 (state → inactive; onstop not yet fired).
     act(() => {
       result.current.stopRecording();
     });
 
-    // Restore normal stop() so the second recording can stop normally.
     stopMock.mockRestore();
 
-    // Start a second recording — recorder2 now owns mediaRecorderRef.current.
     await act(async () => {
       await result.current.startRecording();
     });
 
-    // Simulate recorder1's onstop firing late (after recorder2 is live).
     act(() => {
       staleOnStop?.();
     });
 
-    // onSuccess must NOT be called with recorder1's stale (empty) blob.
     expect(onSuccess).not.toHaveBeenCalled();
-    // isRecording must remain true — recorder2 is still active.
     expect(result.current.isRecording).toBe(true);
   });
 
@@ -249,7 +226,6 @@ describe('useScreenRecord', () => {
       configurable: true,
     });
 
-    // Prevent auto-fire so we control when onstop runs.
     const stopMock = vi
       .spyOn(MockMediaRecorder.prototype, 'stop')
       .mockImplementation(function (this: MockMediaRecorder) {
@@ -258,7 +234,6 @@ describe('useScreenRecord', () => {
 
     const { result } = renderHook(() => useScreenRecord());
 
-    // First recording — stream1.
     await act(async () => {
       await result.current.startRecording();
     });
@@ -269,21 +244,17 @@ describe('useScreenRecord', () => {
 
     stopMock.mockRestore();
 
-    // Second recording — stream2 now owns mediaRecorderRef.current.
     await act(async () => {
       await result.current.startRecording();
     });
 
     expect(track1.stop).not.toHaveBeenCalled();
 
-    // Fire recorder1's stale onstop. Identity guard bails on shared-ref
-    // mutations, but stream1's tracks must be stopped unconditionally.
     act(() => {
       staleOnStop?.();
     });
 
     expect(track1.stop).toHaveBeenCalledTimes(1);
-    // stream2 must be unaffected.
     expect(track2.stop).not.toHaveBeenCalled();
     expect(result.current.isRecording).toBe(true);
   });
@@ -309,29 +280,21 @@ describe('useScreenRecord', () => {
 
     const { result, unmount } = renderHook(() => useScreenRecord());
 
-    // Begin recording — getDisplayMedia is pending (not yet resolved).
     const recordingPromise = result.current.startRecording();
 
-    // Unmount before getDisplayMedia resolves.
     unmount();
 
-    // Now let getDisplayMedia return a stream.
     resolveGetDisplayMedia(mockStream);
 
     await act(async () => {
       await recordingPromise;
     });
 
-    // The acquired stream's tracks must be stopped immediately.
     expect(track.stop).toHaveBeenCalledTimes(1);
-    // recorder.start() must never have been called — there is no live consumer.
     expect(startSpy).not.toHaveBeenCalled();
   });
 
   it('delivers recorder1 chunks to onSuccess even when recorder2 starts before the onstop microtask fires', async () => {
-    // Regression test for the chunksRef timing fix: chunksRef.current = [] must
-    // live AFTER the getDisplayMedia await so a rapid Stop→Start cannot wipe
-    // pending chunk data before recorder1's onstop has a chance to consume it.
     const onSuccess = vi.fn();
 
     const track1 = { stop: vi.fn(), onended: null as (() => void) | null };
@@ -368,26 +331,16 @@ describe('useScreenRecord', () => {
 
     const { result } = renderHook(() => useScreenRecord({ onSuccess }));
 
-    // Recorder1 starts and completes setup.
     await act(async () => {
       await result.current.startRecording();
     });
 
-    // Push a non-empty chunk into recorder1's buffer.
     recorderOnDataAvailable?.({ data: new Blob(['chunk-data']) });
 
-    // Stop recorder1 and immediately begin recorder2 (deferred stream) in the
-    // same act turn. recorder1's onstop is scheduled as a Promise microtask.
-    // With the OLD code, chunksRef.current = [] runs synchronously at the top of
-    // startRecording() — before the await — erasing the pushed chunk before
-    // onstop fires.  With the NEW code the clear is guarded behind the
-    // getDisplayMedia await so the chunk survives.
     let recorder2Promise!: Promise<void>;
     await act(async () => {
       result.current.stopRecording();
       recorder2Promise = result.current.startRecording();
-      // Flush one microtask turn — recorder1's onstop fires here while
-      // recorder2's getDisplayMedia is still deferred.
       await Promise.resolve();
     });
 
@@ -395,7 +348,6 @@ describe('useScreenRecord', () => {
     const deliveredBlob = onSuccess.mock.calls[0][0] as Blob;
     expect(deliveredBlob.size).toBeGreaterThan(0);
 
-    // Unblock recorder2 to avoid a dangling promise.
     resolveStream2(stream2);
     await act(async () => {
       await recorder2Promise;
@@ -412,20 +364,16 @@ describe('useScreenRecord', () => {
       await result.current.startRecording();
     });
 
-    // onstop is wired up while recording
     expect(recorderOnStop).not.toBeNull();
 
-    // Unmount while still recording — cleanup should null out onstop
     unmount();
 
     expect(recorderOnStop).toBeNull();
 
-    // Flush pending microtasks that might try to call the old onstop
     await act(async () => {
       await Promise.resolve();
     });
 
-    // onSuccess must never be delivered to an abandoned consumer
     expect(onSuccess).not.toHaveBeenCalled();
   });
 });

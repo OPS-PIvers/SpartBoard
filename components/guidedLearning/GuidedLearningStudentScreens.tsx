@@ -24,7 +24,6 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { PageLoader } from '@/components/common/PageLoader';
 import { BackToModuleLink } from '@/components/student/BackToModuleLink';
 import { learningReturnHref } from '@/config/professionalLearning';
-// The student app's light full-page screens: loading, error, start and end.
 
 export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
   const { t } = useTranslation();
@@ -60,16 +59,9 @@ export const StartScreen: React.FC<{
   onPinChange: (v: string) => void;
   selectedPeriod: string | null;
   onPeriodChange: (v: string | null) => void;
-  /**
-   * View-only Share links are public resources, not assignments — they
-   * aren't tied to a specific student or class. When true, the period
-   * picker and PIN entry are both suppressed.
-   */
   isViewOnly: boolean;
-  /** A Staff-audience joiner, shown in place of the PIN. */
   staffName?: string;
   onStart: () => void;
-  /** Why the last Start didn't join (per-period sessions). */
   error?: string | null;
   busy?: boolean;
 }> = ({
@@ -101,9 +93,6 @@ export const StartScreen: React.FC<{
     );
   }
 
-  // Welcome message gates: must be explicitly enabled AND have non-empty
-  // content. Toggle-on-with-empty-message falls through to the default
-  // mode/step subtitle so we never render an empty card.
   const welcomeMessage = session.welcomeMessage?.trim() ?? '';
   const welcomeImage = session.welcomeEnabled ? session.welcomeImageUrl : '';
   const showWelcome =
@@ -214,25 +203,10 @@ export const CompletionScreen: React.FC<{
   session: GuidedLearningSession;
   score: number | null;
   isViewOnly: boolean;
-  /**
-   * Teacher's current score-visibility setting on the session.
-   * `'none'` ⇒ render the neutral "submitted, ask your teacher"
-   * placeholder; any other value ⇒ keep the gamified Trophy framing.
-   * The actual score / per-step results live on the response doc and
-   * are surfaced by `PublishedGLReview`, not here.
-   */
   visibility: NonNullable<GuidedLearningSession['scoreVisibility']>;
-  /**
-   * View-only "Replay from beginning" handler. Resets state so the
-   * player remounts at step 0. Not shown for response-tracked sessions
-   * (those have already submitted — replay would imply submitting
-   * twice).
-   */
   onReplay: () => void;
 }> = ({ session, score, isViewOnly, visibility, onReplay }) => {
   const { t } = useTranslation();
-  // View-only completion is a resource's end, not a submitted assignment: no
-  // score framing, and Replay is the one action.
   if (isViewOnly) {
     return (
       <GuidedLearningScreenShell>
@@ -255,9 +229,6 @@ export const CompletionScreen: React.FC<{
     );
   }
 
-  // Unpublished results (the default) get a neutral "submitted" screen. Returning
-  // students reach PublishedGLReview once the teacher publishes, so the scored
-  // variant below only shows right after submit on a pre-published session.
   if (visibility === 'none') {
     return (
       <GuidedLearningScreenShell>

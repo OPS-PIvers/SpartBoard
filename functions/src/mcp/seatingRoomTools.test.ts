@@ -28,7 +28,6 @@ function fakeDb(profile?: Data) {
       fn({
         get: () => ref.get(),
         set: (_: unknown, value: Data) => {
-          // Merge one level deep, as the real write does for these maps.
           const presets = {
             ...((store.profile?.savedWidgetPresets as Data) ?? {}),
             ...(value.savedWidgetPresets as Data),

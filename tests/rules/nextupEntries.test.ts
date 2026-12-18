@@ -1,14 +1,3 @@
-// Firestore security-rules tests for the Next Up widget's student-submitted
-// queue-join requests (nextup_sessions/{sessionId}/entries/{entryId}).
-//
-// Contract under test:
-//   - entries/{entryId}: any authed (incl. anonymous) user may create ONLY
-//     while the parent session exists and is active, with exactly
-//     {name, joinedAt}: name a non-empty string capped at 100 chars,
-//     joinedAt an int. Read/delete stay teacher(path-prefix)/admin-only.
-//
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -65,7 +54,6 @@ const asGoogle = (uid: string, email: string) =>
     .firestore();
 const asTeacher = () => asGoogle(TEACHER_UID, TEACHER_EMAIL);
 const asOtherTeacher = () => asGoogle('teacher-other', OTHER_TEACHER_EMAIL);
-// A student's own district Google account: verified, no studentRole claim, no staff member doc (4xQ7U).
 const asStudentGoogle = (uid = 'kid-google') =>
   asGoogle(uid, STUDENT_GOOGLE_EMAIL);
 
@@ -108,7 +96,6 @@ const entriesRef = (
   db: ReturnType<typeof asAnonStudent>,
   sessionId = ACTIVE_SESSION_ID
 ) => collection(db, `nextup_sessions/${sessionId}/entries`);
-// One entry per caller, keyed by uid (9A9X).
 const myEntry = (
   db: ReturnType<typeof asAnonStudent>,
   uid: string,
@@ -223,7 +210,6 @@ describe('nextup entries — create', () => {
   });
 });
 
-// Start, End and the midnight close are teacher-only transitions on the session doc.
 describe('nextup session doc — reads and teacher-only transitions', () => {
   const sessionDoc = (db: ReturnType<typeof asAnonStudent>) =>
     doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`);
@@ -335,7 +321,6 @@ describe('nextup entries — reads and deletes', () => {
   });
 });
 
-// The session id is the join link's secret (9A9X).
 describe('nextup sessions — listing, writers and one entry per caller', () => {
   const asStudentRole = () =>
     testEnv
@@ -366,7 +351,6 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
   it('lets only the teacher write the session, with the expected fields', async () => {
     const mine = (db: ReturnType<typeof asTeacher>, uid: string) =>
       doc(db, `nextup_sessions/${uid}_widget-2`);
-    // The shape settingsFields.tsx writes when a teacher starts a queue.
     const session = {
       id: 'widget-2',
       teacherUid: TEACHER_UID,
@@ -417,7 +401,6 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
         joinedAt: 2000,
       })
     );
-    // "Join again with a different name" rewrites the caller's own entry.
     await assertSucceeds(
       setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'Alex again',
@@ -441,7 +424,6 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
   });
 });
 
-// A student's district Google account is not staff, so it can't host a queue or read who joined (4xQ7U).
 describe('nextup sessions — staff gate', () => {
   const KID = 'kid-google';
   const kidSession = `nextup_sessions/${KID}_w1`;

@@ -22,6 +22,5 @@ export default defineSettings<TalkingToolSettingsConfig>({
       ],
     },
   ],
-  // fontFamily/fontColor are never read by the face, so only the surface is offered.
   styleKeys: ['cardColor'],
 });

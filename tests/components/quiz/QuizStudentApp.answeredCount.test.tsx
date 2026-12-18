@@ -1,9 +1,3 @@
-/**
- * Brief 2.2 — the student's "N of M questions answered" summary counts
- * completeness, not raw `answers[]` presence. An `unresponded` entry (written
- * by the idle-finalize sweep, and later by the client's prep-expiry branches)
- * occupies a slot but must not be counted as answered.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -177,9 +171,6 @@ describe('QuizStudentApp — submitted summary answered count', () => {
   });
 
   it('scopes both the numerator and denominator to the M17 served-question subset, excluding an answer for a question outside it', async () => {
-    // Legacy response with two answers, but the per-student override (M17
-    // served-subset) only serves q1 — the answer for q2 falls outside the
-    // subset and must not inflate either the numerator or the denominator.
     hookState.pointer = {
       kind: 'quiz',
       sessionId: 'session-1',

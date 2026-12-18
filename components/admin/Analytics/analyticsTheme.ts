@@ -1,4 +1,3 @@
-// Numbers, chart colors and day ranges shared by every Analytics tab.
 export const ANALYTICS_NUMBER = new Intl.NumberFormat();
 
 export const chartTheme = {

@@ -1,13 +1,3 @@
-/**
- * DockSection — every dock control in one place. Previously fragmented: dock
- * styling lived in the Style panel while dock *position* lived in Preferences.
- *
- * Scope is genuinely mixed here, so it's tagged per block rather than once in
- * the header:
- *  - transparency / corners / text  → per-board (GlobalStyle, shared editor)
- *  - position                       → account-wide (account preferences)
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckSquare, Minimize } from 'lucide-react';

@@ -69,7 +69,6 @@ export const TalkingToolCategoriesEditor: React.FC<Props> = ({
     onChange(next);
   };
 
-  // A picture can finish uploading after other edits, so it reads the newest categories.
   const latest = useRef({ categories, onChange });
   useLayoutEffect(() => {
     latest.current = { categories, onChange };

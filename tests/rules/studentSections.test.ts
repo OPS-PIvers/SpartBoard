@@ -1,13 +1,3 @@
-// Firestore security-rules tests for `student_sections/{uid}`.
-//
-// studentLoginV1 records a student's full OneRoster section list here so
-// getStudentClassDirectoryV1 can re-check it against rosters. Only the Admin
-// SDK touches it: the student it describes, teachers, admins and anonymous
-// callers can neither read nor write it (the default deny-all covers it).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -1,6 +1,3 @@
-// Release PR check: every widget whose files changed needs a new widget note or a `no-widget-note:` line in the PR body.
-// node scripts/checkReleaseWidgetNotes.ts --base origin/main   (PR body in $PR_BODY)
-
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -15,7 +12,6 @@ import {
   loadChangelogAtRef,
 } from './changelogFragments.ts';
 
-/** Widget types owning a changed file; shared window and config files name no widget. */
 export function changedWidgetTypes(
   changed: string[],
   files: Record<string, WidgetFiles>
@@ -35,7 +31,6 @@ export function changedWidgetTypes(
   return [...types].sort();
 }
 
-/** Note ids from a changelog.json source, keyed by widget type. */
 export function noteIdsByWidget(
   source: string | null
 ): Map<string, Set<string>> {
@@ -55,7 +50,6 @@ export function noteIdsByWidget(
   return out;
 }
 
-/** Widget types the PR body excuses with `no-widget-note: <type> <why>`; a reason is required. */
 export function excusedTypes(body: string): Set<string> {
   const out = new Set<string>();
   for (const m of body.matchAll(

@@ -21,8 +21,6 @@ const loggerMock = vi.hoisted(() => ({
 
 vi.mock('firebase-functions/logger', () => loggerMock);
 
-// Per-test shared state for the firebase-admin mock. Each test seeds the
-// data it needs and inspects the recorded mail-collection write.
 const adminMock = vi.hoisted(() => ({
   configDoc: null as Record<string, unknown> | null,
   plcDocs: new Map<string, Record<string, unknown>>(),
@@ -109,8 +107,6 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
-// Import AFTER mocks so the module's onDocumentWritten registration lands in
-// our stub and admin.firestore() resolves to the mock above.
 import {
   isPlcMembershipManager,
   parseInviteDoc,
@@ -121,8 +117,6 @@ import {
   CLAIM_URL_ORIGIN,
   type PlcInvitationDoc,
 } from './plcInviteEmails';
-// Importing the module registers the trigger handler via the mocked
-// onDocumentWritten factory above — side-effect import.
 import './plcInviteEmails';
 
 const INVITE_ID = 'plc-1_invitee@example.com';
@@ -191,10 +185,6 @@ beforeEach(() => {
   ]);
   adminMock.orgDomains = new Map([['@example.com', 'org-1']]);
 });
-
-// ---------------------------------------------------------------------------
-// Pure helpers
-// ---------------------------------------------------------------------------
 
 describe('parseInviteDoc', () => {
   it('returns the parsed doc for valid pending input', () => {
@@ -297,10 +287,6 @@ describe('buildPlcInvitationEmail', () => {
     expect(html).toContain('Evil &quot; Name');
   });
 });
-
-// ---------------------------------------------------------------------------
-// Trigger
-// ---------------------------------------------------------------------------
 
 describe('plcInvitationEmail trigger', () => {
   const runTrigger = async (event: ReturnType<typeof makeEvent>) => {

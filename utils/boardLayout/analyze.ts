@@ -13,7 +13,6 @@ import {
 } from './geometry';
 
 export interface BoardGap extends Rect {
-  /** Share of the board area this empty space covers, 0 to 1. */
   share: number;
 }
 
@@ -36,7 +35,6 @@ export interface BoardAnalysis {
   chromeCollisions: ChromeCollision[];
 }
 
-// Touching edges and rounding never count as an overlap or a collision.
 const MIN_OVERLAP_PX = 2;
 const MIN_GAP_PX = 120;
 const MIN_GAP_SHARE = 0.03;
@@ -48,7 +46,6 @@ const DRAWER_WIDGET_TYPE = 'need-do-put-then';
 const significant = (r: Rect | null): r is Rect =>
   r !== null && r.w >= MIN_OVERLAP_PX && r.h >= MIN_OVERLAP_PX;
 
-/** Where Need/Do/Put/Then drawers reach when opened at their default size. */
 export const drawerRects = (rect: Rect): { side: DrawerSide; rect: Rect }[] => {
   const {
     DRAWER_SIDE_MAX,
@@ -85,7 +82,6 @@ const offScreen = (rect: Rect, screen: ScreenShape): boolean =>
   rect.x + rect.w > screen.w + 1 ||
   rect.y + rect.h > screen.h + 1;
 
-// Largest empty rectangles in the board area, found on the grid every widget edge draws.
 const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
   const clampX = (v: number) => Math.min(area.x + area.w, Math.max(area.x, v));
   const clampY = (v: number) => Math.min(area.y + area.h, Math.max(area.y, v));
@@ -159,7 +155,6 @@ const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
       h: ys[best.r1 + 1] - ys[best.r0],
     };
     if (best.size / areaSize < MIN_GAP_SHARE) break;
-    // A thin strip is not a gap, but smaller real gaps may still sit beside it.
     if (gap.w >= MIN_GAP_PX && gap.h >= MIN_GAP_PX)
       gaps.push({ ...gap, share: best.size / areaSize });
     for (let r = best.r0; r <= best.r1; r++)
@@ -168,7 +163,6 @@ const findGaps = (rects: Rect[], area: Rect): BoardGap[] => {
   return gaps;
 };
 
-/** Empty space, overlapping widgets, and widgets under the app's buttons, dock or off the screen. */
 export const analyze = (
   widgets: readonly LayoutWidget[],
   screen?: ScreenShape
@@ -197,7 +191,6 @@ export const analyze = (
       (band) => band.id === 'dock' && significant(intersection(rect, band))
     );
     for (const band of bands) {
-      // The board buttons sit inside the dock band; report them only for widgets that miss the dock.
       if (underDock && band.id.startsWith('board-buttons')) continue;
       const hit = intersection(rect, band);
       if (significant(hit))

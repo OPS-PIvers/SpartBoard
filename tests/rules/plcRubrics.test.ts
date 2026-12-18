@@ -1,10 +1,3 @@
-// Firestore security-rules regression for `/plcs/{plcId}/rubrics/{id}`
-// (M12 Phase 3-I — PLC Rubric Library). Mirrors the plcQuizzes invariants:
-//   - membership-gated reads
-//   - no client writes: plcContentWriteV1 (Admin SDK) creates, edits and deletes entries
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

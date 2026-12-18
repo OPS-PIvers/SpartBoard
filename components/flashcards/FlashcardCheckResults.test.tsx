@@ -1,4 +1,3 @@
-// The submitted screen honors Quiz's three levels and per-student settings.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';

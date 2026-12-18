@@ -124,7 +124,6 @@ describe('ActiveQuiz keeps typing across a pause', () => {
     fireEvent.change(box, {
       target: { value: '<p>Fun. We went fishing.</p>' },
     });
-    // Pause swaps the quiz screen out; its last save is refused.
     first.unmount();
     expect(refused).toHaveBeenCalledWith(
       'q1',
@@ -133,7 +132,6 @@ describe('ActiveQuiz keeps typing across a pause', () => {
       { isDraft: true }
     );
 
-    // Resume brings the screen back with only the older saved copy.
     const onAnswer = vi.fn(() => Promise.resolve());
     render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), onAnswer));
     expect(await screen.findByLabelText('Essay')).toHaveValue(
@@ -229,7 +227,6 @@ describe('ActiveQuiz keeps typing across a pause', () => {
       ],
     });
 
-    // Same tab after a pause, then again after a reload.
     const again = render(renderQuiz(ESSAY, newer, noop));
     expect(await screen.findByLabelText('Essay')).toHaveValue(
       '<p>Written on another device.</p>'
@@ -418,7 +415,6 @@ describe('ActiveQuiz keeps typing across a pause', () => {
       target: { value: '<p>Fun. Pending.</p>' },
     });
     await waitFor(() => expect(pending).toHaveBeenCalled());
-    // The pending write already shows in the snapshot.
     first.rerender(renderQuiz(ESSAY, joined('<p>Fun. Pending.</p>'), pending));
     first.unmount();
     refuse(new Error('permission-denied'));

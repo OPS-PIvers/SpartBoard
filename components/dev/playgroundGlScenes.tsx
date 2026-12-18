@@ -1,5 +1,3 @@
-// Guided Learning views for the Playground on one full sample activity and class.
-
 import React, { useState } from 'react';
 import { GuidedLearningPlayer } from '@/components/widgets/GuidedLearning/components/GuidedLearningPlayer';
 import { GuidedLearningResults } from '@/components/widgets/GuidedLearning/components/GuidedLearningResults';
@@ -25,7 +23,6 @@ const OPEN_QUESTIONS: readonly AutoClickStep[] = [
   { selector: 'button', text: 'Question results' },
 ];
 
-/** Results while the assignment is open: the student groups, or Question results with Engagement. */
 export const GlResultsScene: React.FC<{ questions?: boolean }> = ({
   questions = false,
 }) => (
@@ -39,13 +36,11 @@ export const GlResultsScene: React.FC<{ questions?: boolean }> = ({
   </>
 );
 
-// What a student's player gets: steps without answer keys, as the student app passes them.
 const STUDENT_SET = {
   ...GL_SET,
   steps: GL_SET.steps.map(toPublicStep),
 } as unknown as GuidedLearningSet;
 
-// Drops the saved place first so no Resume prompt covers the step.
 const FreshPlayer: React.FC<{ start: string }> = ({ start }) => {
   useState(() => {
     try {

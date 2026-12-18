@@ -1,4 +1,3 @@
-// Starts the vite-verify server (dummy Firebase, auth bypass) from its .claude/launch.json entry, for terminals without preview_start.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 

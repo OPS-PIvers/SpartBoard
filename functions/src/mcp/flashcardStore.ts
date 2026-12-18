@@ -1,4 +1,3 @@
-// Server mirror of hooks/useFlashcardSets.ts saveSet: normalise, write, refresh share, rewrite open Study sessions.
 import type * as admin from '../firebaseAdmin';
 import { FieldValue, type Timestamp } from 'firebase-admin/firestore';
 import { randomUUID } from 'node:crypto';
@@ -21,10 +20,8 @@ export interface FlashcardCard {
   id: string;
   term: string;
   definition: string;
-  /** The teacher's card pictures; Claude tools keep them but never set them. */
   termImageUrl?: string;
   definitionImageUrl?: string;
-  /** Speak references (client FlashcardCardSpeak); valid only for the term they were computed for. */
   speak?: Record<string, unknown>;
 }
 
@@ -37,7 +34,6 @@ export interface FlashcardSet {
   cards: FlashcardCard[];
   folderId?: string | null;
   publicShareId?: string | null;
-  /** Speak settings (client FlashcardSpeakSettings), carried untouched. */
   speak?: Record<string, unknown>;
   createdAt: number;
   updatedAt: number;
@@ -51,7 +47,6 @@ export const setsPath = (uid: string) => `users/${uid}/flashcard_sets`;
 const primaryLanguage = (tag: unknown): string =>
   typeof tag === 'string' ? tag.trim().split(/[-_]/)[0].toLowerCase() : '';
 
-/** True when every dialect named (card refs or a stamp's dialects) belongs to the set's term language. */
 const dialectsFit = (dialects: unknown[], termLanguage: string): boolean =>
   dialects.every((d) => primaryLanguage(d) === primaryLanguage(termLanguage));
 
@@ -77,7 +72,6 @@ const withoutCardSpeak = (cards: FlashcardCard[]): FlashcardCard[] =>
     ...imageFields(card as FlashcardCard),
   }));
 
-/** Mirrors normalizeSet in hooks/useFlashcardSets.ts. */
 export function normalizeSet(
   set: FlashcardSet,
   now = Date.now()
@@ -103,7 +97,6 @@ export function normalizeSet(
   };
 }
 
-/** Keeps existing card ids (study progress keys) when Claude passes them back; new cards get fresh ids. */
 export function mergeCards(
   existing: FlashcardCard[],
   incoming: { id?: string; term: string; definition: string }[]
@@ -116,13 +109,11 @@ export function mergeCards(
         ? card.id
         : randomUUID();
     used.add(id);
-    // Speak references belong to a term; a changed term drops them for the next lookup.
     const previous = known.get(id);
     const speak =
       previous?.speak && previous.term === card.term
         ? previous.speak
         : undefined;
-    // A kept card keeps its pictures; term_picture and definition_picture change them after.
     return {
       id,
       term: card.term,
@@ -143,7 +134,6 @@ export async function readSet(
   return { ...(snap.data() as FlashcardSet), id: snap.id };
 }
 
-/** A set as a save read it; the save's write fails if the set has changed since. */
 export interface LoadedSet {
   set: FlashcardSet;
   updateTime: Timestamp;
@@ -162,14 +152,12 @@ export async function readSetForSave(
   };
 }
 
-/** Reads a set's public snapshot and returns its update time; refuses one that is gone or another teacher's. */
 export async function guardPublicShare(
   db: Firestore,
   uid: string,
   shareId: string
 ): Promise<Timestamp> {
   const snap = await db.doc(`public_flashcard_sets/${shareId}`).get();
-  // A revoke deletes the snapshot first, so a missing one must not be re-created from a stale read.
   if (!snap.exists)
     throw new ToolError(
       "This set's share link is broken. Turn sharing off or share the set again. Then try again."
@@ -184,13 +172,10 @@ export async function guardPublicShare(
 export interface StageOptions {
   previousTermLanguage?: string;
   speakStamp?: Record<string, unknown>;
-  /** The public snapshot's update time from guardPublicShare; required when the set is shared. */
   shareTime?: Timestamp;
-  /** The set as the save read it; the write then replaces it only if it is unchanged. */
   loaded?: LoadedSet;
 }
 
-/** Adds the set (and its public snapshot when shared) to the batch; a changed language drops the snapshot's Speak stamp, and `speakStamp` replaces it. */
 export function stageSetWrite(
   db: Firestore,
   batch: WriteBatch,
@@ -216,7 +201,6 @@ export function stageSetWrite(
   if (set.publicShareId) {
     if (!shareTime) throw new ToolError('The shared page was not checked.');
     const ref = db.doc(`public_flashcard_sets/${set.publicShareId}`);
-    // Mirrors toPublicSnapshot in hooks/useFlashcardSets.ts.
     const fields = {
       teacherUid: uid,
       setId: set.id,
@@ -236,7 +220,6 @@ export function stageSetWrite(
   }
 }
 
-/** Mirrors parseSpeakChoice + withSpeakChoice in components/widgets/Flashcards/utils/flashcardAssign.ts. */
 export function speakChoiceOf(
   raw: unknown,
   termLanguage: string
@@ -260,7 +243,6 @@ export function speakChoiceOf(
   }
   const ids = SPEAK_GROUP_IDS[language];
   const fits = Object.keys(r.groups).every((id) => ids.includes(id));
-  // A named level follows the current language; a Custom from another language becomes Intermediate.
   const preset = (
     r.preset === 'custom' && !fits ? 'intermediate' : r.preset
   ) as SpeakPreset;
@@ -276,7 +258,6 @@ export function speakChoiceOf(
   };
 }
 
-/** Mirrors rewriteOpenStudySessions in hooks/useFlashcardSets.ts; without `speakStamp` keeps a client stamp unless the language moved off it. */
 export async function rewriteOpenStudySessions(
   db: Firestore,
   uid: string,
@@ -297,8 +278,6 @@ export async function rewriteOpenStudySessions(
     const stamp: unknown = sessionDoc.get('speak');
     const dialects = (stamp as { dialects?: unknown } | undefined)?.dialects;
     const speakOff = sessionDoc.get('speakOff') === true;
-    // A fresh stamp keeps the assignment's lock; a session turned off never gets one.
-    // Rules picked when assigning win over the set's, as on the client.
     const choice = speakChoiceOf(
       sessionDoc.get('speakChoice'),
       set.termLanguage
@@ -317,7 +296,6 @@ export async function rewriteOpenStudySessions(
       (!speakOff &&
         Array.isArray(dialects) &&
         dialectsFit(dialects, set.termLanguage));
-    // Students get card references only alongside a stamp, as on the client.
     const cards = keepStamp ? set.cards : withoutCardSpeak(set.cards);
     batch.update(sessionDoc.ref, {
       title: set.title,
@@ -339,7 +317,6 @@ export async function rewriteOpenStudySessions(
   return snapshot.size;
 }
 
-// Firestore echoes map keys alphabetized, so compare with sorted keys.
 const sortedJson = (value: unknown): string =>
   JSON.stringify(value, (_key, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -363,7 +340,6 @@ const cardSpeakable = (card: FlashcardCard): boolean => {
   );
 };
 
-/** A swap or a side cleared is a new card, not a fix, so it never reaches a Check. */
 const side = (text: string): string => text.trim().toLowerCase();
 const notAFix = (old: FlashcardCard, fixed: FlashcardCard): boolean =>
   (side(old.term) !== '' && side(fixed.term) === '') ||
@@ -373,7 +349,6 @@ const notAFix = (old: FlashcardCard, fixed: FlashcardCard): boolean =>
     (side(fixed.term) === side(old.definition) ||
       side(fixed.definition) === side(old.term)));
 
-/** Mirrors fixedCheckCards in components/widgets/Flashcards/utils/flashcardCheckSync.ts. */
 export function fixedCheckCards(
   checkCards: FlashcardCard[],
   setCards: FlashcardCard[],
@@ -398,7 +373,6 @@ export function fixedCheckCards(
   return changed ? next : null;
 }
 
-/** Mirrors rewriteOpenCheckSessions in hooks/useFlashcardSets.ts: fixes only, the card list stays as assigned. */
 export async function rewriteOpenCheckSessions(
   db: Firestore,
   uid: string,

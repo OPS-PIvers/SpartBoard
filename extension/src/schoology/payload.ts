@@ -1,20 +1,15 @@
-// The inbox request (functions/src/schoologyQuizImport.ts parseInboxPayload) built from a read quiz and its pictures (Q7).
-
 import type { SchoologyItem } from './page';
 import type { SchoologyRead } from './readResult';
 
-// Match the server's caps: 200 pictures, 5 MB each, 24 MB of base64 per request.
 export const MAX_PICTURES = 200;
 export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
 export const MAX_PICTURE_CHARS = 24 * 1024 * 1024;
-// A bigger download is refused before it is redrawn smaller.
 export const MAX_FETCH_BYTES = 25 * 1024 * 1024;
 
 const startsWith = (b: Uint8Array, bytes: number[], at = 0) =>
   bytes.every((x, i) => b[at + i] === x);
 const ascii = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
 
-/** The picture's type from its first bytes, as the server checks it; Schoology labels files by name, not content. */
 export function sniffPicture(b: Uint8Array): string | null {
   if (startsWith(b, [0x89, 0x50, 0x4e, 0x47])) return 'image/png';
   if (startsWith(b, [0xff, 0xd8, 0xff])) return 'image/jpeg';
@@ -55,7 +50,6 @@ export function toBase64(bytes: Uint8Array): string {
 
 const INLINE = /^data:image\/[\w.+-]+;base64,([A-Za-z0-9+/=\s]+)$/;
 
-/** Pasted pictures sit in the question as data: URLs, too long for the server's ids, so each gets a short one. */
 export function shortenInlinePictures(read: SchoologyRead): {
   read: SchoologyRead;
   inline: Map<string, string>;
@@ -86,17 +80,12 @@ function fromBase64(data: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-/** Ways to get a picture the page itself can't: another site's file, or a redirect the page's CORS blocks. */
 export interface PictureSources {
-  /** Pasted pictures by their short id. */
   inline?: ReadonlyMap<string, string>;
-  /** Downloads through the service worker, which may fetch any site (Assessment pictures live on Learnosity's CDN). */
   elsewhere?: (url: string) => Promise<Uint8Array | null>;
-  /** Redraws an SVG, BMP or oversized picture as a PNG or JPEG the server takes; null when it can't. */
   convert?: (bytes: Uint8Array) => Promise<Uint8Array | null>;
 }
 
-/** The picture's bytes: decoded from a pasted picture, or downloaded from Schoology or the site it lives on. */
 async function pictureBytes(
   url: string,
   get: (url: string) => Promise<Response>,
@@ -106,7 +95,6 @@ async function pictureBytes(
   const pasted = sources.inline?.get(url);
   if (pasted !== undefined) {
     const data = INLINE.exec(pasted)?.[1];
-    // Base64 is 4/3 the size, so this bounds a picture before decoding.
     if (!data || data.length > (MAX_FETCH_BYTES / 3) * 4 + 4096) return null;
     return fromBase64(data);
   }
@@ -128,7 +116,6 @@ async function pictureBytes(
   return sources.elsewhere ? sources.elsewhere(url) : null;
 }
 
-/** A picture the server takes as it is, or redrawn into one; null when neither works. */
 async function usablePicture(
   bytes: Uint8Array,
   sources: PictureSources,
@@ -142,7 +129,6 @@ async function usablePicture(
   return { bytes: redrawn, mime: redrawnMime };
 }
 
-/** Gets each picture; one that fails or is too big is left for the server to flag. */
 export async function collectPictures(
   urls: readonly string[],
   get: (url: string) => Promise<Response>,
@@ -179,7 +165,6 @@ export async function collectPictures(
   return pictures;
 }
 
-// The server refuses a question with more than 50 images.
 const MAX_QUESTION_IMAGES = 50;
 
 const capImages = (q: SchoologyRead['quiz']['questions'][number]) =>
@@ -201,7 +186,6 @@ export function inboxRequest(
   pictures: InboxPicture[],
   url: string
 ): InboxRequest {
-  // The server takes up to 10 folders of 200 characters.
   const folderPath = (read.folderPath ?? (courseName ? [courseName] : []))
     .map((name) => name.trim().slice(0, 200))
     .filter(Boolean)

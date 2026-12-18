@@ -1,4 +1,3 @@
-// The grade index queue and kill switch, kept free of grading code so the session triggers stay small.
 import type * as admin from '../firebaseAdmin';
 import type { GradeKind } from './types';
 
@@ -8,7 +7,6 @@ type Doc = Record<string, unknown>;
 export const GRADE_INDEX_QUEUE = 'grade_index_sessions';
 export const GRADE_INDEX_SETTINGS_PATH = 'admin_settings/gradebook_index';
 
-// Copy of GRADEBOOK_SESSION_COLLECTIONS so the session triggers skip gradebookCore; gradeIndexQueue.test.ts keeps them equal.
 export const SESSION_COLLECTION: Record<GradeKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
@@ -23,7 +21,6 @@ export const SESSION_COLLECTION: Record<GradeKind, string> = {
 let enabledCache: { value: boolean; at: number } | null = null;
 const ENABLED_TTL_MS = 60_000;
 
-/** The org-wide kill switch; the index writes nothing until an admin turns it on. */
 export async function isGradeIndexEnabled(
   db: Firestore,
   now = Date.now()
@@ -51,7 +48,6 @@ export function stableStringify(v: unknown): string {
   return JSON.stringify(v);
 }
 
-/** Session fields whose change reshapes every row (D10 whole-session recompute). */
 const SESSION_WATCHED = [
   'teacherUid',
   'title',
@@ -91,7 +87,6 @@ export function sessionWriteMatters(
   );
 }
 
-/** Queues a whole-session recompute, oldest first; fresh data is due at once unless the session keeps failing, which keeps its backoff. Entries queued before the key carried a kind are keyed by session id alone. */
 export async function markSessionDirty(
   db: Firestore,
   kind: GradeKind,

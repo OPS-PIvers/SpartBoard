@@ -1,4 +1,3 @@
-// Rules on a launched Video Activity assignment: the Settings dialog's value and what a Save writes (VA_QUIZ_ALIGNMENT slice 6).
 import type {
   VideoActivityAssignment,
   VideoActivitySessionOptions,
@@ -18,7 +17,6 @@ const ANSWER_KEYS = [
   'showCorrectAnswerToStudent',
 ] as const;
 
-/** The rule steps' value for an assignment; an unstamped session shows what its player does: one class-wide order, right and wrong, the answer. */
 export function videoRulesFromAssignment(
   assignment: Pick<
     VideoActivityAssignment,
@@ -45,7 +43,6 @@ export function videoRulesFromAssignment(
   };
 }
 
-/** The player rules a session stores; rewind is off whenever the result or answer is hidden. */
 function storedPlayer(rules: VideoAssignRules): VideoActivitySessionSettings {
   return {
     ...rules.player,
@@ -54,7 +51,6 @@ function storedPlayer(rules: VideoAssignRules): VideoActivitySessionSettings {
   };
 }
 
-/** Only the rule fields the teacher changed; touching an answer row on an unstamped session stamps it with all three rows. */
 export function videoRulesPatch(
   assignment: Pick<
     VideoActivityAssignment,

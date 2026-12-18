@@ -1,4 +1,3 @@
-// Maps each reference token to the letters that spell it, so the player can mark letters instead of IPA (§4.5).
 import { NUCLEUS_TOKENS } from './vocab';
 import type { SpeakLanguage } from './types';
 
@@ -7,7 +6,6 @@ const VOWEL_LETTERS = new Set([...'aeiouyäöüáéíóúàèìòùâêîôûë�
 
 type Seeds = Record<string, string[]>;
 
-// Spellings that are a sound's ordinary spelling cost nothing; anything else pays by letter class.
 const SEEDS: Record<SpeakLanguage, Seeds> = {
   es: {
     p: ['p'],
@@ -122,7 +120,6 @@ const SEEDS: Record<SpeakLanguage, Seeds> = {
   },
 };
 
-// Several tokens spelled by one letter group (`x` is k s; an initialism's letters are their names).
 const GROUP_SEEDS: Record<SpeakLanguage, Record<string, string[]>> = {
   es: {
     'k s': ['x'],
@@ -168,7 +165,6 @@ const GROUP_SEEDS: Record<SpeakLanguage, Record<string, string[]>> = {
   },
 };
 
-// Letters a language often leaves unpronounced.
 const SILENT: Record<SpeakLanguage, Record<string, number>> = {
   es: { h: 0.2, u: 0.6 },
   de: { h: 0.4, e: 0.9 },
@@ -188,11 +184,9 @@ const SILENT: Record<SpeakLanguage, Record<string, number>> = {
   },
 };
 
-// A sound with no letters: an epenthetic schwa is common, any other vowel means the alignment is wrong.
 const skipTokenCost = (token: string): number =>
   token === 'ə' ? 1.2 : NUCLEI.has(token) ? Infinity : 2;
 const SKIP_LETTER = 1.5;
-/** Average cost per token above which the alignment is a guess, so no spans are stored. */
 export const MAX_COST_PER_TOKEN = 1;
 
 interface Unit {
@@ -239,7 +233,6 @@ function tokenCost(
   const extra = 0.3 * (k - 1);
   if (NUCLEI.has(token)) {
     if (isVowelLetters(letters)) return 0.8 + extra;
-    // A vowel spelled with a trailing r or h (er, ah) is ordinary in en and de.
     if (
       isVowelLetters(letters.slice(0, -1)) &&
       'rh'.includes(letters[k - 1]) &&
@@ -252,7 +245,6 @@ function tokenCost(
   return Infinity;
 }
 
-/** Flat [start, end) pairs per token into `text`, or null when the spelling can't be aligned confidently. */
 export function computeLetterSpans(
   text: string,
   tokens: readonly string[],

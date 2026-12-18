@@ -64,7 +64,6 @@ describe('groupPictureFields', () => {
       { url: PIC('mito'), only: true },
       null,
     ]);
-    // The question-text sheet carries the same pictures.
     const texts = groupTextsFor(
       {
         groups: [

@@ -1,9 +1,7 @@
-// Shared tree walks for board collections and library folders (one tree shape, one set of helpers).
 export interface TreeNode {
   id: string;
 }
 
-// Collects descendant ids of rootId (excluding rootId), depth-first; a visited set bounds it against a corrupted/cyclic parent graph.
 export function collectDescendantIds<T extends TreeNode>(
   rootId: string,
   nodes: readonly T[],
@@ -18,7 +16,6 @@ export function collectDescendantIds<T extends TreeNode>(
   }
 
   const out: string[] = [];
-  // Seeded with rootId so a cycle looping back to the root can't re-walk it.
   const visited = new Set<string>([rootId]);
   const walk = (id: string): void => {
     const kids = byParent.get(id) ?? [];
@@ -33,7 +30,6 @@ export function collectDescendantIds<T extends TreeNode>(
   return out;
 }
 
-// Tree-flatten: tree order, orphans and parent cycles surfaced at the top level.
 export interface TreeNodeLike extends TreeNode {
   order: number;
 }
@@ -41,11 +37,9 @@ export interface TreeNodeLike extends TreeNode {
 export interface FlatTreeRow<T> {
   node: T;
   depth: number;
-  /** Parent the row is shown under; null for a surfaced orphan or cycle member. */
   effectiveParentId: string | null;
 }
 
-/** Follows parent links until they loop, returning a member of the cycle the chain ends in. */
 export const cycleMemberOfTree = <T extends TreeNodeLike>(
   start: T,
   byId: ReadonlyMap<string, T>,
@@ -63,7 +57,6 @@ export const cycleMemberOfTree = <T extends TreeNodeLike>(
   return n;
 };
 
-/** Tree-ordered rows with nesting depth; every node appears exactly once. */
 export const flattenTree = <T extends TreeNodeLike>(
   nodes: readonly T[],
   parentOf: (node: T) => string | null

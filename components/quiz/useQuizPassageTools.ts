@@ -13,19 +13,16 @@ type PassageResponse = Pick<
   'studentUid' | 'completedAttempts' | 'joinedAt'
 >;
 
-/** Stimuli whose text a student can select (Docs and Slides draw as PDFs). */
 export const hasSelectableStimulus = (stimuli: readonly QuizStimulus[]) =>
   stimuli.some(
     (s) => s.type === 'text' || s.type === 'pdf' || s.type === 'gdoc-embed'
   );
 
-/** Highlights, notes and guide bar for one attempt, as the session allows. */
 export function useQuizPassageTools(
   session: PassageSession,
   response: PassageResponse | null | undefined
 ) {
   const highlightsOn = session.allowStimulusHighlights === true;
-  // Highlights wait for the response doc, so they never land under a placeholder key.
   const uid = highlightsOn ? response?.studentUid : undefined;
   const annotations = useStimulusAnnotations(
     uid && session.id !== STUDENT_VIEW_SESSION_ID

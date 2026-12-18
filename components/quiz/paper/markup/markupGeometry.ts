@@ -1,4 +1,3 @@
-// Pure millimetre geometry for markup items: drawing, clamping, moving, resizing and saving.
 import type {
   PaperImageMarkup,
   PaperMarkupItem,
@@ -35,7 +34,6 @@ export const clampPoint = (
   y: clamp(p.y, view.y + inset, view.y + view.h - inset),
 });
 
-/** The rect two drag corners span, kept inside the viewport. */
 export function rectFromCorners(
   a: PaperPointMm,
   b: PaperPointMm,
@@ -54,7 +52,6 @@ export function rectFromCorners(
 export const isBigEnough = (r: PaperRectMm): boolean =>
   r.w >= MIN_SHAPE_MM && r.h >= MIN_SHAPE_MM;
 
-/** Where a stamp or pin lands so its whole glyph stays on the crop. */
 export const placePoint = (
   p: PaperPointMm,
   kind: 'stamp' | 'pin',
@@ -64,14 +61,12 @@ export const placePoint = (
   return { x: round(at.x), y: round(at.y) };
 };
 
-/** Bounds of an item in millimetres. */
 export function itemBoundsMm(item: PaperMarkupItem): PaperRectMm {
   if (isRectItem(item)) return item.rectMm;
   const r = pointItemRadiusMm(item.kind);
   return { x: item.atMm.x - r, y: item.atMm.y - r, w: r * 2, h: r * 2 };
 }
 
-/** The item shifted by `d`, stopped at the viewport edge. */
 export function moveItem(
   item: PaperMarkupItem,
   d: PaperPointMm,
@@ -100,7 +95,6 @@ const OPPOSITE: Record<ResizeCorner, (r: PaperRectMm) => PaperPointMm> = {
   se: (r) => ({ x: r.x, y: r.y }),
 };
 
-/** A rect item with `corner` dragged to `p`; never smaller than the minimum or off the crop. */
 export function resizeItem(
   item: RectMarkupItem,
   corner: ResizeCorner,
@@ -138,14 +132,12 @@ export function markupItemsEqual(
   return a.length === right.length && a.every((x, i) => sameItem(x, right[i]));
 }
 
-/** What a save writes to `imageMarkup`; untouched markup is kept as saved so it keeps its scan (K12). */
 export function imageMarkupForSave(args: {
   editable: boolean;
   saved: PaperImageMarkup | undefined;
   items: readonly PaperMarkupItem[];
   scanId: string | undefined;
   page: number | undefined;
-  /** Marks just cleared; putting the same ones back restores them with their own scan. */
   restorable?: PaperImageMarkup;
 }): PaperImageMarkup | undefined {
   const { editable, saved, items, scanId, page, restorable } = args;
@@ -157,7 +149,6 @@ export function imageMarkupForSave(args: {
   return { scanId, page, items: [...items] };
 }
 
-/** Marks in reading order: by row, then left to right. */
 export function readingOrder(items: readonly PaperMarkupItem[]): string[] {
   return [...items]
     .map((i) => ({ id: i.id, b: itemBoundsMm(i) }))

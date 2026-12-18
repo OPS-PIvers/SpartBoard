@@ -1,4 +1,3 @@
-// The student's Writing piece in this tab: open and claim (D23), autosave with the edit log, the device copy (D24), turn in and take back.
 import {
   useCallback,
   useEffect,
@@ -60,12 +59,9 @@ const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
 const SESSIONS = 'writing_assignment_sessions';
-/** A save still waiting after this long means the device copy is what holds the text. */
 const SLOW_SAVE_MS = 4_000;
 const COPY_DEBOUNCE_MS = 400;
-/** A paste or drop decision applies to the input event that follows it. */
 const PENDING_KIND_MS = 1_000;
-/** Back waits this long for a last save before leaving. */
 const LEAVE_WAIT_MS = 2_500;
 
 export type WritingNotice =
@@ -82,11 +78,9 @@ export type WritingNotice =
   | 'take-back-past-due'
   | 'take-back-failed';
 
-/** Writing from this device the server never got, shown to copy out (D24). */
 export interface UnsentWriting {
   html: string;
   savedAt: number;
-  /** Kept in browser storage apart from the live copy; only Dismiss removes it. */
   stored: boolean;
 }
 
@@ -126,7 +120,6 @@ export function useWritingPiece(args: {
   sessionId: string;
   studentUid: string | null;
   allowPaste: boolean;
-  /** Past the close and its grace, or ended: nothing more saves, and unsaved text shows as unsent. */
   closed: boolean;
 }) {
   const { sessionId, studentUid, allowPaste, closed } = args;
@@ -199,7 +192,6 @@ export function useWritingPiece(args: {
     [sessionId, studentUid]
   );
 
-  /** D24: keeps text the server never got apart from the live copy, until the student dismisses it. */
   const putUnsent = useCallback(
     (text: string) => {
       if (!studentUid || countWords(text) === 0) return;
@@ -213,7 +205,6 @@ export function useWritingPiece(args: {
     [studentUid, sessionId]
   );
 
-  /** Another tab on this device may own the live copy, so only this tab's goes. */
   const clearMyCopy = useCallback(() => {
     if (!studentUid) return;
     const storage = safeStorage();
@@ -221,7 +212,6 @@ export function useWritingPiece(args: {
       clearDeviceCopy(storage, studentUid, sessionId);
   }, [studentUid, sessionId, myTabId]);
 
-  /** Ends this tab's hold; text the server never got becomes unsent first (D23, D24). */
   const letGo = useCallback(
     (serverHtml: string | null) => {
       if (!holdingRef.current) return;
@@ -234,7 +224,6 @@ export function useWritingPiece(args: {
     [putUnsent, clearMyCopy]
   );
 
-  // The response, and D23: another tab's claim or a lock ends this tab's hold.
   const onServer = useEffectEvent((r: WritingResponse | null) => {
     setResponse(r);
     if (r && isNum(r.logPurgedAt)) recorderRef.current?.stopLog(r.logPurgedAt);
@@ -254,7 +243,6 @@ export function useWritingPiece(args: {
     );
   }, [sessionId, studentUid]);
 
-  /** Writes the device copy of `text`; false (and not "saved on this device") when storage refuses it. */
   const storeCopy = useCallback(
     (text?: string): boolean => {
       const rec = recorderRef.current;
@@ -278,7 +266,6 @@ export function useWritingPiece(args: {
     [studentUid, sessionId, myTabId]
   );
 
-  /** One save: the text, summary and counter, plus the log when it is due. */
   const commitOnce = useCallback(
     async (forceLog: boolean): Promise<void> => {
       const rec = recorderRef.current;
@@ -294,7 +281,6 @@ export function useWritingPiece(args: {
         logBytes: rec.logBytes,
       });
       if (htmlNow === savedHtmlRef.current && !logDue) return;
-      // D24: the copy holds this exact text before it leaves, so a reload never sends older text over it.
       storeCopy(htmlNow);
       const next = confirmedRef.current + 1;
       const version = rec.logVersion;
@@ -307,7 +293,6 @@ export function useWritingPiece(args: {
       };
       const batch = writeBatch(db);
       const closing = logDue ? rec.nextClosing : null;
-      // A full chunk is closed in the same write that moves the response on; the next chunk opens in a later one.
       if (closing) {
         batch.set(chunkRef(closing.index), {
           log: closing.log,
@@ -336,7 +321,6 @@ export function useWritingPiece(args: {
     [responseRef, myTabId, chunkRef, storeCopy]
   );
 
-  /** After a refusal: true to retry from the server's counter, else this tab lets the piece go. */
   const resync = useCallback(async (): Promise<boolean> => {
     if (!responseRef) return false;
     let server: WritingResponse | null;
@@ -368,7 +352,6 @@ export function useWritingPiece(args: {
     return false;
   }, [responseRef, myTabId, letGo]);
 
-  /** Saves until nothing is due; `force` also sends the log and keeps going until all of it has landed. */
   const runSave = useCallback(
     async (force: boolean): Promise<boolean> => {
       let retried = false;
@@ -396,7 +379,6 @@ export function useWritingPiece(args: {
         }
         if (failure) {
           logError('useWritingPiece.save', failure);
-          // A refusal once: the counter may have moved under this tab, so read it and try again if the piece is still ours.
           if (codeOf(failure) === 'permission-denied' && !retried) {
             retried = true;
             if (await resync()) continue;
@@ -409,14 +391,12 @@ export function useWritingPiece(args: {
       const textClean = htmlRef.current === savedHtmlRef.current;
       setDirty(!textClean);
       const clean = textClean && !(recorderRef.current?.logDirty ?? false);
-      // D24: the device copy goes only once the server has the text and the log.
       if (clean) clearMyCopy();
       return force ? clean : textClean;
     },
     [commitOnce, resync, clearMyCopy]
   );
 
-  // A close or end while this tab holds the piece: one last save inside the rules' grace, then let go.
   const closeOut = useEffectEvent(async () => {
     await runSave(true).catch(() => false);
     letGo(null);
@@ -427,7 +407,6 @@ export function useWritingPiece(args: {
     return () => window.clearTimeout(id);
   }, [closed, holding]);
 
-  /** D23 claim: opens the piece (creating it on first open), sends a device copy that is still this piece's, then holds it. */
   const start = useCallback(async () => {
     if (!studentUid || !responseRef || startingRef.current) return;
     startingRef.current = true;
@@ -452,7 +431,6 @@ export function useWritingPiece(args: {
         { tabId: s.tabId, status, html: s.html ?? '', saveCount: serverCount },
         closedRef.current
       );
-      // A copy shown after a failed open is settled now, one way or the other.
       setUnsent((prev) => prev.filter((u) => u.stored));
       if (decision === 'landed')
         clearDeviceCopy(storage, studentUid, sessionId);
@@ -461,7 +439,6 @@ export function useWritingPiece(args: {
         clearDeviceCopy(storage, studentUid, sessionId);
       }
       if (!isWritingUnlocked(status) || closedRef.current) return;
-      // Time is up: the timed turn in freezes the server's text, so a copy not sent is kept to copy out.
       if (isNum(s.deadlineAt) && timedTurnInDue(Date.now(), s.deadlineAt)) {
         if (decision === 'send' && copy) {
           putUnsent(copy.html);
@@ -475,7 +452,6 @@ export function useWritingPiece(args: {
       if (fromServer.chunk !== logChunk)
         throw new Error('log chunk moved during open');
       const send = decision === 'send' && copy ? copy : null;
-      // D21: a copy from before the yearly deletion never writes its log back.
       const fromCopy =
         send && !isNum(s.logPurgedAt) && copyLogFits(send, logChunk)
           ? send
@@ -530,7 +506,6 @@ export function useWritingPiece(args: {
       logError('useWritingPiece.start', err);
       const isClosed = codeOf(err).endsWith('failed-precondition');
       setNotice(isClosed ? 'closed' : 'open-failed');
-      // D24: a copy this page can't send still shows to copy out; once closed it moves to unsent for good.
       const copy = readDeviceCopy(storage, studentUid, sessionId);
       if (copy && countWords(copy.html) > 0) {
         if (isClosed) {
@@ -552,7 +527,6 @@ export function useWritingPiece(args: {
     }
   }, [studentUid, sessionId, responseRef, myTabId, chunkRef, putUnsent]);
 
-  // Opening the page claims an unlocked piece, as does it unlocking again (take back, Return for revision); a lost claim waits for Continue here.
   const status = response ? deriveWritingStatus(response) : null;
   const lost = everClaimed && !!response && response.tabId !== myTabId;
   const wantsStart =
@@ -573,7 +547,6 @@ export function useWritingPiece(args: {
     return () => window.clearTimeout(id);
   }, [wantsStart]);
 
-  // A timed piece turns itself in when its clock runs out, carrying this tab's text if it holds the piece.
   const deadlineAt =
     response &&
     status !== null &&
@@ -628,7 +601,6 @@ export function useWritingPiece(args: {
     return () => window.clearTimeout(id);
   }, [deadlineAt, studentUid, timedRetry]);
 
-  // Timers: debounced text saves, the log cadence, and saves on hide and reconnect; the device copy on hide and close.
   const saveTimer = useRef<{ idle: number | null; firstAt: number | null }>({
     idle: null,
     firstAt: null,
@@ -646,7 +618,6 @@ export function useWritingPiece(args: {
       storeCopy();
       void runSave(false);
     };
-    // Reconnecting sends what waited.
     const onOnline = () => void runSave(false);
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onPageHide);
@@ -689,14 +660,12 @@ export function useWritingPiece(args: {
     }, COPY_DEBOUNCE_MS);
   }, [runSave, storeCopy]);
 
-  /** Speech to text (D13, D14): Dictate is about to insert `text`; the change that follows is logged as dictated. */
   const onDictationInsert = useCallback((text: string, replacing = false) => {
     const el = editableIn(editorRootRef.current);
     const rec = recorderRef.current;
     if (!el || !rec || !holdingRef.current) return;
     const tracker = dictationRef.current;
     tracker.announce(text, editorPlainText(el), Date.now(), replacing);
-    // The editor inserts in this same turn, so by the microtask the whole passage is in.
     queueMicrotask(() => {
       const now = editableIn(editorRootRef.current);
       const edit = now ? tracker.settle(editorPlainText(now)) : null;
@@ -713,7 +682,6 @@ export function useWritingPiece(args: {
     });
   }, []);
 
-  /** Peer review: puts a partner's accepted edit into the piece, logged as theirs; false when its text is gone. */
   const applyPeerEdit = useCallback(
     (
       mark: Pick<WritingPeerMark, 'start' | 'quote' | 'insert'>,
@@ -744,11 +712,9 @@ export function useWritingPiece(args: {
     []
   );
 
-  /** The editor's sanitized HTML after each change. */
   const onEditorChange = useCallback(
     (next: string) => {
       if (!holdingRef.current) return;
-      // A dictated passage that arrived late and with no input event is logged here.
       const tracker = dictationRef.current;
       const el =
         tracker.landing || !tracker.active(Date.now())
@@ -776,7 +742,6 @@ export function useWritingPiece(args: {
     [scheduleSave]
   );
 
-  // The edit log: plain text before and after each input; D8: a native paste or drop the page never approved is cancelled.
   const listeners = useRef<(() => void) | null>(null);
   const bindEditor = useCallback((root: HTMLElement | null) => {
     listeners.current?.();
@@ -792,7 +757,6 @@ export function useWritingPiece(args: {
       if (!el) return;
       const type = e instanceof InputEvent ? e.inputType : '';
       const now = Date.now();
-      // D13: dictated text is never held to the paste setting.
       if (
         !dictationRef.current.active(now) &&
         !insertApproved(type, approvedAtRef.current, now)
@@ -804,12 +768,10 @@ export function useWritingPiece(args: {
       primeRef.current = editorPlainText(el);
     };
     const onInput = (e: Event) => {
-      // A partner's accepted edit is logged by applyPeerEdit itself.
       if (peerApplyingRef.current) return;
       const el = host(e.target);
       const rec = recorderRef.current;
       if (!el || !rec || !holdingRef.current) return;
-      // A passage Dictate is inserting right now is logged whole once its turn ends.
       if (dictationRef.current.landing) return;
       const next = editorPlainText(el);
       const prev = primeRef.current ?? rec.text;
@@ -844,7 +806,6 @@ export function useWritingPiece(args: {
     };
   }, []);
 
-  /** D8: a move inside the piece always lands; outside text needs the paste setting. */
   const allowInsert = useCallback(
     (text: string, via: 'paste' | 'drop' | 'drag-inside'): boolean => {
       const kind: InsertKind =
@@ -888,7 +849,6 @@ export function useWritingPiece(args: {
     [studentUid, sessionId]
   );
 
-  /** Back: one last save, waiting a moment at most; the device copy covers the rest. */
   const flushBeforeLeave = useCallback(async (): Promise<void> => {
     if (!holdingRef.current) return;
     storeCopy();
@@ -902,7 +862,6 @@ export function useWritingPiece(args: {
     window.clearTimeout(timer);
   }, [runSave, storeCopy]);
 
-  /** D12: the editor holds still, and the call carries the text on screen so nothing typed is lost. */
   const turnIn = useCallback(async () => {
     setBusy('turn-in');
     setTurningIn(true);

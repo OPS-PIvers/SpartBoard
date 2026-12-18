@@ -8,7 +8,6 @@ import {
 } from '@/config/districtPackages';
 import type { UserTier } from '@/types';
 
-/** Until a second district's org doc arrives it gets the smallest package, so nothing unlicensed flashes on. */
 export const LOADING_PACKAGE: DistrictPackage = {
   plan: 'basic',
   aiAddOn: false,
@@ -23,17 +22,14 @@ export interface DistrictPackageInput {
   membershipResolved: boolean;
 }
 
-/** Which org doc limits this user: null when nothing does, so Orono staff and students never read one. */
 export function districtPackageOrg(input: DistrictPackageInput): string | null {
   if (input.bypass || !input.signedIn || input.isStudentRole) return null;
   if (input.userTier === 'internal') return null;
   if (input.orgId === OPERATOR_ORG_ID) return null;
-  // Until membership resolves nothing changes; the server gates stay the hard limit.
   if (!input.membershipResolved) return null;
   return input.orgId;
 }
 
-/** The signed-in teacher's district package, or null when no package limits them. */
 export function useDistrictPackage(
   input: DistrictPackageInput
 ): DistrictPackage | null {

@@ -16,10 +16,8 @@ describe('spartyPerch', () => {
   });
 
   it('never covers the target', () => {
-    // A wide target right above the tip blocks both corners.
     const wide = { x: 380, y: 260, w: 400, h: 36 };
     expect(spartyPerch(tip, wide, { edge: 'top', offset: 160 })).toBe('inline');
-    // A target above the left corner only sends him right.
     const leftOnly = { x: 380, y: 250, w: 60, h: 40 };
     expect(spartyPerch(tip, leftOnly, null)).toBe('right');
   });

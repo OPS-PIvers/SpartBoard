@@ -18,20 +18,15 @@ interface ChecklistCardProps {
   fontColor: string;
   lines?: boolean;
   first?: boolean;
-  /** Shows every line of the label; the row grows to fit. */
   wrap?: boolean;
-  /** Shows the row's edit button; omitted when the face can't edit tasks. */
   onEdit?: (id: string) => void;
   editing?: boolean;
-  /** Ends editing with the typed text; empty text removes the task. */
   onCommit?: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel?: (id: string, viaKeyboard: boolean) => void;
   onDelete?: (id: string, viaKeyboard: boolean) => void;
-  /** Linked words in the label; shown only when `onOpenLink` is set. */
   links?: TaskLink[];
   onOpenLink?: (target: LinkTarget) => void;
   linkTitle?: (target: LinkTarget) => string;
-  /** Shows the Add link button while editing; gets the typed text and the selected words. */
   onLink?: (id: string, text: string, selected: string, caret: number) => void;
 }
 
@@ -39,7 +34,6 @@ const lineClamp: React.CSSProperties = {
   display: '-webkit-box',
   WebkitLineClamp: 3,
   WebkitBoxOrient: 'vertical',
-  // Whole lines only, and always one, so a short card never cuts or hides its label.
   maxHeight: 'max(1.375em, round(down, 100%, 1.375em))',
   overflow: 'hidden',
   wordBreak: 'break-word',
@@ -103,7 +97,6 @@ const EditingRow: React.FC<{
   return (
     <div
       className="flex flex-1 min-w-0 h-full items-center"
-      // Focus moving between the text and Delete stays in edit mode.
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) {
           finish('commit', false);
@@ -161,7 +154,6 @@ const EditingRow: React.FC<{
           aria-label="Add link"
           title="Add link"
           className={`${actionClass} text-slate-400 hover:text-brand-blue-primary`}
-          // Room so the enlarged tap areas of Add link and Delete don't overlap.
           style={{ ...actionStyle, marginRight: 16 }}
         >
           <Link2 style={{ width: actionSize, height: actionSize }} />
@@ -196,7 +188,6 @@ const EditingRow: React.FC<{
   );
 };
 
-/** Linked words in a task: opens the link and never checks off the row. */
 const TaskLinkText: React.FC<{
   text: string;
   target: LinkTarget;
@@ -216,7 +207,6 @@ const TaskLinkText: React.FC<{
       onOpen(target);
     }}
     onKeyDown={(e) => {
-      // Enter opens the link; it must not also check off the row.
       if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
       if (e.key === ' ') {
         e.preventDefault();
@@ -263,12 +253,11 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
       }
     };
 
-    // Use the user-selected card color. Completed items get a neutral gray tint.
     const bgColor = isCompleted
-      ? hexToRgba('#cbd5e1', cardOpacity) // slate-300
+      ? hexToRgba('#cbd5e1', cardOpacity)
       : hexToRgba(cardColor, cardOpacity);
 
-    const borderColor = hexToRgba('#e2e8f0', cardOpacity); // slate-200
+    const borderColor = hexToRgba('#e2e8f0', cardOpacity);
     const fontSize = `calc(${textSize} * var(--widget-text-scale, 1))`;
     const actionSize = `calc(${iconSize} * 0.6)`;
     const actionClass =

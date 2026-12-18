@@ -1,4 +1,3 @@
-// Builds a new widget's config the way the app's addWidget does, and checks the teacher may add it (AI_BOARDS D14, D15).
 import type * as admin from '../firebaseAdmin';
 import { isLiveAdmin } from '../authz';
 import { canonicalizeBuildingIdsServer } from '../buildingIds';
@@ -22,7 +21,6 @@ export const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
   WIDGET_CONFIG_RUNTIME.appearanceKeys
 );
 
-/** What one read of the teacher's account gives every widget built in a call. */
 export interface WidgetAccessContext {
   db: Firestore;
   uid: string;
@@ -32,9 +30,7 @@ export interface WidgetAccessContext {
   selectedBuildings: string[];
   savedWidgetConfigs: Record<string, Doc>;
   materialsPreferences?: Doc;
-  /** The teacher's saved Time Tool starting length in seconds; 0 or missing means the building default. */
   timeToolStartSeconds?: number;
-  /** Filled on first use so a board of gated widgets reads tier and beta grants once. */
   cache?: {
     tier?: Promise<string>;
     beta?: Map<string, Promise<boolean>>;
@@ -86,7 +82,6 @@ export type WidgetAccess =
       message: string;
     };
 
-/** Mirrors canAccessWidget in context/AuthContext.tsx, including the building and tier gates. */
 export async function canUseWidget(
   ctx: WidgetAccessContext,
   type: string
@@ -103,7 +98,6 @@ export async function canUseWidget(
     reason: 'no-access',
     message: `This teacher doesn't have the "${type}" widget`,
   };
-  // Lazy: only gated widget types need the feature checks.
   const archive = await import('../featureGrant');
   if (
     type === 'routineGuide' &&
@@ -178,17 +172,12 @@ export async function canUseWidget(
 }
 
 export interface WidgetConfigSources {
-  /** The admin's per-building defaults, already resolved for the teacher's building. */
   buildingDefaults?: Doc;
-  /** The teacher's saved appearance for this widget type; only APPEARANCE_KEYS are used. */
   savedAppearance?: Doc;
-  /** Account-wide Materials picks, which addWidget seeds under Claude's settings. */
   materialsPreferences?: Doc;
-  /** The teacher's saved Time Tool starting length, layered over the building default. */
   timerStartSeconds?: number;
 }
 
-/** The two account layers for one widget type, read the same way addWidget reads them. */
 export function widgetConfigSources(
   ctx: Pick<
     WidgetAccessContext,
@@ -219,13 +208,11 @@ export function widgetConfigSources(
 export type BuiltWidgetConfig =
   { ok: true; config: Doc } | { ok: false; errors: string[] };
 
-/** Fields that only make sense together, kept consistent the way the app's own panels keep them. */
 export function reconcile(type: string, claude: Doc, config: Doc): Doc {
   if (type !== 'time-tool') return config;
   const touchesTimer = 'duration' in claude || 'mode' in claude;
   if (!touchesTimer || 'elapsedTime' in claude) return config;
   const duration = typeof config.duration === 'number' ? config.duration : 0;
-  // Like the app's setTime: a new length stops a running timer instead of resuming from its old start.
   return {
     ...config,
     elapsedTime: config.mode === 'stopwatch' ? 0 : duration,
@@ -234,7 +221,6 @@ export function reconcile(type: string, claude: Doc, config: Doc): Doc {
   };
 }
 
-/** Defaults → admin building defaults → saved appearance (allowlist only) → Claude's settings. */
 export function buildWidgetConfig(
   type: string,
   claudeSettings: unknown,

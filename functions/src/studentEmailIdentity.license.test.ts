@@ -26,7 +26,6 @@ const SECRETS = {
   tenantUrl: 'https://tenant.example',
 };
 
-/** Firestore stub: the switch doc, the org doc's status and an empty mock-class query. */
 function fakeDb(switchOn: boolean, orgStatus: string | undefined) {
   const docs: Record<string, Record<string, unknown> | undefined> = {
     'admin_settings/sign_in_allowlist': switchOn

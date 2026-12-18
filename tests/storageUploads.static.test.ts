@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when new code writes to Firebase Storage; teacher uploads belong in the teacher's Google Drive.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX = [
@@ -13,70 +12,44 @@ const FIX = [
   'Storage is only for student work, admin/district assets and files a Cloud Function processes. If this is one of those, add it to the allowlist in tests/storageUploads.static.test.ts with its reason and name it in the PR so Paul can OK it.',
 ].join('\n');
 
-// Firebase Storage client SDK writes, per file.
 const CLIENT_SDK_WRITES: Record<string, number> = {
-  // Student Activity Wall photos and media.
   'components/activityWall/submission/submitPost.ts': 1,
-  // Admin music thumbnails.
   'components/admin/MusicManager.tsx': 1,
-  // Admin web tour pictures.
   'components/tours/webTours.ts': 1,
-  // Paper answer sheet crops, read by the transcription function.
   'components/widgets/QuizWidget/Widget.tsx': 1,
-  // Admin district library.
   'hooks/useDistrictLibraryAdmin.ts': 1,
-  // Student project uploads.
   'hooks/useProjectUploads.ts': 1,
-  // Raw helpers uploadFile and uploadFileWithProgress, admin weather images.
   'hooks/useStorage.ts': 3,
-  // Group meeting audio, transcribed by a function.
   'utils/meetingRecording/backend.ts': 1,
-  // Student quiz response media.
   'utils/quizMediaUpload.ts': 1,
-  // Playground Sketch pictures: admin asset; Drive drive.file would block other admins.
   'utils/sketchPicture.ts': 1,
 };
 
-// References to useStorage's raw Storage helpers and uploadParsedNotebook, in files that import them, per file.
 const STORAGE_HELPER_CALLS: Record<string, number> = {
-  // Smart Notebook import by dropping a file on the board.
   'components/layout/DashboardView.tsx': 4,
-  // Guided Learning video and audio (lh3 Drive links can't stream) and district set images.
   'components/widgets/GuidedLearning/Widget.tsx': 2,
   'components/widgets/GuidedLearning/components/GuidedLearningStepEditor.tsx': 2,
   'components/widgets/GuidedLearning/components/studio/StudioStepFields.tsx': 2,
   'components/widgets/GuidedLearning/components/useGuidedLearningEditorState.ts': 5,
-  // Smart Notebook pages: Drive serves an SVG as a 1024px PNG, so they stay on Storage (Paul, 2026-11-16).
-  'components/widgets/SmartNotebook/Widget.tsx': 9,
+  'components/widgets/SmartNotebook/Widget.tsx': 8,
   'hooks/useNotebookSharing.ts': 3,
   'utils/notebookUpload.ts': 3,
-  // District-asset fallbacks, admin assets and GL media inside the hook itself.
   'hooks/useStorage.ts': 17,
 };
 
-// Admin SDK writes (.save, .upload, createWriteStream) in server files that touch a bucket, per file.
 const SERVER_WRITES: Record<string, number> = {
-  // Building Guided Learning sets made through the Claude connector (district-owned); teachers' own go to Drive.
   'functions/src/mcp/glCreate.ts': 1,
-  // Admin live tour pictures.
   'functions/src/mcp/tourPictures.ts': 1,
-  // Group meeting audio (one is an ffmpeg .save to a temp file).
   'functions/src/plcMeetingNotes.ts': 2,
   'functions/src/plcNorming.ts': 2,
   'functions/src/plcRecordingCore.ts': 1,
-  // ffmpeg .save to a temp file.
   'functions/src/quizMediaArchive.ts': 1,
-  // Read-aloud speech cache.
   'functions/src/quizReadAloud.ts': 1,
-  // Schoology import pictures, held briefly for the review screen.
   'functions/src/schoologyQuizImport.ts': 1,
-  // On-device pronunciation model.
   'scripts/upload-pronunciation-model.mjs': 2,
 };
 
-// storage.rules paths a client may write.
 const WRITABLE_RULE_PATHS = [
-  // Teacher uploads kept only as the no-Drive fallback, plus GL media and Smart Notebook pages.
   '/users/{userId}/backgrounds/{allPaths=**}',
   '/users/{userId}/screenshots/{allPaths=**}',
   '/users/{userId}/stickers/{allPaths=**}',
@@ -84,7 +57,6 @@ const WRITABLE_RULE_PATHS = [
   '/users/{userId}/hotspot_images/{allPaths=**}',
   '/users/{userId}/notebooks/{allPaths=**}',
   '/users/{userId}/pdfs/{allPaths=**}',
-  // Admin and district assets.
   '/admin_backgrounds/{backgroundId}/{fileName}',
   '/admin_weather/{allPaths=**}',
   '/admin_stickers/{fileName}',
@@ -96,9 +68,7 @@ const WRITABLE_RULE_PATHS = [
   '/district_library/{itemId}/{allPaths=**}',
   '/global_pdfs/{fileName}',
   '/web_tour_pictures/{setId}/{fileName}',
-  // Playground Sketch pictures: admin asset; Drive drive.file would block other admins.
   '/playground_sketches/{sketchId}/{fileName}',
-  // Student work and files a function processes.
   '/activity_wall_media/{sessionId}/{submissionId}/{fileName}',
   '/quiz_response_media/{sessionId}/{responseKey}/{fileName}',
   '/paper_written_crops/{uid}/{scanId}/{seat}/{fileName}',
@@ -109,12 +79,10 @@ const WRITABLE_RULE_PATHS = [
 
 const CLIENT_SDK_WRITE =
   /\b(?:uploadBytes|uploadBytesResumable|uploadString)\(/g;
-// Any reference, so a helper passed by value or renamed on destructure still counts.
 const STORAGE_HELPER_CALL =
   /(?<![Dd]rive\w*\??\.|async\s)\b(?:uploadFile|uploadFileWithProgress|uploadGuidedLearningMedia|uploadParsedNotebook)\b/g;
 const SERVER_WRITE = /\.save\(|\.upload\(|createWriteStream\(/g;
 
-// Tracked and new untracked source files, so a fresh draft is caught before its first commit.
 const sourceFiles = (pathspecs: string[]): string[] =>
   execFileSync(
     'git',
@@ -251,7 +219,6 @@ describe('Firebase Storage upload guard', () => {
   });
 });
 
-// Every Drive and Sheets request goes through utils/driveRequest.ts; every shared upload through utils/driveAssetUpload.ts.
 const DRIVE_LAYER_FIX =
   'Send Drive and Sheets requests through DriveSession.request (utils/driveRequest.ts) for retry, timeout and token refresh. Share an uploaded file with uploadDriveAsset or copyDriveAsset (utils/driveAssetUpload.ts), never a hand-written uploadFile + makePublic.';
 
@@ -262,16 +229,12 @@ const MAKE_PUBLIC_CALL = /\.makePublic\(/g;
 
 const RAW_DRIVE_FETCHES: Record<string, number> = {
   'utils/driveRequest.ts': 1,
-  // Students download big Mini Apps with the web key and no token, which DriveSession requires.
   'utils/miniAppHtmlFile.ts': 1,
 };
 
 const MAKE_PUBLIC_CALLS: Record<string, number> = {
-  // The one asset helper.
   'utils/driveAssetUpload.ts': 1,
-  // getShareableLink shares the file it links to.
   'utils/googleDriveService.ts': 1,
-  // Re-shares pictures already on a paper sheet; nothing is uploaded.
   'hooks/usePaperSheetImageSharing.ts': 1,
 };
 

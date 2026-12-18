@@ -60,7 +60,6 @@ export const readSetup = (config: DiceConfig): ChanceSetup => {
   };
 };
 
-/** Config key the face stepper writes in each mode, with its bounds. */
 export const countField = (
   mode: DiceMode
 ): { key: keyof DiceConfig; min: number; max: number } => {
@@ -71,7 +70,6 @@ export const countField = (
   return { key: 'count', min: 1, max: MAX_ITEMS };
 };
 
-/** Identifies a setup so a tally resets when dice, coins or sections change. */
 export const tallyKey = (s: ChanceSetup): string | null => {
   if (s.mode === 'dice') return `dice:${s.count}d${s.sides}`;
   if (s.mode === 'coin') return 'coin';
@@ -79,7 +77,6 @@ export const tallyKey = (s: ChanceSetup): string | null => {
   return null;
 };
 
-/** Every outcome the tally shows a bar for, in order. */
 export const tallyOutcomes = (s: ChanceSetup): string[] => {
   if (s.mode === 'coin') return ['heads', 'tails'];
   if (s.mode === 'spinner')
@@ -92,7 +89,6 @@ export const tallyOutcomes = (s: ChanceSetup): string[] => {
   return [];
 };
 
-/** Dice count their total, coins count each side, spinners their section. */
 export const tallyHits = (
   mode: DiceMode,
   result: number[] | CoinSide[] | number
@@ -122,7 +118,6 @@ export interface GridFit {
   size: number;
 }
 
-/** Largest square item size that fits `n` items in a w x h box. */
 export const fitGrid = (
   n: number,
   w: number,
@@ -130,7 +125,6 @@ export const fitGrid = (
   gap: number
 ): GridFit => {
   let best: GridFit = { cols: n, rows: 1, size: 0 };
-  // Balanced rows only, so 6 dice never sit as 5 + 1.
   for (let rows = 1; rows <= n; rows++) {
     const cols = Math.ceil(n / rows);
     if (Math.ceil(n / cols) !== rows) continue;
@@ -143,13 +137,11 @@ export const fitGrid = (
   return { ...best, size: Math.max(0, Math.floor(best.size)) };
 };
 
-/** Wheel rotation (deg) that puts section `n` (1-based) under the top pointer. */
 export const restingRotation = (n: number, sections: number): number => {
   const step = 360 / sections;
   return (((-(n - 0.5) * step) % 360) + 360) % 360;
 };
 
-/** Next rotation: whole turns past `from`, landing inside section `n`. */
 export const spinRotation = (
   from: number,
   n: number,

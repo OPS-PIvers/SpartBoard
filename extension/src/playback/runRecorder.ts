@@ -1,4 +1,3 @@
-// Records the run of a tour started with `web-tour/open` (WEB_TOURS_HELP_PANEL.md H7), since no SpartBoard page is watching it.
 import {
   startTourRunLog,
   type TourRun,
@@ -18,7 +17,6 @@ export interface RunRecorderDeps {
   load<T>(key: string): Promise<T | undefined>;
   save(entries: Record<string, unknown>): Promise<void>;
   remove(keys: string[]): Promise<void>;
-  /** Sends the run to webTourRunV1. */
   send(setId: string, run: TourRun): Promise<void>;
 }
 
@@ -36,7 +34,6 @@ export function createRunRecorder(deps: RunRecorderDeps) {
     return run;
   };
 
-  // The run is kept in the session store too, so a restarted worker continues it.
   const open = (
     setId: string,
     locators: StepLocators,
@@ -70,21 +67,18 @@ export function createRunRecorder(deps: RunRecorderDeps) {
   };
 
   return {
-    /** Starts a fresh run for a tour the extension opened itself. */
     begin: (setId: string, version: number, locators: StepLocators) =>
       serial(setId, async () => {
         await deps.remove([runKey(setId)]);
         open(setId, locators, version);
       }),
 
-    /** A tour started some other way (a page's handoff or a check run) records nothing here. */
     forget: (setId: string) =>
       serial(setId, async () => {
         logs.delete(setId);
         await deps.remove([runKey(setId)]);
       }),
 
-    /** Applies one progress post to the run, as the tour page does. */
     onPost: (post: WebTourPortPost) =>
       serial(post.setId, async () => {
         if ('runId' in post || post.type.startsWith('web-tour/check')) return;

@@ -18,12 +18,9 @@ const NUDGE_NOTE_KEY: Record<QuizNudgeNoteId, string> = {
 const isNoteId = (v: unknown): v is QuizNudgeNoteId =>
   typeof v === 'string' && (NUDGE_NOTE_IDS as readonly string[]).includes(v);
 
-/** Student side of Live view: the optional "being viewed" banner and the Nudge border. */
 export const LiveViewNotice: React.FC<{
   liveView: QuizLiveViewStamp | null | undefined;
-  /** The quiz's language, so a note reads in it. */
   language?: string;
-  /** Names the work in the banner; Writing says "your writing". */
   subject?: 'quiz' | 'writing';
 }> = ({ liveView, language, subject = 'quiz' }) => {
   const { t } = useTranslation();
@@ -31,7 +28,6 @@ export const LiveViewNotice: React.FC<{
   const until = liveView?.notify ? (liveView.until ?? 0) : 0;
   const nudgeAt = liveView?.nudge?.at ?? 0;
 
-  // A closed teacher tab never clears the stamp, so the banner ends itself at `until`.
   const [expiredUntil, setExpiredUntil] = useState(() =>
     until && until <= getServerNow() ? until : 0
   );
@@ -43,7 +39,6 @@ export const LiveViewNotice: React.FC<{
     );
     return () => window.clearTimeout(id);
   }, [until]);
-  // A Nudge that already ran, found again on reload, starts out done.
   const [endedNudgeAt, setEndedNudgeAt] = useState(() =>
     nudgeAt && nudgeAt + NUDGE_SHOW_MS <= getServerNow() ? nudgeAt : 0
   );

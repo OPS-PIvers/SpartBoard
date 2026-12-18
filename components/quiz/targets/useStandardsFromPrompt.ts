@@ -22,7 +22,6 @@ interface Patch {
   targets: QuestionTargetTag[] | undefined;
 }
 
-/** Moves standard codes typed in a question prompt into its Learning targets when the prompt loses focus. */
 export function useStandardsFromPrompt(
   updateQuestion: (id: string, patch: Patch) => void,
   currentText: () => string | undefined,
@@ -45,7 +44,6 @@ export function useStandardsFromPrompt(
         logError('standards-from-question-text', err);
         return;
       }
-      // The teacher typed again or moved on while the catalog loaded.
       if (currentText() !== text || currentTargets() !== targets) return;
       const out = takeStandardsFromText(text, indexByCode(benchmarks), {
         subjects: subjectsTaught,
@@ -77,7 +75,6 @@ export function useStandardsFromPrompt(
     ]
   );
 
-  /** Undo is offered only while the question is exactly as tagging left it. */
   const isCurrent = (
     questionId: string,
     text: string,

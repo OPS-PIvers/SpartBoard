@@ -1,19 +1,3 @@
-/**
- * NotebookViewsDevHarness — DEV-only visual harness for the SmartNotebook
- * widget's UI states (Library / Viewer / PageEditorOverlay) against a real
- * converted mock notebook, with no Firestore or Storage — for Help Center
- * doc screenshots.
- *
- * Mounts the REAL components against a notebook produced by running a small
- * in-memory .olf through the actual convertOlfToBundle + parseNotebookFile
- * pipeline (see notebookViewsMocks.ts), so the screenshots show real
- * converted output rather than hand-drawn placeholders.
- *
- * State is selected via ?state=, with a top bar of links to switch between
- * them. Mounted at /notebook-views-dev in DEV builds only (same gating
- * pattern as SessionViewsDevHarness) — excluded from production bundles.
- */
-
 import React, { useEffect, useRef, useState } from 'react';
 import { Library } from '@/components/widgets/SmartNotebook/components/Library';
 import { Viewer } from '@/components/widgets/SmartNotebook/components/Viewer';
@@ -195,7 +179,6 @@ const NotebookViewsState: React.FC<{
     );
   }
 
-  // editor / editor-hidden
   const page = state === 'editor-hidden' ? 1 : 0;
   return (
     <PageEditorOverlay

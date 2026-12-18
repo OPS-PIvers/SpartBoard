@@ -8,14 +8,10 @@ import type {
   WidgetData,
 } from '@/types';
 
-// One list per board: the Materials widget holds it, and each Need column keeps a copy for when it is closed.
-
-/** The Materials widget a board's Need columns match: the one a Need column follows, else the first. */
 export const boardMaterialsSource = (
   widgets: readonly WidgetData[],
   connections?: readonly WidgetConnection[]
 ): WidgetData | null => {
-  // Tour widgets are temporary, so they never hold the board's list.
   const materials = widgets.filter(
     (w) => w.type === 'materials' && !w.transient
   );
@@ -38,7 +34,6 @@ const toTile = (m: MaterialDefinition): NeedDoPutThenTile => ({
   color: m.color,
 });
 
-/** A Materials list as Need tiles: shown ones in their order, then offered-but-hidden ones unchecked. */
 export const materialsToTiles = (
   config: Partial<MaterialsConfig>,
   map: ReadonlyMap<string, MaterialDefinition>
@@ -62,7 +57,6 @@ export const materialsToTiles = (
   return tiles;
 };
 
-/** Need tiles as a Materials list; a tile not in the catalog is matched by name or kept as a snapshot. */
 export const tilesToMaterials = (
   tiles: readonly NeedDoPutThenTile[],
   map: ReadonlyMap<string, MaterialDefinition>
@@ -106,7 +100,6 @@ const sameTiles = (
   b: readonly NeedDoPutThenTile[]
 ) => stableStringify(a ?? null) === stableStringify(b);
 
-/** Need tiles the Materials catalog can't show (typed in the old editor), kept on a Need column's first sync. */
 const unmatchedTiles = (
   tiles: readonly NeedDoPutThenTile[],
   map: ReadonlyMap<string, MaterialDefinition>
@@ -119,7 +112,6 @@ const unmatchedTiles = (
   );
 };
 
-/** Copies the board's Materials list into every Need column; returns the same array when nothing changed. */
 export const syncNeedFromMaterials = (
   widgets: WidgetData[],
   connections: readonly WidgetConnection[] | undefined,
@@ -132,7 +124,6 @@ export const syncNeedFromMaterials = (
   if (!original) return widgets;
   let source = original;
   let map = mapFor(source);
-  // A Need column's own items it never synced before join the Materials list instead of being dropped.
   const carried = widgets
     .filter(
       (w) =>

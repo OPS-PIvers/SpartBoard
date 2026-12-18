@@ -1,10 +1,3 @@
-// Firestore security-rules tests: `isSuperAdmin()` comes only from an
-// operator-org member doc with roleId == 'super_admin'; the retired
-// admin_settings/user_roles.superAdmins[] list grants nothing.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -29,8 +22,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// email_verified: true — a real member always has it via Google Sign-In;
-// isSuperAdmin() now requires it (see firestore.rules).
 const asRoleSuper = () =>
   testEnv
     .authenticatedContext('role-super-uid', {
@@ -76,7 +67,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // A super_admin by member role, not on the legacy list.
     await setDoc(
       doc(db, `organizations/${ORG_ID}/members/${ROLE_SUPER_EMAIL}`),
       {
@@ -87,7 +77,6 @@ beforeEach(async () => {
         status: 'active',
       }
     );
-    // A plain teacher member — must NOT be treated as super admin.
     await setDoc(doc(db, `organizations/${ORG_ID}/members/${TEACHER_EMAIL}`), {
       email: TEACHER_EMAIL,
       orgId: ORG_ID,
@@ -95,7 +84,6 @@ beforeEach(async () => {
       buildingIds: ['high'],
       status: 'active',
     });
-    // The retired legacy list names someone with no member doc.
     await setDoc(doc(db, 'admin_settings/user_roles'), {
       superAdmins: [LEGACY_EMAIL],
     });

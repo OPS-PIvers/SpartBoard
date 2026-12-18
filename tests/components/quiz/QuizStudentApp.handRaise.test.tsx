@@ -1,4 +1,3 @@
-// The raise-hand button mounts only when the session doc opted in at assign time.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -48,7 +47,6 @@ vi.mock('@/config/firebase', () => ({
   googleProvider: {},
 }));
 
-// View-only sessions log a pageview; stub the write so the stub `db` is fine.
 vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/firestore')>()),
   collection: vi.fn(() => ({})),

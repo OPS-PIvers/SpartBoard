@@ -71,8 +71,6 @@ const baseApp = (overrides: Partial<MiniAppItem> = {}): MiniAppItem => ({
   ...overrides,
 });
 
-// useMiniAppSessionTeacher reads `snap.docs.map(...)`, so the fake snapshot
-// exposes a `docs` array whose entries carry an `id` and a `data()` getter.
 const fakeSnap = (
   docs: Array<{ id: string; data: Record<string, unknown> }>
 ) => ({
@@ -159,8 +157,6 @@ describe('useMiniAppSessionTeacher — createSession', () => {
       );
     });
 
-    // The fallback name uses `new Date().toLocaleString()` (live clock), so we
-    // only assert the title-prefixed shape rather than an exact timestamp.
     const payload = mockSetDoc.mock.calls[0]?.[1] as MiniAppSession;
     expect(payload.assignmentName).toMatch(/^Quiz Maker — /);
   });
@@ -272,8 +268,6 @@ describe('useMiniAppSessionTeacher — createSession', () => {
     expect('rosterIds' in payload).toBe(false);
   });
 
-  // M17 B3 — assignment-level schedule window. `individualTargeting` is
-  // written only by `setAssignmentTargetsV1` (spec §2a), never client-side.
   it('includes openAt/closeAt when provided, never individualTargeting', async () => {
     const { result } = renderHook(() => useMiniAppSessionTeacher());
 
@@ -303,9 +297,6 @@ describe('useMiniAppSessionTeacher — createSession', () => {
     expect('individualTargeting' in payload).toBe(false);
   });
 
-  // F1 regression: dueAt must land on the session doc (not just the
-  // teacher's archive row) so class-wide students see it on /my-assignments,
-  // which reads dueAt from the session.
   it('includes dueAt on the session doc when provided', async () => {
     const { result } = renderHook(() => useMiniAppSessionTeacher());
 
@@ -330,9 +321,6 @@ describe('useMiniAppSessionTeacher — createSession', () => {
     expect('dueAt' in payload).toBe(false);
   });
 
-  // M17 E2 F1: mini-app's archive-row assignment id differs from the
-  // session id — the session doc must carry `assignmentId` so the student
-  // app can resolve its pointer doc (which the CF keys by assignment id).
   it('includes assignmentId on the session doc when provided', async () => {
     const { result } = renderHook(() => useMiniAppSessionTeacher());
 

@@ -76,9 +76,7 @@ interface SlideThumbProps {
   onDuplicate: (index: number) => void;
   onPaste: (index: number) => void;
   onReplace: (index: number) => void;
-  /** Copies a Claude starter prompt for the slide; absent without connector access. */
   onCopyForClaude?: (index: number) => void;
-  /** Steps waiting on the clipboard. */
   pasteCount: number;
 }
 
@@ -205,7 +203,6 @@ const SlideThumbBody = React.memo(function SlideThumbBody({
   );
 });
 
-// Only the thumbnails whose state changed re-render when the current slide moves.
 const SlideThumb: React.FC<SlideThumbProps> = (props) => {
   const { index, counts } = useContext(CurrentSlideContext);
   const i = props.slide.index;
@@ -261,12 +258,10 @@ type FilmstripState = Pick<
 
 interface FilmstripBodyProps extends FilmstripState {
   stepCounts: number[];
-  /** `order[i]` is the old index of the slide now at `i`; `moved` is the dragged slide's old index. */
   onReorderSlides: (order: number[], moved: number) => void;
   collapsed: boolean;
   onToggleCollapsed?: () => void;
   onCopyForClaude?: (index: number) => void;
-  /** Whether the pinned Welcome card is selected. */
   welcomeSelected: boolean;
   onSelectWelcome?: () => void;
 }
@@ -279,7 +274,6 @@ const sameProps = (a: FilmstripBodyProps, b: FilmstripBodyProps) =>
       : Object.is(a[k], b[k])
   );
 
-// Step edits leave the slides as they were, so typing skips the whole strip.
 const FilmstripBody = React.memo(function FilmstripBody({
   imageUrls,
   imageKinds,
@@ -336,7 +330,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
   );
   const takeReplacement = useCallback(
     ([file]: File[]) => {
-      // The slide may have moved while the picker was open.
       const at = replaceIndexRef.current;
       const url = replaceUrlRef.current;
       const index = imageUrls[at] === url ? at : imageUrls.indexOf(url);
@@ -348,7 +341,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
   const [captureMode, setCaptureMode] = useState<CaptureMode | null>(null);
   const drop = useFileDrop((files) => void uploadFromFiles(files));
 
-  // Slide URLs can repeat, so items are keyed by position and reordered by index.
   const slides = useMemo<SlideItem[]>(
     () =>
       imageUrls.map((url, index) => ({
@@ -403,7 +395,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
     ]
   );
 
-  // Ctrl/⌘+V anywhere outside a text field adds the clipboard image as a slide.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -415,7 +406,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
       ) {
         return;
       }
-      // The Welcome image and pickers in other dialogs take their own paste.
       const own = navRef.current?.closest('[role="dialog"]');
       const dialog =
         target instanceof Element ? target.closest('[role="dialog"]') : null;
@@ -609,20 +599,15 @@ const FilmstripBody = React.memo(function FilmstripBody({
 
 interface StudioFilmstripProps {
   state: GuidedLearningEditorController;
-  /** Deletes a slide; the Studio passes one that offers Undo. */
   onDeleteSlide?: (index: number) => void;
-  /** Folded to a narrow rail that shows only the current slide. */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   onCopyForClaude?: (index: number) => void;
-  /** Picks a slide; the Studio passes one that also leaves the Welcome card. */
   onSelectSlide?: (index: number) => void;
-  /** Shows the pinned Welcome card. */
   onSelectWelcome?: () => void;
   welcomeSelected?: boolean;
 }
 
-/** Left column: slide thumbnails to pick, reorder, add, replace and delete. */
 export const StudioFilmstrip: React.FC<StudioFilmstripProps> = ({
   state,
   onDeleteSlide,
@@ -636,7 +621,6 @@ export const StudioFilmstrip: React.FC<StudioFilmstripProps> = ({
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { steps, imageUrls, reorderImages, slideMoveReordersSteps } = state;
-  // Asks only when taking the slide's steps along would change play order.
   const onReorderSlides = useCallback(
     (order: number[], moved: number) => {
       if (!slideMoveReordersSteps(order, moved)) {

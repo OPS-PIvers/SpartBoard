@@ -26,7 +26,6 @@ const SCREENS: Record<string, ScreenShape> = {
 
 const WIDGET_TYPES = new Set(TOOLS.map((tool) => String(tool.type)));
 
-// Small deterministic generator so failures replay.
 const random = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
@@ -108,7 +107,6 @@ describe('board templates', () => {
         );
         expect(applied.issues).toEqual([]);
         expect(applied.emptyZones).toEqual([]);
-        // Each slot is checked once per suggested widget, so drawer clearance covers Need/Do/Put/Then.
         for (const slot of template.slots) {
           const placement = applied.placements.find(
             (p) => p.zoneId === slot.zoneId
@@ -160,7 +158,6 @@ describe('placeInZone', () => {
         (rect.wProp / rect.hProp) * safeRatio,
         9
       );
-      // Stored proportions map back to the exact pixel rect on that screen.
       const back = widgetRect({ id: 'x', ...rect }, screen);
       expect(back?.x).toBeCloseTo(rect.x, 0);
       expect(back?.w).toBeCloseTo(rect.w, 0);

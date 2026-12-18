@@ -1,9 +1,7 @@
 import React from 'react';
 
-// **bold** or [label](https://…); anything else is literal text.
 const TOKEN = /\*\*([^*\n]+?)\*\*|\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g;
 
-/** Renders step text with `**bold**` and https links only; never injects HTML. */
 export function renderStepText(
   text: string | undefined | null
 ): React.ReactNode {

@@ -77,7 +77,6 @@ const DAYS = [
   { id: 6, label: 'Sa', fullName: 'Saturday' },
 ];
 
-/** Parses "HH:MM" → minutes since midnight, or Infinity for items without times (pushed to end). */
 const parseTimeForSort = (t: string | undefined): number => {
   if (!t || !t.includes(':')) return Infinity;
   const [h, m] = t.split(':').map(Number);
@@ -85,7 +84,6 @@ const parseTimeForSort = (t: string | undefined): number => {
   return h * 60 + m;
 };
 
-/** Returns a copy of items sorted chronologically by start time. Items without times go last. */
 const sortByTime = (items: ScheduleItem[]): ScheduleItem[] =>
   [...items].sort(
     (a, b) =>
@@ -228,7 +226,6 @@ interface SpecialDaysCardProps {
   onChange: (dateOverrides: Record<string, string>) => void;
 }
 
-/** Dates that run a named schedule instead of the weekday pick (early release, assemblies). */
 const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
   schedules,
   dateOverrides,
@@ -350,7 +347,6 @@ export const ScheduleConfigurationPanel: React.FC<
     })
   );
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = useMemo(
@@ -390,7 +386,6 @@ export const ScheduleConfigurationPanel: React.FC<
     [buildingDefaults, canonicalId]
   );
 
-  // Migrate legacy items into a "Default Schedule" if no schedules exist yet
   const schedules: DailySchedule[] = (() => {
     const list = [...(currentBuildingConfig.schedules ?? [])];
     if (list.length === 0 && (currentBuildingConfig.items?.length ?? 0) > 0) {
@@ -407,7 +402,6 @@ export const ScheduleConfigurationPanel: React.FC<
   const activeSchedule = schedules.find((s) => s.id === activeScheduleId);
   const items = useMemo(() => activeSchedule?.items ?? [], [activeSchedule]);
 
-  // Ensure all items have IDs for dnd-kit compatibility
   React.useEffect(() => {
     let changed = false;
     const newSchedules = schedules.map((s) => {
@@ -462,7 +456,6 @@ export const ScheduleConfigurationPanel: React.FC<
           ([, scheduleId]) => scheduleId !== id
         )
       );
-      // An emptied list falls back to legacy items, so drop them too.
       handleUpdateBuilding(
         newSchedules.length
           ? { schedules: newSchedules, dateOverrides }
@@ -491,7 +484,6 @@ export const ScheduleConfigurationPanel: React.FC<
       endTime: '09:00',
       mode: 'clock',
     };
-    // Append to end instead of sorting by time immediately, to respect manual ordering preference
     const newItems = [...items, newItem];
     handleUpdateActiveItems(newItems);
   };
@@ -818,9 +810,6 @@ export const ScheduleConfigurationPanel: React.FC<
               onChange={(next) => {
                 const selected = next;
                 handleUpdateBuilding({
-                  // 'global' is the sentinel for "inherit the dashboard font" —
-                  // persist it as undefined so saved configs only ever hold a
-                  // concrete FONTS id (mirrors TypographySettings behaviour).
                   fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}

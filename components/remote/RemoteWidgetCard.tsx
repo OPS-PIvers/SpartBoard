@@ -1,11 +1,3 @@
-/**
- * RemoteWidgetCard
- *
- * Renders a full-screen mobile card for a single widget on the remote view.
- * Shows widget-type-specific controls plus Spotlight and Maximize buttons
- * that project state changes to the desktop board in real-time.
- */
-
 import React from 'react';
 import { Maximize, Minimize2, Lightbulb, LightbulbOff } from 'lucide-react';
 import { WidgetData, DashboardSettings } from '@/types';
@@ -165,16 +157,12 @@ export const RemoteWidgetCard: React.FC<RemoteWidgetCardProps> = ({
   updateWidget,
   updateDashboardSettings,
 }) => {
-  // Maximize is driven by widget.maximized — the exact same field DraggableWindow uses.
-  // This ensures the remote and desktop share one maximize code path.
   const isMaximized = widget.maximized ?? false;
   const isSpotlighted = dashboardSettings?.spotlightWidgetId === widget.id;
 
   const handleMaximize = () => {
     const nextMaximized = !isMaximized;
     updateWidget(widget.id, { maximized: nextMaximized, flipped: false });
-    // If we're entering maximize, also clear any existing spotlight to keep it clean.
-    // Users can still re-activate spotlight manually while maximized if they want the overlay.
     if (nextMaximized && isSpotlighted) {
       updateDashboardSettings({ spotlightWidgetId: null });
     }

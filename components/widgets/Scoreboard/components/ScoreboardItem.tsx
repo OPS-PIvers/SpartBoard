@@ -138,12 +138,9 @@ export const ScoreboardItem = React.memo(
     widgetId?: string;
     onUpdateScore: (id: string, delta: number) => void;
     pointValues?: readonly number[];
-    /** Amounts in the tap-the-score menu. */
     quickAmounts?: readonly number[];
     leader?: LeaderMark;
-    /** Reserves the leader line on every card so scores stay level. */
     showLeader?: boolean;
-    /** Holding + or - opens the custom amount keypad. */
     onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
     /** Present when a click on the name renames the team. */
     onRename?: (teamId: string, name: string) => void;
@@ -153,16 +150,9 @@ export const ScoreboardItem = React.memo(
     const shownScore = useCountUp(team.score);
     const fieldKey = `team-${teamPosition}`;
     const multi = pointValues.length > 1;
-    // Normalize the persisted color through the known-palette set before
-    // it lands in className — an unknown value would interpolate into
-    // `bg-something-500` that Tailwind has no rule for, leaving white
-    // text on no background. The helper also logs once per unknown
-    // value so stale-data regressions surface in dev console.
     const colorClass = normalizeScoreboardColor(team.color);
     const buttonIconColor = getStyles(colorClass).button;
 
-    // Digit-aware sizing, per layout: stacked gets the full card width minus
-    // padding; side-by-side gets whatever the two button chips leave behind.
     const digitCount = Math.max(String(team.score ?? 0).length, 1);
     const stackedFontSize = `clamp(16px, min(${Math.min(
       70,
@@ -384,11 +374,6 @@ export const ScoreboardItem = React.memo(
     );
   },
   (prevProps, nextProps) => {
-    // ⚡ BOLT OPTIMIZATION: Custom props equality check to prevent unnecessary re-renders.
-    // The `team` prop is an object that may be recreated by the parent component,
-    // even if its content hasn't changed. By doing a shallow comparison of its
-    // specific primitive properties instead of relying on default object equality,
-    // we prevent all `ScoreboardItem`s from re-rendering when only a single team's score updates.
     return (
       prevProps.onUpdateScore === nextProps.onUpdateScore &&
       prevProps.onOpenKeypad === nextProps.onOpenKeypad &&

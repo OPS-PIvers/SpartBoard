@@ -1,5 +1,3 @@
-// The Send to SpartBoard edge tab on every page (IMPORT D14, D15): a Platform reader where one matches, the generic read elsewhere.
-
 import { pageUrl, readPage, readSelectionText } from './readPage';
 import {
   parseSendTabMessage,
@@ -68,7 +66,6 @@ const STYLE = `
 @media (prefers-reduced-motion: reduce) { .tab, .tab .label { transition: none; } }
 `;
 
-// Built node by node: pages that require Trusted Types (Gmail, YouTube, Docs) refuse an innerHTML assignment.
 const ICON_PATHS = [
   'M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z',
   'm21.854 2.147-10.94 10.939',
@@ -195,7 +192,6 @@ function showNote(n: SendNote) {
   render();
 }
 
-/** The generic read, sent to the Import inbox; `failure` says which reader fell back (D18). */
 async function sendGeneric(
   failure?: ImportReaderFailure,
   frameText?: string
@@ -226,10 +222,8 @@ async function sendGeneric(
   });
 }
 
-// Logged apart from the Schoology quiz reader, so admins can tell which one broke.
 const RUBRIC_READER = 'schoology-rubric';
 
-/** A Schoology rubric (D22); an unreadable one falls back to the page text, which on a grading view can include student work. */
 async function sendSchoologyRubric(): Promise<SendNote> {
   progress('Reading…');
   const read = readSchoologyRubric(document);
@@ -254,7 +248,6 @@ async function sendSchoologyRubric(): Promise<SendNote> {
   return sendNote({ kind: 'reply', reply, schoology: 'rubric' });
 }
 
-/** A Schoology discussion's prompt (D10); never the generic read, which would take students' posts. */
 async function sendSchoologyDiscussion(): Promise<SendNote> {
   progress('Reading…');
   const read = readSchoologyDiscussion(document);
@@ -275,7 +268,6 @@ async function sendSchoologyDiscussion(): Promise<SendNote> {
   return sendNote({ kind: 'reply', reply, schoology: 'discussion' });
 }
 
-/** A Quizlet set as cards (D38); an unreadable one falls back to the page text. */
 async function sendQuizlet(id: string): Promise<SendNote> {
   progress('Reading…');
   const read = await readQuizletSet(id);
@@ -301,7 +293,6 @@ async function sendQuizlet(id: string): Promise<SendNote> {
   return sendNote({ kind: 'reply', reply, cards: read.set.cards.length });
 }
 
-/** A Google Form as a form; the editor still sends its id when the page read fails, so the app can read it. */
 async function sendGoogleForm(page: FormPage): Promise<SendNote> {
   progress('Reading…');
   const read = await readGoogleForm(page, document);
@@ -311,7 +302,6 @@ async function sendGoogleForm(page: FormPage): Promise<SendNote> {
         platform: GOOGLE_FORMS_PLATFORM,
         reason: read.reason.slice(0, 500),
       });
-    // The editor's own text still goes, with the form id so SpartBoard can read the form itself.
     const request = readPage(window);
     progress('Sending…');
     const reply = await ask<SendReply>({
@@ -328,7 +318,6 @@ async function sendGoogleForm(page: FormPage): Promise<SendNote> {
     }).catch(() => undefined);
     return sendNote({ kind: 'reply', reply, fellBack: GOOGLE_FORMS_PLATFORM });
   }
-  // The page text and pictures go too, for a teacher who imports it as a plain page.
   const pageRead = readPage(window);
   progress('Sending…');
   const reply = await ask<SendReply>({
@@ -348,7 +337,6 @@ async function sendGoogleForm(page: FormPage): Promise<SendNote> {
   });
 }
 
-/** An Edpuzzle lesson as a video lesson (D30-D33); an unreadable one falls back to the page text. */
 async function sendEdpuzzle(id: string): Promise<SendNote> {
   progress('Reading…');
   const read = await readEdpuzzleLesson(id);
@@ -388,7 +376,6 @@ async function send(blocked: boolean, frameText?: string) {
       showNote(await sendGeneric(undefined, frameText));
       return;
     }
-    // Platform readers first; a selection always means the teacher wants just that text.
     const selected = !!window.getSelection()?.toString().trim();
     const state = await ask<SendStateReply>({ type: 'send/state' }).catch(
       () => undefined
@@ -458,7 +445,6 @@ async function recheck() {
   render();
 }
 
-// The worker may inject again on the same document; one set of listeners is enough.
 const injected = globalThis as { spartSendListening?: boolean };
 if (!injected.spartSendListening) {
   injected.spartSendListening = true;

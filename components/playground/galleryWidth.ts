@@ -1,4 +1,3 @@
-// The piece gallery's width: dragged wider or narrower, remembered, and split into as many columns as fit.
 import { useState } from 'react';
 
 export const GALLERY_PAD = 12;
@@ -11,7 +10,6 @@ const KEY = 'spartboard.playground.galleryWidth';
 
 const clampW = (w: number) => Math.round(Math.min(MAX_W, Math.max(MIN_W, w)));
 
-/** Columns and tile width for a gallery `width` px wide. */
 export const galleryColumns = (width: number) => {
   const inner = width - GALLERY_PAD * 2;
   const cols = Math.max(

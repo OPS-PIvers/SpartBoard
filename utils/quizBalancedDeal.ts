@@ -1,13 +1,9 @@
-/** Balanced bank slots: deal pool questions in turn per class period (QUIZ_IMPORT_VERSIONS.md V18-V19). */
-
 import type { QuizResponse, QuizSessionBankSlot } from '@/types';
 import { drawServedQuestionIds, isValidDraw } from '@/utils/questionBanks';
 import { encodeResponseKeySegment } from '@/utils/quizResponseKey';
 
-/** Subcollection under `quiz_sessions/{id}` holding one `{ dealt }` counter per slot and period. */
 export const BANK_DEALS_COLLECTION = 'bank_deals';
 
-/** Rules cap on `dealtQuestionIds`; older ids drop off first. */
 export const DEALT_HISTORY_CAP = 150;
 
 export function isBalancedSlot(slot: QuizSessionBankSlot): boolean {
@@ -24,7 +20,6 @@ export function hasBalancedSlots(
   return !!slots && slots.some(isBalancedSlot);
 }
 
-/** One rotation per class period, keyed on the PIN key's period or the create-only classId; else `default`. */
 export function balancedPeriodKey(
   response: Pick<QuizResponse, 'classId'>,
   responseKey: string,
@@ -43,7 +38,6 @@ export function bankDealDocId(slotId: string, periodKey: string): string {
   return `${slotId}__${periodKey}`;
 }
 
-/** The `count` pool ids at rotation turn `dealt`, preferring ids this student hasn't had. */
 export function dealFromRotation(
   pool: readonly string[],
   count: number,
@@ -60,15 +54,11 @@ export function dealFromRotation(
 }
 
 export interface BalancedDealPlan {
-  /** The attempt's full served list (fixed questions plus every slot). */
   ids: string[];
-  /** Slots whose counter advances, with the new `dealt` value. */
   counters: { slotId: string; dealt: number }[];
-  /** The response's `dealtQuestionIds` after this deal. */
   history: string[];
 }
 
-/** Pure core of the deal transaction; `null` when the response already holds a valid draw. */
 export function planBalancedDeal(
   publicQuestionIds: readonly string[],
   slots: readonly QuizSessionBankSlot[],
@@ -109,7 +99,6 @@ export function planBalancedDeal(
   return { ids, counters, history: history.slice(-DEALT_HISTORY_CAP) };
 }
 
-/** "Version B" for each pool question a balanced slot served, lettered by bank order. */
 export function servedVersionLabels(
   slots: readonly QuizSessionBankSlot[] | undefined,
   servedQuestionIds: readonly string[] | undefined
@@ -126,7 +115,6 @@ export function servedVersionLabels(
   return labels;
 }
 
-/** A, B, ... Z, AA, AB ... */
 function versionLetter(index: number): string {
   let n = index;
   let out = '';

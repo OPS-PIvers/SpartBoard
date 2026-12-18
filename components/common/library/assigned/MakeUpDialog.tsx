@@ -20,21 +20,14 @@ export interface MakeUpTime {
 export interface MakeUpDialogProps {
   title: string;
   classLabel: string;
-  /** The dialog title; defaults to Close and the class. */
   heading?: string;
-  /** Null while the students load. */
   students: MakeUpStudent[] | null;
-  /** M3: the class's next meeting, the default for every ticked student. */
   defaultTime: MakeUpTime;
-  /** M5: "1 of 2" when one close covers several assignments. */
   step?: string;
   accent?: string;
   nowMs: number;
-  /** Closes the class without scheduling anyone. */
   onSkip: () => Promise<void> | void;
-  /** Schedules the ticked students, then closes the class. */
   onSchedule: (times: Record<string, MakeUpTime>) => Promise<void>;
-  /** Leaves the class open. */
   onCancel: () => void;
 }
 
@@ -56,7 +49,6 @@ const timeError = (t: MakeUpTime | null, nowMs: number): string | null =>
         ? 'Closes must be in the future.'
         : null;
 
-/** M1 to M3: after Close, schedule the students who didn't submit for a later time. */
 export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
   title,
   classLabel,
@@ -70,7 +62,6 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
   onSchedule,
   onCancel,
 }) => {
-  // M2: students who didn't start are ticked; students who started are not.
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
   const picked =
     ticked ??

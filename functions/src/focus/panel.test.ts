@@ -5,7 +5,6 @@ import type { FocusCaller, FocusDeps } from './sessions';
 import type { FocusPanelListReply, FocusStartReply } from './shared.gen';
 import { createMemoryFirestore } from './testFirestore';
 
-// Tuesday 2026-10-27 10:00 in Chicago (CDT).
 const NOW = Date.UTC(2026, 9, 27, 15, 0, 0);
 const CLASS = 'class-1';
 
@@ -143,7 +142,6 @@ describe('focusPanelV1', () => {
 
   it('never passes a share id or student id through', async () => {
     const { sessionId } = (await call(startBody())) as FocusStartReply;
-    // A sub share id would switch the handler to the substitute check; the panel only acts as a teacher.
     await expect(
       call({ action: 'end', sessionId, shareId: 'x' }, other)
     ).rejects.toThrow('You do not teach this class.');

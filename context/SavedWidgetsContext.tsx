@@ -20,16 +20,10 @@ export const SavedWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { user } = useAuth();
-  // Whether a Firestore listener should be active for the current user.
-  // When false (signed out, Firebase not configured, or auth-bypass test
-  // mode), we don't subscribe and the state stays at its empty defaults.
   const shouldSubscribe = Boolean(user) && isConfigured && !isAuthBypass;
   const [savedWidgets, setSavedWidgets] = useState<SavedWidget[]>([]);
   const [loading, setLoading] = useState(shouldSubscribe);
 
-  // Reset state during render when the user changes (signs in/out). Adjusting
-  // state while rendering avoids the setState-in-effect cascade that the old
-  // setTimeout(..., 0) workaround was papering over.
   const [prevUid, setPrevUid] = useState(user?.uid);
   if (prevUid !== user?.uid) {
     setPrevUid(user?.uid);

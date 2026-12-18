@@ -1,8 +1,5 @@
-// Lets a mini-app built in a Claude chat be tried there before it is saved; never stored with the app.
-
 const PREVIEW_ATTR = 'data-spart-preview';
 
-// Plain ES5 that stands in for SpartBoard's helper outside SpartBoard; inert in SpartBoard's srcdoc frames.
 export const PREVIEW_SOURCE = `(function () {
   if (window.SpartBoard || location.href === 'about:srcdoc') return;
   var sent = false;
@@ -78,6 +75,5 @@ const PREVIEW_TAG = new RegExp(
   'gi'
 );
 
-/** Removes the chat preview script so only the app itself is saved. */
 export const stripMiniAppPreview = (html: string): string =>
   html.replace(PREVIEW_TAG, '');

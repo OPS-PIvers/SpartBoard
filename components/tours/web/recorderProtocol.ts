@@ -9,10 +9,8 @@ import {
   SCORED_MATCH_PROTOCOL,
 } from './extensionProtocol';
 
-/** Port the web-step editor opens to the extension to receive recorded steps. */
 export const RECORDER_PORT = 'web-tour-recorder';
 
-/** A finished step as the side panel sends it: picture cropped and blurred. */
 export interface RecordedWebStep {
   id: string;
   urlPattern: string;
@@ -22,11 +20,8 @@ export interface RecordedWebStep {
     dataUrl: string;
     w: number;
     h: number;
-    /** The target's place in the picture, 0-1; newer extensions only. */
     target?: { x: number; y: number; w: number; h: number };
-    /** The picture's width in CSS pixels at capture; newer extensions only. */
     cssW?: number;
-    /** The uncropped screen, blurred the same, and where the picture sits in it; newer extensions only. */
     original?: {
       dataUrl: string;
       w: number;
@@ -34,9 +29,7 @@ export interface RecordedWebStep {
       crop: { x: number; y: number; w: number; h: number };
     };
   };
-  /** The tip the admin typed in the side panel; older clients ignore it. */
   tip?: string;
-  /** The admin's private note for Claude; only to pages on protocol 5 or later. */
   note?: string;
 }
 
@@ -72,7 +65,6 @@ const isBox = (v: unknown) =>
 
 const unit = (n: unknown) => isNum(n) && n >= 0 && n <= 1;
 
-/** A box inside a picture, as 0-1 fractions that stay inside it. */
 export const isUnitBox = (v: unknown) =>
   v === undefined ||
   (isObj(v) &&
@@ -114,14 +106,12 @@ export const isLocator = (v: unknown): v is WebTourLocator =>
   isFrames(v.frames) &&
   isBox(v.box);
 
-// Step ids become picture file names.
 const STEP_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const MAX_TIP_CHARS = 500;
 export const MAX_NOTE_CHARS = 500;
 export const MAX_GOAL_CHARS = 500;
 
-/** Picture data URLs above this are refused, so one message stays small. */
 export const MAX_PICTURE_CHARS = 1_500_000;
 
 export const isRecordedStep = (v: unknown): v is RecordedWebStep =>
@@ -145,7 +135,6 @@ export const isRecordedStep = (v: unknown): v is RecordedWebStep =>
       (v.picture.cssW === undefined ||
         (isNum(v.picture.cssW) && v.picture.cssW > 0))));
 
-/** The step as a page speaking `protocol` can review: older pages never get the clues their review can't show. */
 export function stepForPage(
   step: RecordedWebStep,
   protocol: number
@@ -158,7 +147,6 @@ export function stepForPage(
   return { ...kept, locator };
 }
 
-/** The intake target as a page speaking `protocol` reads it: older pages never get the goal. */
 export function targetForPage(
   target: IntakeTarget,
   protocol: number
@@ -169,7 +157,6 @@ export function targetForPage(
     : { kind: 'new', title: target.title };
 }
 
-/** What the extension posts on the recorder port. */
 export type RecorderPortMessage =
   | { type: 'recorder/attached'; setId: string }
   | { type: 'recorder/step'; setId: string; step: RecordedWebStep }
@@ -195,7 +182,6 @@ export type RecorderPortMessage =
       failed: boolean;
     };
 
-/** The recorder port message, or null when it isn't one or its fields are wrong. */
 export function parseRecorderPortMessage(
   msg: unknown
 ): RecorderPortMessage | null {
@@ -237,7 +223,6 @@ export function parseRecorderPortMessage(
   return null;
 }
 
-/** What the web-step editor posts on the recorder port. */
 export type RecorderPageMessage =
   | { type: 'recorder/attach'; setId: string; title: string }
   | { type: 'recorder/ack'; setId: string; stepId: string }
@@ -251,9 +236,7 @@ export type RecorderPageMessage =
       url: string;
       n: number;
       retake: boolean;
-      /** The Page bar waits for a check started with `stopAt` to reach the step, instead of opening `url` now. */
       play?: true;
-      /** The tour's site tab is already at the step: the bar goes on it as it stands, and `url` opens only if the tab is gone. */
       keep?: true;
     }
   /** Opens `url` in the tour's site tab with the Page bar to record new steps; `n` is the step they go after, 0 for the start. */
@@ -274,7 +257,6 @@ const isProtocol = (v: unknown): v is number =>
 const hasKeys = (m: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(m).length === keys.length && keys.every((k) => k in m);
 
-/** The page's port message, or null when it isn't one or its fields are wrong. */
 export function parseRecorderPageMessage(
   msg: unknown
 ): RecorderPageMessage | null {
@@ -298,7 +280,6 @@ export function parseRecorderPageMessage(
     STEP_ID.test(msg.stepId)
   )
     return { type: msg.type, setId: msg.setId, stepId: msg.stepId };
-  // `play` or `keep`, never both: one optional key, present only as true.
   const play = msg.play === true;
   const keep = msg.keep === true;
   const keysOf = (keys: readonly string[]) =>
@@ -349,10 +330,8 @@ export function parseRecorderPageMessage(
   return null;
 }
 
-/** Port a SpartBoard intake tab opens to the extension, so steps recorded with no editor open can be saved (U17). */
 export const INTAKE_PORT = 'web-tour-intake';
 
-/** Where an intake job's steps go: a new draft with this title, or the end of an existing draft. */
 export type IntakeTarget =
   | { kind: 'new'; title: string; goal?: string }
   | { kind: 'append'; setId: string };
@@ -373,7 +352,6 @@ const isTarget = (v: unknown): v is IntakeTarget =>
     optStr(v.goal, MAX_GOAL_CHARS)) ||
     (v.kind === 'append' && isStr(v.setId, 128) && STEP_ID.test(v.setId)));
 
-/** What the extension posts to the intake tab. */
 export type IntakePortMessage =
   | {
       type: 'intake/save';
@@ -383,7 +361,6 @@ export type IntakePortMessage =
     }
   | { type: 'intake/listDrafts' };
 
-/** The extension's intake message, or null when it isn't one or its fields are wrong. */
 export function parseIntakePortMessage(msg: unknown): IntakePortMessage | null {
   if (!isObj(msg)) return null;
   if (msg.type === 'intake/listDrafts' && Object.keys(msg).length === 1)
@@ -406,9 +383,7 @@ export function parseIntakePortMessage(msg: unknown): IntakePortMessage | null {
   return null;
 }
 
-/** What the intake tab posts back to the extension. */
 export type IntakePageMessage =
-  /** `protocol` is the one this page reviews; absent from pages before protocol 4. */
   | { type: 'intake/ready'; drafts: IntakeDraft[]; protocol?: number }
   | { type: 'intake/signin' }
   | { type: 'intake/denied' }
@@ -422,7 +397,6 @@ const isDraft = (v: unknown): v is IntakeDraft =>
   STEP_ID.test(v.setId) &&
   isStr(v.title, 200);
 
-/** The intake tab's message, or null when it isn't one or its fields are wrong. */
 export function parseIntakePageMessage(msg: unknown): IntakePageMessage | null {
   if (!isObj(msg)) return null;
   if (msg.type === 'intake/signin' || msg.type === 'intake/denied')

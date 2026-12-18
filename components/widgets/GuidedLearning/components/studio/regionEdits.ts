@@ -19,7 +19,6 @@ import {
   isCalloutTone,
 } from '../../utils/calloutStyle';
 
-/** An image-% box by its edges. */
 export interface PctBox {
   l: number;
   t: number;
@@ -41,7 +40,6 @@ export const RESIZE_HANDLES: readonly ResizeHandle[] = [
 
 export type StudioShape = 'point' | GuidedLearningRegion['shape'];
 
-/** Size of a region created from a point, in image-%. */
 export const DEFAULT_REGION_PCT = 12;
 const MIN_POLYGON_POINTS = 3;
 const MAX_POLYGON_POINTS = 24;
@@ -60,7 +58,6 @@ export function stepBox(step: GuidedLearningStep): PctBox {
   };
 }
 
-/** Writes a clamped centre and region back onto a step. */
 function withRegion(
   step: GuidedLearningStep,
   centre: PctPoint,
@@ -75,7 +72,6 @@ function withRegion(
   };
 }
 
-/** A rect or ellipse step filling `box`. */
 export function stepWithBox(
   step: GuidedLearningStep,
   box: PctBox,
@@ -96,7 +92,6 @@ export function stepWithBox(
   return withRegion(step, { xPct: (l + r) / 2, yPct: (t + b) / 2 }, region);
 }
 
-/** A polygon step through `points`. */
 export function stepWithPolygon(
   step: GuidedLearningStep,
   points: { x: number; y: number }[]
@@ -113,7 +108,6 @@ export function stepWithPolygon(
   );
 }
 
-/** Translates a step (point, region or every polygon vertex) and keeps it on the image. */
 export function moveStep(
   step: GuidedLearningStep,
   dx: number,
@@ -143,7 +137,6 @@ export function moveStep(
   );
 }
 
-/** Moves the edges a handle owns to `p`, keeping the minimum edge. */
 export function resizeBox(
   box: PctBox,
   handle: ResizeHandle,
@@ -162,10 +155,6 @@ export function resizeBox(
   };
 }
 
-/**
- * Box dragged from `a` to `b`. With `square`, the shorter side grows to match
- * the longer one on screen, using the screen px per image-% ratio.
- */
 export function dragBox(
   a: PctPoint,
   b: PctPoint,
@@ -200,7 +189,6 @@ export function setVertex(
   );
 }
 
-/** Inserts a vertex after `afterIndex`, up to 24. */
 export function insertVertex(
   step: GuidedLearningStep,
   afterIndex: number,
@@ -213,7 +201,6 @@ export function insertVertex(
   return stepWithPolygon(step, next);
 }
 
-/** Removes a vertex, keeping at least three. */
 export function removeVertex(
   step: GuidedLearningStep,
   index: number
@@ -228,7 +215,6 @@ export function removeVertex(
   );
 }
 
-/** Switches a step's shape; rect seeds a 4-vertex polygon and ellipse a 12-vertex one. */
 export function convertShape(
   step: GuidedLearningStep,
   shape: StudioShape
@@ -268,7 +254,6 @@ export function convertShape(
   return stepWithPolygon(step, points);
 }
 
-/** Rect corner radius, 0–50% of the shorter side. */
 export function setCorner(
   step: GuidedLearningStep,
   cornerPct: number
@@ -280,7 +265,6 @@ export function setCorner(
   };
 }
 
-/** Back to automatic position: drops a pin and an explicit box. */
 export function clearCalloutPin(step: GuidedLearningStep): GuidedLearningStep {
   const next = { ...step };
   delete next.calloutPin;
@@ -288,7 +272,6 @@ export function clearCalloutPin(step: GuidedLearningStep): GuidedLearningStep {
   return next;
 }
 
-/** Sets an explicit box, dropping every field the box supersedes (G13). */
 export function withCalloutBox(
   step: GuidedLearningStep,
   box: GuidedLearningCalloutBox
@@ -302,7 +285,6 @@ export function withCalloutBox(
   return next;
 }
 
-/** Back to automatic placement, dropping the classic editor's side and offset too; size only when asked. */
 export function resetCalloutPlacement(
   step: GuidedLearningStep,
   clearSize = false
@@ -314,7 +296,6 @@ export function resetCalloutPlacement(
   return next;
 }
 
-/** Width as % of stage width, clamped 10-95. */
 export function setCalloutWidthPct(
   step: GuidedLearningStep,
   pct: number
@@ -323,7 +304,6 @@ export function setCalloutWidthPct(
   return { ...step, calloutWidthPct: clampCalloutWidthPct(pct) };
 }
 
-/** Text and padding scale, clamped 0.75-2. */
 export function setCalloutScale(
   step: GuidedLearningStep,
   scale: number
@@ -332,7 +312,6 @@ export function setCalloutScale(
   return { ...step, calloutScale: clampCalloutScale(scale) };
 }
 
-/** 'dark' is the default, so it is stored as absent. */
 export function setCalloutTone(
   step: GuidedLearningStep,
   tone: GuidedLearningCalloutTone
@@ -343,7 +322,6 @@ export function setCalloutTone(
   return next;
 }
 
-/** Left, then centre, then right, then left again; 'left' is the default, so it is stored as absent. */
 export function cycleCalloutAlign(
   step: GuidedLearningStep
 ): GuidedLearningStep {
@@ -355,7 +333,6 @@ export function cycleCalloutAlign(
   return next;
 }
 
-/** Back to auto width and default scale. */
 export function clearCalloutSize(step: GuidedLearningStep): GuidedLearningStep {
   const next = { ...step };
   delete next.calloutWidthPct;
@@ -374,7 +351,6 @@ export function setCalloutPin(
   };
 }
 
-/** Closest polygon edge to `p` within `maxPx` screen px, as the index of its first vertex. */
 export function nearestEdge(
   points: { x: number; y: number }[],
   p: PctPoint,

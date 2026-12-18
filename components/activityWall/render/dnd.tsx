@@ -2,7 +2,6 @@ import React from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { GripVertical } from 'lucide-react';
 
-// Static (non-absolute) so it sits in its own gutter column and never overlaps card text.
 const gripClass =
   'flex shrink-0 cursor-grab items-start rounded-sm text-slate-300 transition hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60';
 
@@ -15,7 +14,6 @@ interface DragHandleProps {
   padding: string;
 }
 
-/** Dedicated grip so the card's own buttons stay clickable and focusable. */
 export const DragHandle: React.FC<DragHandleProps> = ({
   attributes,
   listeners,
@@ -42,7 +40,6 @@ interface DraggableCardProps {
   children: React.ReactNode;
 }
 
-/** Wraps a card so a teacher can drag it between columns or table cells. */
 export const DraggableCard: React.FC<DraggableCardProps> = ({
   id,
   disabled,
@@ -82,7 +79,6 @@ interface DropZoneProps {
   children: React.ReactNode;
 }
 
-/** A column or table cell that accepts dragged cards. */
 export const DropZone: React.FC<DropZoneProps> = ({
   id,
   disabled,

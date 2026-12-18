@@ -1,4 +1,3 @@
-/** A small row of mutually exclusive buttons, e.g. Score / Last name. */
 export function SegmentedToggle<T extends string>({
   label,
   value,

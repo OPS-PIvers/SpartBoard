@@ -1,9 +1,6 @@
-// Keeps an unpacked widget Frame to the layers a person can see: no see-through wrappers, and the window is the Frame.
 import type { Sketch, SketchFrame, SketchPiece } from '@/types/sketch';
 
-// A wrapper this close to its parent's box adds nothing; borders inset children by a pixel or two.
 const SAME = 3;
-// Style a see-through wrapper may carry without painting anything.
 const PLAIN_KEYS = new Set(['padding', 'radius', 'overflow']);
 
 const near = (a: number, b: number, d = SAME) => Math.abs(a - b) <= d;
@@ -30,7 +27,6 @@ const RADIUS_PX: Record<string, number> = {
   'rounded-3xl': 24,
 };
 
-/** A radius class as pixels, so a measured rounded-[16px] matches rounded-2xl. */
 const radiusPx = (r?: string): number | undefined => {
   if (!r) return 0;
   const m = /^rounded-\[(\d+(?:\.\d+)?)px\]$/.exec(r);
@@ -48,7 +44,6 @@ const clips = (p: SketchPiece) => !!p.style?.overflow;
 const sameBox = (p: SketchPiece, box: { w: number; h: number }) =>
   near(p.x, 0) && near(p.y, 0) && near(p.w, box.w) && near(p.h, box.h);
 
-/** A child's page path once the wrapper it was read inside is gone. */
 const joinPath = (wrapper?: string, own?: string): string | undefined => {
   if (own === undefined || wrapper === undefined || own.startsWith('/'))
     return own;
@@ -57,7 +52,6 @@ const joinPath = (wrapper?: string, own?: string): string | undefined => {
     : `${wrapper}/${own}`;
 };
 
-/** Ids of the see-through wrappers that can go, in one Frame's Pieces. */
 function foldableIds(
   pieces: readonly SketchPiece[],
   frame: { w: number; h: number },
@@ -81,7 +75,6 @@ function foldableIds(
       near(p.y, 0) &&
       near(p.w, box.w - p.x) &&
       near(p.h, box.h - p.y);
-    // A page that covers its parent box is that box's fill, when nothing sits under it.
     if (
       (p.style?.bg || p.style?.textColor) &&
       !(
@@ -94,30 +87,25 @@ function foldableIds(
     )
       continue;
     const own = kids.get(p.id) ?? [];
-    // A clip that cuts nothing does nothing.
     const cuts =
       clips(p) &&
       own.some(
         (c) =>
           c.x < -1 || c.y < -1 || c.x + c.w > p.w + 1 || c.y + c.h > p.h + 1
       );
-    // A clip that matches its parent moves onto the parent; a clip at the Frame's edge is the Frame's own.
     if (cuts && !fills) continue;
-    // Pins hold to the wrapper's edges, so they would move with it gone.
     if (!fills && own.some((c) => c.pins)) continue;
     out.add(p.id);
   }
   return out;
 }
 
-/** The Pieces with the named wrappers taken out and their children lifted in their place. */
 function foldPieces(
   pieces: readonly SketchPiece[],
   ids: ReadonlySet<string>
 ): SketchPiece[] {
   if (!ids.size) return [...pieces];
   let list = pieces.map((p) => ({ ...p }));
-  // Innermost first, so a chain of wrappers lifts one step at a time.
   const depth = (p: SketchPiece): number => {
     let d = 0;
     for (
@@ -195,7 +183,6 @@ function foldPieces(
   return list;
 }
 
-/** A freshly unpacked Frame's Pieces without the see-through wrappers the widget's markup needed. */
 export function foldWrappers(
   pieces: readonly SketchPiece[],
   frame: { w: number; h: number }
@@ -203,7 +190,6 @@ export function foldWrappers(
   return foldPieces(pieces, foldableIds(pieces, frame, new Set()));
 }
 
-/** The widget window on an unpacked Frame: the box at the bottom that fills it, which the Frame stands for. */
 export function frameWindowPiece(
   frame: SketchFrame,
   pieces: readonly SketchPiece[]
@@ -225,7 +211,6 @@ export function frameWindowPiece(
     : undefined;
 }
 
-// Frames saved before the Frame became the window kept a page around it: 24px each side, 56px above, 24px below.
 const OLD_PAGE = { x: 24, y: 56, w: 48, h: 80 };
 
 const shiftRoots = (
@@ -237,7 +222,6 @@ const shiftRoots = (
     p.parentId === null ? { ...p, x: p.x + dx, y: p.y + dy } : p
   );
 
-/** One unpacked Frame tidied: fitted to its window when an old page surrounds it, and its see-through wrappers folded. */
 function tidyFrame(
   frame: SketchFrame,
   own: readonly SketchPiece[],
@@ -279,7 +263,6 @@ function tidyFrame(
       h: winH,
     };
   }
-  // A wrapper goes only where it is still the same wrapper in what Unpack read, so Preview's edits keep their meaning.
   let ids = foldableIds(pieces, f, keep);
   if (base) {
     const inBase = foldableIds(base, f, keep);
@@ -305,12 +288,10 @@ function tidyFrame(
   };
 }
 
-/** Unpacked Frames saved before the tidy-up, brought to it; the same Sketch when none changed. */
 export function tidyUnpackedFrames(
   s: Sketch,
   fingerprint: (p: readonly SketchPiece[]) => string
 ): Sketch {
-  // Notes for Claude may point at a wrapper; those wrappers stay.
   const keep = new Set<string>();
   for (const i of s.instructions) {
     if (i.pieceId) keep.add(i.pieceId);

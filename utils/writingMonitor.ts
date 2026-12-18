@@ -1,4 +1,3 @@
-// The Writing monitor's class list (WRITING_ASSIGNMENT.md D15): who has started, word counts and time away.
 import type {
   WritingResponse,
   WritingResponseStatus,
@@ -21,7 +20,6 @@ const SUMMARY_NUMBERS = [
   'awayCount',
 ] as const;
 
-/** A student-written summary with every value a number; anything else reads as 0, or as absent for logStoppedAt. */
 export function safeWritingSummary(
   raw: unknown
 ): WritingResponseSummary | undefined {
@@ -43,7 +41,6 @@ export function safeWritingSummary(
   };
 }
 
-/** A response doc as the teacher views read it, with its summary made safe. */
 export function readWritingResponse(
   data: Record<string, unknown>,
   studentUid: string
@@ -60,24 +57,18 @@ export type WritingMonitorBucket = 'notStarted' | 'inProgress' | 'done';
 export interface WritingMonitorRow {
   key: string;
   name: string;
-  /** Sort key: family name, then given name; '' when unnamed. */
   sortName: string;
   bucket: WritingMonitorBucket;
-  /** Null for a roster student with no response yet. */
   status: WritingResponseStatus | null;
   response: WritingResponse | null;
   wordCount: number;
   awayMs: number;
   awayCount: number;
-  /** Client ms of the last save; null before the first. */
   savedAt: number | null;
-  /** In progress with no save for this long; null otherwise. */
   idleMs: number | null;
 }
 
-/** Writing in progress with no save for 2 minutes reads as idle, as in Quiz. */
 export const WRITING_IDLE_MS = 120_000;
-/** A last save older than this reads as away from the piece, not idle, unless this tab saw it. */
 export const WRITING_IDLE_WINDOW_MS = 30 * 60_000;
 
 const bucketOf = (
@@ -85,7 +76,6 @@ const bucketOf = (
   r: WritingResponse
 ): WritingMonitorBucket => {
   if (status === 'turned-in' || status === 'returned') return 'done';
-  // Opened but nothing saved yet: still Not started.
   return (r.saveCount ?? 0) > 0 || (r.summary?.wordCount ?? 0) > 0
     ? 'inProgress'
     : 'notStarted';
@@ -104,17 +94,12 @@ const nameOf = (
   };
 };
 
-/** Every response in the class, plus roster students who haven't opened it; sorted by last name. */
 export function buildWritingMonitorRows(params: {
   responses: WritingResponse[];
-  /** Names for every student the session reaches. */
   names: Map<string, StudentName>;
-  /** Roster students to list as Not started when they have no response; already narrowed to the class. */
   rosterUids: Iterable<string>;
-  /** Keep only responses from this class; '' keeps every class. */
   classId: string;
   now: number;
-  /** When this tab saw each student's last save; beats the student's own clock. */
   seenAt?: Record<string, number>;
 }): WritingMonitorRow[] {
   const { responses, names, rosterUids, classId, now, seenAt = {} } = params;
@@ -125,7 +110,6 @@ export function buildWritingMonitorRows(params: {
     if (classId && r.classId !== classId) continue;
     const status = deriveWritingStatus(r);
     const bucket = bucketOf(status, r);
-    // The student's clock can be off, so it never reads as later than now.
     const seenSave = (r.saveCount ?? 0) > 0 ? seenAt[r.studentUid] : undefined;
     const savedAt =
       seenSave ??
@@ -143,7 +127,6 @@ export function buildWritingMonitorRows(params: {
       awayMs: r.summary?.awayMs ?? 0,
       awayCount: r.summary?.awayCount ?? 0,
       savedAt,
-      // Work runs for days, so an old save is not idle: only one seen here or within the last half hour.
       idleMs:
         bucket === 'inProgress' &&
         typeof since === 'number' &&
@@ -169,7 +152,6 @@ export function buildWritingMonitorRows(params: {
       idleMs: null,
     });
   }
-  // Unnamed students (lookup still loading or failed) go last.
   return rows.sort(
     (a, b) =>
       Number(!a.sortName) - Number(!b.sortName) ||
@@ -186,7 +168,6 @@ export function countWritingBuckets(
   return counts;
 }
 
-/** "3 min ago", "just now"; minutes up to an hour, then hours. */
 export function savedAgo(savedAt: number | null, now: number): string | null {
   if (savedAt == null) return null;
   const mins = Math.floor(Math.max(0, now - savedAt) / 60_000);

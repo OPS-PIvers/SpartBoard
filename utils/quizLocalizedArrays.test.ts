@@ -138,7 +138,6 @@ describe('alignToPreviousOrder', () => {
       ...fresh,
       orderingItems: ['b', 'a', 'a'],
     });
-    // The mapping would be ambiguous, so the fresh order stands.
     expect(out.orderingItems).toEqual(['a', 'a', 'b']);
   });
 });

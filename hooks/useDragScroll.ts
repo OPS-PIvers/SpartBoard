@@ -5,18 +5,9 @@ type DragState = 'idle' | 'undecided' | 'scrolling' | 'passthrough';
 
 interface UseDragScrollOptions {
   disabled?: boolean;
-  /** Pixels of total movement before committing to a direction (default: 8) */
   minDistance?: number;
 }
 
-/**
- * Attaches pointer-drag-to-scroll to a scrollable container ref.
- *
- * Direction is disambiguated before committing: movement clearly along the
- * primary axis enters scroll mode (capturing the pointer and stopping
- * propagation to prevent dnd-kit from activating); movement clearly along the
- * secondary axis falls through to other handlers (collapse gesture, dnd-kit).
- */
 export function useDragScroll(
   ref: RefObject<HTMLElement | null>,
   axis: ScrollAxis = 'x',
@@ -41,9 +32,7 @@ export function useDragScroll(
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      // Only respond to the primary pointer (left mouse button, first touch)
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      // Ignore a second pointer while a scroll gesture is already in flight
       if (activePointerId !== null) return;
 
       state = 'undecided';
@@ -69,8 +58,6 @@ export function useDragScroll(
         const primaryDelta = axis === 'x' ? adx : ady;
         const secondaryDelta = axis === 'x' ? ady : adx;
 
-        // Use >= so a perfectly diagonal drag (primaryDelta === secondaryDelta)
-        // commits to scroll rather than falling through to the collapse handler.
         if (primaryDelta >= secondaryDelta) {
           state = 'scrolling';
           try {
@@ -81,17 +68,12 @@ export function useDragScroll(
             // gesture state is reset even when capture is unavailable.
           }
         } else {
-          // Secondary axis dominates — hand off to collapse or dnd-kit
           state = 'passthrough';
           return;
         }
       }
 
       if (state === 'scrolling') {
-        // Block dnd-kit's document-level sensors from seeing this move.
-        // stopPropagation prevents the event from bubbling to document/window;
-        // stopImmediatePropagation alone wouldn't help since dnd-kit listens
-        // higher up the tree.
         e.stopPropagation();
         e.preventDefault();
 
@@ -116,15 +98,9 @@ export function useDragScroll(
     };
 
     el.addEventListener('pointerdown', onPointerDown);
-    // Explicit { passive: false } so preventDefault() reliably suppresses
-    // native scroll/text-selection. Some browsers default pointermove to
-    // passive, which would silently ignore preventDefault.
     el.addEventListener('pointermove', onPointerMove, { passive: false });
     el.addEventListener('pointerup', onPointerUp);
     el.addEventListener('pointercancel', onPointerUp);
-    // Belt-and-suspenders: if setPointerCapture failed, pointerup may fire on
-    // window instead of `el`, which would leave activePointerId set and block
-    // future gestures. Window listeners catch those strays.
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
 

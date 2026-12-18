@@ -1,4 +1,3 @@
-// The one Flashcards assign write: assignment, per-student targets and tagged standards.
 import { doc, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
@@ -14,7 +13,6 @@ import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrite
 import type { FlashcardAssignSubmission } from './flashcardAssign';
 import { isSandboxId } from '@/utils/tourSandbox';
 
-/** Mirrors `functions/src/studentAssignmentTargets.ts`'s input and result. */
 export interface SetAssignmentTargetsCallableInput {
   assignmentId: string;
   kind: 'flashcards';
@@ -41,12 +39,10 @@ export interface SetAssignmentTargetsCallableResult {
 export interface FlashcardAssignSubmitDeps {
   uid: string | undefined;
   createAssignment: (input: CreateFlashcardAssignmentInput) => Promise<string>;
-  /** The Analysis flag: tagged standards ride the assignment for its rollups. */
   saveStandards: boolean;
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-/** Writes the assignment and its targets; returns the session id. */
 export async function submitFlashcardAssignment(
   deps: FlashcardAssignSubmitDeps,
   { input, expandedTargeting, studentTargetClassIds }: FlashcardAssignSubmission

@@ -1,8 +1,3 @@
-/**
- * Math written out as plain text, which is all a quiz question holds: `x²`,
- * `H₂O`, `(x + 1)/(2x − 5)`, `√(x + 1)`. Shared by the PDF and Word readers.
- */
-
 export const SUPERSCRIPT: Record<string, string> = {
   '0': '⁰',
   '1': '¹',
@@ -85,10 +80,8 @@ export const SUBSCRIPT: Record<string, string> = {
 
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
-/** The Symbol font's letters, a–z then A–Z, which are Greek. */
 const SYMBOL_LOWER = 'αβχδεφγηιϕκλμνοπθρστυϖωξψζ';
 const SYMBOL_UPPER = 'ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ';
-/** The Symbol font's signs above ASCII, by its own character code. */
 const SYMBOL_SIGNS: Record<number, string> = {
   0x2d: '−',
   0x2a: '∗',
@@ -115,7 +108,6 @@ const SYMBOL_SIGNS: Record<number, string> = {
   0xf2: '∫',
 };
 
-/** Equation editors set `+`, `−`, `≠` and Greek in the Symbol font, which a PDF reports as private-use characters. */
 export function symbolFontText(text: string): string {
   return text.replace(/[-]/g, (c) => {
     const code = c.charCodeAt(0) - 0xf000;
@@ -127,10 +119,8 @@ export function symbolFontText(text: string): string {
   });
 }
 
-/** One number, variable or word, which needs no brackets to stay together. */
 const isAtom = (s: string): boolean => /^[-−]?[\p{L}\p{N}.°%]+$/u.test(s);
 
-/** Already held together by one pair of brackets around all of it. */
 function isBracketed(s: string): boolean {
   if (s[0] !== '(' && s[0] !== '[') return false;
   let depth = 0;
@@ -144,13 +134,11 @@ function isBracketed(s: string): boolean {
   return false;
 }
 
-/** `text` in brackets unless it is a single term. */
 export function grouped(text: string): string {
   const t = tidy(text);
   return isAtom(t) || isBracketed(t) ? t : `(${t})`;
 }
 
-/** Raised or lowered text: `x²`, `H₂O`, `xⁿ⁺¹`; `x^(AB)` when Unicode has no such letters. */
 export function toScript(text: string, kind: 'sub' | 'sup'): string {
   const t = tidy(text).replace(/\s+/g, '');
   if (!t) return '';
@@ -165,14 +153,12 @@ export function toScript(text: string, kind: 'sub' | 'sup'): string {
 
 const ORDINAL = /^(?:st|nd|rd|th)$/i;
 
-/** Reads as an exponent or subscript: digits and signs, or a short term like `n`, `2x`, `n+1`; never `1st`'s `st`. */
 export function isScriptRun(text: string): boolean {
   const t = text.trim();
   if (/^(?=.*\d)[\d+\-−]+$/.test(t)) return true;
   return /^[-−+]?\d{0,2}[a-z](?:[+\-−]\d{1,2})?$/.test(t) && !ORDINAL.test(t);
 }
 
-/** A stacked fraction on one line: `2/3`, `(x + 1)/(2x − 5)`. */
 export function fraction(numerator: string, denominator: string): string {
   return `${grouped(numerator)}/${grouped(denominator)}`;
 }
@@ -186,7 +172,6 @@ const child = (el: Element, name: string): Element | undefined =>
 const attr = (el: Element | undefined, name: string): string | null =>
   el ? (el.getAttribute(`m:${name}`) ?? el.getAttribute(name)) : null;
 
-/** A property like `<m:begChr m:val="["/>` from an element's `…Pr` child. */
 function property(el: Element, props: string, name: string): string | null {
   const holder = child(el, props);
   const found = holder ? child(holder, name) : undefined;
@@ -200,18 +185,12 @@ const part = (el: Element, name: string): string => {
 
 const ROOTS: Record<string, string> = { '2': '√', '3': '∛', '4': '∜' };
 
-/** After a function name or a big operator, a term stands alone and anything longer is bracketed. */
 const applied = (name: string, arg: string): string => {
   const a = tidy(arg);
   if (!a) return name;
   return isAtom(a) ? `${name} ${a}` : `${name}${grouped(a)}`;
 };
 
-/**
- * A Word equation (`m:oMath`) as plain text. Fractions, powers, subscripts,
- * roots, brackets, sums and matrices keep their meaning; anything else reads
- * as its text in document order.
- */
 export function ommlText(el: Element): string {
   let out = '';
   for (const c of Array.from(el.children)) {
@@ -222,7 +201,6 @@ export function ommlText(el: Element): string {
     } else if (name === 'f') {
       const num = part(c, 'num');
       const den = part(c, 'den');
-      // Docs sets a word over an arrow as a fraction with nothing under it.
       if (!tidy(num) || !tidy(den)) out += num + den;
       else if (property(c, 'fPr', 'type') === 'noBar') {
         out += `(${tidy(num)} over ${tidy(den)})`;

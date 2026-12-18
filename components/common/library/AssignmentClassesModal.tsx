@@ -1,4 +1,3 @@
-// Changes the classes on an in-progress Video Activity, Mini App or Guided Learning assignment.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 
@@ -23,7 +22,6 @@ interface AssignmentClassesModalProps {
     accessMode?: AccessMode;
   };
   onClose: () => void;
-  /** Saves the edit; a rejection keeps the dialog open (the caller toasts). */
   onSave: (edit: AssignmentClassEdit) => Promise<void>;
 }
 
@@ -44,7 +42,6 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
   const unchanged =
     classes.classIds.length === initial.length &&
     classes.classIds.every((id) => initial.includes(id));
-  // No classes would open the assignment to anyone with the link; no rosters means they haven't loaded.
   const blocked = classes.classIds.length === 0 || rosters.length === 0;
 
   const save = async () => {

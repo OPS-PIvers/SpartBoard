@@ -1,15 +1,3 @@
-// Schoology LTI 1.3 — link a section to a class by pasting its course URL
-// (docs/plans/shipped/SCHOOLOGY_TOOL_COLUMNS.md D1–D2).
-//
-//   ltiLinkSectionByUrlV1 — { url } returns the section title and the caller's
-//                           classes ranked by student overlap; { url, rosterId }
-//                           links the section to that roster's ClassLink class.
-//
-// Ownership needs no launch: the caller's email must be an active Instructor in
-// the section's NRPS roster, and the section's learners must overlap the chosen
-// class. NRPS and OneRoster emails are read transiently, never returned or stored.
-// Co-teachers each keep their own link (courseLinkStore.ts).
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from '../firebaseAdmin';
@@ -46,12 +34,10 @@ const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
 const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
 const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
 
-/** Cap on distinct ClassLink classes one preview call OneRoster-fetches. */
 const MAX_CANDIDATE_CLASSES = 60;
 const FETCH_CONCURRENCY = 5;
 const ROSTER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
-/** The section id in a pasted Schoology course link (a linked section's `csm_section_nid` wins), or null. */
 export function parseSchoologyCourseUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 500) return null;
@@ -83,7 +69,6 @@ export function parseSchoologyCourseUrl(raw: string): string | null {
 const isActive = (m: NrpsMember): boolean =>
   !m.status || m.status.toLowerCase() === 'active';
 
-/** Lowercased emails of the section's active learners. */
 export function activeLearnerEmails(members: NrpsMember[]): Set<string> {
   return new Set(
     members
@@ -96,15 +81,12 @@ export function activeLearnerEmails(members: NrpsMember[]): Set<string> {
 
 export interface OwnedRoster {
   rosterId: string;
-  /** Exactly one of these is set: a real ClassLink class or an admin test class. */
   classlinkClassId: string | null;
   testClassId: string | null;
   classlinkOrgId: string | null;
-  /** When ClassLink last synced the roster, else when it was created. */
   syncedAt: number;
 }
 
-/** Roster docs are client-written: keep a ClassLink roster only when a server-held source says the caller teaches its class. */
 export async function taughtLinkableRosters(
   db: admin.firestore.Firestore,
   uid: string,
@@ -113,7 +95,6 @@ export async function taughtLinkableRosters(
 ): Promise<{
   rosters: OwnedRoster[];
   uncertain: boolean;
-  /** ClassLink rosters left out; ClassLink could not answer for them when `uncertain`. */
   dropped: OwnedRoster[];
 }> {
   const all = await ownedLinkableRosters(db, uid);
@@ -128,7 +109,6 @@ export async function taughtLinkableRosters(
           tenantUrl: creds?.tenantUrl ?? '',
         })
       : { taught: new Set<string>(), uncertain: false };
-  // Test-class slugs are client-written too: keep only ids the caller is authorized for, none on error.
   const testAllowed = new Set(
     all.some((r) => r.testClassId) && email
       ? await loadAuthorizedTestClassIds(db, email).catch(() => [])
@@ -191,7 +171,6 @@ export interface ClasslinkCreds {
   clientSecret: string;
 }
 
-/** How many section learners are in each class, fetched a few at a time. */
 async function overlapByClass(
   creds: ClasslinkCreds,
   classIds: string[],
@@ -229,10 +208,6 @@ async function overlapByClass(
   return out;
 }
 
-/**
- * Section learners in each roster's class: ClassLink classes through OneRoster
- * (when configured), admin test classes through their `memberEmails` (org admins only).
- */
 async function overlapByRoster(
   db: admin.firestore.Firestore,
   callerEmail: string,
@@ -280,7 +255,6 @@ async function overlapByRoster(
   return out;
 }
 
-/** Write the caller's own link of `contextId` to `roster`, then drop the class's other links. */
 export async function saveSectionLink(
   db: admin.firestore.Firestore,
   callerUid: string,
@@ -289,7 +263,6 @@ export async function saveSectionLink(
   title: string | null,
   linkedBy: 'url' | 'sis'
 ): Promise<ReplacedLinks> {
-  // Callers have just checked NRPS lists the caller as an active Instructor, so a co-teacher may link too.
   await writeTeacherLink(
     db,
     callerUid,
@@ -400,7 +373,6 @@ export const ltiLinkSectionByUrlV1 = onCall(
       clientId: CLASSLINK_CLIENT_ID.value(),
       clientSecret: CLASSLINK_CLIENT_SECRET.value(),
     };
-    // Without ClassLink (dev), only admin test classes can be matched.
     const creds =
       rawCreds.tenantUrl && rawCreds.clientId && rawCreds.clientSecret
         ? rawCreds

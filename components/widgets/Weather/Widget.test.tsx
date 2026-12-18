@@ -5,7 +5,6 @@ import { WidgetData, WeatherGlobalConfig } from '@/types';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 
-// Mock dependencies
 const { mockSetBackground, mockUpdateWidget, mockActiveDashboard } = vi.hoisted(
   () => ({
     mockSetBackground: vi.fn(),
@@ -210,7 +209,6 @@ describe('WeatherWidget', () => {
     };
     render(<WeatherWidget widget={widget} />);
 
-    // Expected sunny gradient
     const expectedBg = 'bg-linear-to-br from-blue-400 via-sky-300 to-blue-200';
     await waitFor(() => {
       expect(mockSetBackground).toHaveBeenCalledWith(expectedBg);

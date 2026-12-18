@@ -41,7 +41,6 @@ function fields(
   };
 }
 
-// Applies a write the way Firestore would, so the next phase is read back from stored fields.
 function apply(
   session: QuizSessionPhaseFields,
   patch: Record<string, unknown>
@@ -72,7 +71,6 @@ function mustPhase(s: QuizSessionPhaseFields): QuizSessionPhase {
   return phase;
 }
 
-// One stored session per phase the union can describe.
 const SESSIONS: Record<string, QuizSessionPhaseFields> = {
   lobby: fields({
     status: 'waiting',
@@ -147,7 +145,6 @@ const autoQ = (
   autoAdvanceAt,
 });
 
-// Every allowed move, keyed `${session}|${event}`; anything missing must leave the session untouched.
 const ALLOWED: Record<string, QuizSessionPhase> = {
   'lobby|advance': teacherQ(0),
   'lobby|end': ENDED_MANUAL,
@@ -382,7 +379,6 @@ describe('quizSessionWrite patches', () => {
   });
 });
 
-// Teacher and student disagreement cases from the widget state audit (A1 §3).
 describe('quizSessionWrite in the audit disagreement cases', () => {
   it('two teacher tabs pressing Next on the same question write the same absolute values', () => {
     const a = quizSessionWrite(

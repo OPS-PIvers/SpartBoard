@@ -8,7 +8,6 @@ import {
   type SpartyPose,
 } from '@/components/sparty/spartyFrames';
 
-// ?sparty=<pose> perches Sparty on the tip.
 const readSparty = (): SpartyPose | undefined => {
   const q = new URLSearchParams(window.location.search).get('sparty');
   return SPARTY_POSE_IDS.find((pose) => pose === q);
@@ -28,7 +27,6 @@ import {
 } from '@/components/widgets/GuidedLearning/utils/calloutPlacement';
 import TourMiniPlayer from '@/components/tours/TourMiniPlayer';
 
-// DEV-only: the live-tour tip and bar against fake anchors, one state per ?state=.
 const STATES = [
   'plain',
   'anchored',
@@ -137,7 +135,6 @@ const STEP: Record<State, { title: string; text: string; n: number }> = {
   },
 };
 
-// The editor outline's fake tour: one step per harness state above.
 const EDIT_STEPS: GuidedLearningStep[] = [
   {
     id: 'e1',
@@ -255,7 +252,6 @@ const useFakeSession = (selected: number): TourEditorSession => {
 
 const TOTAL = 6;
 
-// The missing step's picture; screenshot runs serve a real board crop at this path.
 const MISSING_STEP = {
   id: 'missing',
   tour: {

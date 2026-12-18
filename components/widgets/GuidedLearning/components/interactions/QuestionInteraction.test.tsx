@@ -10,7 +10,6 @@ const PAIRS = [
 ];
 const ORDER = ['First', 'Second', 'Third'];
 
-// The teacher's Play hands the stage the author's step, key included.
 const authored = (question: GuidedLearningStep['question']) =>
   ({
     id: 's1',

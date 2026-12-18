@@ -1,4 +1,3 @@
-// The app's dropdown: a native select (opened as the app's own list by utils/selectMenu) with one shared look.
 import React, { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -14,7 +13,6 @@ import {
 } from './fieldStyles';
 
 export type SelectLook = 'boxed' | 'quiet' | 'dark' | 'glass';
-/** `scaled` sits on a widget face and grows with the widget and its text size. */
 export type SelectSize = FieldSize | 'scaled';
 
 export interface SelectOption<T extends string = string> {
@@ -36,27 +34,19 @@ type NativeSelect = Omit<
 export interface SelectProps<T extends string = string> extends NativeSelect {
   value: T;
   onChange: (value: T) => void;
-  /** Rows of the list; groups draw a heading above their rows. */
   options?: (SelectOption<T> | SelectOptionGroup<T>)[];
-  /** A first row with an empty value, such as "Select a class". */
   placeholder?: string;
-  /** Shown above the field. Without one, pass aria-label. */
   label?: string;
   labelHidden?: boolean;
   hint?: string;
   error?: string;
   size?: SelectSize;
-  /** Font size for `size="scaled"`; padding and chevron follow it. */
   scaledFontSize?: string;
-  /** `boxed` is the form field; `quiet` reads as text in a toolbar; `dark` sits on slate-800; `glass` sits on a frosted panel. */
   look?: SelectLook;
   anchor?: TourAnchorAttrs;
   selectRef?: React.Ref<HTMLSelectElement>;
-  /** For callers that read the event. */
   onChangeEvent?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-  /** Layout only, such as w-40 or flex-1. */
   className?: string;
-  /** Raw option elements, for callers that build them; options wins when both are set. */
   children?: React.ReactNode;
 }
 
@@ -133,7 +123,6 @@ const renderOption = <T extends string>(o: SelectOption<T>) => (
   </option>
 );
 
-/** One choice from a list: the field look of TextField, a drawn chevron, and the app's own list when opened. */
 export const Select = <T extends string = string>({
   value,
   onChange,

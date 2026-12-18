@@ -38,9 +38,6 @@ function vaResponse(
 
 describe('buildVideoActivityResultsSheetData', () => {
   it('grades MA questions correctly (PR2a TODO fix)', () => {
-    // The Quiz grader has no 'MA' case and would award 0 points.
-    // VA's grader (gradeVideoActivityAnswer) handles set-equality, so a
-    // student who picked exactly the correct selections gets full points.
     const ma = vaQuestion({
       id: 'q-ma',
       type: 'MA',
@@ -54,9 +51,7 @@ describe('buildVideoActivityResultsSheetData', () => {
       ],
     });
     const { dataRows } = buildVideoActivityResultsSheetData([r], [ma]);
-    // Points Earned at index 7 — 3 points awarded, NOT 0
     expect(dataRows[0][7]).toBe('3');
-    // Score column at index 6
     expect(dataRows[0][6]).toBe('100%');
   });
 
@@ -79,7 +74,6 @@ describe('buildVideoActivityResultsSheetData', () => {
       [r],
       [vaQuestion()]
     );
-    // Status column at index 5
     expect(dataRows[0][5]).toBe('completed');
   });
 
@@ -90,12 +84,10 @@ describe('buildVideoActivityResultsSheetData', () => {
       [vaQuestion()]
     );
     expect(dataRows[0][5]).toBe('in-progress');
-    expect(dataRows[0][6]).toBe(''); // score blank for in-progress
+    expect(dataRows[0][6]).toBe('');
   });
 
   it('treats completedAt: 0 as completed (explicit null check)', () => {
-    // The type allows `number | null`; a truthiness check would misclassify
-    // `0` (Jan 1 1970 timestamp) as in-progress.
     const r = vaResponse({ completedAt: 0 });
     const { dataRows } = buildVideoActivityResultsSheetData(
       [r],
@@ -109,7 +101,7 @@ describe('buildVideoActivityResultsSheetData', () => {
       [vaResponse()],
       [vaQuestion({ id: 'q1', text: 'Q1', points: 1 })]
     );
-    expect(headers).toHaveLength(12); // 11 fixed + 1 question column
+    expect(headers).toHaveLength(12);
     expect(headers[0]).toBe('Timestamp');
     expect(headers[10]).toBe('Submitted At');
   });
@@ -127,7 +119,6 @@ describe('buildVideoActivityResultsSheetData', () => {
       { notAskedQuestionIds: ['q2'] }
     );
     expect(headers).toHaveLength(14);
-    // Max Points at index 8: q1 + q3; asked-but-missed q3 counts, q2 does not.
     expect(dataRows[0][8]).toBe('3');
     expect(dataRows[0][6]).toBe('67%');
     expect(dataRows[0].slice(11)).toEqual(['2', 'Not asked', '']);

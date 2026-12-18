@@ -1,6 +1,3 @@
-// Video Activity responses: answers keep their order and the server's answer record stays server-only.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

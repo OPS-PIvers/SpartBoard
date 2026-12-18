@@ -2,9 +2,7 @@ const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
 
 interface Token {
   word: string;
-  /** Lower-cased word, for matching. */
   key: string;
-  /** Punctuation and spacing that followed the word. */
   after: string;
 }
 
@@ -23,11 +21,9 @@ function tokens(text: string): { lead: string; list: Token[] } {
   return { lead, list };
 }
 
-/** True when a transcript came back with no punctuation of its own. */
 export const lacksPunctuation = (text: string): boolean =>
   !/[.,!?;:…。]/u.test(text);
 
-/** Gives an unpunctuated transcript the punctuation and capitals of the text it replaces, wherever the words line up. */
 export function carryPunctuation(previous: string, next: string): string {
   const a = tokens(previous);
   const b = tokens(next);

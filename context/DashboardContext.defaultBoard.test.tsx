@@ -9,11 +9,6 @@ vi.mock('@/utils/gettingStartedProgress', async (orig) => ({
   markFirstRun: markFirstRunMock,
 }));
 
-// ---------------------------------------------------------------------------
-// Mocks (default board creation)
-// ---------------------------------------------------------------------------
-
-// Stable singleton so identity-sensitive effect deps don't churn.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -53,7 +48,6 @@ type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
 const saveDashboardMock = vi.fn().mockResolvedValue(Date.now());
 
-// Stable singleton so the load effect doesn't re-subscribe every render.
 const firestoreMock = {
   saveDashboard: saveDashboardMock,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -141,10 +135,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
 });
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('DashboardProvider default board creation', () => {
   beforeEach(() => {

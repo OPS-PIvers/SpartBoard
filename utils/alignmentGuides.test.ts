@@ -22,7 +22,6 @@ describe('snapMove', () => {
 
   it('snaps centres', () => {
     const others = [rect(0, 0, 200, 100)];
-    // The 100-wide rect at 53 has its centre at 103; the target centre is 100.
     expect(snapMove(rect(53, 300), others, 6).x).toBe(50);
   });
 
@@ -32,20 +31,17 @@ describe('snapMove', () => {
   });
 
   it('keeps an exact alignment rather than jumping to a nearby equal gap', () => {
-    // Left neighbour ends at 100, right starts at 404: an equal gap needs x = 202.
     const others = [rect(0, 0), rect(404, 0), rect(200, 500)];
     expect(snapMove(rect(200, 0), others, 6).x).toBe(200);
   });
 
   it('snaps to the midpoint between two neighbours in the same row', () => {
     const others = [rect(0, 0), rect(400, 0)];
-    // Even spacing puts the 100-wide rect at x = 200 (gaps of 100).
     expect(snapMove(rect(197, 20), others, 6).x).toBe(200);
   });
 
   it('extends an existing gap in a row', () => {
     const others = [rect(0, 0), rect(150, 0)];
-    // Gap between them is 50, so the next one sits at 300.
     expect(snapMove(rect(304, 10), others, 6).x).toBe(300);
   });
 
@@ -96,7 +92,6 @@ describe('computeGuides', () => {
   });
 
   it('limits resize guides to the moving edge', () => {
-    // Left edges already match; resizing the right edge onto 400 shows only that line.
     const others = [rect(0, 0, 400, 100)];
     const g = computeGuides(rect(0, 300, 400, 100), others, {
       x: 'end',

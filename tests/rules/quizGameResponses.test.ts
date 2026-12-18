@@ -1,6 +1,3 @@
-// Rules for Review self-paced game responses (QUIZ_REVIEW_SPLIT.md D31): only checkQuizGameAnswerV1 writes answers and points.
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

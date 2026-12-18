@@ -1,21 +1,3 @@
-// LTI 1.3 tool signing-key generator.
-//
-// Generates an RS256 keypair for the Schoology LTI tool:
-//   • Private key (PKCS8 PEM) -> written to the OS temp dir ONLY. Never committed.
-//     Upload it to Secret Manager as secret LTI_TOOL_PRIVATE_KEY (see below).
-//   • Public key (JWK) -> written into functions/src/lti/toolJwks.ts (safe to commit).
-//
-// Usage:
-//   node scripts/lti-keygen.mjs [kid]
-//
-// After running, create/rotate the secret (the script prints PEM_PATH):
-//   gcloud secrets create LTI_TOOL_PRIVATE_KEY --project=spartboard \
-//     --replication-policy=automatic --data-file="<PEM_PATH>"
-//   # rotation: gcloud secrets versions add LTI_TOOL_PRIVATE_KEY --data-file="<PEM_PATH>"
-//
-// Rotation: run with a NEW kid, add a new secret version, and APPEND the new JWK
-// to TOOL_PUBLIC_JWKS (keep the old key until all in-flight signed JWTs expire).
-
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,7 +10,7 @@ const { publicKey, privateKey } = generateKeyPairSync('rsa', {
 });
 
 const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' });
-const jwk = publicKey.export({ format: 'jwk' }); // { kty, n, e }
+const jwk = publicKey.export({ format: 'jwk' });
 const publicJwk = {
   kty: jwk.kty,
   n: jwk.n,
@@ -38,11 +20,9 @@ const publicJwk = {
   kid,
 };
 
-// Private key -> OS temp dir (NOT the repo).
 const pemPath = join(tmpdir(), 'lti_tool_private.pem');
 writeFileSync(pemPath, privatePem, { encoding: 'utf8' });
 
-// Public JWK -> committed TypeScript module under functions/src/lti.
 const ltiDir = join(process.cwd(), 'functions', 'src', 'lti');
 mkdirSync(ltiDir, { recursive: true });
 

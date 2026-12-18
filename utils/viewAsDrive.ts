@@ -1,4 +1,3 @@
-// Drive in a super admin "View as" tab: the target's stored grant, or nothing (docs/plans/shipped/ADMIN_VIEW_AS.md D5).
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -44,7 +43,6 @@ const RETRYABLE_CODES = new Set([
   'functions/deadline-exceeded',
 ]);
 
-/** The target's Drive token, or null when they have no stored grant (then it never asks again). */
 export function fetchViewAsDriveToken(): Promise<{
   accessToken: string;
   expiresIn: number;
@@ -86,7 +84,6 @@ const GOOGLE_API_HOSTS = new Set([
 ]);
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** True for a request that would change the target's Google files. */
 export function isGoogleApiWrite(
   input: RequestInfo | URL,
   init?: RequestInit
@@ -108,7 +105,6 @@ export function isGoogleApiWrite(
   }
 }
 
-/** Every Drive, Sheets and Classroom write in the tab passes the D7 guard, whichever service sends it. */
 export function installViewAsDriveWriteGuard(target: Window = window): void {
   const original = target.fetch.bind(target);
   target.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
@@ -126,7 +122,6 @@ if (isViewAsTab && typeof window !== 'undefined') {
 export const VIEW_AS_DRIVE_UNAVAILABLE =
   "Drive content isn't available in view-as";
 
-/** A no-Drive message, swapped for the View as wording inside a View as tab. */
 export function noDriveMessage(fallback: string): string {
   return isViewAsTab ? VIEW_AS_DRIVE_UNAVAILABLE : fallback;
 }

@@ -1,18 +1,3 @@
-/**
- * Regression (#2423 review): SurfaceColorSettings composes its aria-labels by
- * appending the word "color" to the `label` prop. Callers are inconsistent
- * about whether `label` already names a color — legacy Dice settings passed
- * "Die Color" and "Pip Color", while others pass "Surface" (the default) or
- * "Card surface". The Dice groups therefore announced:
- *
- *   radiogroup   → "Die Color color"
- *   each swatch  → "Select die color color #ffffff"
- *   custom input → "Custom die color color"
- *
- * FIX: strip a trailing "color"/"colour"/plural from `label` before composing,
- * so both calling conventions produce a single, natural "… color" phrase.
- */
-
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { SurfaceColorSettings } from '@/components/common/SurfaceColorSettings';
@@ -31,12 +16,9 @@ describe('SurfaceColorSettings — aria-label composition', () => {
   it('does not double the word "color" when the label already ends in it', () => {
     renderWith('Die Color');
 
-    // Exact-string role queries match the accessible name, so each of these
-    // fails if the redundant second "color" is reintroduced.
     expect(
       screen.getByRole('radiogroup', { name: 'Die color' })
     ).toBeInTheDocument();
-    // <input type="color"> has no implicit ARIA role, so query by label.
     expect(screen.getByLabelText('Custom die color')).toBeInTheDocument();
 
     const swatches = screen.getAllByRole('radio');
@@ -44,14 +26,11 @@ describe('SurfaceColorSettings — aria-label composition', () => {
     for (const swatch of swatches) {
       const name = swatch.getAttribute('aria-label') ?? '';
       expect(name).toMatch(/^Select die color [A-Z]/);
-      // Belt and braces: no accessible name may contain "color" twice.
       expect(name.toLowerCase().match(/color/g) ?? []).toHaveLength(1);
     }
   });
 
   it('still appends "color" for labels that do not already name one', () => {
-    // The other calling convention must keep working — stripping must not
-    // eat a label that merely ends in a different word.
     renderWith('Card surface');
 
     expect(
@@ -71,9 +50,6 @@ describe('SurfaceColorSettings — aria-label composition', () => {
   });
 
   it('does not strip a label that is exactly "Color" down to nothing', () => {
-    // Guard on the `|| label` fallback: stripping "Color" from "Color" leaves
-    // an empty string, which would produce a nameless group and the
-    // accessible name " color".
     renderWith('Color');
 
     expect(
@@ -82,13 +58,6 @@ describe('SurfaceColorSettings — aria-label composition', () => {
   });
 });
 
-/**
- * Regression: the surface-color `role="radiogroup"` rendered `role="radio"`
- * swatches with no WAI-ARIA radiogroup keyboard contract — no roving
- * tabIndex, no arrow-key navigation. Same bug class already fixed for
- * `SegmentedControl.tsx` (#2564) and `TypographySettings.tsx` (#2793); this
- * file — the highest-traffic sibling (21 call sites) — was never audited.
- */
 describe('SurfaceColorSettings — radiogroup keyboard contract', () => {
   const swatchFor = (preset: { name: string }) =>
     screen.getByRole('radio', { name: `Select surface color ${preset.name}` });
@@ -156,7 +125,6 @@ describe('SurfaceColorSettings — radiogroup keyboard contract', () => {
       .getAllByRole('radio')
       .filter((el) => el.getAttribute('tabindex') === '0');
     expect(tabbable).toHaveLength(1);
-    // The unset default (#ffffff) matches the White preset.
     expect(tabbable[0]).toBe(swatchFor(SURFACE_COLOR_PRESETS[0]));
   });
 

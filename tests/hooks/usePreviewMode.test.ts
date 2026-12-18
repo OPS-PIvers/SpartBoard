@@ -4,7 +4,6 @@ import { renderHook } from '@testing-library/react';
 import { usePreviewMode } from '@/hooks/usePreviewMode';
 
 const setLocation = (search: string, hash = '', pathname = '/quiz') => {
-  // Override the read-only `window.location` for the duration of the test.
   Object.defineProperty(window, 'location', {
     configurable: true,
     writable: true,
@@ -81,19 +80,12 @@ describe('usePreviewMode', () => {
     setLocation('?preview=1');
     const { result, rerender } = renderHook(() => usePreviewMode());
     expect(result.current).toBe(true);
-    // Simulate the URL changing after mount (e.g., the very strip we just
-    // performed). The captured value should not flip back to false.
     setLocation('');
     rerender();
     expect(result.current).toBe(true);
   });
 
   it('returns true and strips the URL under React.StrictMode (initializer purity)', () => {
-    // StrictMode double-invokes useState initializers in dev to surface
-    // accidental impurities. The hook's initializer is pure (a plain read);
-    // the side effect lives in useLayoutEffect, which is idempotent under
-    // re-fire. Both invariants must hold for the production behavior to
-    // survive StrictMode dev tooling.
     setLocation('?code=ABC&preview=1');
     const { result } = renderHook(() => usePreviewMode(), {
       wrapper: ({ children }: { children: React.ReactNode }) =>

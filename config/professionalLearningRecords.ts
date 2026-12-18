@@ -1,4 +1,3 @@
-// Professional Learning completion records and certificates (docs/plans/PROFESSIONAL_LEARNING.md L22, L24, L25).
 import { escapeHtml } from '@/utils/printHtmlDocument';
 import {
   MANDATORY_TOPICS,
@@ -13,7 +12,6 @@ import {
 
 export const PL_RECORDS_COLLECTION = 'pl_records';
 
-/** A finished module as it was when the person finished it; written only by plProgressV1. */
 export interface LearningRecord {
   id: string;
   email: string;
@@ -30,7 +28,6 @@ export interface LearningRecord {
   completedAt: number;
   score: number | null;
   certificateCode: string;
-  /** A finished path's record lists the modules on the route (B18). */
   kind: 'module' | 'path';
   moduleTitles: string[];
 }
@@ -68,7 +65,6 @@ export function parseRecord(id: string, data: unknown): LearningRecord | null {
   };
 }
 
-/** The PELSB category as a committee reads it, such as "Staff development (C)". */
 export function categoryText(id: string): string {
   const c = PELSB_CATEGORIES.find((x) => x.id === id);
   return c ? `${c.label} (${c.id})` : '';
@@ -80,7 +76,6 @@ export function topicsText(ids: string[]): string {
     .join(', ');
 }
 
-/** The fields a Keep Certified upload asks for, one per line (L25). */
 export function keepCertifiedText(r: LearningRecord): string {
   const lines: [string, string][] = [
     ['Title', r.title],
@@ -132,7 +127,6 @@ const CERTIFICATE_STYLES = `
   .seal { width: 1.25in; height: 1.25in; }
 `;
 
-/** A district seal: the provider around the ring and the completion year in the middle. */
 const sealSvg = (
   provider: string,
   year: number
@@ -146,10 +140,8 @@ const sealSvg = (
   <text x="60" y="75" text-anchor="middle" font-family="Lexend, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">${year}</text>
 </svg>`;
 
-/** The printable certificate for one record (L24): the snapshot fields only, never answers or a score. */
 export function certificateDocument(
   r: LearningRecord,
-  /** The site's origin, for the QR code and check link; none leaves them off. */
   origin = ''
 ): {
   title: string;
@@ -207,7 +199,6 @@ export function certificateDocument(
   };
 }
 
-/** The public fields of a certificate, as its check page shows them (L24). */
 export type CheckedCertificate = Omit<
   LearningRecord,
   'id' | 'email' | 'moduleId' | 'startedAt' | 'score' | 'certificateCode'
@@ -234,7 +225,6 @@ export function parseCertificate(data: unknown): CheckedCertificate | null {
   };
 }
 
-/** A checked certificate's fields in the order the printed one shows them, empty ones left out. */
 export function certificateFields(c: CheckedCertificate): [string, string][] {
   const fields: [string, string][] = [
     ['Participant', c.participant],

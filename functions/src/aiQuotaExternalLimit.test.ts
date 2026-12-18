@@ -1,24 +1,3 @@
-/**
- * W7 (external availability rollout) — AI daily-quota external/org split.
- *
- * Verifies the helpers that decide a caller's OVERALL daily AI cap:
- *   - `isExternalCaller`  — classifies a caller as external (no org) or org,
- *     from the VERIFIED token, fail-safe toward "org".
- *   - `pickOverallLimit`  — picks the external vs org cap from the config.
- *
- * Asserts the four required behaviors:
- *   (a) an orgless caller is capped at the lower external limit;
- *   (b) an org caller still uses `config.dailyLimit` (UNCHANGED);
- *   (c) admins are exempt (the call sites skip the limit entirely — modeled
- *       here by never invoking the helpers for admins, see the assertion that
- *       `pickOverallLimit` is only ever consulted for non-admins);
- *   (d) an org user is NOT misclassified as external (no false external cap).
- *
- * Firestore is never really touched: `resolveOrgIdForDomain` is the only
- * Firestore hop and is mocked, mirroring `resolveOrgForUser.test.ts`. The
- * `firebase-*` modules are mocked so importing `aiGeneration.ts` (which runs
- * `functionsInit` + `defineSecret` at module load) stays pure.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const resolveOrgIdForDomainMock = vi.fn();
@@ -52,10 +31,6 @@ vi.mock('firebase-functions/params', () => ({
   defineSecret: (name: string) => ({ value: () => `mock-${name}`, name }),
 }));
 
-// Only `resolveOrgIdForDomain` + `ALLOWED_ORIGINS` are pulled from
-// classlinkShared by aiGeneration.ts. Mock the domain lookup; the resolution
-// precedence (`resolveDomainCandidates`) is the REAL implementation from
-// resolveOrgForUser.ts, which calls `normalizeEmailDomain` — mirror it here.
 vi.mock('./classlinkShared', () => ({
   ALLOWED_ORIGINS: [],
   normalizeEmailDomain: (email: string): string | null => {
@@ -76,8 +51,6 @@ import {
   __DEFAULT_DAILY_LIMIT,
 } from './aiGeneration';
 
-// A throwaway Firestore handle — the real reads go through the mocked
-// `resolveOrgIdForDomain`, so the value is never dereferenced.
 const db = {} as Parameters<typeof __isExternalCaller>[0];
 
 describe('W7 external AI quota — defaults', () => {
@@ -115,11 +88,9 @@ describe('pickOverallLimit', () => {
   });
 
   it('external branch never reads the org dailyLimit (and vice versa)', () => {
-    // An org with a high dailyLimit must not leak into the external cap.
     expect(
       __pickOverallLimit({ dailyLimit: 999, externalDailyLimit: 5 }, true)
     ).toBe(5);
-    // An external cap must not leak into the org path.
     expect(
       __pickOverallLimit({ dailyLimit: 20, externalDailyLimit: 5 }, false)
     ).toBe(20);
@@ -155,7 +126,6 @@ describe('isExternalCaller', () => {
   });
 
   it('(d) org caller via hd claim is internal even when email domain differs', async () => {
-    // hd resolves to an org on the first lookup → internal, no fallback needed.
     resolveOrgIdForDomainMock.mockResolvedValueOnce('orono');
     const external = await __isExternalCaller(db, {
       hd: 'orono.k12.mn.us',
@@ -172,8 +142,8 @@ describe('isExternalCaller', () => {
 
   it('(d) falls back to the email domain when hd is unregistered, then finds the org', async () => {
     resolveOrgIdForDomainMock
-      .mockResolvedValueOnce(null) // hd domain — not registered
-      .mockResolvedValueOnce('orono'); // email domain — org
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('orono');
     const external = await __isExternalCaller(db, {
       hd: 'alias-domain.com',
       email: 'teacher@orono.k12.mn.us',
@@ -204,14 +174,10 @@ describe('isExternalCaller', () => {
       email: 'teacher@orono.k12.mn.us',
       email_verified: true,
     });
-    // An org user must NEVER be throttled to the external cap on a transient
-    // lookup failure — fail safe toward the org path.
     expect(external).toBe(false);
   });
 
   it('fail-safe: lookup error is surfaced via console.warn (not swallowed silently)', async () => {
-    // The fail-safe deliberately hides the error from the caller, so the log
-    // is the ONLY signal an operator gets that org classification degraded.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const lookupError = new Error('firestore down');
     resolveOrgIdForDomainMock.mockRejectedValue(lookupError);
@@ -240,7 +206,6 @@ describe('isExternalCaller', () => {
       email: 'b@orono.k12.mn.us',
       email_verified: true,
     });
-    // Two callers, same domain → one collectionGroup lookup.
     expect(resolveOrgIdForDomainMock).toHaveBeenCalledTimes(1);
   });
 
@@ -261,22 +226,13 @@ describe('isExternalCaller', () => {
     expect(resolveOrgIdForDomainMock).toHaveBeenCalledTimes(1);
   });
 
-  // Regression: an UNVERIFIED email claiming a real org's domain must not be
-  // trusted for org classification. Firebase Auth's public Identity Toolkit
-  // `accounts:signUp` endpoint lets anyone self-register any email address
-  // with `email_verified: false` — without this gate, that fabricated claim
-  // would resolve to the org and grant the higher INTERNAL daily AI cap,
-  // defeating the whole point of the lower external/free-tier cap.
   it('SECURITY: an unverified email matching a real org domain is treated as EXTERNAL, not internal', async () => {
-    // The domain WOULD resolve to a real org if trusted.
     resolveOrgIdForDomainMock.mockResolvedValue('orono');
     const external = await __isExternalCaller(db, {
       email: 'attacker@orono.k12.mn.us',
       email_verified: false,
     });
     expect(external).toBe(true);
-    // No domain lookup should even run for an unverified email — the
-    // classification is decided before any Firestore hop.
     expect(resolveOrgIdForDomainMock).not.toHaveBeenCalled();
   });
 
@@ -322,7 +278,6 @@ describe('end-to-end limit selection (isExternalCaller → pickOverallLimit)', (
       email: 'p@orono.k12.mn.us',
       email_verified: true,
     });
-    // org path → DEFAULT_DAILY_LIMIT (20), never the external default (5).
     expect(__pickOverallLimit({}, external)).toBe(__DEFAULT_DAILY_LIMIT);
   });
 });
@@ -353,15 +308,12 @@ describe('resolveOrgIdForToken (raw resolution, behind isExternalCaller)', () =>
   });
 
   it('a cached miss on the hd domain still falls through to the email domain', async () => {
-    // Warm the cache with a negative result for the hd domain only.
     resolveOrgIdForDomainMock.mockResolvedValue(null);
     expect(await __resolveOrgIdForToken(db, { hd: 'alias-domain.com' })).toBe(
       null
     );
     expect(resolveOrgIdForDomainMock).toHaveBeenCalledTimes(1);
 
-    // Same hd, now paired with an org email domain. The cached miss must not
-    // short-circuit the whole resolution — the second candidate is still tried.
     resolveOrgIdForDomainMock.mockResolvedValue('orono');
     expect(
       await __resolveOrgIdForToken(db, {
@@ -369,7 +321,6 @@ describe('resolveOrgIdForToken (raw resolution, behind isExternalCaller)', () =>
         email: 'teacher@orono.k12.mn.us',
       })
     ).toBe('orono');
-    // Exactly one NEW lookup: the hd candidate was served from the cached miss.
     expect(resolveOrgIdForDomainMock).toHaveBeenCalledTimes(2);
     expect(resolveOrgIdForDomainMock).toHaveBeenLastCalledWith(
       expect.anything(),
@@ -379,9 +330,6 @@ describe('resolveOrgIdForToken (raw resolution, behind isExternalCaller)', () =>
 });
 
 describe('org-resolution cache lifecycle (TTL + explicit reset)', () => {
-  // The domain→org cache keeps the external/internal classification off the
-  // hot path, but it must not pin a stale answer forever: a domain that gets
-  // verified (org promotion) has to take effect within the TTL window.
   const TTL_MS = 5 * 60 * 1000;
 
   beforeEach(() => {
@@ -404,7 +352,6 @@ describe('org-resolution cache lifecycle (TTL + explicit reset)', () => {
       })
     ).toBe(true);
 
-    // Just inside the TTL — still cached.
     vi.advanceTimersByTime(TTL_MS - 1);
     expect(
       await __isExternalCaller(db, {
@@ -417,7 +364,6 @@ describe('org-resolution cache lifecycle (TTL + explicit reset)', () => {
   });
 
   it('re-resolves after the TTL expires, picking up an org promotion', async () => {
-    // Cold: the domain is not yet registered to any org → external.
     resolveOrgIdForDomainMock.mockResolvedValue(null);
     expect(
       await __isExternalCaller(db, {
@@ -427,8 +373,6 @@ describe('org-resolution cache lifecycle (TTL + explicit reset)', () => {
     ).toBe(true);
     expect(resolveOrgIdForDomainMock).toHaveBeenCalledTimes(1);
 
-    // An admin verifies the domain. Once the TTL lapses the next caller must
-    // see the promotion instead of staying pinned to the free-tier cap.
     resolveOrgIdForDomainMock.mockResolvedValue('newschool');
     vi.advanceTimersByTime(TTL_MS);
 
@@ -449,7 +393,6 @@ describe('org-resolution cache lifecycle (TTL + explicit reset)', () => {
 
     __resetOrgResolutionCache();
 
-    // No time has passed, so only the explicit reset can explain a re-read.
     expect(
       await __resolveOrgIdForToken(db, { email: 'a@orono.k12.mn.us' })
     ).toBe('orono');

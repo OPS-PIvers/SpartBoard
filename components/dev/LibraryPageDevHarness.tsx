@@ -1,4 +1,3 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=comment-bank|assigned|quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
 import { useFixtureCommentBank } from './commentBankFixture';
 import type {
@@ -847,7 +846,6 @@ const SESSION_VIEW: Partial<
   'video-activity': ['va-monitor', 'va-results'],
 };
 
-/** The session views harness's monitor or results, in place of the widget the real page mounts. */
 const assignmentPageFixture = (row: UnifiedAssignmentRow) => {
   const views = SESSION_VIEW[row.kind];
   if (!views) return undefined;

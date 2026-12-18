@@ -1,4 +1,3 @@
-// Turns the old per-widget nexus toggles into Connections for teachers who have Connections (docs/adr/0002).
 import type {
   ConnectionAction,
   Dashboard,
@@ -17,26 +16,21 @@ import type {
 } from '@/types';
 import { resolveSyncedTimer } from '@/components/widgets/MusicWidget/linkedTimer';
 
-/** Widget config flag set once a widget's old toggles have become Connections. */
 export const LEGACY_CONNECTIONS_MARKER = 'legacyConnectionsMigrated';
-/** The old toggles already converted, so one whose partner widget arrives later still converts. */
 export const LEGACY_CONNECTIONS_DONE = 'legacyConnectionsDone';
 
 export interface LegacyConversion {
   connections: WidgetConnection[];
-  /** Config patches that mark converted widgets. */
   markers: Record<string, Record<string, unknown>>;
 }
 
 const newId = () => crypto.randomUUID();
 
-/** True once a widget's old toggles have become Connections. */
 export const isLegacyMigrated = (config: object | undefined): boolean =>
   (config as Record<string, unknown> | undefined)?.[
     LEGACY_CONNECTIONS_MARKER
   ] === true;
 
-/** Old toggles still apply without the flag, or while the widget is not migrated. */
 export const usesLegacyToggles = (
   connectionsOn: boolean,
   config: object | undefined
@@ -44,7 +38,6 @@ export const usesLegacyToggles = (
 
 const isMarked = (w: WidgetData) => isLegacyMigrated(w.config);
 
-// Toggles a widget already converted; null for a widget marked before the list existed, which counts as all done.
 const doneToggles = (w: WidgetData): Set<string> | null => {
   if (!isMarked(w)) return new Set();
   const done = (w.config as Record<string, unknown> | undefined)?.[
@@ -65,7 +58,6 @@ const sequence = (
   repeat,
 });
 
-// The Connections a board's unconverted old toggles stand for, or null when there are none.
 export const convertLegacyConnections = (
   board: Dashboard
 ): LegacyConversion | null => {
@@ -94,10 +86,8 @@ export const convertLegacyConnections = (
   };
   const timer = first('time-tool');
 
-  // Pickers that the first Timer triggers and that also start it back; found up front so widget order can't split the loop in two.
   const loopPartners = new Set<string>();
   const timerDone = timer ? doneToggles(timer) : null;
-  // Still open on both sides: the Timer's end toggle and the picker's auto-start.
   const openPair = (picker: WidgetData | undefined, end: string) =>
     !!picker &&
     !!timerDone &&
@@ -167,7 +157,6 @@ export const convertLegacyConnections = (
         keys.push('stations');
       }
       if (ends.length > 0) {
-        // Picker and Timer starting each other is one repeating loop, not two one-off Sequences.
         out.push(
           sequence(
             [[{ widgetId: w.id, action: 'start' }], ends],

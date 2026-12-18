@@ -17,9 +17,7 @@ import {
 } from './tourAuthors';
 import { Spinner } from '@/components/common/Spinner';
 
-/** The people who may record and publish web tours without being admins; admins add and remove them here. */
 export const TourAuthorsDialog: React.FC<{
-  /** The signed-in admin's email, recorded on each person they add. */
   adminEmail: string;
   onClose: () => void;
 }> = ({ adminEmail, onClose }) => {

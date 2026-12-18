@@ -503,7 +503,6 @@ describe('metadata mirrors', () => {
     );
     expect(meta.districtOrigin).toEqual(['item-a', 'item-b', 'item-c']);
     expect(meta.districtLinkedItemId).toBe('item-a');
-    // Questions rewritten without their marks still keep the recorded origin.
     const rewritten = buildMetadata(
       'quiz',
       { ...content, questions: [q('1')], bankSlots: [] },

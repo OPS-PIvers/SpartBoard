@@ -38,10 +38,6 @@ describe('makeRestrictedGroups', () => {
       ...['c', 'd', 'e', 'f', 'g', 'h', 'i'].map((id) => student(id)),
     ];
 
-    // The greedy placer isn't guaranteed to hit a satisfying layout on every
-    // shuffle, but when it does succeed (unsatisfied === 0) the restricted
-    // pair must never share a group. Across many runs the success rate
-    // should be overwhelming for this easy instance.
     let successes = 0;
     for (let i = 0; i < 30; i++) {
       const { groups, unsatisfied } = makeRestrictedGroups(students, 3);
@@ -64,7 +60,6 @@ describe('makeRestrictedGroups', () => {
   });
 
   it('still produces groups but reports unsatisfied when no layout satisfies all restrictions', () => {
-    // Three students, all mutually restricted, forced into a single group of 3.
     const students = [
       student('a', ['b', 'c']),
       student('b', ['a', 'c']),
@@ -77,8 +72,6 @@ describe('makeRestrictedGroups', () => {
   });
 
   it('tolerates asymmetric restriction data without crashing', () => {
-    // Raw one-sided restriction — the widget normalizes this on save, but the
-    // group-maker shouldn't throw if it receives un-normalized input.
     const students = [
       student('a', ['b']),
       student('b'),

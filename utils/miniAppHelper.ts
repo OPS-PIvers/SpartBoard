@@ -1,10 +1,7 @@
-// The `window.SpartBoard` helper injected into v2 Mini App frames (docs/plans/shipped/MINI_APP_RESULTS.md D2, D3).
-
 export const MINI_APP_HELPER_VERSION = 1;
 export const MAX_RESULT_ITEMS = 200;
 export const MAX_RESULT_BYTES = 20_000;
 
-/** Host -> frame: the app's settings; frame -> host: a submit request; host -> frame: its outcome. */
 export const MSG_INIT = 'SPART_MINIAPP_INIT';
 export const MSG_SUBMIT = 'SPART_MINIAPP_SUBMIT';
 export const MSG_SUBMIT_RESULT = 'SPART_MINIAPP_SUBMIT_RESULT';
@@ -13,11 +10,9 @@ export const MSG_LEGACY_RESULT = 'SPART_MINIAPP_RESULT';
 export interface MiniAppInitPayload {
   submissionsEnabled: boolean;
   timeMultiplier?: number | 'unlimited';
-  /** v2 only: null = unlimited. */
   attemptsLeft?: number | null;
 }
 
-/** Frame-side check of the result shape (D3); mirrors functions/src/miniAppGrading.ts parseMiniAppResult. */
 export const RESULT_VALIDATOR_SOURCE = `function (result) {
   if (typeof result !== 'object' || result === null || Array.isArray(result))
     return 'The result must be an object.';
@@ -54,7 +49,6 @@ export const RESULT_VALIDATOR_SOURCE = `function (result) {
   return null;
 }`;
 
-// Runs inside the sandboxed frame, so it is plain ES5 source.
 const HELPER_SOURCE = `(function () {
   if (window.SpartBoard) return;
   var validate = ${RESULT_VALIDATOR_SOURCE};
@@ -144,7 +138,6 @@ const HELPER_SOURCE = `(function () {
 
 export const miniAppHelperSource = (): string => HELPER_SOURCE;
 
-/** Puts the helper first in the document's head so the app's own scripts can call it. */
 export function injectMiniAppHelper(html: string): string {
   return injectIntoHead(
     html,
@@ -152,7 +145,6 @@ export function injectMiniAppHelper(html: string): string {
   );
 }
 
-// The sandbox has no origin, so localStorage throws; apps get storage that lasts until the frame reloads.
 const STORAGE_SHIM_SOURCE = `(function () {
   function memory() {
     var d = new Map();
@@ -172,7 +164,6 @@ const STORAGE_SHIM_SOURCE = `(function () {
   });
 })();`;
 
-/** Gives the app in-memory localStorage and sessionStorage, which the sandboxed frame otherwise refuses. */
 export function injectStorageShim(html: string): string {
   return injectIntoHead(
     html,
@@ -193,7 +184,6 @@ const CONTEXT_MENU_GUARD_SOURCE = `(function () {
   }, true);
 })();`;
 
-/** Adds the listener the parent page switches on to block the right-click menu inside the app. */
 export function injectContextMenuGuard(html: string): string {
   return injectIntoHead(
     html,

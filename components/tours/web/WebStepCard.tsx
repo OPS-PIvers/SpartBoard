@@ -36,7 +36,6 @@ import { stopsForAuthor } from './handoff';
 import { MAX_CHECK_VALUE } from './extensionProtocol';
 import { Select } from '@/components/common/Select';
 
-// Clues playback can do without; the address, title and tip stay.
 const REMOVABLE: ReadonlySet<ReviewField> = new Set([
   'role',
   'name',
@@ -63,14 +62,12 @@ const CHECK_TONE: Record<WebTourCheckResult, string> = {
   none: 'bg-red-100 text-red-800',
 };
 
-/** The selected web step: Title, Tip, Type and its target; recorded clues and the note for Claude under More. */
 export const WebStepCard: React.FC<{
   step: WebStep;
   matcher: NameMatcher | null;
   canFix: boolean;
   fix: WebTourSuggestion | null;
   result: WebTourCheckResult | null;
-  /** The admin confirmed this step's weak match is the right element. */
   confirmed?: boolean;
   onConfirm?: (on: boolean) => void;
   onChange: (step: WebStep, field?: string) => void;
@@ -100,7 +97,6 @@ export const WebStepCard: React.FC<{
     (e) => e.field !== 'label' && e.field !== 'text'
   );
   const weak = result !== 'found' && !confirmed && needsFixOnSite(step);
-  // The target's name, highlighted like its clue when it holds student data.
   const targetEntry = TARGET_FIELDS.map((f) =>
     clues.find((e) => e.field === f && e.value.trim())
   ).find(Boolean);

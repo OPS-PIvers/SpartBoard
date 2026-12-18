@@ -9,10 +9,8 @@ export interface ParsedClassTitle {
 
 const TERM_RE = /^\(\s*([A-Z]{1,3}\d{0,2})\s*\)\s*/i;
 const TRAILING_PERIOD_RE = /\s*\(\s*(\d{1,2}[A-Z]?)\s*\)\s*$/i;
-// A name word has a lowercase letter, so all-caps course text like "CHOIR, A" is never read as a teacher.
 const NAME = "[A-Z][A-Za-z'’-]*[a-z][A-Za-z'’-]*";
 const GIVEN = `(?:[A-Z]\\.?|${NAME})`;
-// "Erickson, T /Frie/Ivers/Nohner " or "De La Cruz, K ": surname, initial, optional /co-teachers.
 const TEACHERS_RE = new RegExp(
   `^${NAME}(?:\\s${NAME}){0,2},\\s*${GIVEN}(?:\\s*\\/\\s*${NAME}(?:,\\s*${GIVEN})?)*(?:\\s+|$)`
 );
@@ -69,7 +67,6 @@ const titleWord = (word: string, isFirst: boolean): string => {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
-/** Title-cases an all-caps SIS course name; leaves mixed-case names alone. */
 export const tidyCourseCase = (course: string): string => {
   if (/[a-z]/.test(course)) return course;
   let first = true;
@@ -80,7 +77,6 @@ export const tidyCourseCase = (course: string): string => {
   });
 };
 
-/** Splits an SIS class title like "(S1) Erickson, T /Frie ENGLISH I A(2)" into term, course and period. */
 export const parseClassTitle = (
   title: string,
   periods: readonly string[] = []
@@ -105,7 +101,6 @@ export const parseClassTitle = (
   };
 };
 
-/** A short roster name like "English I A (P2)", or null when the title doesn't look like an SIS title. */
 export const cleanClassLinkName = (
   cls: Pick<ClassLinkClass, 'title' | 'periods'>
 ): string | null => {
@@ -127,7 +122,6 @@ const countNames = (names: Map<string, string>): Map<string, number> => {
   return counts;
 };
 
-/** Clean names keyed by sourcedId; repeats get their class code, and any still repeated keep the full title. */
 export const buildCleanClassNames = (
   classes: readonly ClassLinkClass[]
 ): Map<string, string> => {

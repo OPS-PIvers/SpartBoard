@@ -6,15 +6,12 @@ import { useStorage } from '@/hooks/useStorage';
 import { NotebookItem, SharedNotebook } from '@/types';
 import { storageObjectPath } from '@/utils/storageObjectPath';
 
-/** File extension for a fetched blob, derived from its MIME type. */
 const extForBlob = (blob: Blob, fallback: string): string => {
   const subtype = blob.type.split('/')[1] ?? '';
   if (!subtype) return fallback;
-  // image/svg+xml -> svg; image/jpeg -> jpeg, etc.
   return subtype.replace('+xml', '').split(';')[0] || fallback;
 };
 
-/** Shared pages and assets must be the app's own uploads under a user folder. */
 const isAppStorageUrl = (url: string): boolean => {
   if (!/^https:/i.test(url)) return false;
   const path = storageObjectPath(
@@ -24,7 +21,6 @@ const isAppStorageUrl = (url: string): boolean => {
   return !!path && path.startsWith('users/');
 };
 
-/** Notebook files are pictures; older uploads carry no type at all. */
 const isNotebookFileType = (type: string): boolean => {
   const mime = type.split(';')[0].trim().toLowerCase();
   return (
@@ -34,16 +30,6 @@ const isNotebookFileType = (type: string): boolean => {
   );
 };
 
-/**
- * Publish + import SMART Notebooks for staff sharing.
- *
- * Sharing writes a `/shared_notebooks/{shareId}` doc that references the
- * author's existing Storage download URLs (no file duplication — the token in
- * each URL grants cross-user read). Importing makes a self-contained COPY: the
- * shared pages/assets are downloaded and re-uploaded into the importer's own
- * Storage so their notebook is independent of the original (a future "synced"
- * mode would instead reference the share doc live).
- */
 export const useNotebookSharing = () => {
   const { user } = useAuth();
   const { uploadFile, deleteFile } = useStorage();
@@ -57,7 +43,6 @@ export const useNotebookSharing = () => {
         assetUrls: notebook.assetUrls ?? [],
         originalAuthor: user.uid,
         sharedAt: Date.now(),
-        // Firestore rejects `undefined`; only include optional arrays when present.
         ...(notebook.sections && notebook.sections.length > 0
           ? { sections: notebook.sections }
           : {}),
@@ -84,14 +69,9 @@ export const useNotebookSharing = () => {
       const newId = crypto.randomUUID();
       const basePath = `users/${user.uid}/notebooks/${newId}`;
 
-      // Track every blob we upload so we can delete them if a later step (a
-      // failed upload, or the Firestore write) throws — otherwise a partial
-      // import leaks orphaned Storage objects (quota cost).
       const uploadedStoragePaths: string[] = [];
 
       try {
-        // Download each shared blob and re-upload it under the importer's path
-        // so the copy is self-contained (independent of the original author).
         const copyBlobs = async (
           urls: string[],
           prefix: string,

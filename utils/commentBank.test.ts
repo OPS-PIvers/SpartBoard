@@ -150,7 +150,6 @@ describe('highlight tags', () => {
     );
     expect(second.bankComments?.map((t) => t.itemId)).toEqual(['a', 'c']);
     expect(second.comment).toBe('Look here. Try active voice.');
-    // Color only follows the first bank item on a highlight.
     expect(second.highlightColor).toBeUndefined();
     expect(bankTogglePatch({ comment: 'x' }, a, bank).highlightColor).toBe(
       'pink'

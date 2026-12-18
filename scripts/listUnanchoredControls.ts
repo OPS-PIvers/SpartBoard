@@ -1,5 +1,3 @@
-// Inventory of existing teacher-facing controls with no live-tour anchor, for the anchor mapper sweep: node scripts/listUnanchoredControls.ts [--json] [path-prefix...]
-
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -5,10 +5,6 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import { Dashboard, WidgetData, WidgetType } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: {
@@ -93,12 +89,6 @@ vi.mock('@/hooks/useSharedCollection', () => ({
 }));
 
 vi.mock('firebase/firestore', async (importOriginal) => {
-  // Real module reference so any unmocked Firestore function (e.g. helpers
-  // imported transitively by deeper modules) still resolves to its real
-  // implementation. We override only the functions DashboardContext calls
-  // directly outside the useFirestore abstraction — primarily the
-  // dock-hydration path that reads userProfile via doc()/getDoc() and
-  // persists via setDoc().
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
     ...actual,
@@ -121,10 +111,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
 });
-
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
 
 interface ContextSnapshot {
   dashboards: Dashboard[];
@@ -163,10 +149,6 @@ function setup() {
   );
   return stateRef;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function makeWidget(
   id: string,
@@ -207,10 +189,6 @@ async function pushSnapshot(dashboards: Dashboard[]): Promise<void> {
     await Promise.resolve();
   });
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('DashboardContext removeWidgets regression tests', () => {
   beforeEach(() => {
@@ -291,7 +269,7 @@ describe('DashboardContext removeWidgets regression tests', () => {
       const widgets = stateRef.current?.activeDashboard?.widgets;
       expect(widgets?.length).toBe(1);
       expect(widgets?.[0].id).toBe('w2');
-      expect(widgets?.[0].groupId).toBeUndefined(); // Dissolved
+      expect(widgets?.[0].groupId).toBeUndefined();
     });
   });
 
@@ -315,14 +293,11 @@ describe('DashboardContext removeWidgets regression tests', () => {
 
   it('handles multiple groups and mixed removal', async () => {
     const stateRef = setup();
-    // Group A: 2 members -> will dissolve if 1 removed
     const wA1 = makeWidget('wA1', 'group-A');
     const wA2 = makeWidget('wA2', 'group-A');
-    // Group B: 3 members -> will preserve if 1 removed
     const wB1 = makeWidget('wB1', 'group-B');
     const wB2 = makeWidget('wB2', 'group-B');
     const wB3 = makeWidget('wB3', 'group-B');
-    // No group
     const wC1 = makeWidget('wC1');
 
     await pushSnapshot([makeDashboard([wA1, wA2, wB1, wB2, wB3, wC1])]);
@@ -339,9 +314,9 @@ describe('DashboardContext removeWidgets regression tests', () => {
       const resB2 = widgets?.find((w) => w.id === 'wB2');
       const resB3 = widgets?.find((w) => w.id === 'wB3');
 
-      expect(resA2?.groupId).toBeUndefined(); // Dissolved
-      expect(resB2?.groupId).toBe('group-B'); // Preserved
-      expect(resB3?.groupId).toBe('group-B'); // Preserved
+      expect(resA2?.groupId).toBeUndefined();
+      expect(resB2?.groupId).toBe('group-B');
+      expect(resB3?.groupId).toBe('group-B');
     });
   });
 
@@ -380,10 +355,6 @@ describe('DashboardContext removeWidgets regression tests', () => {
     });
   });
 
-  // Regression: closing a pyramid used to strand its blooms-detail companion
-  // (config.parentWidgetId pointing back at the removed widget) on the board
-  // forever. removeWidget now cascades to companions instead of relying on
-  // the companion to self-detect its own orphaning.
   it('removeWidget cascades to a companion widget whose parentWidgetId points at it', async () => {
     const stateRef = setup();
     const pyramid = makeWidget('pyramid-1');
@@ -429,9 +400,6 @@ describe('DashboardContext removeWidgets regression tests', () => {
     });
   });
 
-  // Regression: the cascade is scoped to blooms-detail specifically — a
-  // different widget type independently using a `parentWidgetId` config key
-  // for an unrelated purpose must never be silently cascade-deleted.
   it('removeWidget does not cascade-delete a non-blooms-detail widget even with a matching parentWidgetId', async () => {
     const stateRef = setup();
     const pyramid = makeWidget('pyramid-1');

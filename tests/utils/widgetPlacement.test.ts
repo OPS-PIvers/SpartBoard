@@ -23,7 +23,6 @@ describe('findWidgetPlacement', () => {
       p.y < center.y + center.h &&
       center.y < p.y + 100;
     expect(overlaps).toBe(false);
-    // Nearest free spot sits flush beside the center widget, not in a corner.
     expect(Math.hypot(p.x + 100 - 500, p.y + 50 - 300)).toBeLessThan(250);
   });
 
@@ -80,7 +79,6 @@ describe('getVisibleBoardBounds', () => {
       pan: { x: 400, y: 0 },
     });
     expect(zoomed.maxX - zoomed.minX).toBeCloseTo((base.maxX - base.minX) / 2);
-    // Panning right reveals the board's left side.
     expect((zoomed.minX + zoomed.maxX) / 2).toBeLessThan(
       (base.minX + base.maxX) / 2
     );

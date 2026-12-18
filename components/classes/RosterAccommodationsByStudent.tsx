@@ -1,4 +1,3 @@
-// Accommodations tab of Edit Class: every student, with what their groups give and what is their own.
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +28,6 @@ export interface RosterAccommodationsByStudentProps {
   >;
   onAddStudents: () => void;
   onSharingChange?: (sharing: boolean) => void;
-  /** Support staff students only: who last changed each shared setting (S17). */
   changesByStudent?: Record<string, ChangesByKey>;
 }
 

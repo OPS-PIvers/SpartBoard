@@ -9,11 +9,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn().mockReturnValue({ googleAccessToken: 'test-token' }),
 }));
 
-// The panel reads its building list from `useAdminBuildings()`, which returns
-// `[]` for a no-org/provider-less render. An admin always has an org in real
-// usage, so mock the hook to return the real seed buildings — the second test
-// iterates `BUILDINGS` directly and expects each one toggled on. Individual
-// tests can override with `mockReturnValueOnce` (e.g. a legacy long-form id).
 const mockUseAdminBuildings = vi.fn<() => Building[]>(() => BUILDINGS);
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockUseAdminBuildings(),
@@ -109,14 +104,11 @@ describe('SoundboardConfigurationPanel', () => {
       <SoundboardConfigurationPanel config={config} onChange={handleChange} />
     );
 
-    // Click the first "All" button (one per library sound)
     const allButtons = screen.getAllByRole('button', { name: 'All' });
     fireEvent.click(allButtons[0]);
 
-    // Must be called exactly once — not once per building
     expect(handleChange).toHaveBeenCalledTimes(1);
 
-    // Every building must have the sound enabled
     const nextConfig = handleChange.mock.calls[0][0] as SoundboardGlobalConfig;
     BUILDINGS.forEach((building) => {
       expect(
@@ -126,8 +118,6 @@ describe('SoundboardConfigurationPanel', () => {
   });
 
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', () => {
-    // Saved config is canonically keyed ('schumann'), but this org's building
-    // doc still resolves to the legacy long-form id.
     mockUseAdminBuildings.mockReturnValueOnce([
       {
         id: 'schumann-elementary',
@@ -151,9 +141,6 @@ describe('SoundboardConfigurationPanel', () => {
 
     render(<SoundboardConfigurationPanel config={config} onChange={vi.fn()} />);
 
-    // If the lookup missed (raw-id bug), the per-building toggle would show
-    // unselected instead of reflecting the saved assignment. SOUND_LIBRARY[0]
-    // renders the first "K-2" grade-band button.
     const gradeBandButton = screen.getAllByRole('button', { name: 'K-2' })[0];
     expect(gradeBandButton.className).toContain('bg-brand-blue-primary');
   });

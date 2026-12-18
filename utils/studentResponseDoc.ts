@@ -15,12 +15,6 @@ import {
   type AssignmentSummary,
 } from '@/hooks/useStudentAssignments';
 
-/**
- * Where a student's own response/submission doc lives per kind.
- *   - 'auth-uid': doc id is the pseudonym uid (quiz, VA, GL, flashcards).
- *   - 'assignment-pseudonym': HMAC(uid, assignmentId) from `getAssignmentPseudonymV1` (mini-app).
- *   - 'none': no per-student doc (activity wall posts are random ids; projects keep group docs).
- */
 export type DocIdStrategy = 'auth-uid' | 'assignment-pseudonym' | 'none';
 
 export const DOC_ID_STRATEGY: Record<AssignmentSummary['kind'], DocIdStrategy> =
@@ -49,7 +43,6 @@ export const RESPONSE_SUBCOLLECTION: Record<
   writing: 'responses',
 };
 
-/** Kinds whose response doc can carry a per-student `resultsOverride`. */
 export const OVERRIDE_KINDS: ReadonlySet<AssignmentSummary['kind']> = new Set([
   'quiz',
   'video-activity',
@@ -60,7 +53,6 @@ export const OVERRIDE_KINDS: ReadonlySet<AssignmentSummary['kind']> = new Set([
 let pseudonymCacheOwnerUid: string | null = null;
 let pseudonymCache: Map<string, Promise<string>> = new Map();
 
-/** Per-(uid, sessionId) pseudonym, de-duplicated across rows for the page's lifetime. */
 export function getCachedPseudonym(
   sessionId: string,
   pseudonymUid: string
@@ -94,14 +86,12 @@ export function getCachedPseudonym(
   return promise;
 }
 
-/** True when this kind has a per-student doc worth reading. */
 export function hasResponseDoc(kind: AssignmentSummary['kind']): boolean {
   return (
     RESPONSE_SUBCOLLECTION[kind] !== null && DOC_ID_STRATEGY[kind] !== 'none'
   );
 }
 
-/** True when this row's turn-in state is read: a response-doc kind, or a project run taking submissions. */
 export function readsTurnIn(
   a: Pick<AssignmentSummary, 'kind' | 'studentSubmit'>
 ): boolean {
@@ -111,13 +101,11 @@ export function readsTurnIn(
   );
 }
 
-/** The student's own response doc data, or null when there is none. */
 export async function readStudentResponseDoc(
   assignment: Pick<AssignmentSummary, 'kind' | 'sessionId'>,
   pseudonymUid: string
 ): Promise<Record<string, unknown> | null> {
   if (assignment.kind === 'projects') {
-    // The group doc stands in for a response; the rules admit only this membership query.
     const snap = await getDocs(
       query(
         collection(db, 'project_runs', assignment.sessionId, 'groups'),

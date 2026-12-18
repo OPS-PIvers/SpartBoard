@@ -2,7 +2,6 @@ import type { Plc } from '@/types';
 
 export interface SharingStepValue {
   plcMode: boolean;
-  /** Chosen PLC id; '' means none picked yet. */
   plcId: string;
 }
 
@@ -10,13 +9,11 @@ export interface SharingStepContext {
   plcs: readonly Plc[];
 }
 
-/** D10: shown only for teachers in a PLC when the assignment collects work. */
 export const isSharingStepAvailable = (
   plcs: readonly Plc[],
   kind: 'work' | 'resource'
 ): boolean => plcs.length > 0 && kind === 'work';
 
-/** Explicit choice wins, a sole PLC auto-selects, a stale id resolves to none. */
 export const resolveSharingPlc = (
   value: SharingStepValue,
   plcs: readonly Plc[]
@@ -32,7 +29,6 @@ export const formatSharingValue = (
   return plc ? `Shared with ${plc.name}` : 'Not shared';
 };
 
-/** Sharing is on with several PLCs and none picked yet, so the results would go nowhere. */
 export const sharingNeedsPlc = (
   value: SharingStepValue,
   plcs: readonly Plc[]

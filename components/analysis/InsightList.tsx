@@ -10,7 +10,6 @@ const TONE_DOT: Record<GradebookInsight['tone'], string> = {
   info: 'bg-brand-blue-primary',
 };
 
-/** D31 Needs attention list; each row opens the view that explains it. */
 export const InsightList: React.FC<{
   insights: GradebookInsight[];
   onSelect: (insight: GradebookInsight) => void;

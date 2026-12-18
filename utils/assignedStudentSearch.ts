@@ -5,14 +5,11 @@ import {
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
 
-/** What an assignment tells us about who it reached. */
 export interface AssignedTargets extends PickedTargetFields {
   periodAccess?: Record<string, { rosterId?: string }>;
-  /** Students skipped at assign time. */
   excludedTargets?: StudentTargetRef[];
 }
 
-/** Tells whether a typed name is one of an assignment's students. */
 export type StudentMatcher = (a: AssignedTargets) => boolean;
 
 const fold = (s: string): string =>
@@ -43,17 +40,12 @@ const runRosterIds = (a: AssignedTargets): string[] => [
   ]),
 ];
 
-/**
- * One pass over the class lists per query; each assignment then checks its classes and picks.
- * Null when the query is empty or no student's name holds it.
- */
 export function studentMatcher(
   rosters: readonly ClassRoster[],
   query: string
 ): StudentMatcher | null {
   const q = fold(query);
   if (!q) return null;
-  // Per class: the matching students' target keys ('' when a student has no key).
   const hits = new Map<string, Set<string>>();
   for (const r of rosters) {
     for (const s of r.students) {
@@ -75,7 +67,6 @@ export function studentMatcher(
       [...set].some((k) => k === '' || !skipped.has(k));
     const picked = (set: Set<string>) =>
       !!picks && [...set].some((k) => k !== '' && picks.has(k));
-    // A picked-only run can reach a student on any class list.
     if (a.targetMode === 'students')
       return !!picks && [...hits.values()].some(picked);
     const narrowed = new Set(a.studentTargetClassIds ?? []);

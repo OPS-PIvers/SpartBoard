@@ -6,7 +6,6 @@ import {
   stageScale,
 } from './pictureTarget';
 
-// A 100x50 target in the middle of the assumed 1440x900 window: crop 640x450.
 const centred = { x: 670 / 1440, y: 425 / 900, w: 100 / 1440, h: 50 / 900 };
 const cropPicture = { w: 1280, h: 900 };
 
@@ -39,7 +38,6 @@ describe('stagePlacement', () => {
   });
 
   it('draws no ring when the picture is not the shape the estimate expects', () => {
-    // Recorded in a narrower window: the real crop was clamped, so the shapes differ.
     const p = stagePlacement({ w: 1280, h: 720 }, { box: centred });
     expect(p.rect).toBeNull();
     expect(p.source).toBe('none');
@@ -67,7 +65,6 @@ describe('stageScale', () => {
   });
 
   it('never magnifies the picture past its limit', () => {
-    // A 1x capture: 640 picture pixels shown 1.5x at most, however big the room.
     expect(stageScale({ w: 640, h: 450 }, 640, { w: 4000, h: 4000 })).toBe(
       MAX_MAGNIFY
     );

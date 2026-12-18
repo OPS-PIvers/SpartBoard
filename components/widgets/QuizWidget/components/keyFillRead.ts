@@ -1,5 +1,3 @@
-/** Reading a key file on its own into a fill for the review (R17). */
-
 import type { QuizQuestion } from '@/types';
 import {
   fillSavedQuizKey,
@@ -20,7 +18,6 @@ export type FillFromKey = (
   items: readonly KeyItem[]
 ) => SavedKeyFill;
 
-/** Reads the key and works out the fill; the quiz itself is untouched. */
 export async function readKeyFill(
   questions: readonly QuizQuestion[],
   key: UploadedDocument,

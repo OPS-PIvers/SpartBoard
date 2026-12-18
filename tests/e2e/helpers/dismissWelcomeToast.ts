@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-// The first-run "Welcome! Board created" toast overlaps the drawer's tab bar; clear it before clicking there.
 export const dismissWelcomeToast = async (page: Page): Promise<void> => {
   const toast = page
     .getByRole('status')

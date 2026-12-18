@@ -1,8 +1,3 @@
-// The `unlicensed` claim (functions/src/signInLicense.ts) keeps a district with no license out of its own user docs.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

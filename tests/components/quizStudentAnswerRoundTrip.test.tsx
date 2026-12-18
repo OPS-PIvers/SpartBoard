@@ -1,11 +1,3 @@
-/**
- * THE GATE (plan §11 PR1). For MC, Matching and Ordering, with
- * `hiddenOptionIdsByQuestion` AND the seeded shuffle active, the English string
- * written for a locale-L selection equals a monolingual student's for the same
- * displayed option. Exercises the real chain: toPublicQuestion →
- * applyHiddenOptions → shuffleQuestionForStudent → toDisplayAnswer →
- * toCanonicalAnswer.
- */
 import { describe, it, expect } from 'vitest';
 import type {
   QuestionTranslation,
@@ -72,14 +64,12 @@ const translations: Record<string, Record<string, QuestionTranslation>> = {
   },
 };
 
-/** The client transform chain QuizStudentApp runs over one published question. */
 const forStudent = (
   published: QuizPublicQuestion,
   hidden: Record<string, string[]> | undefined
 ): QuizPublicQuestion =>
   shuffleQuestionForStudent(applyHiddenOptions(published, hidden), SEED);
 
-/** The field the student picks from, per type. */
 const pickField = (q: QuizPublicQuestion) =>
   q.type === 'MC'
     ? 'choices'
@@ -97,16 +87,12 @@ describe('the English answer a locale student writes', () => {
   it.each(cases)(
     '%s: equals what a monolingual student writes for the same displayed option',
     (_name, question, hidden) => {
-      // ONE publish, two students on the same session doc — exactly production.
       const published = toPublicQuestion(question, translations[question.id]);
       const served = forStudent(published, hidden);
       const field = pickField(served);
       const english = served[field] ?? [];
       const labels = served.localized?.[LOCALE][field] ?? [];
 
-      // What each component emits when the student picks slot `i`, in the space
-      // that student is reading: MC a bare value, Ordering a '|' sequence,
-      // Matching `term:def` pairs built from matchingLeft + the picked option.
       const emit = (values: string[], leftTerms: string[], i: number) => {
         if (served.type === 'MC') return values[i];
         if (served.type === 'Ordering') return values.join('|');
@@ -117,8 +103,6 @@ describe('the English answer a locale student writes', () => {
 
       english.forEach((_en, i) => {
         const writtenByMonolingual = emit(english, englishLeft, i);
-        // The Spanish student picks the same slot, reads a Spanish label, and
-        // the boundary converts it back before anything reaches Firestore.
         const writtenByTranslated = toCanonicalAnswer(
           served,
           LOCALE,
@@ -142,8 +126,6 @@ describe('the English answer a locale student writes', () => {
       const labels = served.localized?.[LOCALE][field] ?? [];
       expect(labels).toHaveLength(english.length);
 
-      // The English<->Spanish pairing is fixed by the source arrays and must
-      // survive both the hidden-option filter and the per-student shuffle.
       const source = toPublicQuestion(question, translations[question.id]);
       const pairing = new Map(
         (source[field] ?? []).map((en, i) => [

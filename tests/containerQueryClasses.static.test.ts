@@ -3,10 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Tailwind 3 here has no container-queries plugin, so `@container` and `@[Npx]:` classes compile to nothing.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = ['components', 'context', 'hooks', 'App.tsx'];
-// `[@container(...)]:` arbitrary variants and raw CSS `@container (...)` rules are fine.
 const DEAD_CLASS =
   /(?<![[\w])@(?:\[[^\]\s]+\]:|container(?=[\s"'`/]))(?!\s*\()/;
 

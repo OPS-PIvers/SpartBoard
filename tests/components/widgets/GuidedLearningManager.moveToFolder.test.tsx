@@ -1,7 +1,3 @@
-// Regression test: the row kebab's "Move to folder" picker hands the folder
-// picker an unprefixed set id, so routing it through the drop handler (which
-// requires a "personal:" prefix) silently dropped every move.
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -108,9 +104,7 @@ describe('GuidedLearningManager — move to folder', () => {
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByText('Move to folder'));
 
-    // Scoped to the picker — the folder sidebar lists the same name.
     const picker = await screen.findByRole('dialog');
-    // Unprefixed set id — the picker never sees the "personal:" grid id.
     await user.click(within(picker).getByText('Schoology Guides'));
     expect(moveItem).toHaveBeenCalledWith('set-1', 'folder-1');
   });

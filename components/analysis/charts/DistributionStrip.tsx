@@ -3,11 +3,8 @@ import React from 'react';
 export interface DistributionStripRow {
   id: string;
   label: React.ReactNode;
-  /** Every classmate's percent, no names. */
   values: number[];
-  /** This student's percent, or null. */
   mark: number | null;
-  /** Right-hand text, e.g. the score or "Excused". */
   text: React.ReactNode;
   title?: string;
 }
@@ -17,7 +14,6 @@ const PAD = 4;
 const x = (v: number) =>
   PAD + (Math.max(0, Math.min(100, v)) / 100) * (W - PAD * 2);
 
-/** Comparison card: classmates as grey dots, the student as the blue dot. */
 export const DistributionStrip: React.FC<{
   rows: DistributionStripRow[];
   wrapMark?: (node: React.ReactElement) => React.ReactNode;

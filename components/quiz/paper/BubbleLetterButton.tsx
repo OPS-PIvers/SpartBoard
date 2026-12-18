@@ -1,6 +1,5 @@
 import React from 'react';
 
-/** right/wrong ring a picked bubble; key rings the right answer the student missed. */
 export type BubbleVerdict = 'right' | 'wrong' | 'key';
 
 const VERDICT_RING: Record<BubbleVerdict, string> = {
@@ -9,7 +8,6 @@ const VERDICT_RING: Record<BubbleVerdict, string> = {
   key: 'ring-2 ring-emerald-600 ring-offset-1',
 };
 
-/** One round letter bubble, as paper import review and the grader show it. */
 export const BubbleLetterButton: React.FC<
   Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
     letter: string;

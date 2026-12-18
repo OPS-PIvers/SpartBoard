@@ -98,13 +98,9 @@ beforeEach(() => {
   useAuthMock.mockReturnValue({
     user: { uid: ADMIN_UID, email: ADMIN_EMAIL },
   });
-  // Default: onSnapshot returns an unsubscribe fn
   mockOnSnapshot.mockReturnValue(() => undefined);
 });
 
-// ---------------------------------------------------------------------------
-// Admin mode
-// ---------------------------------------------------------------------------
 describe('usePlcResources({ asAdmin: true })', () => {
   it('subscribes to the plc_resources collection', () => {
     renderHook(() => usePlcResources({ asAdmin: true }));
@@ -117,9 +113,6 @@ describe('usePlcResources({ asAdmin: true })', () => {
 
   it('bounds the whole-collection admin listen with orderBy + limit', () => {
     renderHook(() => usePlcResources({ asAdmin: true }));
-    // The unbounded admin curation listen is capped so it can't stream the
-    // entire collection. `orderBy('createdAt','desc')` keeps the truncation
-    // deterministic (the newest N).
     expect(mockOrderBy).toHaveBeenCalledWith('createdAt', 'desc');
     expect(mockLimit).toHaveBeenCalledWith(500);
   });
@@ -189,7 +182,6 @@ describe('usePlcResources({ asAdmin: true })', () => {
     expect(typeof written.createdAt).toBe('number');
     expect(typeof written.updatedAt).toBe('number');
     expect(written.createdAt).toBe(written.updatedAt);
-    // scope==='all' forces plcIds to []
     expect(written.plcIds).toEqual([]);
   });
 
@@ -220,7 +212,6 @@ describe('usePlcResources({ asAdmin: true })', () => {
     });
 
     expect(mockDeleteDoc).toHaveBeenCalledTimes(1);
-    // mockDoc with two segments returns them joined: 'plc_resources/res-99'
     expect(mockDeleteDoc).toHaveBeenCalledWith('plc_resources/res-99');
   });
 
@@ -262,7 +253,6 @@ describe('usePlcResources({ asAdmin: true })', () => {
 
     const { result } = renderHook(() => usePlcResources({ asAdmin: true }));
 
-    // Provide docs out of chronological order — the hook must sort newest-first.
     act(() => {
       cb(
         makeFakeSnap([
@@ -281,9 +271,6 @@ describe('usePlcResources({ asAdmin: true })', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// PLC member mode — merge/de-dupe
-// ---------------------------------------------------------------------------
 describe('usePlcResources({ plcId })', () => {
   it('creates two separate queries with the right where clauses', () => {
     renderHook(() => usePlcResources({ plcId: PLC_ID }));
@@ -301,7 +288,6 @@ describe('usePlcResources({ plcId })', () => {
 
     const { result } = renderHook(() => usePlcResources({ plcId: PLC_ID }));
 
-    // Query 1 (all-scope) returns resource r1
     act(() => {
       callbacks[0]?.(
         makeFakeSnap([
@@ -312,7 +298,6 @@ describe('usePlcResources({ plcId })', () => {
         ])
       );
     });
-    // Query 2 (selected-scope) also returns r1 plus r2
     act(() => {
       callbacks[1]?.(
         makeFakeSnap([
@@ -334,7 +319,6 @@ describe('usePlcResources({ plcId })', () => {
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
     });
-    // r1 should appear only once
     const ids = result.current.resources.map((r) => r.id);
     expect(ids.filter((id) => id === 'r1')).toHaveLength(1);
     expect(ids).toContain('r2');
@@ -385,7 +369,6 @@ describe('usePlcResources({ plcId })', () => {
 
     const { result } = renderHook(() => usePlcResources({ plcId: PLC_ID }));
 
-    // First, the all-scope query fails.
     act(() => {
       errCallbacks[0]?.(new Error('transient'));
     });
@@ -393,7 +376,6 @@ describe('usePlcResources({ plcId })', () => {
       expect(result.current.error).toBeInstanceOf(Error);
     });
 
-    // Then a successful snapshot arrives on the same query — error must clear.
     act(() => {
       nextCallbacks[0]?.(
         makeFakeSnap([

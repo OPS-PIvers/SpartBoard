@@ -11,7 +11,6 @@ export interface FlashcardSides {
 const imageOf = (url: string | undefined): string | undefined =>
   isFlashcardImageUrl(url) ? url : undefined;
 
-/** A card without a definition shows its term first and has no answer side. */
 export const getFlashcardSides = (
   card: FlashcardCard,
   showFirst: FlashcardSide
@@ -34,7 +33,6 @@ export const getFlashcardSides = (
   };
 };
 
-/** Write and Test need both sides of every card. */
 export const isTermOnlyDeck = (cards: readonly FlashcardCard[]): boolean =>
   cards.some((card) => !card.definition.trim());
 

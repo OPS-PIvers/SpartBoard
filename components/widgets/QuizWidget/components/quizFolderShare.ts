@@ -1,4 +1,3 @@
-// Quiz library's own PLC share paths (quizzes and the banks filed beside them) for folder sharing.
 import { useMemo } from 'react';
 import type { Plc, QuestionBankMetadata, QuizMetadata } from '@/types';
 import {
@@ -22,7 +21,6 @@ export interface QuizFolderShare {
     plcId: string,
     ownBanks?: readonly QuestionBankMetadata[]
   ) => Promise<void>;
-  /** Publishes the quiz's copy link (banks it draws from included); resolves to its URL. */
   shareLink?: (meta: QuizMetadata) => Promise<string>;
   shareBank: (
     meta: QuestionBankMetadata,
@@ -30,7 +28,6 @@ export interface QuizFolderShare {
   ) => Promise<QuestionBankMetadata>;
 }
 
-// Banks and quizzes share one folder tree, so bank ids carry a prefix.
 const BANK = 'bank:';
 
 function useQuizFolderPlcAdapter({
@@ -68,7 +65,6 @@ function useQuizFolderPlcAdapter({
     return {
       plcs: share.plcs,
       items,
-      // Quiz and bank shares are synced groups, so edits already reach the PLC.
       loadShared: async (plc, keepRemoved) => {
         const shared = new Map<string, number>();
         for (const [id, b] of bankById) {
@@ -86,7 +82,6 @@ function useQuizFolderPlcAdapter({
         }
         return shared;
       },
-      // Banks first, so quizzes that draw from them pass the shared-bank check.
       share: async (itemIds, plc) => {
         const sharedBanks = new Map<string, QuestionBankMetadata>();
         const bankIds = itemIds.filter((id) => bankById.has(id));
@@ -116,7 +111,6 @@ function useQuizFolderPlcAdapter({
   }, [share, userId, quizzes, banks, bankFolderOf, isDistrictCopy]);
 }
 
-/** Share with PLC for whole Quiz library folders (quizzes and banks). */
 export function useQuizFolderShare(
   share: QuizFolderShare | undefined,
   folderState: Pick<UseFoldersResult, 'folders' | 'setFolderPlcSync'>,
@@ -125,7 +119,6 @@ export function useQuizFolderShare(
   const adapter = useQuizFolderPlcAdapter({ ...opts, share });
   const { quizzes, isDistrictCopy } = opts;
   const shareLink = share?.shareLink;
-  // Banks have no copy link; a quiz's link carries the banks it draws from.
   const link = useMemo<FolderLinkAdapter | undefined>(() => {
     if (!shareLink) return undefined;
     const own = quizzes.filter((q) => !isDistrictCopy?.(q));

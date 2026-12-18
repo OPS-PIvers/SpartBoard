@@ -1,4 +1,3 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) the path report (?view=path-report) the district report (?view=district-report) the certificate check page (?view=certificate-check) and Event codes (?view=event-codes), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
@@ -389,7 +388,6 @@ const loadSamplePathReport = (): Promise<PathReportData> =>
     },
   });
 
-/** ?step=0 shows the first Part open; 1 to 5 finish that many Parts (the quiz at 92%). */
 export const LearningModuleDevHarness: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   if (params.get('view') === 'completed') {

@@ -89,7 +89,6 @@ describe('formFromLoadData on a real public form', () => {
       { text: 'Yes' },
       { text: 'No' },
     ]);
-    // No pictures drawn: two question pictures, the image item and five choice pictures.
     expect(read.form.leftOut).toMatchObject({
       date: 1,
       time: 1,

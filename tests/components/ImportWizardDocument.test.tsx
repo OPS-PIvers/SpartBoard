@@ -1,10 +1,4 @@
 import React from 'react';
-/**
- * The `'document'` import source and the optional editable review step
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D9, D10). Quiz is the only adapter that
- * uses either today, so these guard the shared wizard against the two ways a
- * test document arrives and against the review pane silently dropping edits.
- */
 
 import { describe, it, expect, vi } from 'vitest';
 import {
@@ -23,7 +17,6 @@ import type {
 import { DialogProvider } from '@/context/DialogContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
 
-// The real dialog shows the AI cost prompt.
 vi.unmock('@/context/useDialog');
 
 const withDialogs = ({ children }: { children: React.ReactNode }) => (
@@ -33,7 +26,6 @@ const withDialogs = ({ children }: { children: React.ReactNode }) => (
   </DialogProvider>
 );
 
-// Content sniffing opens the file with the real readers; these tests are about routing.
 vi.mock('@/utils/quizDocumentImport/uploadIntake', async () => {
   const actual = await vi.importActual<
     typeof import('@/utils/quizDocumentImport/uploadIntake')
@@ -47,7 +39,6 @@ vi.mock('@/utils/quizDocumentImport/uploadIntake', async () => {
 
 type FakeData = { rows: string[] };
 
-/** Put a file in the test zone and press Read, as a teacher does. */
 async function readTest(file: File) {
   fireEvent.change(screen.getByLabelText('Upload test questions'), {
     target: { files: [file] },
@@ -57,7 +48,6 @@ async function readTest(file: File) {
   fireEvent.click(read);
 }
 
-/** The key zone waits behind a link until the teacher asks for it. */
 function keyInput() {
   const link = screen.queryByRole('button', {
     name: 'Attach a separate answer key',
@@ -205,8 +195,6 @@ describe('ImportWizard — test document source', () => {
   it('keeps test documents out of the generic upload button', () => {
     const { adapter } = makeAdapter();
     renderWizard(adapter);
-    // That button is labelled "CSV" here, so offering .pdf/.docx/.rtf behind
-    // it would duplicate the dedicated tile under a name that fits neither.
     expect(
       screen.getByLabelText('Upload import file').getAttribute('accept')
     ).toBe('.csv');
@@ -218,8 +206,6 @@ describe('ImportWizard — test document source', () => {
   it('still reads a test document forced through the generic button', async () => {
     const { adapter, parseSpy } = makeAdapter();
     renderWizard(adapter);
-    // `accept` is only a hint, so a teacher can still pick a PDF there. It
-    // must reach the reader, never `file.text()`.
     fireEvent.change(screen.getByLabelText('Upload import file'), {
       target: { files: [PDF_BYTES] },
     });
@@ -300,8 +286,6 @@ describe('ImportWizard — busy state', () => {
 
     await readTest(PDF_BYTES);
 
-    // The old inline banner sat below the document tiles, off-screen until the
-    // teacher scrolled; this one covers the whole panel.
     const busy = await screen.findByRole('status');
     expect(busy.textContent).toMatch(/Importing/i);
     expect(busy.className).toContain('absolute');
@@ -313,8 +297,6 @@ describe('ImportWizard — busy state', () => {
 
   it('will not let the teacher close the wizard mid-read', async () => {
     const { adapter } = makeAdapter();
-    // Never resolves: the read is still in flight when the teacher tries to
-    // close.
     adapter.parse = (() =>
       new Promise(
         () => undefined
@@ -346,7 +328,6 @@ describe('ImportWizard — LMS exports', () => {
   it('does not offer an .imscc as a separate answer key', () => {
     const { adapter } = makeAdapter({ supportsKeyFile: true });
     renderWizard(adapter);
-    // An export carries its own answers, so it is never the key file.
     expect(keyInput().getAttribute('accept')).toBe(
       '.pdf,.docx,.odt,.rtf,.jpg,.jpeg,.png,.heic,.heif'
     );
@@ -493,8 +474,6 @@ describe('the optional answer key slot (D8)', () => {
     upload('Upload answer key', 'key.pdf');
     await screen.findByText('key.pdf');
 
-    // Closing and reopening starts a fresh import; last week's key silently
-    // marking this week's test would be invisible until a student's paper.
     rerender(
       <ImportWizard isOpen={false} onClose={vi.fn()} adapter={adapter} />
     );

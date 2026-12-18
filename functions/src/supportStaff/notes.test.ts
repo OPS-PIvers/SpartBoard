@@ -73,7 +73,6 @@ const FLAGS: Record<string, StubData> = {
   'global_permissions/support-notes': { enabled: true, accessLevel: 'public' },
 };
 
-// The para supports s1 in both teachers' Classes; a second staff member supports s1 with teacher B only.
 const seed = (): Record<string, StubData> => ({
   ...FLAGS,
   ...grant('para@x.org', 'tA', 's1'),
@@ -262,7 +261,6 @@ describe('reading Support notes', () => {
     await save(s, PARA, { teacherUids: ['tA'] });
     expect((await list(s, TEACHER_A)).notes).toHaveLength(1);
     expect((await list(s, TEACHER_B)).notes).toEqual([]);
-    // Staff attached only through the unchosen teacher's Class don't see it either.
     expect((await list(s, PARA2)).notes).toEqual([]);
     expect(s.deps.readNote).toHaveBeenCalledTimes(1);
   });
@@ -271,7 +269,6 @@ describe('reading Support notes', () => {
     const s = setup();
     await save(s, PARA, { teacherUids: ['tA'] });
     const [[path, pointer]] = s.pointers();
-    // Class key present, reader uid absent: still refused.
     s.stub.store.set(path, {
       ...pointer,
       classKeys: ['tA/c-tA', 'tB/c-tB'],
@@ -606,7 +603,6 @@ describe('latest note per student', () => {
 
 describe('year rollover', () => {
   it('lists note pointers and markers among the collections the purge deletes', () => {
-    // purgeOldSupportStaffDocs walks this list and deletes every doc from an earlier school year.
     expect(SUPPORT_STAFF_COLLECTIONS).toContain('support_notes');
     expect(SUPPORT_STAFF_COLLECTIONS).toContain('support_notes_seen');
   });

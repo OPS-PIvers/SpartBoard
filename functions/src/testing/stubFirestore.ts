@@ -1,6 +1,3 @@
-// In-memory Firestore stub covering the Admin SDK surface the PLC assessment functions use.
-// Test-only helper; nothing in the deployable barrel imports it.
-
 export type StubData = Record<string, unknown>;
 
 interface StubQueryOpts {
@@ -23,9 +20,7 @@ export interface StubQuery {
   where: (field: string, op: string, value: unknown) => StubQuery;
   orderBy: (field: string, dir?: 'asc' | 'desc') => StubQuery;
   limit: (n: number) => StubQuery;
-  /** A snapshot, or a document id under a documentId order. */
   startAfter: (snap: { ref: { path: string } } | string) => StubQuery;
-  /** Field masks are ignored: the stub returns whole docs. */
   select: (...fields: string[]) => StubQuery;
   get: () => Promise<{ docs: StubDocSnap[]; size: number; empty: boolean }>;
 }
@@ -58,7 +53,6 @@ export interface StubTx {
   delete: (ref: StubDocRef) => void;
 }
 
-/** Stands in for `FieldValue.delete()`: `update` removes a field set to it. */
 export const STUB_FIELD_DELETE = Object.freeze({ stubFieldDelete: true });
 
 export class AlreadyExistsError extends Error {
@@ -115,7 +109,6 @@ function matches(data: StubData, w: StubQueryOpts['where'][number]): boolean {
 const isPlainObject = (v: unknown): v is StubData =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Firestore `{ merge: true }`: nested maps merge, everything else replaces. */
 function deepMerge(base: StubData, patch: StubData): StubData {
   const out: StubData = { ...base };
   for (const [k, v] of Object.entries(patch)) {
@@ -129,14 +122,12 @@ export function makeStubFirestore(
   seed: Record<string, StubData> = {},
   { serialTransactions: serial = false }: { serialTransactions?: boolean } = {}
 ) {
-  // Real transactions on the same doc serialize; opt in to model that.
   let txQueue: Promise<unknown> = Promise.resolve();
   const store = new Map<string, StubData>();
   let autoId = 0;
   for (const [path, data] of Object.entries(seed)) store.set(path, { ...data });
   const writes: Array<{ op: string; path: string; data?: StubData }> = [];
   const reads: string[] = [];
-  // Server create times (ms) by doc path; a snap carries `createTime` only when set here.
   const createTimes = new Map<string, number>();
   const hooks: {
     beforeQuery?: (label: string) => Promise<void> | void;
@@ -166,7 +157,6 @@ export function makeStubFirestore(
     if (opts.after !== undefined) {
       const after = opts.after;
       const at = rows.findIndex((r) => r.path === after);
-      // Like Firestore, a deleted cursor doc still resumes after its key in path order.
       rows =
         at !== -1
           ? rows.slice(at + 1)
@@ -189,7 +179,6 @@ export function makeStubFirestore(
         where: [...opts.where, { field, op, value }],
       }),
     orderBy: (field, dir = 'asc') =>
-      // A documentId order only breaks ties (or is the default path order), so it keeps the first order.
       field === '__name__'
         ? makeQuery(label, candidates, opts)
         : makeQuery(label, candidates, { ...opts, orderBy: { field, dir } }),
@@ -333,7 +322,6 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
-    // A trailing read-options object (fieldMask) is ignored.
     getAll: (...refs: unknown[]) =>
       Promise.all(
         refs

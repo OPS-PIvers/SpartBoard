@@ -1,5 +1,3 @@
-// Playground Unpack (plan D28): turns a working widget's DOM into flat, editable Sketch Pieces.
-
 import type { WidgetType } from '@/types';
 import type {
   PieceCopy,
@@ -23,28 +21,17 @@ import {
 } from '@/utils/unpackMeasure';
 
 export interface UnpackOptions {
-  /** Matches on-screen text to its app string (utils/copyIndex). */
   matchCopy?: (text: string) => PieceCopy;
-  /** The widget's own module, recorded on every Piece that isn't a shared component. */
   sourceFile?: string;
-  /** Design pixels per CSS pixel inside the widget page; 1 when the widget is unscaled. */
   scale?: number;
-  /** Stops a runaway widget from flooding the Sketch. */
   maxPieces?: number;
   newId?: () => string;
-  /** Whether a component takes an `icon` prop; the first icon inside fills it. */
   hasIconProp?: (component: string) => boolean;
-  /** Set to true when the Piece limit cut the widget short. */
   stats?: { truncated: boolean };
-  /** Picks the lucide-react export that exists when an icon carries several names. */
   iconExists?: (name: string) => boolean;
-  /** False keeps the widget's classes as read, without checking them against what it shows. */
   measure?: boolean;
-  /** False places every Piece where it sits, so each one moves freely; rows and columns aren't kept. */
   flows?: boolean;
-  /** 'parts' takes shared components apart too, as a named box of measured Pieces, so they keep the widget's look. */
   components?: 'pieces' | 'parts';
-  /** Images and canvases already copied as data URLs (utils/unpackPicture). */
   pictures?: ReadonlyMap<Element, string>;
 }
 
@@ -57,7 +44,6 @@ const SKIP_TAGS = new Set([
   'META',
   'BR',
 ]);
-// The widget window's resize corners and grab strips: hit areas, not part of the widget.
 const WINDOW_HIT_AREAS = '.resize-handle, [data-inner-edge-strip]';
 
 const MEDIA_TAGS: Record<string, string> = {
@@ -127,7 +113,6 @@ const joinMatches = (tokens: string[], re: RegExp): string | undefined => {
 const lastMatch = (tokens: string[], re: RegExp): string | undefined =>
   tokens.filter((t) => re.test(t)).pop();
 
-/** Buckets an element's own Tailwind classes into the Sketch's style keys. */
 export function styleFromClasses(tokens: string[]): PieceStyle {
   const style: PieceStyle = {
     bg: tokens.filter((t) => /^bg-/.test(t) && !NON_COLOR_BG.test(t)).pop(),
@@ -167,11 +152,9 @@ export function styleFromClasses(tokens: string[]): PieceStyle {
   return style;
 }
 
-/** A computed colour as a Tailwind arbitrary-value class body, e.g. `[rgb(1,2,3)]`. */
 const arbitrary = (value: string): string =>
   `[${value.replace(/\s*,\s*/g, ',').replace(/\s+/g, '_')}]`;
 
-/** An element's classes, plus colours its inline style sets (widget accents), as arbitrary-value classes. */
 const ownStyle = (el: Element, cs: CSSStyleDeclaration): PieceStyle => {
   const style = styleFromClasses(classTokens(el));
   const inline = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
@@ -186,7 +169,6 @@ const ownStyle = (el: Element, cs: CSSStyleDeclaration): PieceStyle => {
     style.textColor = `text-${arbitrary(cs.color)}`;
   }
   if (!inline) return style;
-  // Widgets set these inline too; record the matching Tailwind class.
   const clamp = parseInt(inline.getPropertyValue('-webkit-line-clamp'), 10);
   if (!style.wrap && clamp > 0) style.wrap = `line-clamp-${clamp}`;
   else if (!style.wrap && inline.whiteSpace === 'nowrap') {
@@ -223,7 +205,6 @@ const isTransparent = (color: string): boolean =>
   /^rgba\([^)]*,\s*0(\.0+)?\)$/.test(color) ||
   /\/\s*0(\.0+)?%?\)$/.test(color);
 
-/** The class that cuts text short the way the widget does: an ellipsis or a line clamp. */
 const cutShort = (cs: CSSStyleDeclaration): string | undefined => {
   const clips = ['hidden', 'clip'].includes(cs.overflowX);
   if (cs.textOverflow === 'ellipsis' && clips && cs.whiteSpace === 'nowrap')
@@ -251,7 +232,6 @@ const hasVisualBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
   hasOutline(cs) ||
   classTokens(el).some((t) => /^(bg-|border|shadow)/.test(t));
 
-/** A drawing (a QR code, a timer ring) as a standalone SVG, when it fits a Piece's picture. */
 const drawingOf = (
   el: Element,
   cs: CSSStyleDeclaration
@@ -260,7 +240,6 @@ const drawingOf = (
   return url && url.length <= MAX_PICTURE ? { picture: url } : {};
 };
 
-// Boxes whose children flow as lines of text; a flex or grid box makes each child its own item.
 const FLOW_BOX =
   /^(block|inline-block|list-item|flow-root|table-cell|table-caption)$/;
 
@@ -314,7 +293,6 @@ const layoutFor = (
   };
 };
 
-/** True when a flex box redraws the children where they are now: in order, from the padding edge, one gap apart. */
 const flowsInPlace = (
   children: readonly { rect: Rect }[],
   layout: PieceLayout,
@@ -355,7 +333,6 @@ const flowsInPlace = (
   });
 };
 
-/** The lucide-react export an icon came from; its classes list the name and older aliases. */
 const lucideName = (
   el: Element,
   iconExists?: (name: string) => boolean
@@ -381,11 +358,9 @@ const directText = (el: Element): Text[] =>
 
 const cleanText = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
-/** Screen-reader-only text never shows, so it never becomes a Piece or a label. */
 const isScreenReaderOnly = (el: Element): boolean =>
   classTokens(el).includes('sr-only');
 
-/** The text a person sees inside an element, skipping hidden and screen-reader-only parts. */
 const visibleText = (el: Element, view: Window): string => {
   const parts: string[] = [];
   const visit = (node: Node) => {
@@ -435,12 +410,10 @@ const intersection = (a: Rect, b: Rect): Rect => {
   };
 };
 
-/** Pointer-events none set on the element itself, not inherited from a container. */
 const ownPointerEventsNone = (el: Element): boolean =>
   classTokens(el).includes('pointer-events-none') ||
   (el as HTMLElement).style?.pointerEvents === 'none';
 
-/** True when an element fills its parent, inside or over a thin border. */
 const coversParent = (el: Element, rect: Rect): boolean => {
   const up = el.parentElement?.getBoundingClientRect();
   const near = (a: number, b: number) => Math.abs(a - b) <= 4;
@@ -454,17 +427,12 @@ const coversParent = (el: Element, rect: Rect): boolean => {
 };
 
 type Draft = DraftBody & {
-  /** A shared component taken apart: its name and file. */
   name?: string;
   file?: string;
-  /** The page point of the clickable element this part draws. */
   at?: { x: number; y: number };
-  /** The element this part was read from, so Preview can find it again on the live widget. */
   el?: Element;
-  /** Which of the element's child nodes held this text, or -1 for the text inside its painted box. */
   node?: number;
 };
-/** Credits a taken-apart component's inner Pieces to its file, unless a nested component already claimed them. */
 const fromFile = (d: Draft, file: string): Draft => {
   if (d.file) return d;
   return d.kind === 'box' || d.kind === 'divider'
@@ -479,7 +447,6 @@ type DraftBody =
       layout?: PieceLayout;
       children: Draft[];
       visual: boolean;
-      /** Border widths, which absolutely placed children sit inside. */
       inset?: { left: number; top: number };
       picture?: string;
     }
@@ -502,7 +469,6 @@ type DraftBody =
 
 const DATE_FIELDS = ['date', 'time', 'datetime-local'];
 
-/** A date or time field's value as the browser shows it in US English, such as 12/06/2026 or 05:32 PM. */
 export const dateFieldText = (type: string, value: string): string => {
   const [, y, mo, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value) ?? [];
   const [, h, mi] = /(?:^|T)(\d{2}):(\d{2})/.exec(value) ?? [];
@@ -516,7 +482,6 @@ export const dateFieldText = (type: string, value: string): string => {
   return date && time ? `${date}, ${time}` : '';
 };
 
-/** Steps from `from` (or the body, marked by a leading slash) down to `el`, as index plus tag per level; undefined when `el` is outside the body. */
 export function elementPath(
   el: Element,
   from: Element | null,
@@ -537,7 +502,6 @@ export function elementPath(
   return at === body && from !== body ? `/${rel}` : rel;
 }
 
-/** Walks a working widget's DOM and returns flat Pieces for one Frame, root first. */
 export function unpackWidget(
   root: HTMLElement,
   frameId: string,
@@ -552,18 +516,14 @@ export function unpackWidget(
   const matchCopy = options.matchCopy ?? (() => ({ source: 'new' }) as const);
   let budget = maxPieces;
   const rootBox = root.getBoundingClientRect();
-  // A transform-scaled widget reports pre-transform font sizes; positions are already scaled.
   const visualScale =
     root.offsetWidth > 0 && rootBox.width > 0
       ? rootBox.width / root.offsetWidth
       : 1;
 
-  // A part scaled inside the widget (a zoomed slide) reads its own scale; the rest use the widget's.
   const ownScale = new WeakMap<CSSStyleDeclaration, number>();
-  // A turned or slanted part's linear transform, or null for none or a plain scale.
   const turnOf = (cs: CSSStyleDeclaration): DOMMatrix | null => {
     if (typeof DOMMatrix === 'undefined') return null;
-    // CSS turns by rotate, then scale, then transform (Tailwind 4 sets the first two on their own).
     const deg = /^(-?[\d.]+)deg$/.exec(cs.rotate ?? '');
     const sc = (cs.scale ?? 'none').split(/\s+/).map(Number);
     const hasTransform = !!cs.transform && cs.transform !== 'none';
@@ -575,7 +535,6 @@ export function unpackWidget(
     if (hasTransform) m = m.multiply(new DOMMatrix(cs.transform));
     return m.is2D && (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6) ? m : null;
   };
-  // A turned leaf keeps its own size and takes its turn as style, centred where it shows.
   const turned = (
     el: Element,
     cs: CSSStyleDeclaration,
@@ -588,7 +547,6 @@ export function unpackWidget(
     if (!m || drafts.length !== 1 || one.children.length || !ow || !oh)
       return drafts;
     if (one.kind !== 'box' && one.kind !== 'text') return drafts;
-    // A copied picture already shows the turn.
     if (one.kind === 'box' && one.picture) return drafts;
     const sx = Math.hypot(m.a, m.b);
     if (!sx) return drafts;
@@ -605,7 +563,6 @@ export function unpackWidget(
       .filter(Boolean)
       .join(' ');
     const r = el.getBoundingClientRect();
-    // The part's own size, at the scale its parent is shown at.
     const p = el.parentElement;
     const k =
       p && p.offsetWidth > 0
@@ -645,7 +602,6 @@ export function unpackWidget(
       ? measureStyle(candidate, cs, keys, probe, vs(cs) / scale)
       : candidate;
 
-  // A text run's box is its glyphs; a drawn block adds the line's leading, so grow the box to match.
   const lineBoxes = (
     r: Rect,
     firstLine: number | undefined,
@@ -656,7 +612,6 @@ export function unpackWidget(
     const extra = lh - firstLine;
     return { ...r, top: r.top - extra / 2, height: r.height + extra };
   };
-  // The back of a flip card: its turns add up to showing its reverse side.
   const facesAway = (el: Element): boolean => {
     if (typeof DOMMatrix === 'undefined') return false;
     let m = new DOMMatrix();
@@ -670,11 +625,9 @@ export function unpackWidget(
     }
     return m.m33 < 0;
   };
-  // A button, or a table cell set to middle, centres its lines.
   const centresText = (el: Element, cs: CSSStyleDeclaration): boolean =>
     el.tagName.toUpperCase() === 'BUTTON' ||
     (cs.display === 'table-cell' && cs.verticalAlign === 'middle');
-  // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
   const flowLines = (
     el: Element,
     cs: CSSStyleDeclaration,
@@ -730,7 +683,6 @@ export function unpackWidget(
     'leading',
   ];
 
-  // Text keeps the look it inherits from the widget page, since Pieces may not be nested the same way.
   const isOneLine = (node: Node): boolean => {
     const range = root.ownerDocument.createRange();
     range.selectNodeContents(node);
@@ -780,7 +732,6 @@ export function unpackWidget(
       if (!out[key]) delete out[key];
     }
     const measured = measure(out, cs, TEXT_KEYS);
-    // Measured text keeps its glyphs past a rounded box edge, as the widget does.
     if (
       probe &&
       !measured.overflow &&
@@ -790,7 +741,6 @@ export function unpackWidget(
     return measured;
   };
 
-  // Wrapped text that mixes looks (a bold phrase in a sentence) stays one Piece, so it wraps as the widget does.
   const RUN_KEYS: readonly MeasuredKey[] = [
     'textColor',
     'textSize',
@@ -806,7 +756,6 @@ export function unpackWidget(
       classTokens(el).some((t) => /^(inline-)?(flex|grid)$/.test(t))
     )
       return false;
-    // Mixed means text under two different elements, or a line break; one styled span alone stays its own Piece.
     let breaks = false;
     const holders = new Set<Element>();
     const ok = (node: Element): boolean => {
@@ -835,10 +784,8 @@ export function unpackWidget(
   ): PieceStyle | undefined => {
     if (p === el) return undefined;
     const pcs = view.getComputedStyle(p);
-    // A run reads at its line's scale.
     const lineScale = ownScale.get(cs);
     if (lineScale) ownScale.set(pcs, lineScale);
-    // Measured the same way as the line, so only real differences count.
     const candidate: PieceStyle = {};
     if (!probe) {
       const classes = styleFromClasses(classTokens(p));
@@ -932,7 +879,6 @@ export function unpackWidget(
       }
       text = runs.map((r) => r.text).join('');
     }
-    // Past 200 runs the Sketch keeps plain text.
     return { text, runs: runs.length <= 200 ? runs : [] };
   };
 
@@ -954,7 +900,6 @@ export function unpackWidget(
     };
   };
 
-  // The words a field shows: its value, its chosen option, or its placeholder in the placeholder's colour.
   const fieldWords = (
     el: Element,
     cs: CSSStyleDeclaration,
@@ -1002,7 +947,6 @@ export function unpackWidget(
     const lh = parseFloat(cs.lineHeight) * vs(cs);
     const line = Number.isFinite(lh) ? lh : inner.height;
     const multi = tag === 'TEXTAREA';
-    // A list shows a long choice cut short with an ellipsis.
     style.wrap = multi
       ? undefined
       : tag === 'SELECT'
@@ -1012,7 +956,6 @@ export function unpackWidget(
     if (!style.wrap) delete style.wrap;
     return {
       kind: 'text',
-      // A one-line field centres its line; a text box starts at the top.
       rect: multi
         ? inner
         : {
@@ -1026,7 +969,6 @@ export function unpackWidget(
     };
   };
 
-  // A checkbox or radio: a styled one reads as its box; the browser's own is drawn the way the browser draws it.
   const choice = (
     el: HTMLInputElement,
     cs: CSSStyleDeclaration,
@@ -1101,7 +1043,6 @@ export function unpackWidget(
     };
   };
 
-  // Icons draw with their stroke colour, which a stroke class can set apart from the text colour.
   const iconLook = (s: PieceStyle, cs: CSSStyleDeclaration): PieceStyle => {
     const out = measure(
       s.textColor ? { textColor: s.textColor } : {},
@@ -1115,7 +1056,6 @@ export function unpackWidget(
     return out;
   };
 
-  // Everything after the visibility and marker checks; `force` keeps a component as one box.
   const walkElement = (
     el: Element,
     cs: CSSStyleDeclaration,
@@ -1188,7 +1128,6 @@ export function unpackWidget(
           style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
           children: words ? [words] : [],
           visual: true,
-          // The words sit inside the field's border.
           ...(words
             ? {
                 inset: {
@@ -1209,7 +1148,6 @@ export function unpackWidget(
       (c) => !SKIP_TAGS.has(c.tagName.toUpperCase())
     );
     const style = ownStyle(el, cs);
-    // A faded wrapper (a disabled button) keeps its fade even when it paints nothing else.
     const visual =
       isRoot || force || hasVisualBox(el, cs) || parseFloat(cs.opacity) < 1;
 
@@ -1217,13 +1155,11 @@ export function unpackWidget(
       !isRoot && el.children.length > 0 && inlineOnly(el, cs)
         ? textRuns(el, cs)
         : null;
-    // A text-only element with its own background or border becomes a box holding a text run.
     if (((texts.length && !hasElementKids) || rich) && !hasVisualBox(el, cs)) {
       const text = rich ? rich.text : visibleText(el, view);
       budget--;
       let textRect = rect;
       if (probe) {
-        // Text wider than its element still shows; keep all of it.
         const range = root.ownerDocument.createRange();
         range.selectNodeContents(el);
         const tr = range.getBoundingClientRect();
@@ -1237,7 +1173,6 @@ export function unpackWidget(
         else if (rich && centresText(el, cs))
           textRect = flowLines(el, cs, rect, range, textRect);
         else if (/flex|grid/.test(cs.display) && tr.height > 0) {
-          // A flex or grid box places its lone text itself (centred, or at the end); keep that line where it shows.
           const lh = parseFloat(cs.lineHeight) * vs(cs);
           const lines = new Set(
             Array.from(range.getClientRects())
@@ -1256,7 +1191,6 @@ export function unpackWidget(
             };
           }
         }
-        // One line of text hugs its words, not the full width of the row it sat in.
         const oneLine =
           typeof range.getClientRects === 'function' &&
           new Set(
@@ -1303,7 +1237,6 @@ export function unpackWidget(
     budget--;
     const children: Draft[] = [];
     if (rich && budget > 0) {
-      // Inside a painted box the text fills the content box, wrapping as it does there.
       budget--;
       const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
       const left = px(cs.borderLeftWidth) + px(cs.paddingLeft);
@@ -1359,7 +1292,6 @@ export function unpackWidget(
         children.push(...walk(node as Element, false, childClip));
       }
     }
-    // A clipping box with rounded corners, or one that cuts its children short, stays so the clip stays.
     const clipsKids =
       !!probe &&
       ['hidden', 'clip', 'auto', 'scroll'].some(
@@ -1372,7 +1304,6 @@ export function unpackWidget(
       return children;
     }
     const boxStyle = measure(style, cs, BOX_KEYS);
-    // An empty layer that ignores the pointer, like a card's sheen, would only be an invisible box to click.
     if (
       !isRoot &&
       !force &&
@@ -1438,8 +1369,6 @@ export function unpackWidget(
       width: r.width,
       height: r.height,
     };
-    // Scrolled out of view, or clipped down to a 1px visually-hidden box.
-    // A zero-size holder (display: contents) has no box of its own; its children are checked one by one.
     const holder = r.width === 0 && r.height === 0;
     if (!isRoot && !holder && clip && !intersects(rect, clip)) return [];
     if (!isRoot && r.width <= 1 && r.height <= 1 && cs.overflow !== 'visible') {
@@ -1459,7 +1388,6 @@ export function unpackWidget(
     if (empty && !isRoot) return kids();
 
     const marker = isRoot ? null : readPieceMarker(el);
-    // A clickable part keeps where it was drawn, so a Packed test can click the live widget there.
     const at =
       !isRoot && isClickable(el, cs, view)
         ? {
@@ -1467,7 +1395,6 @@ export function unpackWidget(
             y: hundredths(rect.top + rect.height / 2),
           }
         : null;
-    // Every part inside takes the point too, so a part moved out on its own still clicks it.
     const withAt = (d: Draft, point: Draft['at']): Draft => {
       const own = d.at ?? point;
       return d.kind === 'box' || d.kind === 'divider'
@@ -1490,7 +1417,6 @@ export function unpackWidget(
       budget--;
       const props = { ...marker.props };
       const label = visibleText(el, view);
-      // Empty text stays empty, so an icon-only Button doesn't pick up a default label.
       if (marker.textProp && props[marker.textProp] === undefined) {
         props[marker.textProp] = label;
       }
@@ -1526,7 +1452,6 @@ export function unpackWidget(
     probe?.dispose();
   }
   const body = root.ownerDocument.body;
-  // Where the part's element sits, from its parent Piece's element (or the page body), for Preview.
   const pathOf = (draft: Draft, from: Element | null): string | undefined => {
     if (!draft.el) return undefined;
     const tail =
@@ -1557,10 +1482,8 @@ export function unpackWidget(
       frameId,
       parentId: parent.id,
       order,
-      // Fractions stay, so every Piece lands on the same subpixel the widget drew it on.
       x: hundredths((draft.rect.left - parent.rect.left) / scale),
       y: hundredths((draft.rect.top - parent.rect.top) / scale),
-      // Text rounds up so the canvas never wraps a line the widget kept on one.
       w: (draft.kind === 'text' ? hundredthsUp : hundredths)(
         draft.rect.width / scale
       ),

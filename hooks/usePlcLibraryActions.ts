@@ -1,4 +1,3 @@
-// Confirm, busy row and error toast for unsharing any PLC library row; the caller passes the kind's unshare.
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
@@ -9,22 +8,16 @@ import type { PlcLibraryKind } from '@/hooks/usePlcLibraryEntries';
 export type PlcLibraryActionKind = PlcLibraryKind;
 
 interface I18nKeySet {
-  /** Confirm-dialog body (contains the {{title}} interpolation). */
   confirm: string;
   confirmDefault: string;
-  /** Confirm-dialog title (no interpolation). */
   title: string;
   titleDefault: string;
-  /** Confirm button label (no interpolation). */
   action: string;
   actionDefault: string;
-  /** Success toast (contains {{title}}); omitted when the caller's flow toasts itself. */
   success?: string;
   successDefault?: string;
-  /** Generic failure toast (no interpolation). */
   failure: string;
   failureDefault: string;
-  /** Show the thrown error's message instead of the generic failure. */
   errorMessageFirst?: boolean;
 }
 
@@ -90,18 +83,13 @@ const I18N_KEYS: Record<PlcLibraryActionKind, I18nKeySet> = {
 };
 
 export interface UsePlcLibraryActionsParams {
-  /** PLC id, used only for error logging context. */
   plcId: string;
-  /** Selects the i18n prefix for confirm/toast strings. */
   kind: PlcLibraryActionKind;
-  /** The kind's unshare (usually `usePlcLibraryEntries().unshare`, or a flow wrapping it). */
   unshareFn: (itemId: string, title: string) => Promise<void>;
 }
 
 export interface UsePlcLibraryActionsResult {
-  /** Show the confirm + run unshare + surface toast in one call. */
   unshare: (itemId: string, title: string) => Promise<void>;
-  /** Row id currently mid-unshare (for spinner / disabled UI). */
   busyId: string | null;
 }
 
@@ -157,7 +145,6 @@ export function usePlcLibraryActions({
   return { unshare, busyId };
 }
 
-/** Confirm, write and toast for "Update the shared copy" on any PLC library kind; true when it updated. */
 export function usePlcSharedCopyUpdate(): (
   title: string,
   run: () => Promise<unknown>

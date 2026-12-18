@@ -1,4 +1,3 @@
-// Mini App results UI (MINI_APP_RESULTS.md D8-D10): the assign step and the results table.
 import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';

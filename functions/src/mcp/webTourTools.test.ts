@@ -382,7 +382,6 @@ describe('web tour connector tools', () => {
     const out = (await call('get_web_tour', { set_id: 't1' })) as {
       steps: Data[];
     };
-    // A teacher's page words and title never reach Claude: the step's own words stay (C15).
     expect(out.steps[0].suggested_fix).toEqual({
       locator: { role: 'link', name: 'Gradebook', text: 'Gradebook' },
       changed: ['page position'],
@@ -390,7 +389,6 @@ describe('web tour connector tools', () => {
       runs: 2,
       found_at: expect.any(String) as unknown,
     });
-    // One teacher run is not enough.
     expect(out.steps[1]).not.toHaveProperty('suggested_fix');
     expect(JSON.stringify(out)).not.toContain('a.grades');
     expect(JSON.stringify(out)).not.toMatch(/Jane|Smith|Grades view/);
@@ -413,7 +411,6 @@ describe('web tour connector tools', () => {
       steps: Data[];
     };
     expect(next.steps[0]).not.toHaveProperty('suggested_fix');
-    // A check's new words stay in SpartBoard; Claude reads only the site's own clues.
     expect(next.steps[1].suggested_fix).toMatchObject({
       source: 'check',
       locator: { text: 'Grades', attrs: { testId: 'grades' } },
@@ -421,7 +418,6 @@ describe('web tour connector tools', () => {
     });
     expect(JSON.stringify(next)).not.toContain('Grades view');
 
-    // A later check that found the step clearly hides the check's fix.
     env.docs.set('building_web_tours/t1', {
       ...(env.docs.get('building_web_tours/t1') as Data),
       webTourChecked: { by: 'u1', at: 9, sig: 'x', results: { b: 'found' } },
@@ -431,7 +427,6 @@ describe('web tour connector tools', () => {
     };
     expect(later.steps[1]).not.toHaveProperty('suggested_fix');
 
-    // update_web_tour_text never touches a locator or the suggestions.
     const kept = (env.docs.get('building_web_tours/t1') as Data).webSuggestions;
     await call('update_web_tour_text', {
       set_id: 't1',
@@ -768,7 +763,6 @@ describe('web tour connector tools', () => {
         },
       },
     };
-    // A step whose picture was removed but whose capture somehow stayed.
     const bare = {
       ...STEP_B,
       id: 'z',
@@ -887,7 +881,6 @@ describe('web tour connector tools', () => {
     expect(restored).toMatchObject({ step_count: 2 });
     const saved = env.docs.get('building_web_tours/t1') as Data;
     expect(saved.steps).toEqual([STEP_A, STEP_B]);
-    // The restore is a step-list edit too, so it can be undone with its own revision.
     expect(
       (saved.webRevisionPictures as { path: string }[]).map((k) => k.path)
     ).toEqual(['web_tour_pictures/t1/p1.jpg']);

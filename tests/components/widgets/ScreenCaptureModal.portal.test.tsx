@@ -13,8 +13,6 @@ describe('ScreenCaptureModal — portal root attribute', () => {
         onClose={vi.fn()}
       />
     );
-    // The portal div must carry data-widget-portal so that other components'
-    // isEscapeFromWidgetInput guards bail when focus is inside this modal.
     expect(document.querySelector('[data-widget-portal]')).not.toBeNull();
   });
 
@@ -28,9 +26,6 @@ describe('ScreenCaptureModal — portal root attribute', () => {
       />
     );
 
-    // The modal root has data-widget-portal="". The old handler called
-    // isEscapeFromWidgetInput which returned true for any element inside the
-    // portal, silently blocking onClose — the self-suppression bug.
     const portalRoot = document.querySelector('[data-widget-portal]');
     if (!portalRoot) throw new Error('portal root not found');
     const innerEl = portalRoot.querySelector('button') ?? portalRoot;
@@ -57,15 +52,12 @@ describe('ScreenCaptureModal — capture-phase Escape guard', () => {
       />
     );
 
-    // Simulate a widget text input that has focus on the dashboard behind the modal.
     const widgetWindow = document.createElement('div');
     widgetWindow.setAttribute('data-draggable-window', '');
     const input = document.createElement('input');
     widgetWindow.appendChild(input);
     document.body.appendChild(widgetWindow);
 
-    // The capture-phase handler must yield to DraggableWindow's own Escape
-    // handling (blur the input) and NOT close the modal.
     input.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'Escape',
@@ -79,10 +71,6 @@ describe('ScreenCaptureModal — capture-phase Escape guard', () => {
   });
 
   it('does not call onClose when Escape is pressed from a portaled input with data-widget-portal=""', () => {
-    // DraggableWindow's title-edit input is portaled to document.body and has
-    // data-widget-portal="" directly on the <input> element — it is NOT inside
-    // [data-draggable-window] in the DOM. The guard must recognise it as a
-    // foreign portal and yield, rather than closing the modal.
     const onClose = vi.fn();
     render(
       <ScreenCaptureModal
@@ -111,8 +99,6 @@ describe('ScreenCaptureModal — capture-phase Escape guard', () => {
 
 describe('ScreenCaptureModal — unmount cleanup', () => {
   it('nulls onstop before stop() so onAddMedia is never called after unmount', async () => {
-    // Track the onstop handler via getter/setter so we can capture it before
-    // unmount nulls it, then verify the old handler is a no-op.
     let storedOnStop: (() => void) | null | undefined;
 
     class MockMediaRecorder {
@@ -158,30 +144,23 @@ describe('ScreenCaptureModal — unmount cleanup', () => {
       />
     );
 
-    // Click "Share your screen" — sets streamRef.current via getDisplayMedia.
     await act(async () => {
       fireEvent.click(getByText('Share your screen'));
-      await Promise.resolve(); // flush getDisplayMedia microtask
+      await Promise.resolve();
     });
 
-    // "Start recording" button is now visible (sharing && mode=record && !recording).
     fireEvent.click(getByText('Start recording'));
 
-    // onstop is now set to the recording-complete handler.
     const onstopBeforeUnmount = storedOnStop;
     expect(onstopBeforeUnmount).toBeTypeOf('function');
 
-    // Unmount — the fix: cleanup nulls onstop before calling stop().
     unmount();
 
-    // storedOnStop must be null now (cleanup nulled it).
     expect(storedOnStop).toBeNull();
 
-    // Firing the captured handler (as if it arrived after unmount) must not
-    // call onAddMedia — the whole point of nulling onstop first.
     await act(async () => {
       onstopBeforeUnmount?.();
-      await Promise.resolve(); // ensure any async side-effects settle
+      await Promise.resolve();
     });
 
     expect(onAddMedia).not.toHaveBeenCalled();

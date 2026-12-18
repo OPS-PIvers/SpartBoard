@@ -71,8 +71,6 @@ describe('useRemoteControlSetting', () => {
     const errorSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    // remoteControlEnabled is true at sign-in, so reverting to it on error
-    // would re-enable a remote the teacher had just switched off.
     const { result } = renderHook(() => useRemoteControlSetting());
     act(() => emit?.({ data: () => ({ remoteControlEnabled: false }) }));
     expect(result.current).toBe(false);

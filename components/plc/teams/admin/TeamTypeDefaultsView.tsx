@@ -1,5 +1,3 @@
-// Admin Settings > Team type defaults (TEAMS_REDESIGN T3, T12, T22); props-driven so the harness can render it on fixtures.
-
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -40,7 +38,6 @@ import { Select } from '@/components/common/Select';
 
 export interface TeamTypeDefaultsViewProps {
   defaults: TeamTypeDefaults;
-  /** Rejects to keep the edits on screen. */
   onSave: (
     type: PlcGroupType,
     preset: TeamTypePreset,

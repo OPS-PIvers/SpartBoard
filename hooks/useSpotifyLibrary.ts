@@ -24,14 +24,12 @@ function notifySubscribers() {
   subscribers.forEach((fn) => fn());
 }
 
-/** Test-only helper. Do not call in production code. */
 export function __resetCacheForTests() {
   cache = null;
   inflight = null;
   subscribers.clear();
 }
 
-/** Map a thrown fetch error to the hook's public error shape. */
 function toLibraryError(err: unknown): SpotifyLibraryError {
   if (err instanceof SpotifyScopeError) return { kind: 'scope' };
   return {
@@ -66,14 +64,6 @@ export function useSpotifyLibrary(): UseSpotifyLibraryReturn {
     setError(null);
     setIsLoading(true);
     if (inflight) {
-      // Piggyback on another mounted instance's in-flight fetch (e.g. two
-      // Music-widget sub-components mounting on the same render pass) rather
-      // than issuing a duplicate network round trip. This instance did NOT
-      // create `inflight`, so it must still settle ITS OWN isLoading/error
-      // state when the shared promise resolves — the leader's `finally`
-      // block below only resets the leader's own state. Without this
-      // try/finally, a follower's `isLoading` would stay `true` forever,
-      // even after `fresh` data is available.
       try {
         await inflight;
       } catch (err) {

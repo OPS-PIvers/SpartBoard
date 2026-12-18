@@ -36,7 +36,6 @@ describe('catalystHelpers', () => {
     });
 
     it('returns false for data URLs exceeding the length limit', () => {
-      // Create a data URL that's larger than MAX_DATA_URL_LENGTH (100,000)
       const prefix = 'data:image/png;base64,';
       const largeDataUrl = prefix + 'A'.repeat(100000);
       expect(isSafeIconUrl(largeDataUrl)).toBe(false);
@@ -86,7 +85,6 @@ describe('catalystHelpers', () => {
 
       const svg = container.querySelector('svg');
       expect(svg).toBeInTheDocument();
-      // jsdom can't resolve cqmin, so check the inline style the browser applies.
       expect(svg?.style.width).toBe(size);
       expect(svg?.style.height).toBe(size);
     });

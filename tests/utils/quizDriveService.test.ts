@@ -6,11 +6,6 @@ import {
 } from '@/utils/quizDriveService';
 import type { QuizQuestion, QuizResponse, QuizResponseAnswer } from '@/types';
 
-/**
- * Mock helper: enqueues `fetch` responses in order so the tests can
- * simulate Drive/Sheets multi-call flows (e.g. create sheet, then grant
- * permission) without maintaining an elaborate scripted double.
- */
 type FetchSpy = ReturnType<typeof vi.spyOn>;
 
 function queueFetchResponses(
@@ -35,7 +30,6 @@ function queueFetchResponses(
   return spy;
 }
 
-/** Safely decode a fetch call's JSON body. */
 function parseBody(init: RequestInit | undefined): Record<string, unknown> {
   if (!init || typeof init.body !== 'string') return {};
   return JSON.parse(init.body) as Record<string, unknown>;
@@ -56,7 +50,6 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
 
   it('creates a new sheet and grants writer permission to every teammate email', async () => {
     const fetchSpy = queueFetchResponses([
-      // 1. POST /spreadsheets — create the sheet
       {
         json: () =>
           Promise.resolve({
@@ -64,9 +57,7 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
             spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-abc',
           }),
       },
-      // 2. POST /files/sheet-abc/permissions — grant teacher-b
       { json: () => Promise.resolve({ id: 'perm-1' }) },
-      // 3. POST /files/sheet-abc/permissions — grant teacher-c
       { json: () => Promise.resolve({ id: 'perm-2' }) },
     ]);
 
@@ -84,9 +75,6 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
       spreadsheetId: 'sheet-abc',
     });
 
-    // First call = create sheet with the PLC-titled spreadsheet body.
-    // `fetchSpy.mock.calls` is typed as `any` through the vi.spyOn return,
-    // so we coerce once into the shape we care about.
     const calls = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
       .calls as Array<[string, RequestInit]>;
     const [createUrl, createInit] = calls[0];
@@ -99,8 +87,6 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
     }>;
     expect(sheetsArr[0].properties?.title).toBe('Results');
 
-    // Remaining calls = permission grants, normalized to lowercase, with
-    // sendNotificationEmail=false so Drive doesn't spam a separate email.
     const permCalls = calls.slice(1);
     expect(permCalls).toHaveLength(2);
     for (const [url, init] of permCalls) {
@@ -117,7 +103,6 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
 
   it('continues and returns the URL even when a single grant fails', async () => {
     queueFetchResponses([
-      // Create succeeds
       {
         json: () =>
           Promise.resolve({
@@ -125,13 +110,11 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
             spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/sheet-xyz',
           }),
       },
-      // First grant fails — e.g. stale email outside the org
       {
         ok: false,
         status: 400,
         text: () => Promise.resolve('invalid email'),
       },
-      // Second grant succeeds
       { json: () => Promise.resolve({ id: 'perm-2' }) },
     ]);
 
@@ -194,7 +177,6 @@ describe('QuizDriveService.createPlcSheetAndShare', () => {
       ],
     });
 
-    // Create + exactly ONE permission grant (dupe collapsed).
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });
@@ -214,14 +196,12 @@ describe('QuizDriveService appendToExistingSheet error surfacing', () => {
 
   it('throws PlcSheetMissingError when the sheet is gone (404)', async () => {
     queueFetchResponses([
-      // Title metadata lookup — succeeds with a default tab name
       {
         json: () =>
           Promise.resolve({
             sheets: [{ properties: { title: 'Results' } }],
           }),
       },
-      // A1 existence check — 404 Not Found
       { ok: false, status: 404, text: () => Promise.resolve('gone') },
     ]);
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {
@@ -262,8 +242,6 @@ describe('QuizDriveService appendToExistingSheet error surfacing', () => {
     errSpy.mockRestore();
   });
 });
-
-// ─── Helpers for column-shape and PLC schema-guard tests ──────────────────
 
 function makeQuestion(id: string, points = 1): QuizQuestion {
   return {
@@ -361,7 +339,6 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       (v) => v.userEnteredValue.stringValue
     );
 
-    // Strict ordering: any change here flags a column-shape regression.
     expect(header.slice(0, 11)).toEqual([
       'Timestamp',
       'Teacher',
@@ -375,7 +352,6 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       'Warnings',
       'Submitted At',
     ]);
-    // No legacy "Period" column anywhere.
     expect(header).not.toContain('Period');
   });
 
@@ -397,8 +373,6 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       ],
       [makeQuestion('q1')],
       {
-        // Names are looked up by classPeriod. Use the period-scoped key
-        // shape `${period}${pin}` (matches `buildPinToNameMap`).
         pinToName: {
           ['P1' + String.fromCharCode(0x01) + '01']: 'Zeta, Alex',
           ['P1' + String.fromCharCode(0x01) + '02']: 'Alpha, Sam',
@@ -419,21 +393,12 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     const allRows = sheets[0].data[0].rowData.map((row) =>
       row.values.map((v) => v.userEnteredValue.stringValue)
     );
-    // Header + 2 data rows + question-analysis stats block
     const dataRows = [allRows[1], allRows[2]];
-    // Sorted by Student (index 3): Alpha, Sam comes before Zeta, Alex.
     expect(dataRows[0][3]).toBe('Alpha, Sam');
     expect(dataRows[1][3]).toBe('Zeta, Alex');
   });
 
   it('emits exactly one Question Analysis row per unique question id when questions contains duplicates', async () => {
-    // Regression: Drive-sync duplication and arrayUnion races can write the same
-    // question id twice into `quiz.questions`. Before the fix, the solo-mode
-    // stats section iterated the raw (un-deduped) array and emitted a duplicate
-    // row for every repeated id, producing a malformed "Question Analysis" table.
-    // The grade-data section (buildResultsSheetDataShared) was already correct
-    // because it deduplicates internally; only the stats block was missing the
-    // guard.
     const fetchSpy = queueFetchResponses([
       {
         json: () =>
@@ -443,7 +408,7 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       },
     ]);
 
-    const dup = makeQuestion('q1'); // same id as the unique one below
+    const dup = makeQuestion('q1');
     await service.exportResultsToSheet(
       'Dup Test',
       [
@@ -452,7 +417,6 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
           answers: [{ questionId: 'q1', answer: 'A', answeredAt: 0 }],
         }),
       ],
-      // Two entries with the same id 'q1' — simulates a Drive-sync duplicate.
       [makeQuestion('q1'), dup]
     );
 
@@ -470,24 +434,16 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       row.values.map((v) => v.userEnteredValue.stringValue)
     );
 
-    // The Question Analysis block starts with a blank row, then 'Question Analysis',
-    // then a header row, then one data row per UNIQUE question. With a single unique
-    // question 'q1', there should be exactly 1 data row — not 2.
     const analysisHeaderIdx = allRows.findIndex(
       (r) => r[0] === 'Question Analysis'
     );
     expect(analysisHeaderIdx).toBeGreaterThan(-1);
-    // Skip: 'Question Analysis' label, column headers. Data rows follow.
     const analysisDataRows = allRows.slice(analysisHeaderIdx + 2);
-    // Only 1 unique question — must produce exactly 1 stats data row.
     expect(analysisDataRows).toHaveLength(1);
-    // Verify the single row describes 'q1'.
-    expect(analysisDataRows[0][0]).toBe('Question q1'); // q.text
+    expect(analysisDataRows[0][0]).toBe('Question q1');
   });
 
   it('REGRESSION: duplicate answer, first=wrong, dup=correct — correctSet not inflated', async () => {
-    // makeQuestion has correctAnswer:'A'. Student answered 'B' first (wrong),
-    // then 'A' (correct) as a duplicate. First-occurrence → wrong.
     const fetchSpy = queueFetchResponses([
       {
         json: () =>
@@ -511,10 +467,9 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       [makeQuestion('q1')]
     );
 
-    // [questionText, type, points, correctAnswer, #Correct, #Answered, %Correct]
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('0'); // # Correct — first was wrong
-    expect(analysisRow[5]).toBe('1'); // # Answered
+    expect(analysisRow[4]).toBe('0');
+    expect(analysisRow[5]).toBe('1');
     expect(analysisRow[6]).toBe('0%');
   });
 
@@ -543,8 +498,8 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     );
 
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('1'); // # Correct
-    expect(analysisRow[5]).toBe('1'); // # Answered
+    expect(analysisRow[4]).toBe('1');
+    expect(analysisRow[5]).toBe('1');
     expect(analysisRow[6]).toBe('100%');
   });
 
@@ -603,8 +558,6 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
   });
 
   it('multiple students: each deduplicated independently — 1/2 correct = 50%', async () => {
-    // Student A: first=wrong, dup=correct → 0 correct.
-    // Student B: correct, no dup → 1 correct.
     const fetchSpy = queueFetchResponses([
       {
         json: () =>
@@ -633,14 +586,11 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     );
 
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('1'); // # Correct (only B)
-    expect(analysisRow[5]).toBe('2'); // # Answered (both)
+    expect(analysisRow[4]).toBe('1');
+    expect(analysisRow[5]).toBe('2');
     expect(analysisRow[6]).toBe('50%');
   });
 
-  // RR-06 finding 4 / RR-08: once every passed-over question writes an
-  // entry, the `answeredSet`/"# Answered" builder must exclude entries
-  // marked `unresponded` (brief 2.2), not just count presence.
   it('excludes an unresponded entry from "# Answered"', async () => {
     const fetchSpy = queueFetchResponses([
       {
@@ -670,8 +620,8 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     );
 
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('0'); // # Correct
-    expect(analysisRow[5]).toBe('0'); // # Answered — unresponded excluded
+    expect(analysisRow[4]).toBe('0');
+    expect(analysisRow[5]).toBe('0');
   });
 
   it('keeps the highest-takeIndex entry when duplicates share a questionId (owner note, paired with brief 1.2)', async () => {
@@ -709,8 +659,8 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     );
 
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('1'); // # Correct
-    expect(analysisRow[5]).toBe('1'); // # Answered
+    expect(analysisRow[4]).toBe('1');
+    expect(analysisRow[5]).toBe('1');
   });
 
   it('breaks a takeIndex tie on earliest answeredAt, even when the winner is stored last', async () => {
@@ -738,8 +688,8 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     );
 
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('1'); // # Correct
-    expect(analysisRow[5]).toBe('1'); // # Answered
+    expect(analysisRow[4]).toBe('1');
+    expect(analysisRow[5]).toBe('1');
   });
 
   it('treats a duplicate missing answeredAt as earliest (sorts as 0)', async () => {
@@ -767,20 +717,18 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
     );
 
     const analysisRow = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    expect(analysisRow[4]).toBe('1'); // # Correct
-    expect(analysisRow[5]).toBe('1'); // # Answered
+    expect(analysisRow[4]).toBe('1');
+    expect(analysisRow[5]).toBe('1');
   });
 
   it('throws PlcSheetSchemaMismatchError when appending to an old-schema PLC sheet', async () => {
     queueFetchResponses([
-      // Tab metadata
       {
         json: () =>
           Promise.resolve({
             sheets: [{ properties: { title: 'Results' } }],
           }),
       },
-      // Row-1 read returns the OLD 13-column header that includes "Period"
       {
         json: () =>
           Promise.resolve({
@@ -820,14 +768,12 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
 
   it('appends cleanly when the existing PLC sheet header matches the current schema', async () => {
     const fetchSpy = queueFetchResponses([
-      // Tab metadata
       {
         json: () =>
           Promise.resolve({
             sheets: [{ properties: { title: 'Results' } }],
           }),
       },
-      // Row-1 read returns the matching 12-column header
       {
         json: () =>
           Promise.resolve({
@@ -849,7 +795,6 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
             ],
           }),
       },
-      // Append succeeds
       { json: () => Promise.resolve({}) },
     ]);
 
@@ -865,16 +810,12 @@ describe('QuizDriveService.exportResultsToSheet — column shape', () => {
       )
     ).resolves.toBe('https://docs.google.com/spreadsheets/d/ok');
 
-    // Last fetch call is the append; verify it ran (i.e. we didn't throw early).
     const calls = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
       .calls;
     expect(calls.length).toBe(3);
   });
 });
 
-// Headers row produced by buildResultsSheetData — used to seed the
-// readPlcSheet response in regeneratePlcSheet tests so the parsed shape
-// is correct.
 const PLC_SHEET_HEADERS = [
   'Timestamp',
   'Teacher',
@@ -903,9 +844,6 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
   it('preserves rows from peer teachers and replaces only the owner teacher rows', async () => {
     const sheetUrl = 'https://docs.google.com/spreadsheets/d/plc-sheet-1/edit';
 
-    // Existing sheet has 3 rows: 1 owned by Teacher A (caller) and 2
-    // owned by peer teachers. The naïve rebuild would delete all 3 and
-    // write only the owner's local responses, destroying peers' data.
     const existingValues = [
       PLC_SHEET_HEADERS,
       [
@@ -953,31 +891,25 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
     ];
 
     const fetchSpy = queueFetchResponses([
-      // 1. metadata read for first-tab title (in readPlcSheet)
       {
         json: () =>
           Promise.resolve({
             sheets: [{ properties: { title: 'Sheet1' } }],
           }),
       },
-      // 2. readPlcSheet values fetch
       { json: () => Promise.resolve({ values: existingValues }) },
-      // 3. metadata read for first-tab title (in clearAndRewritePlcSheet)
       {
         json: () =>
           Promise.resolve({
             sheets: [{ properties: { title: 'Sheet1' } }],
           }),
       },
-      // 4. clear request
       { json: () => Promise.resolve({}) },
-      // 5. write request
       { json: () => Promise.resolve({}) },
     ]);
 
     await service.regeneratePlcSheet(
       sheetUrl,
-      // Owner submits ONE updated response; Alice's prior 50% becomes 100%.
       [
         makeResponse({
           pin: '01',
@@ -990,19 +922,11 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
       { teacherName: 'Teacher A' }
     );
 
-    // Inspect the write call (call index 4) to confirm:
-    //   - Teacher B's row preserved verbatim (Bob, Period 3, 100%)
-    //   - Teacher C's row preserved verbatim (Carol, Period 2, 0%)
-    //   - Owner's old row (Alice, 50%) replaced by the rebuilt one (100%)
     const calls = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
       .calls as Array<[string, RequestInit]>;
     const writeBody = parseBody(calls[4][1]);
     const writtenRows = writeBody.values as string[][];
 
-    // Header + 3 rows (owner's 1 rebuilt row + 2 preserved peers).
-    // Identify rows by teacher rather than by sorted index — sort order
-    // depends on how `resolveStudent` renders the owner's anonymous PIN
-    // response, which isn't the contract we're testing here.
     expect(writtenRows).toHaveLength(4);
     expect(writtenRows[0]).toEqual(PLC_SHEET_HEADERS);
 
@@ -1014,21 +938,14 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
       .slice(1)
       .filter((r) => r[1] === 'Teacher C');
 
-    // Owner's old Alice/50% row is gone; the rebuilt row scores 100%
-    // because the local response answer 'A' matches the correct answer
-    // in makeQuestion. This proves the rebuild reflects current local
-    // truth (not the stale sheet snapshot).
     expect(ownerRows).toHaveLength(1);
     expect(ownerRows[0][6]).toBe('100%');
 
-    // Teacher B's row preserved verbatim — including class period and
-    // score that the owner has no client-side visibility into.
     expect(teacherBRows).toHaveLength(1);
     expect(teacherBRows[0][3]).toBe('Bob');
     expect(teacherBRows[0][2]).toBe('Period 3');
     expect(teacherBRows[0][6]).toBe('100%');
 
-    // Teacher C's row preserved verbatim.
     expect(teacherCRows).toHaveLength(1);
     expect(teacherCRows[0][3]).toBe('Carol');
     expect(teacherCRows[0][6]).toBe('0%');
@@ -1039,7 +956,6 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
 
     const existingValues = [
       PLC_SHEET_HEADERS,
-      // An anonymous row written by an earlier export that had no teacherName.
       [
         '2026-04-29T10:00:00Z',
         'Unknown Teacher',
@@ -1054,7 +970,6 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
         '2026-04-29T09:55',
         '0',
       ],
-      // A peer row from a teacher who DID set their name.
       [
         '2026-04-29T11:00:00Z',
         'Teacher B',
@@ -1106,14 +1021,10 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
       .calls as Array<[string, RequestInit]>;
     const writtenRows = parseBody(calls[4][1]).values as string[][];
 
-    // Header + 1 owner row (rebuilt) + 1 preserved peer row.
     expect(writtenRows).toHaveLength(3);
-    // Owner's old "Unknown Teacher" row was replaced (now 100%, since the
-    // local response answer matches the correct answer in makeQuestion).
     const ownerRows = writtenRows.filter((r) => r[1] === 'Unknown Teacher');
     expect(ownerRows).toHaveLength(1);
     expect(ownerRows[0][6]).toBe('100%');
-    // Peer row preserved verbatim.
     const peerRows = writtenRows.filter((r) => r[1] === 'Teacher B');
     expect(peerRows).toHaveLength(1);
     expect(peerRows[0][3]).toBe('Bob');
@@ -1127,8 +1038,6 @@ describe('QuizDriveService.regeneratePlcSheet — peer-row preservation', () => 
     });
 
     queueFetchResponses([
-      // First fetch is the metadata read inside readPlcSheet; let it
-      // succeed so the values fetch is the one that 404s.
       {
         json: () =>
           Promise.resolve({
@@ -1201,7 +1110,6 @@ describe('QuizDriveService.exportResultsToSheet — Question Analysis Avg %', ()
       '% Correct',
       'Avg %',
     ]);
-    // Auto rows keep their counts and mirror the percent into Avg %.
     const row = findAnalysisRow(rows, 'q1');
     expect(row.slice(4)).toEqual(['1', '1', '100%', '100%']);
   });
@@ -1229,7 +1137,6 @@ describe('QuizDriveService.exportResultsToSheet — Question Analysis Avg %', ()
       [frq]
     );
     const row = findAnalysisRow(extractAllRows(fetchSpy), 'q1');
-    // # Correct and % Correct are blank for a manually graded question.
     expect(row.slice(4)).toEqual(['', '3', '', '70%']);
   });
 
@@ -1296,7 +1203,6 @@ describe('QuizDriveService — answer-text columns', () => {
       'T',
       [
         makeResponse({ pin: '01', answers }),
-        // Bank quiz: q2 was never served to this student.
         makeResponse({
           pin: '02',
           servedQuestionIds: ['q1'],

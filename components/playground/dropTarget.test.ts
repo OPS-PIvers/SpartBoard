@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pieceDropTarget } from './dropTarget';
 
-// An Unpacked dialog: the library sits under a full-window overlay that holds the dialog.
 const rect = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const drops = [
   { id: 'library', rect: rect(0, 0, 1000, 700) },

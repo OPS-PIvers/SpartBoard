@@ -8,7 +8,6 @@ interface StudentHelpMenuProps {
   id: string;
   tours: readonly HelpResourceItem[];
   onPlay: (item: HelpResourceItem) => void;
-  /** Admins in View as student: record a tour of this page. */
   onRecord?: () => void;
 }
 
@@ -33,7 +32,6 @@ const RecordIcon: React.FC<{ size?: number; className?: string }> = ({
   />
 );
 
-/** The student Help menu: this student's live tours, by title. */
 export const StudentHelpMenu: React.FC<StudentHelpMenuProps> = ({
   id,
   tours,

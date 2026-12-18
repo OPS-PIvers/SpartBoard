@@ -14,7 +14,6 @@ const headingStyle = {
 
 interface Props {
   set: GuidedLearningSet;
-  /** Null while the first snapshot loads. */
   summary: EngagementSummary | null;
   failed: boolean;
 }

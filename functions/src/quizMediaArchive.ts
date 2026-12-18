@@ -1,21 +1,3 @@
-/**
- * `archiveQuizMediaArtifact` — transcodes one committed student audio take from
- * the Firebase Storage transit buffer to M4A/AAC and archives it into the
- * assigning teacher's own Google Drive, then deletes the Storage object.
- *
- * Firebase Storage is never the durable home for quiz media: Drive is. A failed
- * archive leaves `artifactArchive[id].archiveStatus` at `'failed'` (and
- * `hasStuckArchive: true` on the response) so the client retry and the hourly
- * `sweepStuckQuizArchives` sweep can pick it up, and so the student still sees
- * the question as not yet submitted.
- *
- * Modeled on the deleted `archiveActivityWallPhoto` callable for the Drive
- * folder/upload mechanics, with one deliberate difference: this callable mints
- * its own access token via `refreshGoogleAccessTokenForUid(teacherUid)` instead
- * of taking a client-supplied one, because archival must work with no teacher
- * present. `makeDriveFilePublic` is never called — playback is gated through a
- * callable (Brief 3.6), not a public link.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
@@ -72,14 +54,12 @@ const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
   'GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
 );
 
-/** Just the Google OAuth trio — all a Drive-read entry point needs. */
 export const QUIZ_MEDIA_GOOGLE_SECRETS = [
   GOOGLE_OAUTH_CLIENT_ID,
   GOOGLE_OAUTH_CLIENT_SECRET,
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 ];
 
-/** Every secret this module's entry points need, including the sweep's. */
 export const QUIZ_MEDIA_ARCHIVE_SECRETS = [
   ...QUIZ_MEDIA_GOOGLE_SECRETS,
   CLASSLINK_CLIENT_ID,
@@ -88,24 +68,17 @@ export const QUIZ_MEDIA_ARCHIVE_SECRETS = [
   STUDENT_PSEUDONYM_HMAC_SECRET,
 ];
 
-/** Storage transit root. Mirrors the `storage.rules` path this brief specifies. */
 export const QUIZ_MEDIA_STORAGE_ROOT = 'quiz_response_media';
-/** Matches the 5 MB `storage.rules` cap; a 300 s 32 kbps take is ~1.2 MB. */
 export const MAX_QUIZ_MEDIA_BYTES = 5 * 1024 * 1024;
-/** Fail-closed `GlobalFeature` id; a missing permission record means denied. */
 export const QUIZ_MEDIA_FEATURE_ID = 'quiz-media-response';
 export const QUIZ_WHITEBOARD_FEATURE_ID = 'quiz-whiteboard-response';
-/** Mirrors the 2 MB cap on `paper_written_crops/` in `storage.rules`. */
 export const MAX_HANDWRITING_CROP_BYTES = 2 * 1024 * 1024;
 const HANDWRITING_MIME_EXTENSIONS: Readonly<Record<string, string>> = {
   'image/webp': '.webp',
   'image/png': '.png',
 };
-/** Mirrors the `image/png` cap on `quiz_response_media/` in `storage.rules`. */
 export const MAX_WHITEBOARD_PICTURE_BYTES = 10 * 1024 * 1024;
-/** Mirrors the `application/json` cap; the client log budget stops at 4 MB. */
 export const MAX_WHITEBOARD_LOG_BYTES = 5 * 1024 * 1024;
-/** The two files a whiteboard take stores besides its audio. */
 export type WhiteboardPart = 'picture' | 'log';
 export const WHITEBOARD_PART_FILES: Readonly<
   Record<
@@ -128,26 +101,13 @@ export const WHITEBOARD_PART_FILES: Readonly<
 export function isWhiteboardPart(part: unknown): part is WhiteboardPart {
   return part === 'picture' || part === 'log';
 }
-/** Output bitrate — plenty for a 32 kbps speech source, kept fixed on purpose. */
 export const ARCHIVE_AUDIO_BITRATE = '64k';
-/**
- * Hours, not days — the owner constraint that supersedes the map's 7-day text.
- * Lives here (not in the sweep) because the archival core's concurrency claim
- * needs the same window to tell a live sibling run from an abandoned one.
- */
 export const STUCK_ARCHIVE_AGE_MS = 2 * 60 * 60 * 1000;
-/**
- * Failed attempts before archival gives up and settles at `'lost'`. Without a
- * ceiling a permanently unarchivable artifact re-queued a straggler email on
- * every hourly sweep forever (GitHub issue #2735).
- */
 export const MAX_ARCHIVE_ATTEMPTS = 5;
-/** How long a recording waits in Storage for its teacher to reconnect Drive before it settles at 'lost'. */
 export const RECORDING_DRIVE_HOLD_MS = 60 * 24 * 60 * 60 * 1000;
 const ABANDONED_ARCHIVE_MESSAGE =
   'Archiving never finished after repeated attempts.';
 const QUIZ_DRIVE_FOLDER = 'Quiz Responses';
-/** Kept scan pages file one level below the quiz's own folder. */
 const KEPT_PAGES_DRIVE_FOLDER = 'Pages';
 
 type Firestore = admin.firestore.Firestore;
@@ -157,7 +117,6 @@ export interface ArchiveArtifactRequest {
   responseKey: string;
   questionId: string;
   artifactId: string;
-  /** Set by server callers that already know the object; the core refuses any other. */
   expectedStoragePath?: string;
 }
 
@@ -176,7 +135,6 @@ interface StoredAnswer {
   takeIndex?: unknown;
 }
 
-/** Name parts resolved server-side; never taken from the request payload. */
 export interface StudentNameParts {
   givenName: string;
   familyName: string;
@@ -184,7 +142,6 @@ export interface StudentNameParts {
 
 export interface ArchiveDeps {
   db: Firestore;
-  /** Reads object size + contentType; returns null when the object is gone. */
   statObject: (
     storagePath: string
   ) => Promise<{ size: number; contentType: string } | null>;
@@ -199,26 +156,16 @@ export interface ArchiveDeps {
     fileName: string,
     folderPath: string
   ) => Promise<{ id: string }>;
-  /** Resolves for an already-absent file; used only to undo a lost delete race. */
   deleteDriveFile: (accessToken: string, fileId: string) => Promise<void>;
   resolveStudentName: (
     teacherUid: string,
     studentUid: string
   ) => Promise<StudentNameParts | null>;
   isFeatureGranted: (teacherUid: string) => Promise<boolean>;
-  /** Both flags, via `isQuizWhiteboardResponseGranted`; whiteboard files need it. */
   isWhiteboardGranted: (teacherUid: string) => Promise<boolean>;
   now: () => number;
 }
 
-// ── Pure helpers (exported for tests) ──────────────────────────────────────
-
-/**
- * `artifacts[]` is student-written and Firestore rules cannot validate array
- * element shape, so every reader re-derives the expected prefix itself. The
- * segment is the response key; `legacyStudentUid` still matches objects
- * uploaded before the path was rekeyed.
- */
 export function hasQuizMediaStoragePrefix(
   storagePath: string,
   sessionId: string,
@@ -238,7 +185,6 @@ export function hasQuizMediaStoragePrefix(
   });
 }
 
-/** `paper_written_crops/{teacherUid}/{scanId}/{seat}/{questionId}.webp|.png`, owned by this teacher. */
 export function hasPaperCropStoragePrefix(
   storagePath: string,
   teacherUid: string,
@@ -260,7 +206,6 @@ export function hasPaperCropStoragePrefix(
   );
 }
 
-/** `paper_pages/{teacherUid}/{scanId}/{seat}/{page}.webp`, owned by this teacher (PNG keeps the name). */
 export function hasPaperPageStoragePrefix(
   storagePath: string,
   teacherUid: string
@@ -278,7 +223,6 @@ export function hasPaperPageStoragePrefix(
   );
 }
 
-/** `pg_{scanId}_{page}` split into its parts; null for any id the import would not mint. */
 export function parsePaperPageArtifactId(
   artifactId: string
 ): { scanId: string; page: number } | null {
@@ -286,7 +230,6 @@ export function parsePaperPageArtifactId(
   return m ? { scanId: m[1], page: Number(m[2]) } : null;
 }
 
-/** The kept page with this id in the response's server-written `paperPages`. */
 export function findPaperPageArtifact(
   response: Record<string, unknown> | undefined,
   artifactId: string
@@ -299,7 +242,6 @@ export function findPaperPageArtifact(
   );
 }
 
-/** True when the import recorded this kept page on this response, per the server-only scan lookup. */
 export async function isOwnPaperPagePath(
   db: Firestore,
   input: {
@@ -325,7 +267,6 @@ export async function isOwnPaperPagePath(
   return paperPageInScanSeats(snap.data()?.seats, input, parsed);
 }
 
-/** The pure check behind `isOwnPaperPagePath`, for callers that cache the scan record. */
 export function paperPageInScanSeats(
   seats: unknown,
   input: {
@@ -355,7 +296,6 @@ export function paperPageInScanSeats(
   );
 }
 
-/** Artifact kinds that live in Storage in transit and archive to Drive. */
 export type ArchivableKind =
   'audio' | 'handwriting' | 'whiteboard' | 'paper-page';
 
@@ -368,11 +308,9 @@ export function isArchivableKind(kind: unknown): kind is ArchivableKind {
   );
 }
 
-/** Teacher-uploaded paper scan images: owned by the session teacher, never flag-gated past import. */
 const isPaperImageKind = (kind: unknown): boolean =>
   kind === 'handwriting' || kind === 'paper-page';
 
-/** Kind-aware transit-path check shared by the archive, cleanup and delete paths. */
 export function isArtifactStoragePathValid(input: {
   kind: unknown;
   storagePath: string;
@@ -400,7 +338,6 @@ export function isArtifactStoragePathValid(input: {
   );
 }
 
-/** Committed takes (answer entries) for a question, excluding the take that holds this artifact. */
 export function countCommittedTakes(
   answers: readonly StoredAnswer[],
   questionId: string,
@@ -418,7 +355,6 @@ export function countCommittedTakes(
   return count;
 }
 
-/** `null`/absent `takeLimit` is unlimited — the shipped default. */
 export function exceedsTakeLimit(
   existingTakes: number,
   takeLimit: number | null | undefined
@@ -440,7 +376,6 @@ const FORBIDDEN_DRIVE_NAME_CHARS = new Set([
   '|',
 ]);
 
-/** Drive names must not carry path separators or leading dots. */
 export function sanitizeDriveNameSegment(raw: string): string {
   const cleaned = Array.from(raw)
     .filter(
@@ -453,7 +388,6 @@ export function sanitizeDriveNameSegment(raw: string): string {
   return cleaned.slice(0, 60);
 }
 
-/** `{LastName}_{FirstName}`, else the sanitized fallback label; shared by every archive file name. */
 function archivePersonLabel(
   name: StudentNameParts | null,
   fallbackLabel: string
@@ -465,10 +399,6 @@ function archivePersonLabel(
     : sanitizeDriveNameSegment(fallbackLabel) || 'Student';
 }
 
-/**
- * `{LastName}_{FirstName}__Q{n}_take{k}.m4a`. The real name only exists once
- * the file crosses into Drive; Firebase transit stays pseudonymous.
- */
 export function buildArchiveFileName(
   name: StudentNameParts | null,
   fallbackLabel: string,
@@ -480,7 +410,6 @@ export function buildArchiveFileName(
   return `${archivePersonLabel(name, fallbackLabel)}__${questionLabel}${take}${extension}`;
 }
 
-/** `{LastName}_{FirstName}_p{page}.webp` for a kept scan page. */
 export function buildPaperPageFileName(
   name: StudentNameParts | null,
   fallbackLabel: string,
@@ -492,7 +421,6 @@ export function buildPaperPageFileName(
 
 const MAX_TAKE_NUMBER = 9999;
 
-/** The take's 1-based number: its stored `takeIndex`, else its position among the question's entries. */
 export function takeNumberFor(
   answers: readonly StoredAnswer[],
   questionId: string,
@@ -517,7 +445,6 @@ export function takeNumberFor(
   return 1;
 }
 
-/** 1-based position in `publicQuestions`, or the sanitized id when unknown. */
 export function questionLabelFor(
   publicQuestions: readonly { id?: unknown }[] | undefined,
   questionId: string
@@ -527,7 +454,6 @@ export function questionLabelFor(
   return `Q${sanitizeDriveNameSegment(questionId) || 'unknown'}`;
 }
 
-/** This response's own crop for a question, rebuilt from server-only fields; null when it has none. */
 export async function ownPaperCropPath(
   responseRef: admin.firestore.DocumentReference,
   response: Record<string, unknown>,
@@ -541,7 +467,6 @@ export async function ownPaperCropPath(
     .get();
   const scanId: unknown = privateSnap.data()?.scanId;
   const privateSeat: unknown = privateSnap.data()?.seat;
-  // The import's own seat for this scan; a later re-import can move `paperSeat`.
   const seat = serverSeat(
     privateSeat,
     response.paperSeat,
@@ -561,12 +486,10 @@ export async function ownPaperCropPath(
   return paperCropStoragePath(teacherUid, scanId, seat, questionId);
 }
 
-/** `isArtifactStoragePathValid`, and a crop or kept page must be this response's own seat and scan. */
 export async function isArtifactStoragePathOwned(
   input: Parameters<typeof isArtifactStoragePathValid>[0] & {
     responseRef: admin.firestore.DocumentReference;
     response: Record<string, unknown>;
-    /** Kept pages only: proven through the scan lookup, so both are required. */
     artifactId?: string;
     db?: Firestore;
   }
@@ -595,7 +518,6 @@ export async function isArtifactStoragePathOwned(
   return own !== null && input.storagePath === own;
 }
 
-/** True when any entry in the merged map still needs the sweep's attention. Terminal `'lost'` never does. */
 export function computeHasStuckArchive(
   archive:
     | Record<
@@ -618,7 +540,6 @@ export function computeHasStuckArchive(
   );
 }
 
-/** The one artifact this request addresses, or null when the id is unknown. */
 export function findStoredArtifact(
   answers: readonly StoredAnswer[],
   questionId: string,
@@ -635,7 +556,6 @@ export function findStoredArtifact(
   return null;
 }
 
-/** `classlink:{sourcedId}` / `test:{email}` — the inverse of `refKey()`. */
 export function parseRefKey(key: string): StudentTargetRef | null {
   if (key.startsWith('classlink:')) {
     const sourcedId = key.slice('classlink:'.length);
@@ -648,9 +568,6 @@ export function parseRefKey(key: string): StudentTargetRef | null {
   return null;
 }
 
-// ── Default dependency implementations ─────────────────────────────────────
-
-/** Compliance delete of an id read from a response doc: refuses any file outside the quiz archive folder. */
 export const deleteQuizArchiveDriveFile = (
   accessToken: string,
   fileId: string
@@ -659,28 +576,21 @@ export const deleteQuizArchiveDriveFile = (
     accessToken,
     fileId,
     QUIZ_DRIVE_FOLDER,
-    // `{quiz}/Pages/` holds kept scan pages, one level below the quiz folder.
     3
   );
 
-// Twice the longest recording a question allows (AUDIO_LIMIT_SECONDS_MAX, 300 s), so real takes never hit it.
 export const MAX_TRANSCODE_AUDIO_SECONDS = 600;
-// 64 kbps for the ceiling is about 4.8 MB; the cap only stops a runaway encode.
 const MAX_TRANSCODE_OUTPUT_BYTES = 8 * 1024 * 1024;
-// Well inside the 120 s callable and the sweep's per-run budget.
 export const TRANSCODE_WALL_CLOCK_MS = 60_000;
 
-/** A take that decodes past MAX_TRANSCODE_AUDIO_SECONDS; no retry can archive it. */
 export class AudioTooLongError extends Error {}
 
-/** Seconds in the last `time=HH:MM:SS.xx` ffmpeg printed, or 0. */
 export function lastTranscodedSeconds(stderr: string): number {
   const marks = [...stderr.matchAll(/time=(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/g)];
   const last = marks[marks.length - 1];
   return last ? +last[1] * 3600 + +last[2] * 60 + +last[3] : 0;
 }
 
-/** webm never survives to Drive; AAC in an M4A container always previews. */
 export async function transcodeBufferToM4a(
   input: Buffer,
   wallClockMs = TRANSCODE_WALL_CLOCK_MS
@@ -690,7 +600,6 @@ export async function transcodeBufferToM4a(
   const outputPath = path.join(dir, 'out.m4a');
   try {
     await fs.writeFile(inputPath, input);
-    // The runtime image has no ffmpeg on PATH, so falling through is a silent hang.
     if (!ffmpegStatic) {
       throw new Error('ffmpeg-static binary missing from the deployed package');
     }
@@ -750,14 +659,6 @@ export {
   permissionAudienceAllows,
 };
 
-/**
- * Fail-closed gate, mirroring `resolvePermissionAccess` in
- * `context/AuthContext.tsx`: enabled → admin bypass → access level → `minTier`
- * → `buildings`. Unlike the generic `canAccessFeature` default, a missing
- * `global_permissions/quiz-media-response` record denies access. The subject is
- * always the session teacher, since the gate asks whether this teacher's org
- * turned the feature on.
- */
 export async function isQuizMediaResponseGranted(
   db: Firestore,
   teacherEmail: string | null,
@@ -771,7 +672,6 @@ export async function isQuizMediaResponseGranted(
   );
 }
 
-/** Whiteboard takes need both flags (QUIZ_WHITEBOARD_RESPONSE D22); both fail closed. */
 export async function isQuizWhiteboardResponseGranted(
   db: Firestore,
   teacherEmail: string | null,
@@ -788,12 +688,6 @@ export async function isQuizWhiteboardResponseGranted(
   );
 }
 
-/**
- * Real name for the Drive filename, resolved through the same authorization
- * `setAssignmentTargetsV1` uses — a teacher can never name-resolve a student
- * they cannot target. Returns null for anonymous PIN joiners, whose names live
- * only in the teacher's Drive roster.
- */
 export async function resolveStudentRealName(
   db: Firestore,
   teacherUid: string,
@@ -829,7 +723,6 @@ export async function resolveStudentRealName(
   return null;
 }
 
-/** Minted token -> teacher uid, so parallel archives for one teacher share folder lookups. */
 const tokenOwners = new Map<string, string>();
 const MAX_TOKEN_OWNERS = 500;
 
@@ -905,15 +798,11 @@ export function buildDefaultArchiveDeps(): ArchiveDeps {
   };
 }
 
-// ── Archive core (shared by the callable and the sweep) ────────────────────
-
 export interface ArchiveResult {
-  /** `'syncing'`: a concurrent invocation owns it. `'awaiting-drive'`: a crop held until the teacher connects Drive. */
   archiveStatus: 'archived' | 'syncing' | 'deleted' | 'awaiting-drive';
   driveFileId?: string;
 }
 
-/** A compliance delete owns this artifact; no archive write may resurrect it. */
 export function isDeleteTombstoned(entry: {
   archiveStatus?: unknown;
 }): boolean {
@@ -924,11 +813,6 @@ export function isDeleteTombstoned(entry: {
   );
 }
 
-/**
- * Where a failed attempt leaves the entry. 'lost' is terminal: the sweep skips
- * it, computeHasStuckArchive drops it, and the teacher is mailed about it
- * exactly once, on the run that settles it.
- */
 export function resolveFailedArchiveStatus(
   attemptCount: number,
   unrecoverable: boolean
@@ -937,7 +821,6 @@ export function resolveFailedArchiveStatus(
   return attemptCount >= MAX_ARCHIVE_ATTEMPTS ? 'lost' : 'failed';
 }
 
-/** True when the attempt failed only because the teacher's Drive is not connected; `firstNotice` marks the first such failure. */
 export function noDriveArchiveNotice(
   error: unknown
 ): { firstNotice: boolean } | null {
@@ -948,14 +831,12 @@ export function noDriveArchiveNotice(
   return { firstNotice: details.firstNotice === true };
 }
 
-/** True when the rejected attempt settled the artifact at the terminal 'lost'. */
 export function isLostArchiveError(error: unknown): boolean {
   if (!(error instanceof HttpsError)) return false;
   const details = error.details as { artifactLost?: unknown } | undefined;
   return details?.artifactLost === true;
 }
 
-/** A refusal no retry can pass: settles a pending entry ('lost', or 'archived' when Drive already holds the copy, leaving the refused Storage object alone). */
 async function settleRefusedArchive(
   deps: ArchiveDeps,
   responseRef: admin.firestore.DocumentReference,
@@ -1011,7 +892,6 @@ async function settleRefusedArchive(
     );
     return 'lost' as const;
   });
-  // `sourcePath` is teacher-writable: only this response's own proven transit object goes.
   if (outcome === 'archived' && recordedSource) {
     try {
       if (
@@ -1026,7 +906,6 @@ async function settleRefusedArchive(
   return outcome;
 }
 
-/** Rethrow shape: tags a terminal failure so the sweep can mail it just once. */
 function toArchiveFailure(error: unknown, lost: boolean): HttpsError {
   const message =
     error instanceof Error ? error.message : 'Drive archive failed';
@@ -1057,7 +936,6 @@ const readArchiveMap = (
   data: Record<string, unknown> | undefined
 ): ArchiveMap => ({ ...((data?.artifactArchive ?? {}) as ArchiveMap) });
 
-/** A `'syncing'` entry younger than the sweep window still has a live owner. */
 function hasLiveOwner(
   entry: ArchiveEntryShape | undefined,
   now: number
@@ -1067,11 +945,6 @@ function hasLiveOwner(
   return now - entry.archiveStartedAt < STUCK_ARCHIVE_AGE_MS;
 }
 
-/**
- * One artifact, start to finish. Throws `HttpsError` on every rejection so the
- * student-triggered call surfaces an actionable code; the sweep catches instead
- * of rethrowing.
- */
 export async function archiveQuizArtifactCore(
   input: ArchiveArtifactRequest & { callerUid: string | null },
   deps: ArchiveDeps
@@ -1122,7 +995,6 @@ export async function archiveQuizArtifactCore(
   const answers: StoredAnswer[] = Array.isArray(response.answers)
     ? (response.answers as StoredAnswer[])
     : [];
-  // A kept page lives only in the server-written `paperPages`, never in student-writable answers.
   const keptPage = parsePaperPageArtifactId(artifactId);
   const artifact = keptPage
     ? findPaperPageArtifact(response, artifactId)
@@ -1132,7 +1004,6 @@ export async function archiveQuizArtifactCore(
       'not-found',
       'Artifact not found on this response.'
     );
-    // A rescan dropped this page: its pending entry can never archive, so it settles rather than retrying hourly.
     if (!keptPage) throw missing;
     throw toArchiveFailure(
       missing,
@@ -1160,7 +1031,6 @@ export async function archiveQuizArtifactCore(
     );
   }
   const paperImage = isPaperImageKind(kind);
-  // Audio and whiteboard files are the student's own take; paper crops and pages are the teacher's upload.
   const owner = paperImage ? teacherUid : studentUid;
   if (callerUid !== null && callerUid !== owner) denyCaller();
   const whiteboardPart =
@@ -1173,7 +1043,6 @@ export async function archiveQuizArtifactCore(
       'Whiteboard files must be a picture or a drawing log.'
     );
   }
-  // Paper crops and pages are not gated by a feature: nothing past import checks a flag.
   if (!paperImage && !(await deps.isFeatureGranted(teacherUid))) {
     throw new HttpsError(
       'permission-denied',
@@ -1209,7 +1078,6 @@ export async function archiveQuizArtifactCore(
     const answer = answers.find((a) => a?.questionId === questionId) as
       { paperScanId?: unknown } | undefined;
     const liveScanId = answer?.paperScanId;
-    // A superseded rescan's crop must never archive under the live answer.
     if (
       typeof liveScanId === 'string' &&
       liveScanId !== storagePath.split('/')[2]
@@ -1220,7 +1088,6 @@ export async function archiveQuizArtifactCore(
       );
     }
   }
-  // Student-written artifacts can name any crop; only this seat's own live one archives.
   if (
     (input.expectedStoragePath !== undefined &&
       storagePath !== input.expectedStoragePath) ||
@@ -1270,8 +1137,6 @@ export async function archiveQuizArtifactCore(
     );
   }
 
-  // The Drive copy is the durable one: once an id exists the file is already
-  // there, whatever status a later write failure left behind.
   const finalizeArchived = async (
     driveFileId: string
   ): Promise<ArchiveResult> =>
@@ -1308,8 +1173,6 @@ export async function archiveQuizArtifactCore(
     );
   }
 
-  // Check-and-set in one transaction: a concurrent invocation for the same
-  // artifact must not reach ffmpeg or Drive at all.
   const startedAt = deps.now();
   const claim = await db.runTransaction(async (tx) => {
     const fresh = await tx.get(responseRef);
@@ -1320,7 +1183,6 @@ export async function archiveQuizArtifactCore(
       return { kind: 'archived' as const, driveFileId: entry.driveFileId };
     }
     if (hasLiveOwner(entry, startedAt)) return { kind: 'inflight' as const };
-    // An earlier claim that never wrote its outcome (killed mid-run) counts as an attempt.
     const abandoned =
       entry?.archiveStatus === 'syncing' &&
       typeof entry.archiveStartedAt === 'number';
@@ -1365,17 +1227,11 @@ export async function archiveQuizArtifactCore(
   if (claim.kind === 'archived') return finalizeArchived(claim.driveFileId);
   if (claim.kind === 'inflight') return { archiveStatus: 'syncing' };
 
-  // Stamped the instant Drive accepts the upload, so every later failure path
-  // can persist it and the retry never uploads a duplicate.
   let driveFileId: string | null = null;
-  // Set when no future attempt could succeed; forces the terminal 'lost'.
   let unrecoverable = false;
-  /** Resolves true when this attempt settled the entry at 'lost'. */
   const writeFailure = async (error: unknown): Promise<boolean> => {
     const message =
       error instanceof Error ? error.message : 'Drive archive failed';
-    // `archiveStartedAt` survives and `lastAttemptAt` is stamped, so the sweep
-    // measures from this attempt rather than retrying on its very next run.
     const outcome = await db.runTransaction(async (tx) => {
       const fresh = await tx.get(responseRef);
       const archive = readArchiveMap(fresh.data());
@@ -1406,7 +1262,6 @@ export async function archiveQuizArtifactCore(
               archiveError: message.slice(0, 180),
               lastAttemptAt: deps.now(),
               attemptCount,
-              // Drive answered this attempt, so a later lapse starts a fresh hold and notice.
               awaitingDriveSince: admin.firestore.FieldValue.delete(),
               driveNoticeSent: admin.firestore.FieldValue.delete(),
               ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
@@ -1431,7 +1286,6 @@ export async function archiveQuizArtifactCore(
     return outcome.lost;
   };
 
-  /** A crop or kept page with no Drive grant is held in Storage, not failed: no attempt is counted. */
   const writeAwaitingDrive = async (): Promise<ArchiveResult> => {
     const tombstoned = await db.runTransaction(async (tx) => {
       const fresh = await tx.get(responseRef);
@@ -1467,7 +1321,6 @@ export async function archiveQuizArtifactCore(
     return { archiveStatus: tombstoned ? 'deleted' : 'awaiting-drive' };
   };
 
-  /** A recording whose teacher has no Drive grant waits in Storage: no attempt is counted until the hold runs out. */
   const writeNoDrive = async (error: unknown): Promise<ArchiveResult> => {
     const message =
       error instanceof Error ? error.message : 'Google Drive is not connected';
@@ -1481,7 +1334,6 @@ export async function archiveQuizArtifactCore(
         typeof previous.awaitingDriveSince === 'number'
           ? previous.awaitingDriveSince
           : now;
-      // Only the sweep mails the teacher, so only a sweep call spends the one notice.
       const firstNotice =
         callerUid === null && previous.driveNoticeSent !== true;
       const archiveStatus =
@@ -1518,7 +1370,6 @@ export async function archiveQuizArtifactCore(
   try {
     const stat = await deps.statObject(storagePath);
     if (!stat) {
-      // Nothing can rescue a missing transit object, so stop retrying it.
       unrecoverable = true;
       throw new HttpsError(
         'not-found',
@@ -1531,7 +1382,6 @@ export async function archiveQuizArtifactCore(
               : 'The answer crop is no longer in Storage.'
       );
     }
-    // Kept pages share the crops' 2 MB Storage rule.
     const maxBytes = whiteboardPart
       ? whiteboardPart.maxBytes
       : kind === 'audio'
@@ -1551,7 +1401,6 @@ export async function archiveQuizArtifactCore(
               : 'Answer crop size is unknown or over the 2 MB limit.'
       );
     }
-    // Storage rules already pin the type; this catches a part/type mismatch.
     if (
       whiteboardPart &&
       stat.contentType.split(';')[0].trim().toLowerCase() !==
@@ -1585,7 +1434,6 @@ export async function archiveQuizArtifactCore(
       );
     }
 
-    // Checked before any download, so a teacher without Drive costs one token read.
     const accessToken = await deps.getAccessToken(teacherUid);
 
     const sourceBytes = await deps.downloadObject(storagePath);
@@ -1621,7 +1469,6 @@ export async function archiveQuizArtifactCore(
             ? null
             : takeNumberFor(answers, questionId, artifactId)
         );
-    // A title that sanitizes to empty would land loose in Quiz Responses/, where deletes are refused.
     const quizTitle =
       (typeof session.quizTitle === 'string'
         ? sanitizeDriveNameSegment(session.quizTitle)
@@ -1653,7 +1500,6 @@ export async function archiveQuizArtifactCore(
     throw toArchiveFailure(noIdError, await writeFailure(noIdError));
   }
 
-  // Separate try: a rejected terminal write must still record the Drive id.
   try {
     return await finalizeArchived(uploadedId);
   } catch (error: unknown) {
@@ -1661,12 +1507,6 @@ export async function archiveQuizArtifactCore(
   }
 }
 
-/**
- * A compliance delete won the race, so the copy just made must not survive.
- * The id is recorded on the tombstone BEFORE the delete is attempted: a
- * swallowed failure here would leave a live student recording that nothing in
- * the system knows about.
- */
 async function discardArchivedCopy(
   deps: ArchiveDeps,
   responseRef: admin.firestore.DocumentReference,
@@ -1711,7 +1551,6 @@ async function discardArchivedCopy(
   });
 }
 
-/** Bookkeeping the delete side has to finish; written even onto a tombstone. */
 async function writeArchiveResidue(
   db: Firestore,
   responseRef: admin.firestore.DocumentReference,
@@ -1750,7 +1589,6 @@ async function writeArchiveResidue(
   });
 }
 
-/** Terminal `'archived'` write plus the retryable Storage delete. */
 async function finalizeArchivedEntry(
   deps: ArchiveDeps,
   responseRef: admin.firestore.DocumentReference,
@@ -1836,11 +1674,6 @@ async function markStorageCleanupPending(
   });
 }
 
-/**
- * Second-pass cleanup for an entry the sweep found with
- * `storageCleanupPending`: the Drive copy already exists, only the transit
- * object is owed. Throws when the delete still fails so the sweep counts it.
- */
 export async function retryStorageCleanup(
   input: ArchiveArtifactRequest,
   deps: ArchiveDeps
@@ -1855,9 +1688,7 @@ export async function retryStorageCleanup(
   if (!snap.exists) return;
   const data = snap.data() ?? {};
   const current = readArchiveMap(data)[input.artifactId];
-  // A compliance delete already swept this artifact; nothing is owed.
   if (isDeleteTombstoned(current ?? {})) return;
-  // Only an entry whose Drive copy exists may lose its transit object.
   if (
     current?.archiveStatus !== 'archived' ||
     typeof current.driveFileId !== 'string' ||
@@ -1877,7 +1708,6 @@ export async function retryStorageCleanup(
   const teacherUid = isPaperImageKind(artifact?.kind)
     ? await loadSessionTeacherUid(db, input.sessionId)
     : '';
-  // Clearing the flag without a confirmed delete would strand the object.
   if (
     !(await isArtifactStoragePathOwned({
       kind: artifact?.kind,
@@ -1893,7 +1723,6 @@ export async function retryStorageCleanup(
       db,
     }))
   ) {
-    // No retry can resolve it: drop the flag so the sweep stops; the object is left in place.
     await db.runTransaction(async (tx) => {
       const fresh = await tx.get(responseRef);
       const archive = readArchiveMap(fresh.data());
@@ -1977,8 +1806,6 @@ export function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
 
 export const archiveQuizMediaArtifact = onCall(
   {
-    // ffmpeg needs headroom over the 5 MB source, and the memory tier also buys
-    // the CPU share that keeps a transcode on the upload critical path short.
     memory: '1GiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,

@@ -1,4 +1,3 @@
-// Where saved components are listed, saved and removed: Firestore on the Playground page (firestoreComponentLibrary.ts), the connector in a Claude chat.
 import { useEffect, useState } from 'react';
 import type { SavedComponent } from '@/types/sketch';
 import { newSketchId } from '@/utils/sketch';
@@ -15,7 +14,6 @@ export interface ComponentLibrary {
   remove: (id: string) => Promise<void>;
 }
 
-/** A library whose code loads on first use, so a host that never uses it never loads it. */
 export function lazyComponentLibrary(
   load: () => Promise<ComponentLibrary>
 ): ComponentLibrary {
@@ -38,7 +36,6 @@ export function lazyComponentLibrary(
   };
 }
 
-/** A library kept in memory, for harness pages and tests. */
 export function memoryComponentLibrary(
   seed: SavedComponent[] = []
 ): ComponentLibrary {
@@ -81,7 +78,6 @@ export type ComponentList =
   | { state: 'error' }
   | { state: 'ready'; list: SavedComponent[] };
 
-/** The saved components, kept current while mounted. */
 export function useComponentList(lib: ComponentLibrary): ComponentList {
   const [shown, setShown] = useState<{
     lib: ComponentLibrary;

@@ -13,7 +13,6 @@ import {
 } from './mySongs';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Paste-a-link footer pinned under the station list; saved songs join that list. */
 export const MySongsFooter: React.FC<{
   ctx: CustomRenderCtx;
   songs: readonly MySong[];

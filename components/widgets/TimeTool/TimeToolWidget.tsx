@@ -29,8 +29,6 @@ import { followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { LaunchLinkedWidgetButton } from '@/components/connections/LaunchLinkedWidgetButton';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 const PRESETS = [60, 180, 300] as const;
 
 const presetLabel = (s: number) => (s >= 60 ? `${s / 60}m` : `${s}s`);
@@ -38,12 +36,10 @@ const presetLabel = (s: number) => (s >= 60 ? `${s / 60}m` : `${s}s`);
 const DEFAULT_ADJUST_STEP_SECONDS = 60;
 
 const CORNER_BOTTOM_PX = 16;
-// The window's corner resize grip covers the inner 24px, so the side inset keeps the button (and its 44px hit area) clear of it.
 const cornerSideInset = (size: number): number => Math.max(26, 46 - size / 2);
 const MIN_CTRL_PX = 24;
 const MAX_CTRL_PX = 56;
 
-// Largest square that fits in a bottom corner without touching the visual ring (outer radius 101/220 of 96% of the short side).
 const ringCornerFit = (w: number, h: number): number => {
   const clearance = (101 / 220) * 0.96 * Math.min(w, h) + 4;
   let lo = 0;
@@ -64,7 +60,6 @@ const ringCtrlSizes = (w: number, h: number) => {
     Math.min(0.12 * Math.min(w, h), MAX_CTRL_PX)
   );
   const fit = ringCornerFit(w, h);
-  // Too small to clear the ring, the +/- buttons join play/reset inside it.
   const inCorners = fit >= MIN_CTRL_PX;
   const corner = inCorners ? Math.min(center, fit) : center;
   return {
@@ -73,8 +68,6 @@ const ringCtrlSizes = (w: number, h: number) => {
     inCorners,
   };
 };
-
-// ─── Adjust Button ──────────────────────────────────────────────────────────
 
 const AdjustButton: React.FC<{
   sign: 1 | -1;
@@ -136,10 +129,8 @@ const AdjustButton: React.FC<{
   );
 };
 
-// ─── Progress Ring ──────────────────────────────────────────────────────────
-
 const ProgressRing: React.FC<{
-  progress: number; // 0 to 1
+  progress: number;
   ringColor: string;
 }> = ({ progress, ringColor }) => {
   const CIRCUMFERENCE = 2 * Math.PI * 95;
@@ -176,8 +167,6 @@ const ProgressRing: React.FC<{
     </svg>
   );
 };
-
-// ─── Keypad ─────────────────────────────────────────────────────────────────
 
 const Keypad: React.FC<{
   onConfirm: (totalSeconds: number) => void;
@@ -217,15 +206,11 @@ const Keypad: React.FC<{
     });
   };
 
-  // Take focus on open so the keys below reach this handler even before the
-  // teacher taps a digit button.
   useEffect(() => {
     containerRef.current?.focus();
   }, []);
 
-  // Claim the keys the keypad owns natively, or they reach DashboardView's global handler.
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    // Enter on a focused keypad button must activate that button, not confirm.
     if (
       e.key === 'Enter' &&
       (e.target as HTMLElement | null)?.tagName === 'BUTTON'
@@ -443,9 +428,6 @@ const Keypad: React.FC<{
   );
 };
 
-// ─── Main Widget ────────────────────────────────────────────────────────────
-
-// Mounted only with Connections on, so other Timers never subscribe to the full dashboard.
 const TimerMusicLauncher: React.FC<{
   widget: WidgetData;
   isEditing: boolean;
@@ -461,7 +443,6 @@ const TimerMusicLauncher: React.FC<{
   const hasLinkedMusic = followerIds(connections, widgets, widget.id).some(
     (id) => widgets.find((w) => w.id === id)?.type === 'music'
   );
-  // Only a Timer that sits on the board itself, not a student or announcement copy.
   const isOnBoard = widgets.some((w) => w.id === widget.id);
   const canLaunchMusic =
     isOnBoard &&
@@ -540,7 +521,6 @@ export const TimeToolWidget: React.FC<{
 
   const isVisual = config.visualType === 'visual';
 
-  // The control row is horizontal, so only a narrow widget drops the +/- steppers.
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -577,8 +557,6 @@ export const TimeToolWidget: React.FC<{
   const showAdjustControls = mode === 'timer' && !isEditing && !isNarrow;
   const isExpired = clockStateOf(config).phase === 'expired';
 
-  // ─── Parse time into parts ───────────────────────────────────────
-
   const timeParts = useMemo(() => {
     const mins = Math.floor(displayTime / 60)
       .toString()
@@ -589,8 +567,6 @@ export const TimeToolWidget: React.FC<{
     const tenths = Math.floor((displayTime % 1) * 10).toString();
     return { mins, secs, tenths };
   }, [displayTime]);
-
-  // ─── Derived styles ──────────────────────────────────────────────
 
   const getTimeColor = () => {
     if (mode === 'timer') {
@@ -637,7 +613,6 @@ export const TimeToolWidget: React.FC<{
     : mode === 'stopwatch'
       ? 'min(60cqh, 22cqw)'
       : 'min(60cqh, 30cqw)';
-  // Digital: fill the band under the time; ring: play/reset inside the ring, +/- in the bottom corners.
   const ctrlSize = isVisual
     ? `${ringSizes.center}px`
     : `max(20px, min((50cqh - ${timeFontSize} / 2) * 0.65, 20cqw, ${timeFontSize} * 0.4, ${MAX_CTRL_PX}px))`;
@@ -645,7 +620,6 @@ export const TimeToolWidget: React.FC<{
   const cornerSide = `${cornerSideInset(ringSizes.corner)}px`;
 
   const expandHitArea = isCompact;
-  // Compact buttons get 44px hit areas, so space them far enough apart that the areas never overlap.
   const ctrlGap = expandHitArea
     ? `max(${ctrlSize} * 0.15, 44px - ${ctrlSize})`
     : `calc(${ctrlSize} * 0.15)`;
@@ -723,8 +697,6 @@ export const TimeToolWidget: React.FC<{
       <RotateCcw style={{ width: '50%', height: '50%' }} />
     </button>
   );
-
-  // ─── Render ───────────────────────────────────────────────────────
 
   return (
     <WidgetLayout

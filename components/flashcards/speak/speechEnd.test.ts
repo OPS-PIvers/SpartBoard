@@ -3,7 +3,6 @@ import { createSpeechEndDetector } from './speechEnd';
 
 const FRAME = 30;
 
-// Each segment is [rms, milliseconds]; returns the first event and when it fired.
 const run = (segments: Array<[number, number]>) => {
   const detector = createSpeechEndDetector();
   let at = 0;

@@ -67,14 +67,13 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
   const [view, setView] = useState<View>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
-  const [editBuildings, setEditBuildings] = useState<string[]>([]); // empty = all
+  const [editBuildings, setEditBuildings] = useState<string[]>([]);
   const [editFile, setEditFile] = useState<File | null>(null);
   const [editExistingUrl, setEditExistingUrl] = useState<string | null>(null);
   const [editExistingPath, setEditExistingPath] = useState<string | null>(null);
   const [editExistingSize, setEditExistingSize] = useState<number>(0);
   const [saving, setSaving] = useState(false);
 
-  // Global Config state
   const [globalConfig, setGlobalConfig] = useState<PdfGlobalConfig>({});
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [configStatus, setConfigStatus] = useState<
@@ -90,7 +89,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     [addToast]
   );
 
-  // Real-time listener for global PDFs
   useEffect(() => {
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- auth-bypass path of the Firestore listener
@@ -113,7 +111,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             return {
               ...data,
               id: d.id,
-              // pdf.buildings may hold a legacy long-form id that would never match building.id's canonical form.
               buildings: canonicalizeBuildingIds(data.buildings ?? []),
             };
           })
@@ -130,7 +127,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     return unsub;
   }, [showMessage]);
 
-  // Load global config
   const fetchConfig = useCallback(async () => {
     setConfigStatus('loading');
     try {
@@ -144,7 +140,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       setConfigStatus('ready');
     } catch (err) {
       console.error('Failed to load pdf global config', err);
-      // Never offer defaults after a failed read: Save would overwrite the real doc.
       setConfigStatus('failed');
     }
   }, []);
@@ -155,7 +150,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     void fetchConfig();
   }, [fetchConfig]);
 
-  // --- Helpers ---
   const openEditor = (pdf?: GlobalPdfItem) => {
     if (pdf) {
       setEditingId(pdf.id);
@@ -224,7 +218,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
         finalPath = storagePath;
         finalSize = editFile.size;
 
-        // Best effort to delete old file if replacing
         if (editExistingPath && editExistingPath !== storagePath) {
           try {
             await deleteAdminAsset(editExistingPath);
@@ -339,7 +332,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     }
   };
 
-  // --- Building badge display ---
   const buildingLabel = (buildings: string[] | undefined): string => {
     if (!buildings || buildings.length === 0) return 'All Buildings';
     if (buildings.length === BUILDINGS.length) return 'All Buildings';
@@ -348,7 +340,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
       .join(', ');
   };
 
-  // --- Render ---
   return (
     <Modal
       isOpen
@@ -543,7 +534,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
           )}
         </div>
       ) : view === 'settings' ? (
-        /* Settings View */
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
           {configStatus === 'failed' && (
             <div
@@ -592,7 +582,6 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
           </div>
         </div>
       ) : (
-        /* Editor View */
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6">
             {/* File Upload */}

@@ -1,6 +1,5 @@
 import type { GradeLevel } from '@/types';
 
-/** Individual grades in display order. */
 export const ALL_GRADES: readonly string[] = [
   'K',
   '1',
@@ -29,7 +28,6 @@ const BAND_GRADES: Record<GradeLevel, readonly string[]> = {
 export const isGrade = (value: unknown): value is string =>
   typeof value === 'string' && GRADE_INDEX.has(value);
 
-/** Normalizes 'k', ' 10 ', '0' style inputs to canonical grades; drops junk and duplicates. */
 export function normalizeGrades(values: readonly unknown[]): string[] {
   const out = new Set<string>();
   for (const value of values) {
@@ -47,7 +45,6 @@ export const sortGrades = (grades: readonly string[]): string[] =>
     (a, b) => (GRADE_INDEX.get(a) ?? 99) - (GRADE_INDEX.get(b) ?? 99)
   );
 
-/** Expands a catalog grade ('K', '7', '9-12', '11-12') to individual grades. */
 export function expandGrade(catalogGrade: string): string[] {
   const value = catalogGrade.trim().toUpperCase();
   if (GRADE_INDEX.has(value)) return [value];
@@ -59,7 +56,6 @@ export function expandGrade(catalogGrade: string): string[] {
   return ALL_GRADES.slice(start, end + 1);
 }
 
-/** True when a catalog grade shares at least one grade with `taught`. Empty `taught` matches everything. */
 export function gradeOverlaps(
   catalogGrade: string,
   taught: readonly string[]
@@ -69,7 +65,6 @@ export function gradeOverlaps(
   return expanded.some((g) => taught.includes(g));
 }
 
-/** Individual grades covered by the given bands, in display order. */
 export function gradesFromBands(bands: readonly GradeLevel[]): string[] {
   const out = new Set<string>();
   for (const band of bands) {
@@ -78,7 +73,6 @@ export function gradesFromBands(bands: readonly GradeLevel[]): string[] {
   return sortGrades([...out]);
 }
 
-/** Bands touched by any of the given grades; empty input gives an empty result. */
 export function bandsFromGrades(grades: readonly string[]): GradeLevel[] {
   const out: GradeLevel[] = [];
   for (const band of Object.keys(BAND_GRADES) as GradeLevel[]) {

@@ -1,14 +1,11 @@
-// One student's status on Caseload, shared by the All students table and the student rail.
 import type {
   CaseloadKind,
   CaseloadNowRow,
   CaseloadProgress,
 } from '@/utils/supportStaff/caseload';
 
-/** A student counts as working only with activity this recent, on every kind of work. */
 export const CASELOAD_WORKING_MS = 5 * 60_000;
 
-/** Kinds that save as the student works; the others write only on answers or submits, so never read as Idle. */
 const HEARTBEAT_KINDS: ReadonlySet<CaseloadKind> = new Set([
   'quiz',
   'writing',
@@ -16,14 +13,12 @@ const HEARTBEAT_KINDS: ReadonlySet<CaseloadKind> = new Set([
   'guided-learning',
 ]);
 
-/** What the status reads from a row; work view rows carry no clock or hand. */
 export type CaseloadStatusInput = Pick<
   CaseloadNowRow,
   'kind' | 'status' | 'activeAt'
 > &
   Partial<Pick<CaseloadNowRow, 'handRaised' | 'waitingForStart' | 'paused'>>;
 
-/** In progress with recent activity; rows from older servers carry no activity time. */
 const activeNow = (r: CaseloadStatusInput, now: number): boolean =>
   r.activeAt === undefined ||
   (r.activeAt !== null && now - r.activeAt <= CASELOAD_WORKING_MS);
@@ -63,7 +58,6 @@ const NEED_RANK: Record<CaseloadStatusKind, number> = {
   done: 7,
 };
 
-/** Lower comes first: the work a student most likely needs an adult for. */
 export const caseloadNeedRank = (r: CaseloadNowRow, now: number): number =>
   NEED_RANK[caseloadStatusKind(r, now)];
 
@@ -80,7 +74,6 @@ export const CASELOAD_STATUS_LABEL: Record<
   notStarted: 'Not started',
 };
 
-/** "6 min", "2 hr", "3 days": how long ago, in the monitor's short words. */
 export const caseloadAgo = (at: number, now: number): string => {
   const minutes = Math.max(1, Math.floor((now - at) / 60_000));
   if (minutes < 60) return `${minutes} min`;
@@ -90,7 +83,6 @@ export const caseloadAgo = (at: number, now: number): string => {
   return days === 1 ? '1 day' : `${days} days`;
 };
 
-/** The status words for one row: "Working", "Idle 2 hr", "Submitted". */
 export const caseloadStatusLabel = (
   r: CaseloadStatusInput,
   now: number
@@ -100,7 +92,6 @@ export const caseloadStatusLabel = (
   return r.activeAt ? `Idle ${caseloadAgo(r.activeAt, now)}` : 'Idle';
 };
 
-/** "6 of 10 answered", "12 of 30 mastered", "Slide 7 of 12", "212 words"; null with nothing to count. */
 export const caseloadProgressText = (
   p: CaseloadProgress | null | undefined
 ): string | null => {
@@ -119,7 +110,6 @@ export const caseloadProgressText = (
   }
 };
 
-/** One student's open work, the work that needs an adult most first. */
 export const caseloadStudentRows = (
   rows: readonly CaseloadNowRow[],
   studentSourcedId: string,
@@ -129,7 +119,6 @@ export const caseloadStudentRows = (
     .filter((r) => r.studentSourcedId === studentSourcedId)
     .sort((a, b) => caseloadNeedRank(a, now) - caseloadNeedRank(b, now));
 
-/** The row that needs an adult most, for one student. */
 export const caseloadTopRow = (
   rows: readonly CaseloadNowRow[],
   studentSourcedId: string,
@@ -137,12 +126,10 @@ export const caseloadTopRow = (
 ): CaseloadNowRow | undefined =>
   caseloadStudentRows(rows, studentSourcedId, now)[0];
 
-/** Which class a row belongs to; two teachers' classes can share a name. */
 export const caseloadClassKey = (
   r: Pick<CaseloadNowRow, 'teacherUid' | 'rosterId'>
 ): string => `${r.teacherUid}|${r.rosterId}`;
 
-/** One open assignment row, unique across classes. */
 export const caseloadRowKey = (r: CaseloadNowRow): string =>
   `${caseloadClassKey(r)}|${r.kind}:${r.sessionId}`;
 
@@ -152,7 +139,6 @@ export interface CaseloadClassChoice {
   rows: CaseloadNowRow[];
 }
 
-/** A student's rows grouped by class, classes in the order of their neediest row. */
 export const caseloadClassChoices = (
   sorted: readonly CaseloadNowRow[]
 ): CaseloadClassChoice[] => {
@@ -166,7 +152,6 @@ export const caseloadClassChoices = (
   return [...byKey.values()];
 };
 
-/** What the rail shows for a student; null when nothing is going on. */
 export type CaseloadRailStatus = Extract<
   CaseloadStatusKind,
   'hand' | 'waiting' | 'paused' | 'working'

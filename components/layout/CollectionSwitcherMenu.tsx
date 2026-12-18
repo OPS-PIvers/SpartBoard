@@ -29,23 +29,13 @@ interface CollectionSwitcherMenuProps {
   activeCollectionId: string | null;
   onSelect: (collectionId: string | null) => void;
   onClose: () => void;
-  /** Enables the inline rename action on each Collection row. */
   onRename?: (collectionId: string, name: string) => void;
-  /** Enables the "New Folder" row at the bottom of the menu. */
   onCreate?: (name: string) => void;
-  /** Enables drag (and Alt+Arrow) reordering among sibling Collections. */
   onReorder?: (parentId: string | null, orderedIds: string[]) => void;
 }
 
 const getCollectionId = (c: Collection) => c.id;
 
-/**
- * Submenu opened from BoardNavFab. Lists all Collections (flat with
- * depth-indent) plus the "Root (no Collection)" entry. Used to jump the
- * navigation surface to a different Collection — the actual Board switch
- * is handled by the caller, which routes through
- * DashboardContext.setActiveCollectionId.
- */
 export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
   collections,
   activeCollectionId,
@@ -60,8 +50,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  // itemRefs[0] = root button, itemRefs[1..n] = Collection buttons in flat
-  // order, itemRefs[n + 1] = "New Folder" (when onCreate is provided).
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const flat = useMemo(() => flattenCollections(collections), [collections]);
@@ -77,13 +65,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
     return m;
   }, [flat]);
 
-  // Auto-focus the active collection item exactly once when the submenu mounts.
-  // Empty deps array is intentional: this is mount-time focus seeding, not a
-  // reaction to prop changes. Adding activeCollectionId or flat as deps would
-  // re-steal focus every time the parent re-renders (e.g. Firestore snapshot),
-  // yanking the keyboard user away from wherever they navigated mid-session.
-  // Focus restoration when the menu CLOSES is handled by the onClose callback
-  // in BoardNavFab (via requestAnimationFrame(() => triggerRef.current?.focus())).
   useEffect(() => {
     const activeIdx =
       activeCollectionId === null
@@ -93,9 +74,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Use the known item count as the upper bound. `itemRefs.current` is
-  // index-keyed and not pruned when Collections change, so its `.length` can
-  // overshoot the last live entry.
   const lastIdx = flat.length + (onCreate ? 1 : 0);
 
   const focusItem = (idx: number) => {
@@ -137,7 +115,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
     switch (e.key) {
       case 'Escape':
         e.preventDefault();
-        // Stop the bubble to DashboardView's global Escape handler, which would otherwise minimize an unrelated widget.
         e.stopPropagation();
         onClose();
         break;
@@ -174,7 +151,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
         focusItem(lastIdx);
         break;
       case 'Tab':
-        // Tab takes focus out — close to keep state consistent (matches BoardNavFab pattern).
         onClose();
         break;
     }
@@ -286,7 +262,6 @@ export const CollectionSwitcherMenu: FC<CollectionSwitcherMenuProps> = ({
     );
   };
 
-  // Each sibling group sorts on its own, and a row drags its whole subtree with it.
   const renderGroup = (parentId: string | null, depth: number): ReactNode => {
     const siblings = childrenByParent.get(parentId) ?? [];
     if (!onReorder || siblings.length < 2) {

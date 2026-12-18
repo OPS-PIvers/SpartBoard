@@ -15,21 +15,16 @@ import {
 
 export type InsightKind = 'drop' | 'missing' | 'weak-target' | 'to-grade';
 
-/** D31: a deterministic finding that links to the view that explains it. */
 export interface GradebookInsight {
   id: string;
   kind: InsightKind;
-  /** bad = a student at risk, warn = a class-wide gap, info = teacher work. */
   tone: 'bad' | 'warn' | 'info';
   text: string;
-  /** True when the text names a student or shows a score (blurred in privacy mode). */
   sensitive: boolean;
   studentUid?: string;
   targetId?: string;
   sessionId?: string;
-  /** Students in the suggested reteach group. */
   reteachUids?: string[];
-  /** Their names, "Last, First", listed under the finding. */
   reteachNames?: string[];
 }
 
@@ -42,12 +37,10 @@ export interface InsightInput {
   data: AnalysisData;
   students: AnalysisStudent[];
   columns: AnalysisColumn[];
-  /** Category whose columns count as assessments (the first category). */
   assessmentCategoryId: string | null;
   targets: AnalysisTarget[];
   proficiency: ProficiencyTable;
   scale: ProficiencyScale;
-  /** Only this student's insights, as the student view shows them. */
   onlyUid?: string;
 }
 

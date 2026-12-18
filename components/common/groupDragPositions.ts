@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-// Live positions of the widgets in a group drag, which move outside React until the drop.
 type DragPositions = ReadonlyMap<string, { x: number; y: number }>;
 
 let positions: DragPositions | null = null;

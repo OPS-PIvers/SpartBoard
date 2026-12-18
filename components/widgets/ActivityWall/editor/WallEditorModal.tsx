@@ -40,20 +40,15 @@ interface WallEditorModalProps {
   widgetType: string;
   onClose: () => void;
   onSaved: (entry: ActivityWallLibraryEntry) => void;
-  /** Saves somewhere other than the signed-in teacher's own library (a colleague's wall). */
   save?: (entry: ActivityWallLibraryEntry) => Promise<void>;
-  /** On a colleague's wall: classes this teacher can't change, and whether they may add classes. */
   classLock?: { locked: string[]; canAdd: boolean };
-  /** Folder a new wall is filed in. */
   newFolderId?: string | null;
-  /** Renders as a full page with a back arrow (the Library page) instead of a modal. */
   asPage?: { backLabel: string };
 }
 
 const CHANGE_LAYOUT_WARNING =
   'Changing the layout keeps every existing post and the fields it was submitted with. Posts may land in a default spot until you move them.';
 
-/** Deprecated legacy fields are still written so the deployed client keeps working. */
 const legacyFieldsFor = (
   draft: ActivityWallLibraryEntry
 ): Pick<ActivityWallLibraryEntry, 'mode' | 'identificationMode'> => ({
@@ -64,7 +59,6 @@ const legacyFieldsFor = (
 const layoutLabel = (layout: ActivityWallLayout): string =>
   LAYOUT_OPTIONS.find((option) => option.layout === layout)?.label ?? layout;
 
-/** Two-step wall editor: layout card grid, then one scrollable grouped form. */
 export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   open,
   entry,
@@ -94,7 +88,6 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   const makeDraft = (): ActivityWallLibraryEntry => {
     if (entry) {
       const normalized = normalizeActivityWallLibraryEntry(entry.id, entry);
-      // Legacy walls only stored a single classId; seed classIds so saving doesn't strip the class gate.
       if (!normalized.classIds?.length && normalized.classId) {
         normalized.classIds = [normalized.classId];
       }
@@ -175,7 +168,6 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   const layout = draft.layout ?? 'wall';
   const isWordCloud = layout === 'wordcloud';
 
-  /** Seeds placeholder columns/rows so a brand-new wall isn't saved empty. */
   const seedForLayout = (
     next: ActivityWallLayout,
     current: ActivityWallLibraryEntry
@@ -271,8 +263,6 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
       createdAt: draft.createdAt || now,
       updatedAt: now,
     };
-    // Firestore rejects `undefined`; mirror classIds[0] onto the deprecated
-    // single-class field only when a class is targeted.
     const primaryClassId = next.classIds?.[0];
     if (primaryClassId) next.classId = primaryClassId;
     else delete next.classId;

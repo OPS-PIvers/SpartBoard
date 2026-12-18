@@ -1,4 +1,3 @@
-// Support staff teacher route (S7, S11, S13, S22): add, remove and list staff on a teacher's Class, and read the record.
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, Query } from 'firebase-admin/firestore';
 import { isLiveAdmin } from '../authz';
@@ -31,20 +30,16 @@ export interface SupportStaffCaller {
   emailVerified: boolean;
   anonymous: boolean;
   studentRole: boolean;
-  /** ID-token claims, so a deactivated admin fails isLiveAdmin. */
   claims?: unknown;
 }
 
 export interface SupportStaffDeps {
   now: () => number;
-  /** ClassLink sourcedIds of the class's students, or null when the caller doesn't teach it (loadTaughtClassEnrollment). */
   taughtClassEnrollment: (
     teacherEmail: string,
     classId: string
   ) => Promise<Set<string> | null>;
-  /** Dev: any teacher who owns a mock-class roster may use it; elsewhere only admins (as focus F3). */
   mockClassesOpen: () => boolean;
-  /** ClassLink sourcedIds of the students in the staff member's own classes, except `skipClassId`; null when not ClassLink staff. */
   staffClassStudents: (
     staffEmail: string,
     skipClassId: string
@@ -62,7 +57,6 @@ const grantsCol = (db: Firestore) =>
   db.collection(SUPPORT_STAFF_GRANTS_COLLECTION);
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
-// No "/", no "__" (the grant id separator) and not "." or "..".
 const ID = /^(?!\.\.?$)(?!.*__)[^/]{1,200}$/;
 
 function readId(v: unknown, label: string): string {
@@ -89,7 +83,6 @@ function readStudentIds(v: unknown, required: boolean): string[] | null {
   return [...new Set(ids)];
 }
 
-/** A signed-in, verified, non-student, non-anonymous caller with the support-staff flag; returns the lowercased email. */
 async function requireStaffCaller(
   db: Firestore,
   caller: SupportStaffCaller | null
@@ -115,7 +108,6 @@ interface OwnedClass {
   orgId: string;
 }
 
-/** The caller's own roster as a ClassLink (or mock test) Class; hand-made rosters are refused (S11). */
 async function loadOwnedClass(
   db: Firestore,
   caller: SupportStaffCaller,
@@ -139,7 +131,6 @@ async function loadOwnedClass(
     };
   }
   if (typeof r.testClassId === 'string' && ID.test(r.testClassId)) {
-    // As focus F3: the caller must be an org member, and mock classes are open on dev or to admins.
     const member = await db
       .doc(`organizations/${orgId}/members/${email}`)
       .get();
@@ -159,7 +150,6 @@ async function loadOwnedClass(
   return denied('Only ClassLink classes.');
 }
 
-/** Student keys enrolled in the Class right now: ClassLink sourcedIds, or test keys for a mock class. */
 async function classEnrollment(
   db: Firestore,
   email: string,
@@ -181,7 +171,6 @@ async function classEnrollment(
   return enrolled as Set<string>;
 }
 
-/** Live and pending grants on one roster this school year. */
 async function rosterGrants(
   db: Firestore,
   teacherUid: string,
@@ -198,7 +187,6 @@ async function rosterGrants(
     .filter((g) => g.data.schoolYear === year);
 }
 
-/** Staff email from input, checked to be district staff in the Class's org. */
 async function readClassStaff(
   db: Firestore,
   raw: unknown,
@@ -216,7 +204,6 @@ async function readClassStaff(
   return staffEmail;
 }
 
-/** Students in this Class who are also in the staff member's own ClassLink classes, to pre-select them. */
 export async function handleSuggestSupportStaffStudents(
   db: Firestore,
   caller: SupportStaffCaller | null,
@@ -256,7 +243,6 @@ export async function handleAddSupportStaff(
   const staffEmail = await readClassStaff(db, data.staffEmail, email, cls);
 
   const enrolled = await classEnrollment(db, email, cls, deps);
-  // A student ClassLink no longer lists is skipped and named back by id; the client has the names.
   const skipped = requested.filter((id) => !enrolled.has(id));
   const studentIds = requested.filter((id) => enrolled.has(id));
   if (studentIds.length === 0) return { added: 0, skipped };
@@ -272,7 +258,6 @@ export async function handleAddSupportStaff(
   existing.forEach((snap, i) => {
     const prev = snap.data() as Partial<SupportStaffGrant> | undefined;
     const current = snap.exists && prev?.schoolYear === year;
-    // A teacher grant already there is left as it is; an admin one (any approval) becomes the teacher's own.
     if (current && prev?.route === 'teacher') return;
     const fromAdmin = current && prev?.route === 'admin';
     const sid = studentIds[i];
@@ -335,7 +320,6 @@ export async function handleRemoveSupportStaff(
       g.data.staffEmail === staffEmail &&
       (only === null || only.includes(g.data.studentSourcedId))
   );
-  // S13: the teacher removes only teacher-added grants; staff remove themselves; admins remove any.
   const allowed = targets.filter(
     (g) => isSelf || isAdmin || g.data.route === 'teacher'
   );
@@ -344,7 +328,6 @@ export async function handleRemoveSupportStaff(
 
   const batch = db.batch();
   for (const g of allowed) {
-    // Staff leaving an admin grant decline it, so the nightly caseload sync doesn't recreate it.
     const decline = isSelf && !isAdmin && g.data.route === 'admin';
     if (decline) batch.update(g.ref, { approval: 'declined' });
     else batch.delete(g.ref);
@@ -373,7 +356,6 @@ export async function handleListSupportStaff(
   const c = caller as SupportStaffCaller;
   const data = (input ?? {}) as Record<string, unknown>;
   const rosterId = readId(data.rosterId, 'class');
-  // Ownership and S11: only the teacher of a ClassLink Class sees its staff.
   await loadOwnedClass(db, c, email, rosterId, deps);
 
   const byStaff = new Map<string, SupportStaffListEntry>();
@@ -404,7 +386,6 @@ export async function handleListSupportStaff(
 
 const LOG_LIMIT = 300;
 
-/** S22: the teacher of a Class reads its record; a staff member reads their own; an admin reads any. */
 export async function handleListSupportStaffLog(
   db: Firestore,
   caller: SupportStaffCaller | null,
@@ -428,7 +409,6 @@ export async function handleListSupportStaffLog(
       denied('You can read only your own record.');
     query = query.where('staffEmail', '==', staffEmail);
   } else if (data.studentSourcedId !== undefined) {
-    // C21: one student's record, cut to the caller's own Classes and the Classes their grants cover.
     const sid = readId(data.studentSourcedId, 'student');
     const granted = new Set(
       (await loadStaffGrants(db, email, deps.now()))
@@ -444,7 +424,6 @@ export async function handleListSupportStaffLog(
   }
   const year = schoolYearOf(deps.now());
   const snap = await query.get();
-  // A note is logged once per Class it reaches; the reader sees one line.
   const notes = new Set<unknown>();
   const entries = snap.docs
     .map((d) => ({ id: d.id, ...(d.data() as SupportStaffLogEntry) }))
@@ -460,7 +439,6 @@ export async function handleListSupportStaffLog(
   return { entries };
 }
 
-/** A deleted roster takes its grants with it, so staff never keep access to a class the teacher can no longer see. */
 export async function handleRosterDeleted(
   db: Firestore,
   teacherUid: string,
@@ -472,7 +450,6 @@ export async function handleRosterDeleted(
     .where('teacherUid', '==', teacherUid)
     .where('rosterId', '==', rosterId)
     .get();
-  // Each grant is a delete plus a record entry; stay under the 500-write batch cap.
   for (let i = 0; i < snap.docs.length; i += 200) {
     const batch = db.batch();
     for (const d of snap.docs.slice(i, i + 200)) {

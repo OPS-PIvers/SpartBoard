@@ -2,11 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse } from '@/types';
 
-// Locks in the solo Re-Export Sheet affordance — without it, teachers had no
-// in-app path to refresh a sheet after deleting it or after a code-side
-// change to export output. The PLC equivalent is covered by
-// QuizResults.regenerate.
-
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -17,9 +12,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// Hoisted so the test body can assert WHICH scope export asks for: solo export
-// creates a brand-new sheet, so it must request the non-sensitive `drive.file`
-// scope — never `spreadsheets`.
 const { ensureGoogleScopeMock } = vi.hoisted(() => ({
   ensureGoogleScopeMock: vi.fn().mockResolvedValue('token-1'),
 }));
@@ -29,13 +21,9 @@ vi.mock('@/context/useAuth', () => ({
     canAccessFeature: () => false,
     refreshGoogleToken: () => Promise.resolve(null),
     googleAccessToken: 'token-1',
-    // Path B: export handlers acquire the Drive scope on demand.
     ensureGoogleScope: ensureGoogleScopeMock,
     user: { uid: 'teacher-self' },
     orgId: null,
-    // Export-to-Sheets is hidden for external (free-tier) users; this suite
-    // exercises the export path, so the user is a non-external (org/internal)
-    // teacher who has the feature.
     isExternalUser: false,
   }),
 }));
@@ -120,7 +108,6 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
   });
 
   afterEach(() => {
-    // Restore any vi.spyOn (e.g. window.open) even if a test throws first.
     vi.restoreAllMocks();
   });
 
@@ -135,7 +122,6 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
       />
     );
 
-    // Initial-state path: only the EXPORT TO SHEETS button is offered.
     expect(
       screen.queryByRole('button', {
         name: /re-export sheet \(creates a new sheet\)/i,
@@ -159,8 +145,6 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
         name: /re-export sheet \(creates a new sheet\)/i,
       })
     ).toBeInTheDocument();
-    // OPEN SHEET is offered alongside it so the teacher can still navigate
-    // to (or recover) the previous sheet if needed.
     expect(
       screen.getByRole('link', { name: /open sheet/i })
     ).toBeInTheDocument();
@@ -214,13 +198,7 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
     });
 
     const callArgs = mockExportResultsToSheet.mock.calls[0];
-    // 4th arg is the exportOpts bag — plcMode must be false on a solo
-    // re-export, otherwise the call routes through the PLC append path and
-    // throws when no plcSheetUrl is provided.
     expect(callArgs[3]).toMatchObject({ plcMode: false });
-    // Solo export creates a NEW sheet → it must request the non-sensitive
-    // `drive.file` scope, NOT `spreadsheets`. This keeps the export off the
-    // sensitive-scope verification/100-user-cap path.
     expect(ensureGoogleScopeMock).toHaveBeenCalledWith('drive.file', {
       interactive: true,
     });
@@ -231,8 +209,6 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
         'success'
       );
     });
-    // The new URL was persisted upstream so a remount doesn't rehydrate
-    // the stale URL into the OPEN SHEET link.
     expect(onExportUrlSaved).toHaveBeenCalledWith(
       'https://docs.google.com/spreadsheets/d/NEW/edit'
     );
@@ -264,8 +240,6 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
       expect(onExportUrlSaved).toHaveBeenCalled();
     });
 
-    // The "Re-exported" toast must NOT fire on the first export — that
-    // wording is reserved for the case where a previous sheet existed.
     const reExportCalls = addToast.mock.calls.filter(([msg]) =>
       typeof msg === 'string' ? /re-exported/i.test(msg) : false
     );
@@ -300,11 +274,7 @@ describe('QuizResults — solo Re-Export Sheet button', () => {
       expect(errorCalls.length).toBeGreaterThanOrEqual(1);
     });
 
-    // The previous-URL persistence callback must NOT fire on failure —
-    // otherwise the teacher's OPEN SHEET link would point at a sheet that
-    // never came to exist.
     expect(onExportUrlSaved).not.toHaveBeenCalled();
-    // No success toast either.
     const successCalls = addToast.mock.calls.filter(
       ([, kind]) => kind === 'success'
     );

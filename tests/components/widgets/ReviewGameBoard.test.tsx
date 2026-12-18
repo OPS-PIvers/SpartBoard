@@ -1,4 +1,3 @@
-// Review self-paced game board (docs/plans/shipped/QUIZ_REVIEW_SPLIT.md D26).
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { QuizLeaderboardEntry, QuizSession } from '@/types';

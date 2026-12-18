@@ -9,8 +9,6 @@ import { usePopoverPosition } from './usePopoverPosition';
 import { tourAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 
-// ─── WelcomeChip (compact "Welcome: On/Off ▾" with a textarea popover) ───────
-
 interface WelcomeChipProps {
   enabled: boolean;
   message: string;
@@ -18,13 +16,6 @@ interface WelcomeChipProps {
   onMessageChange: (next: string) => void;
 }
 
-/**
- * Compact chip that surfaces the welcome-screen toggle + message
- * textarea in a popover instead of an always-visible block. Same
- * dismiss-on-outside-click contract as `SettingChip`. Keeping the
- * textarea in a popover lets the editor body stay short — the image
- * canvas keeps its real estate even when a welcome message is set.
- */
 const WELCOME_CHIP_POPOVER_WIDTH = 320;
 
 export const WelcomeChip: React.FC<WelcomeChipProps> = ({
@@ -40,9 +31,6 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
   useClickOutside(containerRef, () => setOpen(false), [popoverRef]);
 
   const trimmed = message.trim();
-  // The chip's status mirrors what the student app actually does at
-  // render time: an enabled toggle without content falls back to the
-  // default subtitle, so we surface it as "Off" here too.
   const status = enabled && trimmed.length > 0 ? 'On' : 'Off';
   const pos = usePopoverPosition(open, triggerRef, WELCOME_CHIP_POPOVER_WIDTH);
 
@@ -73,8 +61,6 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
       {open &&
         pos &&
         typeof document !== 'undefined' &&
-        // Portal'd to document.body so the popover escapes the modal
-        // body's `overflow-hidden` and the chip row's `overflow-x-auto`.
         createPortal(
           <WidgetAccentScope>
             <div
@@ -94,10 +80,6 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.nativeEvent.stopImmediatePropagation();
-                  // Also stop React's synthetic bubble: this popover renders in
-                  // the widget settings panel wrapped by DraggableWindow's
-                  // onKeyDown, whose flipped-close branch would otherwise fire and
-                  // close the whole settings panel along with this popover.
                   e.stopPropagation();
                   setOpen(false);
                 }

@@ -1,25 +1,3 @@
-/**
- * PersonalSpotifyDefaultTabBar — the tab strip shown above the player in the
- * Default layout, but only while the widget is selected/active.
- *
- * Two visual states:
- *  - default: [ Songs ] [ Playlists ] [ Search ]  — three left-aligned
- *    icon+text pills, in that order. (Search is no longer a floating icon in
- *    the top-right corner, which used to collide with the draggable-window
- *    drag/resize zone and was nearly unclickable.)
- *  - search open: the bar morphs into a full-width search input + an X to
- *    close, animating via a CSS width/opacity transition (the "expands left to
- *    fill the top" effect from the mockup).
- *
- * Responsive labels: a ResizeObserver measures the bar width and collapses the
- * pills to icon-only when narrow so all three fit; aria-labels keep them
- * accessible in either mode.
- *
- * Presentation/wiring only — view + query state lives in the parent
- * PersonalSpotifyAdaptiveLayout (shared by all three layout variants). The
- * "player" view leaves both nav pills unselected.
- */
-
 import React, { useEffect, useRef, useState } from 'react';
 import { Disc3, ListMusic, Search, X } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -44,11 +22,6 @@ const NAV_PILLS: {
   { view: 'playlists', label: 'Playlists', Icon: ListMusic },
 ];
 
-// Below this *inner* bar width the three full-width pills can't fit their text
-// labels without truncating ("Playlists" ~110px/pill × 3 + gaps ≈ 340px), so we
-// drop to icon-only BEFORE the text clips. Set to the measured fit threshold so
-// narrow widgets show three clean icon circles rather than "So… / Pl… / Se…",
-// and labels return only when there's genuine room.
 const LABEL_COLLAPSE_WIDTH = 340;
 
 const PILL_BASE =
@@ -66,15 +39,10 @@ export const PersonalSpotifyDefaultTabBar: React.FC<Props> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const [showLabels, setShowLabels] = useState(true);
 
-  // Autofocus the search field when the bar morphs into search mode. This is a
-  // genuine DOM side-effect (focus), so an effect is the right tool.
   useEffect(() => {
     if (searchOpen) inputRef.current?.focus();
   }, [searchOpen]);
 
-  // Responsive labels — observe the bar's own width and collapse the text
-  // labels to icon-only when narrow. A ResizeObserver is the right tool for
-  // syncing with an element's measured size (an external system).
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -87,13 +55,8 @@ export const PersonalSpotifyDefaultTabBar: React.FC<Props> = ({
   }, []);
 
   const pillStyle: React.CSSProperties = {
-    // Equal-width segments that stretch to fill the row (span the space).
     flex: '1 1 0',
-    // Floor the segment width so the pills never shrink below a tappable
-    // target — in icon-only mode this keeps each grip comfortably clickable.
     minWidth: showLabels ? 0 : 'clamp(34px, 11cqmin, 44px)',
-    // clamp() (not min()) so font/padding/height keep a usable floor as the
-    // widget shrinks instead of scaling all the way toward zero.
     minHeight: 'clamp(30px, 9cqmin, 40px)',
     gap: showLabels ? 'clamp(4px, 2cqmin, 8px)' : 0,
     padding: showLabels
@@ -113,11 +76,6 @@ export const PersonalSpotifyDefaultTabBar: React.FC<Props> = ({
       className="flex items-center"
       style={{
         gap: 'min(8px, 2cqmin)',
-        // Full-bleed: the pills span the bar with only small breathing-room
-        // padding (no dead corner inset). DraggableWindow resize is
-        // corners-only and its resize-passthrough lets these button/role=tab
-        // pills win taps except inside the ~16px corner priority zones — so
-        // only the extreme outer corners of the end pills act as resize grips.
         padding: 'min(8px, 2cqmin)',
       }}
     >

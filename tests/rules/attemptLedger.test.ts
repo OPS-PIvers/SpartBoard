@@ -1,10 +1,3 @@
-// Attempt ledgers (quiz and video activity): a row sits only at
-// `{sessionId}__{own uid}`, names its session's teacher, and that teacher can
-// read, refund and delete every row in the session.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -128,7 +121,6 @@ for (const kind of KINDS) {
           teacherUid: TEACHER_UID,
           [kind.templateKey]: 'template-1',
         });
-        // A row squatted before the fix: victim's key, attacker's uid, forged teacher.
         await setDoc(
           doc(db, path(SID, VICTIM_UID)),
           entry(STUDENT_UID, { teacherUid: STUDENT_UID })

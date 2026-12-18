@@ -1,5 +1,3 @@
-// One row per quiz shared with this PLC: status badge, row actions, folders and search.
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -81,16 +79,13 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface PlcAssessmentListProps {
   plc: Plc;
-  /** Forwarded to the quiz actions for their post-assign hand-off. */
   onCloseDashboard: () => void;
-  /** Rendered above the folder tree in the left rail (the section type nav). */
   rail?: React.ReactNode;
 }
 
 const ROW_ID = (row: AssessmentListRow): string => row.id;
 const ROW_SEARCH_FIELDS = (row: AssessmentListRow): string => row.title;
 const ASSESSMENT_NOUN = ['assessment', 'assessments'] as const;
-// Rows arrive in their saved order; a no-op comparator keeps it.
 const KEEP_ORDER_SORT = { key: 'manual', dir: 'asc' } as const;
 const KEEP_ORDER_COMPARATORS = { manual: () => 0 };
 
@@ -126,7 +121,6 @@ const FILTERS: readonly {
   },
 ];
 
-/** Shared status badge — slate for idle states, amber running, emerald done. */
 export const AssessmentStatusBadge: React.FC<{
   status: AssessmentRowStatus;
   archived?: boolean;
@@ -163,10 +157,6 @@ export const AssessmentStatusBadge: React.FC<{
   );
 };
 
-// ---------------------------------------------------------------------------
-// Row
-// ---------------------------------------------------------------------------
-
 interface RowFolder {
   id: string;
   name: string;
@@ -182,7 +172,6 @@ interface RowProps {
   onAssign: (row: AssessmentListRow) => void;
   onImport: (row: AssessmentListRow) => void;
   onEdit: (row: AssessmentListRow) => void;
-  /** Delegated printing passed every gate; hides the row action when false. */
   canPrintForTeammate: boolean;
   onPrintForTeammate: (row: AssessmentListRow) => void;
   onVersionHistory: (row: AssessmentListRow) => void;
@@ -190,7 +179,6 @@ interface RowProps {
   onArchive: (row: AssessmentListRow) => void;
   onRestore: (row: AssessmentListRow) => void;
   onMoveToFolder: (row: AssessmentListRow, folderId: string | null) => void;
-  /** Set when the chips open this quiz in the Quiz widget. */
   onShowInQuiz?: (
     row: AssessmentListRow,
     target: 'monitor' | 'library'
@@ -200,7 +188,6 @@ interface RowProps {
 const CHIP_BUTTON =
   'relative z-10 inline-flex rounded-full transition-[filter] hover:brightness-95 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
 
-// Chips are buttons inside the row, so the open button reaches the row edges through ::after instead of wrapping them.
 const STRETCH_OPEN =
   "after:absolute after:inset-0 after:rounded-2xl after:content-['']";
 
@@ -603,10 +590,6 @@ const AssessmentRow: React.FC<RowProps> = ({
   );
 };
 
-// ---------------------------------------------------------------------------
-// List
-// ---------------------------------------------------------------------------
-
 function toActionTarget(row: AssessmentListRow): PlcQuizActionTarget | null {
   if (!row.plcQuizId) return null;
   return {
@@ -683,7 +666,6 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
   const folderState = usePlcFolders(plc.id);
   const quizActions = usePlcQuizActions(plc);
 
-  // Offered only with paper sheets on, this PLC's own switch and `canEdit`; the callable re-checks them.
   const paperSheetsOn = usePaperAnswerSheetsGate();
   const canPrintForTeammate =
     canEdit && paperSheetsOn && getPlcFeatures(plc).printForTeammates;
@@ -1065,7 +1047,6 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     </Button>
   ) : null;
 
-  // Home has no quick-create, so the library assign flow lives here.
   const assignFromLibraryButton = canEdit ? (
     <button
       {...tourAttr('plc-assessments.library-assign')}

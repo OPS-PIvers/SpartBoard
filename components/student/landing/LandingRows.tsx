@@ -45,7 +45,6 @@ import {
 } from './schoolProfileContext';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-// D22: flat kind icons, coloured glyph on a pale slate tile; hues follow each library's identity.
 const KIND_INK: Record<SessionKind, string> = {
   quiz: 'text-emerald-700',
   'video-activity': 'text-red-700',
@@ -118,7 +117,6 @@ const LockMark: React.FC = () => (
   />
 );
 
-/** The row's call to action; the whole row is the link, so this is not its own control. */
 const OpenLabel: React.FC<{ action?: 'open' | 'retake' }> = ({
   action = 'open',
 }) =>
@@ -139,7 +137,6 @@ const OpenLabel: React.FC<{ action?: 'open' | 'retake' }> = ({
     </span>
   );
 
-/** Submitted, with attempts left. */
 const RetakeLine: React.FC<{ left: number | 'unlimited' | undefined }> = ({
   left,
 }) => (
@@ -154,7 +151,6 @@ const RetakeLine: React.FC<{ left: number | 'unlimited' | undefined }> = ({
   </>
 );
 
-/** A row that can't open yet: its text says why, and it does nothing on click. */
 const LockedRow: React.FC<{
   children: React.ReactNode;
   tour?: TourAnchorAttrs;
@@ -172,9 +168,7 @@ const LockedRow: React.FC<{
 const OpenRow: React.FC<{
   href: string;
   children: React.ReactNode;
-  /** Shows the Open button; off for rows that are not available yet. */
   available?: boolean;
-  /** Live mark beside the Open button. */
   live?: boolean;
   /** New attempt in place of Open; none when the row's buttons sit beside it. */
   action?: 'open' | 'retake' | 'none';
@@ -223,7 +217,6 @@ const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
 function dueLine(
   row: LandingRow,
   nowMs: number,
-  /** The lock line already names this student's class open. */
   lockShowsOpen: boolean
 ): React.ReactNode {
   const a = row.assignment;
@@ -268,7 +261,6 @@ function dueLine(
   return <span className="text-slate-500">{label}</span>;
 }
 
-/** D22, ASSIGNED_LIST_AND_PAGE V4: a locked class reads Paused, its scheduled open, or Upcoming. */
 function periodLockLine(
   gate: NonNullable<AssignmentSummary['periodGate']>,
   nowMs: number,
@@ -299,7 +291,6 @@ interface WorkRowProps {
   row: LandingRow;
   nowMs: number;
   pseudonymUid: string | null;
-  /** Overview rows name their class. */
   cls?: LandingClass;
 }
 
@@ -442,7 +433,6 @@ export const WorkRow: React.FC<WorkRowProps> = ({
 export const ResourceRow: React.FC<{
   row: LandingRow;
   nowMs: number;
-  /** Overview rows name their class. */
   cls?: LandingClass;
 }> = ({ row, nowMs, cls }) => {
   const a = row.assignment;
@@ -513,13 +503,10 @@ interface DoneRowProps {
   item: DoneItem;
   check: TurnInCheck | undefined;
   nowMs: number;
-  /** Gradebook tab: score, Late, NEW and the teacher's comment replace the Completed labels. */
   gradebook?: boolean;
   isNew?: boolean;
-  /** Named in the Missing explanation. */
   teachers: string;
   onLockedClick: (a: AssignmentSummary) => void;
-  /** Opens a graded session that is no longer in the student's list. */
   onOpenGradeOnly: (item: DoneItem) => void;
   /** Overview rows name their class. */
   cls?: LandingClass;
@@ -548,11 +535,9 @@ const FLAG_INK: Record<string, string> = {
   orange: 'text-orange-700',
 };
 
-/** Flags other than Missing and Excused, which the row already says. */
 const extraFlags = (grade: StudentGradeRow | undefined) =>
   (grade?.flags ?? []).filter((f) => f.id !== 'missing' && f.id !== 'excused');
 
-/** Closed and never turned in: it can no longer be done, so it is not "Missing". */
 const NotSubmitted: React.FC = () => (
   <span className="text-xs font-semibold text-slate-500">Not submitted</span>
 );
@@ -646,7 +631,6 @@ const missingMessage = (item: DoneItem, teachers: string): string => {
   return `${closed} before you submitted it. Talk to ${teachers || 'your teacher'} if you need it reopened.`;
 };
 
-/** D17, D18: a Completed or Gradebook row; every one opens the student's own work, or says why it was not submitted. */
 export const DoneRow: React.FC<DoneRowProps> = ({
   item,
   check,

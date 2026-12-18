@@ -1,7 +1,6 @@
 import type { QuizConfig } from '@/types';
 import type { ProficiencyBand } from './monitorUtils';
 
-/** The roster toolbar's saved choices; Quiz and Flashcards keep them in widget config. */
 export type MonitorRosterPrefs = Pick<
   QuizConfig,
   | 'monitorShowScores'

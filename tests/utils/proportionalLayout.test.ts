@@ -44,7 +44,6 @@ describe('pixelToProp / propToPixel round-trip', () => {
   });
 
   it('reproduces the same proportions across viewports of different sizes', () => {
-    // A widget at 30% width/height on a 1920x1080 board…
     const propA = pixelToProp(
       {
         x: 0,
@@ -55,11 +54,9 @@ describe('pixelToProp / propToPixel round-trip', () => {
       1920,
       1080
     );
-    // …should occupy the same proportions even when rounded through pixels
     expect(propA.wProp).toBeCloseTo(0.3, 6);
     expect(propA.hProp).toBeCloseTo(0.3, 6);
 
-    // And resolving to pixels at a different viewport scales linearly.
     const pixelsB = propToPixel(propA, 1366, 768);
     expect(pixelsB.w).toBeCloseTo(0.3 * (1366 - PADDING * 2), 6);
     expect(pixelsB.h).toBeCloseTo(0.3 * (768 - PADDING * 2), 6);
@@ -82,14 +79,14 @@ describe('fitAspectInside', () => {
     expect(fitted.w).toBe(100);
     expect(fitted.h).toBe(100);
     expect(fitted.x).toBe(0);
-    expect(fitted.y).toBe(50); // centered vertically
+    expect(fitted.y).toBe(50);
   });
 
   it('squares fit cleanly inside wider rects', () => {
     const fitted = fitAspectInside({ x: 0, y: 0, w: 300, h: 100 }, 1);
     expect(fitted.w).toBe(100);
     expect(fitted.h).toBe(100);
-    expect(fitted.x).toBe(100); // centered horizontally
+    expect(fitted.x).toBe(100);
     expect(fitted.y).toBe(0);
   });
 
@@ -151,29 +148,24 @@ describe('computeWidgetPixelRect', () => {
   });
 
   it("'fill' mode does not aspect-fit", () => {
-    // Square widget, but on a portrait viewport
     const rect = computeWidgetPixelRect(
       { xProp: 0, yProp: 0, wProp: 0.5, hProp: 0.5, aspectRatio: 1 },
       1000,
       2000,
       'fill'
     );
-    // wProp * safeW vs hProp * safeH — neither is forced to match the other
     const { safeW, safeH } = getSafeViewport(1000, 2000);
     expect(rect.w).toBe(Math.round(0.5 * safeW));
     expect(rect.h).toBe(Math.round(0.5 * safeH));
   });
 
   it("'preserve-aspect' mode shrinks to fit a square inside a wide outer rect", () => {
-    // A 1:1 widget placed in a rect that, on a 16:9 viewport, ends up wider
-    // than tall. The pixel rect should keep the 1:1 visual shape.
     const rect = computeWidgetPixelRect(
       { xProp: 0, yProp: 0, wProp: 0.5, hProp: 0.5, aspectRatio: 1 },
       2000,
       500,
       'preserve-aspect'
     );
-    // The fitted square is min(outerW, outerH)
     expect(rect.w).toBe(rect.h);
   });
 
@@ -201,7 +193,6 @@ describe('computeWidgetPixelRect', () => {
   });
 
   it('keeps the locked aspect ratio when a tiny aspect-fitted rect hits the min-size floor', () => {
-    // A 3:1 widget whose fitted size on this viewport is below both floors.
     const aspectRatio = 3;
     const rect = computeWidgetPixelRect(
       { xProp: 0, yProp: 0, wProp: 0.02, hProp: 0.02, aspectRatio },

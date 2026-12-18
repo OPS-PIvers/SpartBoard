@@ -1,4 +1,3 @@
-// Index of the first non-silent window after the next silent run at/after fromIdx.
 export function nextSpeechStart(
   silent: boolean[],
   fromIdx: number

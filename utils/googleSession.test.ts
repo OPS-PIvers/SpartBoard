@@ -19,10 +19,6 @@ describe('isGoogleSession', () => {
     ).toBe(true);
   });
 
-  // The bug: a leftover studentRole custom-token session in a partitioned LTI
-  // iframe has an empty providerData but is still a "user". The picker used to
-  // treat it as signed in → skipped the Google sign-in card and listed the
-  // wrong uid's (empty) quiz library.
   it('is false for a custom-token / studentRole session (empty providerData)', () => {
     expect(isGoogleSession({ providerData: [] })).toBe(false);
   });

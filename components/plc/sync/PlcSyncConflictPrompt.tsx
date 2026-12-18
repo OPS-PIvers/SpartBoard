@@ -1,28 +1,3 @@
-/**
- * PlcSyncConflictPrompt — the "Synced copy changed — keep yours / pull theirs"
- * prompt for the §5.2 auto-pull model (Decision 5.2).
- *
- * The auto-pull machinery ({@link usePlcAutoPullSync}) silently reconciles a
- * teacher's local replica with a teammate's published edit whenever the local
- * replica is clean. When the local replica has unsaved edits and the canonical
- * advanced, an auto-pull would clobber those edits — so instead the hook
- * surfaces a conflict and this modal asks the teacher to choose:
- *
- *   - "Keep yours"  → dismiss; acknowledge the teammate's version without
- *                     overwriting local edits (no re-prompt for that version).
- *   - "Pull theirs" → overwrite the local replica with canonical, discarding
- *                     the unsaved edits (the teacher's explicit choice).
- *
- * Both bodies (quiz + video activity) render this identically; it is purely
- * presentational and routes the choice back through `onResolve`.
- *
- * Surface: rendered over the PLC light-surface library (white card on slate),
- * so muted text uses the light-surface palette (`text-slate-600`) per the
- * project's contrast guidance. Both actions carry focus rings; this reuses the
- * shared `Modal` so Escape / backdrop-dismiss + focus management come for free
- * (Escape / backdrop dismiss == "keep yours", the non-destructive default).
- */
-
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +20,6 @@ export const PlcSyncConflictPrompt: React.FC<PlcSyncConflictPromptProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  // Escape / backdrop dismiss is the non-destructive choice — keep local edits.
   const keepMine = () => onResolve(conflict.groupId, 'mine');
   const pullTheirs = () => onResolve(conflict.groupId, 'theirs');
 

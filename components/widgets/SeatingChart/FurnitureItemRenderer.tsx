@@ -213,7 +213,6 @@ export const FurnitureItemRenderer = memo(
               {assignedStudents.map((student) => {
                 const single = assignedStudents.length === 1;
                 const count = assignedStudents.length;
-                // Seat content box minus padding, borders and the gaps between stacked names.
                 const labelW =
                   displayW - 8 - 12 - 2 - (mode === 'assign' ? 16 : 0);
                 const labelH = single

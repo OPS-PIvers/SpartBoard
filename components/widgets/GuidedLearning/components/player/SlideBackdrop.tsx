@@ -5,22 +5,18 @@ const BACKDROP_STYLE: React.CSSProperties = {
   transform: 'scale(1.15)',
 };
 
-/** Longest side of the still; it is blurred, so a small canvas is enough. */
 const STILL_PX = 160;
 
 interface SlideBackdropProps {
   url: string;
-  /** The stage's mounted image or video, drawn once as the still behind it. */
   media: HTMLImageElement | HTMLVideoElement | null;
 }
 
-/** Blurred, dimmed still of the slide filling the letterbox around the contained media. */
 export const SlideBackdrop: React.FC<SlideBackdropProps> = ({ url, media }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    // The previous slide's media can still be mounted for one render; skip it.
     if (!media || !canvas || media.getAttribute('src') !== url) return;
     const isVideo = media instanceof HTMLVideoElement;
     const draw = () => {

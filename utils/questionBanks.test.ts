@@ -66,7 +66,6 @@ const slot = (over: Partial<QuizBankSlot> = {}): QuizBankSlot => ({
 
 const banks = new Map<string, BankContent>([['bank-1', bank]]);
 
-// Deterministic index source: always picks the last element (identity shuffle).
 const identity = (n: number) => n - 1;
 
 describe('mergeTargets / bankTargetIndex', () => {

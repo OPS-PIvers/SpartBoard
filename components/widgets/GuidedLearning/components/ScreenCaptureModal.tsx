@@ -1,20 +1,3 @@
-/**
- * ScreenCaptureModal — the Guided Learning "capture studio".
- *
- * Three ways to turn a real on-screen workflow into walkthrough slides
- * without leaving the editor:
- *   - Snap frames: share a screen/window/tab, then snap a still per step
- *     of the workflow. Each snap becomes a slide immediately, so a teacher
- *     can click through a website and capture every state in one pass.
- *   - Record screen: capture the workflow as a WebM screen recording and
- *     add it as a single video slide.
- *   - From a video file: load a local MP4/WebM, scrub to any moment and
- *     extract it as an image slide — or add the whole clip as a video slide.
- *
- * All output funnels through `onAddMedia`, which uploads via the editor
- * state's normal slide pipeline (compression, progress, kinds tracking).
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -90,7 +73,6 @@ export const ScreenCaptureModal: React.FC<Props> = ({
     setSharing(false);
   }, []);
 
-  // Tear down screen share / recording / object URLs when the modal closes.
   useEffect(() => {
     return () => {
       if (recorderRef.current && recorderRef.current.state !== 'inactive') {
@@ -102,7 +84,6 @@ export const ScreenCaptureModal: React.FC<Props> = ({
     };
   }, []);
 
-  // Recording duration ticker.
   useEffect(() => {
     if (!recording) return;
     const id = window.setInterval(
@@ -114,8 +95,6 @@ export const ScreenCaptureModal: React.FC<Props> = ({
 
   const startShare = useCallback(async () => {
     setError('');
-    // getDisplayMedia is absent in insecure contexts (plain HTTP) and some
-    // embedded/mobile browsers — fail with a message instead of a TypeError.
     if (!canCaptureDisplay()) {
       setError('Screen sharing is not supported in this browser or context.');
       return;
@@ -123,13 +102,11 @@ export const ScreenCaptureModal: React.FC<Props> = ({
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
-        // Audio only matters for recordings; harmless for snaps if denied.
         audio: mode === 'record',
       });
       streamRef.current = stream;
       setSharing(true);
       stream.getVideoTracks()[0].onended = () => {
-        // User stopped sharing from the browser UI.
         if (recorderRef.current && recorderRef.current.state !== 'inactive') {
           recorderRef.current.stop();
         }

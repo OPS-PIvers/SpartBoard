@@ -29,7 +29,6 @@ interface ResultsProtectionFieldsetProps {
 export const ResultsProtectionFieldset: React.FC<
   ResultsProtectionFieldsetProps
 > = ({ value, onChange, disabled = false }) => {
-  // Raw text so the field can be briefly empty while typing; valid input is clamped as it lands.
   const [thresholdText, setThresholdText] = useState(() =>
     String(value.tabWarningThreshold)
   );

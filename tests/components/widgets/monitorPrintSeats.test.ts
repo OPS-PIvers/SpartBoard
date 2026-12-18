@@ -74,14 +74,12 @@ describe('buildPrintSeats', () => {
       refKey: 'classlink:cl-a',
       studentUid: 'uid-a',
     });
-    // A dropped leading zero still matches, in the response's own class.
     expect(seats.get('pin-1')).toMatchObject({
       rosterId: 'r1',
       studentId: 'b',
       refKey: null,
       studentUid: null,
     });
-    // Another teacher's roster never matches.
     expect(seats.has('uid-z')).toBe(false);
     expect(seats.get('r2:c')).toMatchObject({ rosterId: 'r2', studentId: 'c' });
   });

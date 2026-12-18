@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-// Schoology-platform review: Google-session gate, NRPS names, AGS grade push.
-
 const pushCallable = vi.fn(() => ({
   data: {
     results: [{ pseudonymUid: 'stu-1', ok: true }],
@@ -26,9 +24,6 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn(() => undefined),
   getDocs: vi.fn(() => ({ empty: false, docs: [{ id: 'sess-1' }] })),
 }));
-// The route resolves its session id through the join-code lookup; this test is
-// about what happens after that, so the lookup is stubbed to the same session.
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -73,7 +68,6 @@ let driveFiles: Record<string, unknown> = {};
 const loadQuizData = vi.fn(
   (id: string) => driveFiles[id] ?? Promise.reject(new Error(id))
 );
-// Stable arrays: a fresh one per render re-runs the route's quiz-load effect forever.
 const quizList = [{ id: 'quiz-1', title: 'My Quiz', driveFileId: 'drive-1' }];
 vi.mock('@/hooks/useQuiz', () => ({
   useQuiz: () => ({
@@ -122,7 +116,6 @@ vi.mock('@/hooks/useQuizSession', async (importOriginal) => {
     await importOriginal<typeof import('@/hooks/useQuizSession')>();
   return {
     ...actual,
-    // Like the real hook, no session until the route has resolved its id.
     useQuizSessionTeacher: (sessionId: string | null) => ({
       session: sessionId ? schoologySession : null,
       responses,

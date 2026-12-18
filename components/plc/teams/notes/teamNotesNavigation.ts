@@ -1,11 +1,8 @@
-// Cross-page links from notes and the Department Hub; a link to the landing page opens it at its own path.
-
 import type { TeamPageId } from '@/types';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import type { PlcSectionId } from '@/components/plc/sections';
 
 const SECTION_FOR_PAGE: Partial<Record<TeamPageId, PlcSectionId>> = {
-  // Lands on Home when the team has no Data overview tab.
   dataOverview: 'dataOverview',
   hub: 'hub',
   programHub: 'programHub',
@@ -21,7 +18,6 @@ export interface PendingNotesItem {
   id: string;
 }
 
-// What the Notes & Docs page should open next; read once when the page mounts.
 const pending = new Map<string, PendingNotesItem>();
 
 export function takePendingNotesItem(plcId: string): PendingNotesItem | null {
@@ -44,7 +40,6 @@ export function openTeamDoc(plcId: string, docId: string): void {
   openTeamPage(plcId, 'docs');
 }
 
-/** Asks the team shell to open its layout editor, where the lead changes the hero. */
 export const OPEN_LAYOUT_EDITOR_EVENT = 'teams:open-layout-editor';
 export function requestLayoutEditor(plcId: string): void {
   window.dispatchEvent(

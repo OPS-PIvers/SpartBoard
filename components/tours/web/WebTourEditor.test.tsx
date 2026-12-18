@@ -189,7 +189,6 @@ const tour = (name: string): GuidedLearningSet => ({
   ],
 });
 
-// A draft whose last check run found every step clearly.
 const checked = (set: GuidedLearningSet): GuidedLearningSet => ({
   ...set,
   webTourChecked: {
@@ -359,13 +358,10 @@ describe('WebTourEditor', () => {
     const [id, uid, check] = storage.publishWebTour.mock
       .calls[0] as unknown as [string, string, (d: GuidedLearningSet) => void];
     expect([id, uid]).toEqual(['t1', 'admin-1']);
-    // A draft that gained student data meanwhile is refused.
     expect(() => check(tour('Alice Nguyen'))).toThrow(/student-data/);
-    // So is one that gained a picture nobody confirmed.
     expect(() => check(checked(withPicture(tour('Biology 7'))))).toThrow(
       /pictures-unchecked/
     );
-    // And one whose targets changed since the check.
     expect(() => check(checked(tour('Biology 7')))).not.toThrow();
     const moved = checked(tour('Biology 7'));
     expect(() =>
@@ -447,15 +443,12 @@ describe('WebTourEditor', () => {
         done: true,
       })
     );
-    // The closing line says what the check found.
     expect(screen.getByText('All 1 step found.')).toBeInTheDocument();
-    // Results save on their own, never as an edit that bumps the draft.
     expect(storage.setWebTourCheckRun).toHaveBeenLastCalledWith(
       't1',
       expect.objectContaining({ results: { s1: 'found' } })
     );
     expect(storage.saveWebTourDraft).not.toHaveBeenCalled();
-    // Changing the step type changes its target, so the result expires.
     fireEvent.change(screen.getByLabelText('Step type'), {
       target: { value: 'observe' },
     });
@@ -805,12 +798,10 @@ describe('WebTourEditor', () => {
     await waitFor(() =>
       expect(within(stage).getByTestId('tour-spotlight-ring')).toBeTruthy()
     );
-    // Drawn at the picture's CSS size, so the chrome keeps its real proportions.
     expect(within(stage).getByTestId('web-stage-frame')).toHaveStyle({
       width: '640px',
       height: '450px',
     });
-    // The ring sits on the stored place, padded as playback pads it.
     const ring = within(stage).getByTestId('tour-spotlight-ring');
     expect(ring.getAttribute('x')).toBe(String(0.4 * 640 - 6));
     expect(ring.getAttribute('width')).toBe(String(0.2 * 640 + 12));
@@ -819,7 +810,6 @@ describe('WebTourEditor', () => {
       'Open the course'
     );
     expect(within(stage).getByText('Opens the course page.')).toBeTruthy();
-    // The bar sits above the picture, never over it; the ring and tip stay on it.
     const frame = within(stage).getByTestId('web-stage-frame');
     expect(within(stage).getByTestId('tour-bar')).toBeTruthy();
     expect(within(frame).queryByTestId('tour-bar')).toBeNull();
@@ -843,7 +833,6 @@ describe('WebTourEditor', () => {
       await within(stage).findByTestId('web-stage-no-ring')
     ).toHaveTextContent('Retake or fix this step on the site');
     expect(within(stage).queryByTestId('tour-spotlight-ring')).toBeNull();
-    // With no ring the tip docks under the picture, so the whole picture shows.
     const dock = within(stage).getByTestId('web-stage-dock');
     expect(within(dock).getByTestId('tour-callout')).toBeTruthy();
     expect(
@@ -858,7 +847,6 @@ describe('WebTourEditor', () => {
     expect(screen.queryByTestId('tour-shell-play')).toBeNull();
   });
 
-  // Blurs the only step's picture (a.jpg becomes abc.jpg), then publishes.
   const blurAndPublish = async () => {
     const view = renderEditor(withPicture(checked(tour('Biology 7'))));
     fireEvent.click(
@@ -1056,7 +1044,6 @@ describe('WebTourEditor', () => {
     expect(screen.getByTestId('tour-shell-notice')).toHaveTextContent(
       'Step 2 deleted.'
     );
-    // An edit in between doesn't change what Undo here brings back.
     fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: 'Renamed' },
     });
@@ -1116,11 +1103,9 @@ describe('WebTourEditor', () => {
     set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
     set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
     renderEditor(set);
-    // The extension has answered once Check tour can run.
     await waitFor(() => expect(main()).toBeEnabled());
     fireEvent.click(rowItem(2, 'Record from here'));
     expect(rec.record).toHaveBeenCalledWith('https://orono.schoology.com/', 2);
-    // The side panel recorder is not asked for.
     expect(rec.connect).not.toHaveBeenCalled();
     expect(
       screen.getByText('Recording on the site. New steps go after step 2.')
@@ -1134,12 +1119,10 @@ describe('WebTourEditor', () => {
     await act(() => rec.onStep?.(recorded('r1')) ?? Promise.resolve());
     await act(() => rec.onStep?.(recorded('r2')) ?? Promise.resolve());
     expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
-    // One Undo takes the whole recording back out.
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(rowIds()).toEqual(['s1', 's2', 's3']);
     fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
-    // A step that arrives after an Undo or Redo can be undone by itself.
     await act(() => rec.onStep?.(recorded('r3')) ?? Promise.resolve());
     expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 'r3', 's3']);
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -1222,7 +1205,6 @@ describe('WebTourEditor', () => {
     });
     const empty: GuidedLearningSet = { ...tour('Biology 7'), steps: [] };
     renderEditor(empty);
-    // Lets the extension's answer arrive, so the press asks to record on the site first.
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -1249,7 +1231,6 @@ describe('WebTourEditor', () => {
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
-    // The link a fix from the site comes back on is open for the check.
     expect(rec.connect).toHaveBeenCalledTimes(1);
     act(() => rec.onRecheck?.());
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
@@ -1312,7 +1293,6 @@ describe('WebTourEditor', () => {
       })
     );
     expect(screen.getByText('1 of 2 steps found.')).toBeInTheDocument();
-    // An older extension is never asked to hold the fix link open.
     expect(rec.connect).not.toHaveBeenCalled();
   });
 
@@ -1351,7 +1331,6 @@ describe('WebTourEditor', () => {
     expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
       'Playing the tour up to step 2 on the site.'
     );
-    // Playing up to a step is not a check: no run is recorded.
     expect(storage.setWebTourCheckRun).not.toHaveBeenCalled();
 
     selectRow(0);
@@ -1425,14 +1404,11 @@ describe('WebTourEditor', () => {
     await waitFor(() => expect(main()).toBeEnabled());
     fixRow(1);
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
-    // Nothing is known about the site yet, so the first run starts at the start.
     expect(sentTour(0)).toMatchObject({ stopAt: 1 });
     expect(sentTour(0)).not.toHaveProperty('resume');
     expect(sentIndex(0)).toBe(0);
-    // The pick was a real click on step 2, so the site is now ready for step 3.
     await act(() => rec.onRepicked?.(repicked('s2')) ?? Promise.resolve());
     fixRow(2);
-    // Step 3 is exactly where the site is: nothing is played, and the tab is used as it stands.
     expect(rec.repick).toHaveBeenLastCalledWith('s3', {
       url: 'https://orono.schoology.com/',
       n: 3,
@@ -1464,13 +1440,11 @@ describe('WebTourEditor', () => {
     await waitFor(() => expect(main()).toBeEnabled());
     fixRow(1);
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
-    // Cancelled on the bar: the site is still at step 2.
     act(() => rec.onFixEnded?.('s2', 'cancelled'));
     fixRow(3);
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
     expect(sentTour(1)).toMatchObject({ stopAt: 3, resume: true });
     expect(sentIndex(1)).toBe(1);
-    // Start over on the bar asks for the same step again, from the start page.
     act(() => rec.onRestart?.());
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(3));
     expect(sentTour(2)).toMatchObject({ stopAt: 3 });
@@ -1510,7 +1484,6 @@ describe('WebTourEditor', () => {
     ext.protocol = 21;
     renderEditor(twoSteps());
     await waitFor(() => expect(main()).toBeEnabled());
-    // The first step has nothing before it to hurry through.
     fireEvent.click(screen.getByRole('button', { name: 'Actions for step 1' }));
     expect(
       screen.queryByRole('menuitem', { name: 'Check from here' })
@@ -1522,7 +1495,6 @@ describe('WebTourEditor', () => {
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
     expect(sentTour()).toMatchObject({ fastTo: 1 });
     expect(sentTour().stopAt).toBeUndefined();
-    // It is a real check run with an id the editor watches.
     expect((ext.startWebTour.mock.calls[0] as unknown as string[])[3]).toEqual(
       expect.any(String)
     );
@@ -1692,7 +1664,6 @@ describe('WebTourEditor', () => {
       screen.queryByRole('menuitem', { name: 'Copy for Claude' })
     ).toBeNull();
     expect(screen.queryByTestId('web-tour-step-copy-for-claude')).toBeNull();
-    // Write with Claude stays.
     expect(
       screen.getByRole('menuitem', { name: 'Rewrite all with Claude' })
     ).toBeInTheDocument();
@@ -1717,10 +1688,8 @@ describe('WebTourEditor', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByText('Open your course')).toBeInTheDocument();
-    // Claude's save isn't written back, so it can't race Claude's next edit.
     await new Promise((r) => setTimeout(r, 1000));
     expect(storage.saveWebTourDraft).not.toHaveBeenCalled();
-    // The same save seen again changes nothing.
     act(() => auth.onSaved?.(fromClaude));
     fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
     expect(await screen.findByText('Open the course')).toBeInTheDocument();
@@ -1763,7 +1732,6 @@ describe('WebTourEditor', () => {
   });
 });
 
-// A recorded step with its capture kept: the picture is the middle half of the screen.
 const captured = (set: GuidedLearningSet): GuidedLearningSet => ({
   ...set,
   steps: set.steps.map((st) =>
@@ -1849,7 +1817,6 @@ describe('WebTourEditor picture tools (E5)', () => {
       name: 'Drag the crop or its corners',
     });
     sized(area);
-    // Drag the bottom-right corner out to the screen's corner.
     fireEvent.pointerDown(screen.getByTestId('web-crop-handle-se'), {
       clientX: 75,
       clientY: 75,
@@ -1866,7 +1833,6 @@ describe('WebTourEditor picture tools (E5)', () => {
     );
     const pic = savedPicture();
     expect(pic?.original?.crop).toEqual({ x: 0.25, y: 0.25, w: 0.75, h: 0.75 });
-    // The target's screen spot: 0.25 + 0.45 * 0.5 = 0.475, now (0.475 - 0.25) / 0.75.
     expect(pic?.target?.x).toBeCloseTo(0.3, 6);
     expect(pic?.target?.w).toBeCloseTo(0.05 / 0.75, 6);
   });
@@ -1925,7 +1891,6 @@ describe('WebTourEditor picture tools (E5)', () => {
     fireEvent.pointerUp(surface, { clientX: 30, clientY: 20, pointerId: 2 });
     fireEvent.keyDown(surface, { key: 'Delete' });
     expect(screen.queryAllByTestId('web-markup-shape')).toHaveLength(0);
-    // Markup is shapes on the step, never baked into the file.
     expect(storage.uploadWebTourPicture).not.toHaveBeenCalled();
   });
 
@@ -2127,7 +2092,6 @@ describe('WebTourEditor markup and crop guides', () => {
         .flatMap((svg) => Array.from(svg.querySelectorAll('text')))
         .map((t) => t.textContent);
     expect(numbers()).toEqual(['1', '2', '3']);
-    // Select the middle marker and delete it.
     fireEvent.pointerDown(screen.getAllByTestId('web-markup-shape')[1], {
       clientX: 50,
       clientY: 50,
@@ -2138,7 +2102,6 @@ describe('WebTourEditor markup and crop guides', () => {
     expect(numbers()).toEqual(['1', '2']);
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(numbers()).toEqual(['1', '2', '3']);
-    // The next marker after the undo takes the next free number.
     fireEvent.pointerDown(surface, { clientX: 10, clientY: 10, pointerId: 10 });
     expect(numbers()).toEqual(['1', '2', '3', '4']);
   });
@@ -2160,7 +2123,6 @@ describe('WebTourEditor markup and crop guides', () => {
       name: 'Drag the crop or its corners',
     });
     sized(area);
-    // Drag the bottom-right corner up past the target, into the top-left.
     fireEvent.pointerDown(screen.getByTestId('web-crop-handle-se'), {
       clientX: 75,
       clientY: 75,
@@ -2237,7 +2199,6 @@ describe('WebTourEditor Message steps', () => {
     within(screen.getByTestId('tour-shell-outline-foot')).getByRole('button', {
       name: 'Add a message',
     });
-  // Edits autosave after a pause; wait it out with real timers.
   const saved = async () => {
     await waitFor(() => expect(storage.saveWebTourDraft).toHaveBeenCalled(), {
       timeout: 3000,

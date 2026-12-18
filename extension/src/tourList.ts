@@ -1,4 +1,3 @@
-// The Tours tab and badge's cached list (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H5, H6).
 import type { TourFailure } from './spartboardApi';
 
 export interface ListedTour {
@@ -9,15 +8,12 @@ export interface ListedTour {
   version: number;
 }
 
-/** The last list webToursListV1 returned, kept in local storage for the badge. */
 export interface TourListCache {
   at: number;
   tours: ListedTour[];
-  /** Admins also get the Record tab (H5). */
   admin: boolean;
 }
 
-/** What the side panel asks the worker for and gets back. */
 export type TourListReply =
   { ok: true; list: TourListCache } | { ok: false; why: TourFailure };
 
@@ -30,7 +26,6 @@ const MAX_TITLE = 500;
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** The server's list, keeping only entries the panel can show and start. */
 export function parseTourList(raw: unknown, now: number): TourListCache {
   const tours = isObj(raw) && Array.isArray(raw.tours) ? raw.tours : [];
   return {
@@ -58,7 +53,6 @@ export function parseTourList(raw: unknown, now: number): TourListCache {
   };
 }
 
-/** A web page's host, lowercased; '' for anything Chrome shows that isn't a web page. */
 export function pageHost(url: string | undefined): string {
   if (!url || !/^https?:\/\//.test(url)) return '';
   try {
@@ -68,7 +62,6 @@ export function pageHost(url: string | undefined): string {
   }
 }
 
-/** The badge for a page: how many tours start on its host, or nothing. */
 export function badgeFor(
   tours: readonly ListedTour[],
   url: string | undefined
@@ -82,7 +75,6 @@ export function badgeFor(
 const byTitle = (a: ListedTour, b: ListedTour) =>
   a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
 
-/** The Tours tab's two lists: this site's tours first, then the other sites' tours the search matches. */
 export function toursForPanel(
   tours: readonly ListedTour[],
   host: string,
@@ -100,9 +92,7 @@ export function toursForPanel(
   };
 }
 
-/** The side panel's requests to the worker. */
 export type TourPanelMessage =
-  /** `ask` lets Chrome show its sign-in prompt; only a button press sets it. */
   | { type: 'tours/list'; refresh: boolean; ask: boolean }
   | { type: 'tours/start'; setId: string; tabId: number | null }
   | { type: 'tours/steps'; setId: string }

@@ -13,14 +13,10 @@ const EDGE_FILL = 'rgba(234, 236, 245, 0.3)';
 
 interface SpartyProps {
   pose?: SpartyPose;
-  /** Rendered px; keep to multiples of 32 so pixels stay square. */
   size?: number;
   label?: string;
-  /** Hide from screen readers when nearby text already says what Sparty does. */
   decorative?: boolean;
-  /** Mirror him so the sword faces the other way. */
   flip?: boolean;
-  /** Add a faint light outline so he reads on dark surfaces. */
   onDark?: boolean;
   className?: string;
 }

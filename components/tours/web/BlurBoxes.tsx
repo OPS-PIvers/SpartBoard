@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { RedactRect } from '@/components/widgets/GuidedLearning/utils/redactImage';
 
-/** An image of a Blob; its object URL is made and revoked in one effect, so a re-run never shows a revoked one. */
 export const BlobImage: React.FC<{
   blob: Blob;
   alt: string;
@@ -16,18 +15,15 @@ export const BlobImage: React.FC<{
   return <img ref={img} alt={alt} className={className} draggable={false} />;
 };
 
-/** Smallest drawn box, in image-%, so a stray click draws nothing. */
 const MIN_PCT = 1;
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
 
-/** A picture the admin drags across to add blur boxes; pressing a box removes it. */
 export const BlurBoxes: React.FC<{
   picture: Blob;
   boxes: readonly RedactRect[];
   onChange: (boxes: RedactRect[]) => void;
   label: string;
-  /** Fills its parent with no frame of its own, as on the editor stage. */
   bare?: boolean;
 }> = ({ picture, boxes, onChange, label, bare = false }) => {
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);

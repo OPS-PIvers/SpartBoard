@@ -1,34 +1,3 @@
-/**
- * PlcVersionHistoryPanel — version-history + restore surface for the synced
- * quiz / video-activity library cards (Wave-4 T3, PRD §5.1 / §3.10, Decision
- * 5.1).
- *
- * Opened from the "Version history" affordance on a synced row (quiz or video
- * activity). Lists the bounded snapshots captured by the publish path
- * (`listSyncedVersions` / `listSyncedVideoActivityVersions`, already
- * newest-first) and exposes a "Restore this version" action that re-publishes
- * the snapshot's content through the version-precondition publish path
- * (`restoreSyncedVersion` / `restoreSyncedVideoActivityVersion`).
- *
- * Permissions: this panel is only mounted for participants (callers gate the
- * trigger behind `canEditPlcContent`, hiding it for viewers). It does not
- * re-check the role itself — the rules layer hard-denies a viewer's restore
- * write regardless.
- *
- * Concurrency: a restore is itself a publish, so a teammate's concurrent edit
- * throws `SyncedQuizVersionConflictError` / `SyncedVideoActivityVersionConflictError`.
- * We catch it, surface the calm "another teacher just published" toast, and
- * reload the snapshot list (the pre-restore content is itself snapshotted, so
- * nothing is lost) — the same conflict-toast + reload pattern the editor save
- * paths use.
- *
- * Surface: this renders inside the PLC light-surface library (white card on
- * slate), so muted text uses the light-surface palette (`text-slate-500/600`)
- * per the project's contrast guidance — dark-surface 300/200 rules do NOT
- * apply here. Interactive controls carry focus rings and icon-only buttons
- * carry aria-labels.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,11 +25,8 @@ export type PlcVersionKind = 'quiz' | 'video-activity';
 
 interface PlcVersionHistoryPanelProps {
   plc: Plc;
-  /** Canonical synced-group id whose history this panel lists. */
   groupId: string;
-  /** Which synced collection the group lives in (routes list/restore calls). */
   kind: PlcVersionKind;
-  /** Human title of the assessment, shown in the header + aria-labels. */
   title: string;
   onClose: () => void;
 }
@@ -96,8 +62,6 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
   const [loadError, setLoadError] = useState(false);
   const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
 
-  // Resolve a snapshot's savedBy uid → display name from the PLC members map,
-  // falling back to a generic teammate label for legacy/absent members.
   const displayNameFor = useCallback(
     (uid: string): string => {
       const member = getPlcMembers(plc).find((m) => m.uid === uid);
@@ -127,7 +91,6 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
     }
   }, [groupId, kind, plc.id]);
 
-  // External system (Firestore one-shot read) — effect is the right tool here.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
     void load();
@@ -158,9 +121,6 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
           err instanceof SyncedQuizVersionConflictError ||
           err instanceof SyncedVideoActivityVersionConflictError
         ) {
-          // Concurrent peer publish — surface the calm conflict toast and
-          // reload the (now-extended) snapshot list. Nothing is lost: the
-          // pre-restore content was snapshotted before this restore failed.
           addToast(
             t('plcDashboard.versions.conflict', {
               defaultValue:

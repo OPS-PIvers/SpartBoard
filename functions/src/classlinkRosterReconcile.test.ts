@@ -71,8 +71,6 @@ describe('reconcileClassLinkStudents — additive half (mirrors the client merge
     });
   });
 
-  // Two incoming students sharing a name must not both consume the same local
-  // row — the second is a genuinely different kid and has to be appended.
   it('consumes each local row at most once on a name collision', () => {
     const out = reconcileClassLinkStudents(
       [local('Sam', 'Reyes', { pin: '01' })],
@@ -84,9 +82,6 @@ describe('reconcileClassLinkStudents — additive half (mirrors the client merge
     expect(out.students).toHaveLength(2);
   });
 
-  // A re-link adds nobody and removes nobody, but it stamps the stable
-  // sourcedId that lets the NEXT sync survive an upstream rename. Callers gate
-  // their write on `changed`, so this must report it.
   it('reports changed for a re-link that adds and removes nobody', () => {
     const out = reconcileClassLinkStudents(
       [local('Ada', 'Lovelace', { pin: '01' })],
@@ -200,8 +195,6 @@ describe('reconcileClassLinkStudents — removal (diverges from the client merge
     expect(names(out.students)).toEqual(['Ada Lovelace']);
   });
 
-  // Aides and hand-added kids are not SIS-governed; a sync has no standing to
-  // judge them and must leave them exactly where they are.
   it('never removes a student with no classLinkSourcedId', () => {
     const out = reconcileClassLinkStudents(
       [
@@ -215,7 +208,6 @@ describe('reconcileClassLinkStudents — removal (diverges from the client merge
     expect(names(out.students)).toEqual(['Ada Lovelace', 'Room Aide']);
   });
 
-  // A leaver's printed PIN card must not start pointing at the new kid.
   it('does not hand a departing student pin to an arrival in the same run', () => {
     const out = reconcileClassLinkStudents(
       [
@@ -233,8 +225,6 @@ describe('reconcileClassLinkStudents — removal (diverges from the client merge
 });
 
 describe('reconcileClassLinkStudents — circuit breakers', () => {
-  // An empty class is far likelier to be a OneRoster hiccup than a real
-  // section with nobody in it, and acting on it would empty the roster.
   it('blocks and changes nothing on an empty upstream payload', () => {
     const existing = [
       local('Ada', 'Lovelace', { pin: '01', classLinkSourcedId: 's1' }),
@@ -261,7 +251,6 @@ describe('reconcileClassLinkStudents — circuit breakers', () => {
     expect(out.students).toEqual(existing);
   });
 
-  // Exactly half is normal end-of-semester churn, not an outage signature.
   it('allows a removal of exactly half', () => {
     const out = reconcileClassLinkStudents(
       [
@@ -277,9 +266,6 @@ describe('reconcileClassLinkStudents — circuit breakers', () => {
     expect(names(out.removed)).toEqual(['C Three', 'D Four']);
   });
 
-  // A hand-built roster has nothing to depart: removal keys off a PRE-EXISTING
-  // sourcedId, and an unlinked row has none. So a non-matching upstream student
-  // is simply added and every local row survives, with no breaker needed.
   it('removes nobody from a roster where nothing is SIS-linked', () => {
     const out = reconcileClassLinkStudents(
       [
@@ -298,8 +284,6 @@ describe('reconcileClassLinkStudents — circuit breakers', () => {
     ]);
   });
 
-  // A first-time adoption where every local row name-matches is the benign
-  // case of the rule above: nothing is "absent", so nothing blocks.
   it('links a hand-built roster when upstream covers everyone', () => {
     const out = reconcileClassLinkStudents(
       [local('Ada', 'Lovelace', { pin: '01' })],

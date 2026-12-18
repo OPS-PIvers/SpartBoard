@@ -9,8 +9,6 @@ import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-// Long enough that a teacher who dismisses isn't re-asked the same week, short
-// enough that coverage still climbs. They keep working either way.
 const DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 const DISMISS_STORAGE_KEY = 'spart_offline_grant_dismissed_until';
 
@@ -23,17 +21,9 @@ const readStoredDismissUntil = (): number => {
   }
 };
 
-/**
- * One-time prompt to capture a server-side Google refresh token.
- *
- * Without one, Drive access survives only while the browser's Google session
- * does — which is why teachers see "Drive Disconnected" after a weekend. This
- * asks once, from a real click so the consent popup is never blocker-suppressed.
- */
 export const DriveOfflineGrantCard: React.FC = () => {
   const { user, googleAccessToken, offlineGrantMissing, captureOfflineGrant } =
     useAuth();
-  // Held during a new teacher's quiet start, except while the Connect Drive tour may need it (D7).
   const { quiet } = useFirstRun();
   const tourRunning = useTourRunning();
   const [dismissedUntil, setDismissedUntil] = useState(readStoredDismissUntil);
@@ -53,8 +43,6 @@ export const DriveOfflineGrantCard: React.FC = () => {
     setIsConnecting(true);
     try {
       const ok = await captureOfflineGrant();
-      // A decline or a withheld refresh leg leaves the card up rather than
-      // pretending it worked; dismissing is still one click away.
       if (!ok) return;
       try {
         localStorage.removeItem(DISMISS_STORAGE_KEY);
@@ -66,8 +54,6 @@ export const DriveOfflineGrantCard: React.FC = () => {
     }
   };
 
-  // Stand down while disconnected: DriveDisconnectBanner owns that state and
-  // occupies this exact position, so both showing would overlap.
   if (
     !user ||
     !googleAccessToken ||

@@ -1,10 +1,3 @@
-// Firestore security-rules tests: a super admin's operator-org member doc must be
-// active to grant the tier, and any stored status other than active or invited
-// revokes access. Member status writes go through orgAdminV1 (functions tests).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

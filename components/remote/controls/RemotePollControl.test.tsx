@@ -35,7 +35,6 @@ vi.mock('@/config/firebase', () => ({
   functions: {},
   isAuthBypass: false,
 }));
-// Codes are minted on the server; this stands in, resolving when the pointer read would have.
 vi.mock('firebase/functions', async () => {
   const { generatePollCode } =
     await vi.importActual<typeof import('@/utils/pollCode')>(
@@ -224,11 +223,9 @@ describe('RemotePollControl', () => {
       { id: '0_c', data: { questionIndex: 0, optionIndex: 1 } },
     ];
     render(<RemotePollControl widget={liveWidget} updateWidget={vi.fn()} />);
-    // Manual +/- are gone while live.
     expect(
       screen.queryByRole('button', { name: /add vote to Red/i })
     ).not.toBeInTheDocument();
-    // Live counts surface (Red 2, Blue 1).
     expect(screen.getByTestId('poll-remote-tally-0')).toHaveTextContent('2');
     expect(screen.getByTestId('poll-remote-tally-1')).toHaveTextContent('1');
   });

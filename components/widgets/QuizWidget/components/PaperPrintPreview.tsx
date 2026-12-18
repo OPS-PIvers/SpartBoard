@@ -1,4 +1,3 @@
-// Live preview of one student's printed packet, drawn from the same job the print uses.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from '@/utils/paperSheetLayout';
 import type { PaperPreviewPage } from '@/utils/paperSheetPrint';
@@ -7,11 +6,8 @@ import { blobUrlsOf, inlineBlobUrls } from '@/utils/paperPreviewInline';
 const PX_PER_MM = 96 / 25.4;
 const PAGE_W_PX = PAGE_WIDTH_MM * PX_PER_MM;
 const PAGE_H_PX = PAGE_HEIGHT_MM * PX_PER_MM;
-/** How big a page draws: fit the whole page, fit its width, or a share of real size. */
 export type PaperPreviewZoom = 'page' | 'width' | 1 | 1.5 | 2;
-/** Room around each page in the pane. */
 const GAP_PX = 16;
-/** The box's size, kept current as the dialog resizes. */
 function useBoxSize(): [
   React.RefObject<HTMLDivElement | null>,
   { width: number; height: number },
@@ -46,7 +42,6 @@ const toDataUrl = async (url: string): Promise<string> => {
   });
 };
 
-/** Pages with object URLs inlined as data URLs; a picture draws empty until read. */
 function useInlinedPages(
   pages: readonly PaperPreviewPage[] | null
 ): PaperPreviewPage[] | null {
@@ -65,12 +60,10 @@ function useInlinedPages(
     const urls = missingKey.split(' ').filter(Boolean);
     let live = true;
     if (urls.length === 0) return;
-    // A failed read is not cached, so a changed page set retries it.
     void Promise.all(urls.map((u) => toDataUrl(u).catch(() => null))).then(
       (data) => {
         if (!live) return;
         setInlined((prev) => {
-          // Entries the pages no longer use are dropped as new ones land.
           const next = new Map([...prev].filter(([u]) => wanted.has(u)));
           urls.forEach((u, i) => {
             const d = data[i];
@@ -94,13 +87,9 @@ function useInlinedPages(
 }
 
 export interface PaperPrintPreviewProps {
-  /** One student's pages, or null while the packet cannot be drawn. */
   pages: readonly PaperPreviewPage[] | null;
-  /** While true, the last pages stay up under a small notice. */
   loading?: boolean;
-  /** Shown in place of the pages when there are none. */
   emptyText: string;
-  /** Defaults to the page's width. */
   zoom?: PaperPreviewZoom;
   className?: string;
 }
@@ -126,7 +115,6 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
         : zoom === 'width'
           ? widthScale
           : zoom;
-  // Past the pane's width the pages scroll sideways too.
   const wide = scale > widthScale;
 
   return (
@@ -149,7 +137,6 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
             className={`space-y-4 pt-4 ${wide ? 'w-max px-4' : ''}`}
           >
             {shown.map((page, i) => {
-              // A landscape rubric page fits the same width as the upright pages.
               const w = page.landscape ? PAGE_H_PX : PAGE_W_PX;
               const h = page.landscape ? PAGE_W_PX : PAGE_H_PX;
               const s =
@@ -157,7 +144,6 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
                   ? (scale * PAGE_W_PX) / PAGE_H_PX
                   : scale;
               return (
-                // Pages keep their place, so an unchanged page never reloads.
                 <li
                   key={i}
                   className="relative mx-auto overflow-hidden bg-white shadow-sm ring-1 ring-slate-200"

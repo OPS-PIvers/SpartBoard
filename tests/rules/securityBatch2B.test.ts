@@ -1,6 +1,3 @@
-// Security batch 2B: who may publish to /subs, who may use collection links, and when a sub loses a launched run.
-// Requires a running Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -47,7 +44,6 @@ const google = (uid: string, email: string): Db =>
     .firestore();
 const asTeacher = () => google(TEACHER_UID, TEACHER_EMAIL);
 const asSub = () => google(SUB_UID, SUB_EMAIL);
-// A student who signs in with Google directly: district address, no staff member doc.
 const asStudentGoogle = () => google(STUDENT_UID, STUDENT_GOOGLE_EMAIL);
 const asStudentRole = () =>
   testEnv
@@ -282,7 +278,6 @@ describe('collection links and board self-join need a staff account', () => {
         updatedBy: STUDENT_UID,
       })
     );
-    // Leaving goes through shareMembershipV1 too.
     await assertFails(
       updateDoc(doc(asStudentGoogle(), 'linked_collections/link'), {
         [`participants.${STUDENT_UID}`]: deleteField(),
@@ -329,7 +324,6 @@ describe('collection links and board self-join need a staff account', () => {
       updateDoc(doc(db, 'linked_collections/link'), join(SUB_UID))
     );
     await assertFails(updateDoc(doc(db, 'shared_boards/board'), join(SUB_UID)));
-    // shareMembershipV1 joins with the Admin SDK.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(
         doc(ctx.firestore(), 'linked_collections/link'),

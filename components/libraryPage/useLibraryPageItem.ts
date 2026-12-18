@@ -4,7 +4,6 @@ import {
   pushPageItemEntry,
 } from '@/hooks/usePageHistoryEntry';
 
-/** The item open as a page in a Library section; browser back returns to the list. */
 export function useLibraryPageItem<T>(): [T | null, (next: T | null) => void] {
   const [item, setItem] = useState<T | null>(null);
   useEffect(() => {

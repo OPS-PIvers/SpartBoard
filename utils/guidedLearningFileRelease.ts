@@ -1,4 +1,3 @@
-// Reference-checked release of Guided Learning files (GUIDED_LEARNING_STUDIO.md P5-3).
 import {
   collection,
   deleteDoc,
@@ -19,10 +18,8 @@ export const GL_TOMBSTONES_COLLECTION = 'gl_media_tombstones';
 const PERSONAL_COLLECTION = 'guided_learning';
 const BUILDING_COLLECTION = 'building_guided_learning';
 const ASSIGNMENTS_COLLECTION = 'guided_learning_assignments';
-// Beyond this many unrecorded sets, checking them all costs too much, so nothing is released.
 export const MAX_LEGACY_SET_LOADS = 20;
 
-/** Files of a set deleted while assignments were open, held until they all close. */
 export interface GuidedLearningTombstone {
   setId: string;
   storagePaths: string[];
@@ -33,7 +30,6 @@ export interface GuidedLearningTombstone {
 
 export type LoadDriveSet = (driveFileId: string) => Promise<GuidedLearningSet>;
 
-// Every string in `value`, plus the Drive id behind each slide URL.
 function collectDriveRefs(value: unknown, into: Set<string>, depth = 0): void {
   if (depth > 16 || value === null || value === undefined) return;
   if (typeof value === 'string') {
@@ -60,7 +56,6 @@ async function callerIsAdmin(): Promise<boolean> {
   try {
     return (await getDoc(doc(db, 'admins', email))).exists();
   } catch {
-    // Unknown means the building sets get checked too.
     return true;
   }
 }
@@ -68,16 +63,12 @@ async function callerIsAdmin(): Promise<boolean> {
 export interface DriveReferenceCheck {
   uid: string;
   candidates: string[];
-  /** The set whose own listing does not count (personal or building id). */
   excludeSetId?: string;
-  /** The tombstone being released, whose hold does not count. */
   excludeTombstoneId?: string;
-  /** Admins may have copied their Drive slides into Help Center sets. */
   isAdmin?: boolean;
   loadSet?: LoadDriveSet;
 }
 
-/** Drive ids no other set, tombstone or sub-share bundle of this teacher still uses. */
 export async function unreferencedDriveIds(
   check: DriveReferenceCheck
 ): Promise<string[]> {
@@ -92,7 +83,6 @@ export async function unreferencedDriveIds(
       query(collection(db, 'shared_collections'), where('hostUid', '==', uid))
     ),
   ]);
-  // Sets saved before driveFileIds was recorded have to be read from Drive.
   const legacy: string[] = [];
   for (const set of sets.docs) {
     if (set.id === check.excludeSetId) continue;
@@ -135,7 +125,6 @@ export async function unreferencedDriveIds(
   return candidates.filter((id) => !used.has(id));
 }
 
-/** Deletes each Drive id nothing else uses; a failed check keeps every file. */
 export async function releaseDriveFiles(
   check: DriveReferenceCheck,
   deleteDriveFile: (fileId: string) => Promise<void>
@@ -153,7 +142,6 @@ export async function releaseDriveFiles(
   return results.every((r) => r.status === 'fulfilled');
 }
 
-/** Asks the server to delete Storage files the editor removed, if nothing else uses them. */
 export async function releaseStorageFiles(
   setId: string,
   building: boolean,
@@ -166,7 +154,6 @@ export async function releaseStorageFiles(
       'releaseGuidedLearningMediaV1'
     )({ setId, building, paths: [...new Set(paths)] });
   } catch (err) {
-    // The weekly sweep picks up anything left behind.
     logError('guidedLearningFileRelease.storage', err, { setId });
   }
 }
@@ -181,7 +168,6 @@ export async function writeTombstone(
   );
 }
 
-/** Ids of this teacher's assignments of a set that are not archived yet. */
 export async function openAssignmentIdsForSet(
   uid: string,
   setId: string
@@ -197,10 +183,8 @@ export async function openAssignmentIdsForSet(
     .map((d) => d.id);
 }
 
-// Open means the assignment still exists and is not archived.
 async function hasOpenAssignment(uid: string, ids: unknown): Promise<boolean> {
   if (!Array.isArray(ids) || ids.length === 0) return true;
-  // A malformed id can't be checked, so it counts as open.
   if (!ids.every((id): id is string => typeof id === 'string' && id !== ''))
     return true;
   const snaps = await Promise.all(
@@ -209,7 +193,6 @@ async function hasOpenAssignment(uid: string, ids: unknown): Promise<boolean> {
   return snaps.some((s) => s.exists() && s.data().status !== 'archived');
 }
 
-/** Releases the Drive files of every tombstone whose assignments have all closed. */
 export async function releaseClosedTombstones(
   uid: string,
   deleteDriveFile: (fileId: string) => Promise<void>,
@@ -232,7 +215,6 @@ export async function releaseClosedTombstones(
       },
       deleteDriveFile
     );
-    // Storage files are the weekly sweep's once the tombstone is gone.
     if (ok) {
       await deleteDoc(tombstone.ref);
       released += 1;

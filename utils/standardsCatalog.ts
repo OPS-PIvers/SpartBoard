@@ -18,7 +18,6 @@ export interface StandardSetEntry {
   load: () => Promise<StandardsFile>;
 }
 
-// Dynamic imports keep the ~280 KB JSON files out of the main bundle.
 export const STANDARD_SETS: StandardSetEntry[] = [
   {
     set: 'mn-ela-2020',
@@ -119,22 +118,16 @@ export const STANDARD_SETS: StandardSetEntry[] = [
 ];
 
 export interface StandardHeading {
-  /** 'R9', 'LSVEI 3', '5' or '6.1.1'. */
   code: string;
-  /** Heading text without the code or trailing description. */
   title: string;
 }
 
-// ELA headings read "R9 Media Literacy: …" or "LSVEI 1 Exchange ideas…";
-// Social Studies, PE and Arts headings read "5. Public Policy: …";
-// Math, Science and World Language headings carry a dotted code: "6.1.1 Read, write…", "WL.3.2 Interpersonal: …".
 const ELA_HEADING = /^([A-Z]{1,6}\s?\d{1,2})\b[.:]?\s*(.*)$/s;
 const DOTTED_HEADING = /^((?:WL\.)?(?:K|\d{1,2})(?:\.\d{1,2}){1,3})\s+(.*)$/s;
 const SS_HEADING = /^(\d{1,2})\.\s*(.*)$/s;
 
 const TITLE_MAX = 72;
 
-// Headings without a colon are full sentences; keep the first clause so the title stays a label.
 function shortTitle(rest: string): string {
   const colon = rest.indexOf(':');
   if (colon > 0) return rest.slice(0, colon).trim();
@@ -143,7 +136,6 @@ function shortTitle(rest: string): string {
   return `${clause.slice(0, TITLE_MAX).replace(/\s+\S*$/, '')}…`;
 }
 
-/** Splits a standard's long text into its short code and title; falls back to the numeric key from the benchmark code. */
 export function parseStandardHeading(
   standard: string,
   benchmarkCode: string
@@ -160,7 +152,6 @@ export function parseStandardHeading(
   return { code, title: title || text };
 }
 
-/** Id of the standard-level tag a benchmark rolls up into. */
 export const standardTagId = (set: string, standardCode: string): string =>
   `${set}:std:${standardCode}`;
 
@@ -169,7 +160,6 @@ export const STANDARD_TAG_MARKER = ':std:';
 export const isStandardTagId = (id: string): boolean =>
   id.includes(STANDARD_TAG_MARKER);
 
-/** Heading for a catalog doc, using the seeded fields when present. */
 export const benchmarkHeading = (b: StandardBenchmark): StandardHeading =>
   b.standardCode && b.standardTitle !== undefined
     ? { code: b.standardCode, title: b.standardTitle }

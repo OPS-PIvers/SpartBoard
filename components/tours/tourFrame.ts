@@ -1,15 +1,11 @@
-// The fixed frame every live tour starts on (LIVE_TOUR_CONSISTENT_START.md C1 to C4).
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import { useAuth } from '@/context/useAuth';
 import type { DockPosition, WidgetType } from '@/types';
 
 export interface TourFrame {
   active: boolean;
-  /** Bumped on each start, so a restart mid-tour (an editor replay) closes every surface again. */
   epoch: number;
-  /** Widget types the tour clicks in the Dock; any not shown there get a temporary button (C4). */
   dockItemTypes: readonly WidgetType[];
-  /** Whether each quick-access button may show while the tour runs. */
   quickAccess: readonly [boolean, boolean];
 }
 
@@ -50,13 +46,11 @@ export function endTourFrame(): void {
 export const useTourFrame = (): TourFrame =>
   useSyncExternalStore(subscribe, getTourFrame, getTourFrame);
 
-/** The Dock sits at the bottom while a tour runs (C2). */
 export function useDockPosition(): DockPosition {
   const { dockPosition } = useAuth();
   return useTourFrame().active ? 'bottom' : dockPosition;
 }
 
-/** Runs `hold` on each frame start; the first start's return value runs when the frame ends. */
 export function useTourFrameHold(hold: () => () => void): void {
   const onHold = useEffectEvent(hold);
   useEffect(() => {

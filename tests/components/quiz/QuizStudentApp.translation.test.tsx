@@ -1,9 +1,3 @@
-/**
- * PR3 student serving: localized rendering, the one segmented toggle, the
- * per-question English fallback matrix, hydration across a locale change,
- * per-call `locale` stamping (D18), the D34 localStorage guard and the D25
- * read-aloud suppression. Harness mirrors QuizStudentApp.override.test.tsx.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -59,7 +53,6 @@ vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   }),
 }));
 
-// The pre-quiz mic check has its own suite; these tests start past it.
 vi.mock('@/components/quiz/recording/MicrophoneGate', async () => {
   const { useEffect } = await import('react');
   return {
@@ -147,7 +140,6 @@ type SubmitCall = [
   ({ locale?: string } | undefined)?,
 ];
 
-/** Last `commitRecordingTake` input, typed — the mock's tuple is untyped. */
 function lastCommit(): {
   questionId: string;
   locale?: string;
@@ -158,14 +150,12 @@ function lastCommit(): {
   return call[0] as { questionId: string; locale?: string; micState?: string };
 }
 
-/** Last `submitAnswer` call, typed — the mock's tuple is untyped. */
 function lastSubmit(): SubmitCall {
   const call = mockSubmit.mock.calls.at(-1);
   if (!call) throw new Error('submitAnswer was never called');
   return call as SubmitCall;
 }
 
-// D28 switches the shell to Spanish for an `es` student, so the chrome is Spanish.
 const ENGLISH_LABEL = /^(English|Inglés)$/;
 const READ_QUESTION = /^(Read question|Leer pregunta)$/;
 const englishToggle = () => screen.getByRole('button', { name: ENGLISH_LABEL });
@@ -192,7 +182,6 @@ const QUESTIONS: QuizPublicQuestion[] = [
       },
     },
   },
-  // No `localized`: the per-question English fallback (§4.6).
   {
     id: 'q2',
     type: 'MC',
@@ -378,7 +367,6 @@ describe('QuizStudentApp — translation serving', () => {
     expect(answer).toBe('Paris');
 
     await user.click(englishToggle());
-    // The English rendering shows the same pick, still highlighted.
     const paris = screen.getByText('Paris');
     expect(paris).toBeInTheDocument();
     expect(paris.className).toContain('border-brand-blue-primary');
@@ -440,12 +428,10 @@ describe('QuizStudentApp — Matching placements across a locale toggle', () => 
       ).toBeInTheDocument()
     );
     await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
-    // The English canonical pair is what reaches Firestore.
     const [, answer] = lastSubmit();
     expect(answer).toContain('France:Paris');
 
     await user.click(englishToggle());
-    // Remounted in English and rehydrated from the same English cache value.
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: /Paris.*France/ })

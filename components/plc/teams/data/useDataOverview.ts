@@ -1,4 +1,3 @@
-// Data hooks for the PLC Data overview: aggregates, assessments, targets, goals and the meeting strip.
 
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,12 +34,10 @@ import {
   type DataOverviewInput,
 } from './dataOverviewModel';
 
-/** Everything the selectors need, live from Firestore (or the mounted PlcProvider). */
 export function useDataOverviewInput(
   plc: Plc,
   heroRef: TeamHeroRef | null
 ): { input: DataOverviewInput; loading: boolean } {
-  // Flashcard checks count toward target and standard mastery only.
   const { aggregates: withChecks, loading: aggLoading } = usePlcAggregate(
     plc.id,
     { flashcards: true }
@@ -107,7 +104,6 @@ export function usePlcNavigation(plcId: string) {
   );
 }
 
-/** T6: a lead drops the pin so the hero follows the type's default again. */
 export function useFollowLatest(plc: Plc) {
   const adminDefaults = useTeamTypeDefaults();
   return useCallback(async () => {
@@ -116,7 +112,6 @@ export function useFollowLatest(plc: Plc) {
   }, [plc, adminDefaults]);
 }
 
-/** Goals with routine-backed practices resolved to names, plus the gated coach. */
 export function useGoals(plc: Plc) {
   const { canAccessFeature } = useAuth();
   const goalsState = usePlcGoals(plc.id);
@@ -144,7 +139,6 @@ export function useGoals(plc: Plc) {
   };
 }
 
-/** Next scheduled meeting text and open action items for the strip. */
 export function useMeetingStrip(plc: Plc) {
   const { user } = useAuth();
   const { i18n } = useTranslation();

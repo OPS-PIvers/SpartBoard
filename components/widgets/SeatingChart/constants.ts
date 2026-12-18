@@ -10,7 +10,6 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 
-// Furniture definitions for palette
 export const FURNITURE_TYPES: {
   type: FurnitureItem['type'];
   label: string;
@@ -37,15 +36,10 @@ export const FURNITURE_TYPES: {
   { type: 'teacher-desk', label: 'Teacher', w: 100, h: 60, icon: User },
 ];
 
-// UI chrome sizes — must match the Tailwind classes used in the layout
-// (w-48 sidebar = 192px, h-12 toolbar = 48px). Named here so a future
-// layout change only requires updating one place.
 export const SETUP_SIDEBAR_W = 192;
 export const TOOLBAR_H = 48;
-// Minimum safe canvas dimension to avoid zero/negative spacing in generators
 export const MIN_CANVAS_DIM = 200;
 
-// Template metadata for UI
 export const TEMPLATES: {
   id: SeatingChartTemplate;
   label: string;

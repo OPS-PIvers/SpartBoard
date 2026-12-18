@@ -1,4 +1,3 @@
-// Teacher Drive access for Drive-backed content (quizzes, banks, video activities) via the stored offline grant.
 import { publicOrigin } from './config';
 import { DRIVE_APP_FOLDER } from '../devDriveWriteGuard';
 import { ToolError } from './activity';
@@ -15,7 +14,6 @@ const tokenCache = new BoundedLruMap<
 export const needsDriveMessage = (): string =>
   `SpartBoard can't reach this teacher's Google Drive, where quizzes, question banks and video activities are saved. Ask them to open ${publicOrigin()} and choose "Keep Drive connected" when asked, or disconnect and reconnect SpartBoard in Claude's connector settings.`;
 
-/** Access token from the teacher's stored refresh token, cached until a minute before expiry. */
 export async function driveTokenFor(
   uid: string,
   now = Date.now()
@@ -42,7 +40,6 @@ export async function driveTokenFor(
   }
 }
 
-/** True when the teacher's stored Drive grant still yields an access token. */
 export async function hasDriveGrant(uid: string): Promise<boolean> {
   try {
     await driveTokenFor(uid);
@@ -86,7 +83,6 @@ export async function readDriveJson(
   return res.json();
 }
 
-/** Mirrors sanitizeDriveFileName in utils/quizDriveService.ts. */
 export function sanitizeDriveFileName(name: string): string {
   const cleaned = name.replace(/[/\\:*?"<>|]/g, '_').trim();
   return cleaned || 'untitled';
@@ -137,7 +133,6 @@ async function patchMedia(
   return res.ok;
 }
 
-/** Mirrors QuizDriveService.saveQuiz: SpartBoard/Quizzes/<title>.<id8>.quiz.json. Returns the file id. */
 export async function saveQuizJson(
   token: string,
   content: { id: string; title: string },
@@ -150,7 +145,6 @@ export async function saveQuizJson(
   return saveInFolder(token, content, 'Quizzes', 'quiz.json', body);
 }
 
-/** Mirrors GuidedLearningDriveService.saveSet: SpartBoard/Guided Learning/<title>.<id8>.gl.json. */
 export async function createGuidedLearningJson(
   token: string,
   content: { id: string; title: string }
@@ -201,7 +195,6 @@ async function saveInFolder(
   return id;
 }
 
-/** Overwrites an existing Guided Learning file in place; never creates one, so a missing file is an error. */
 export async function replaceDriveJson(
   token: string,
   fileId: string,
@@ -214,17 +207,14 @@ export async function replaceDriveJson(
   }
 }
 
-/** appProperties mark the client checks before releasing a Guided Learning slide (utils/driveAppFolder.ts). */
 const GL_SLIDE_APP_PROPERTIES = { spartboardGlSlide: '1' };
 
-/** The teacher's SpartBoard/Assets/HotspotImages folder id, created when missing. */
 export async function slideImageFolder(token: string): Promise<string> {
   const root = await findOrCreateFolder(token, DRIVE_APP_FOLDER);
   const assets = await findOrCreateFolder(token, 'Assets', root);
   return findOrCreateFolder(token, 'HotspotImages', assets);
 }
 
-/** The teacher's SpartBoard/Assets/Claude pictures folder, where pictures shared in a Claude chat land. */
 export async function claudePictureFolder(token: string): Promise<string> {
   const root = await findOrCreateFolder(token, DRIVE_APP_FOLDER);
   const assets = await findOrCreateFolder(token, 'Assets', root);
@@ -265,7 +255,6 @@ async function createImageFile(
   return ((await created.json()) as { id: string }).id;
 }
 
-/** Makes a file viewable by link, trashing it if that fails. */
 async function shareByLink(token: string, id: string): Promise<void> {
   try {
     const shared = await driveFetch(
@@ -284,7 +273,6 @@ async function shareByLink(token: string, id: string): Promise<void> {
   }
 }
 
-/** Saves a picture privately in the teacher's Drive; returns its id. */
 export async function uploadPrivateImage(
   token: string,
   folderId: string,
@@ -295,7 +283,6 @@ export async function uploadPrivateImage(
   return createImageFile(token, folderId, bytes, mimeType, fileName);
 }
 
-/** Saves a slide image in that folder, viewable by link; returns its id, and trashes it on any later failure. */
 export async function uploadSlideImage(
   token: string,
   folderId: string,
@@ -315,7 +302,6 @@ export async function uploadSlideImage(
   return id;
 }
 
-/** The teacher's SpartBoard/Assets/<name> folder, the same one the app uploads into. */
 export async function assetFolder(
   token: string,
   name: string
@@ -325,7 +311,6 @@ export async function assetFolder(
   return findOrCreateFolder(token, name, assets);
 }
 
-/** Copies an uploaded picture into a folder as its own file, viewable by link. */
 export async function copyPictureShared(
   token: string,
   folderId: string,
@@ -356,7 +341,6 @@ export async function copyPictureShared(
   return id;
 }
 
-/** Copies an uploaded picture into the slide folder as its own slide file, viewable by link. */
 export const copyPictureToSlide = (
   token: string,
   folderId: string,
@@ -371,7 +355,6 @@ export const copyPictureToSlide = (
     GL_SLIDE_APP_PROPERTIES
   );
 
-/** Moves a file to the teacher's Drive trash; true when it is trashed or already gone. */
 export async function tryTrashDriveFile(
   token: string,
   id: string
@@ -392,12 +375,10 @@ export async function tryTrashDriveFile(
   }
 }
 
-/** Best-effort move to the teacher's Drive trash, for an upload whose save failed. */
 export async function trashDriveFile(token: string, id: string): Promise<void> {
   await tryTrashDriveFile(token, id);
 }
 
-/** Raw bytes and type of a Drive file, for slide images. */
 export async function readDriveBytes(
   token: string,
   fileId: string

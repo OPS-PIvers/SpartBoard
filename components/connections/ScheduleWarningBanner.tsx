@@ -13,10 +13,8 @@ import {
 } from '@/utils/timeToolAudio';
 
 const SHOW_MS = 10_000;
-// An alert older than this was already played, so it is not replayed.
 const FRESH_MS = 20_000;
 
-// Plays a Schedule block warning's sound and shows its message across the board.
 export const ScheduleWarningBanner: React.FC = () => {
   const { t } = useTranslation();
   const { activeDashboard } = useDashboard();
@@ -40,7 +38,6 @@ export const ScheduleWarningBanner: React.FC = () => {
   const alertMinutes = latest?.minutes;
   const alertSound = latest?.sound;
 
-  // A new alert plays once, when first seen; an old one (another board, or saved before this page opened) is skipped.
   useEffect(() => {
     if (
       alertId === undefined ||
@@ -71,7 +68,6 @@ export const ScheduleWarningBanner: React.FC = () => {
 
   useEffect(() => {
     if (!shownId) return;
-    // A blocked sound keeps the banner up longer so someone can enable it, but an unattended board still clears.
     const id = window.setTimeout(
       () => setShown(null),
       soundBlocked ? SHOW_MS * 6 : SHOW_MS

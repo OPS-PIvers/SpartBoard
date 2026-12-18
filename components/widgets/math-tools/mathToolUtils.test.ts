@@ -12,9 +12,6 @@ import {
   TOOL_SUB_ITEMS,
 } from './mathToolUtils';
 
-// ---------------------------------------------------------------------------
-// estimatePPI
-// ---------------------------------------------------------------------------
 describe('estimatePPI', () => {
   it('always returns CSS_PPI (96)', () => {
     expect(estimatePPI()).toBe(CSS_PPI);
@@ -22,9 +19,6 @@ describe('estimatePPI', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// unit conversion helpers
-// ---------------------------------------------------------------------------
 describe('inchesToPx', () => {
   it('converts 1 inch to 96px at default CSS_PPI', () => {
     expect(inchesToPx(1)).toBe(96);
@@ -46,9 +40,6 @@ describe('cmToPx', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// isStickerTool
-// ---------------------------------------------------------------------------
 describe('isStickerTool', () => {
   it('returns true for ruler/protractor sticker tools', () => {
     expect(isStickerTool('ruler-in')).toBe(true);
@@ -71,9 +62,6 @@ describe('isStickerTool', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// getPatternBlockPoints
-// ---------------------------------------------------------------------------
 describe('getPatternBlockPoints', () => {
   const shapes = [
     'hexagon',
@@ -89,7 +77,6 @@ describe('getPatternBlockPoints', () => {
       const result = getPatternBlockPoints(shape, 28);
       expect(typeof result).toBe('string');
       expect(result.length).toBeGreaterThan(0);
-      // Must not contain NaN — that would break SVG rendering
       expect(result).not.toContain('NaN');
     });
   });
@@ -97,7 +84,6 @@ describe('getPatternBlockPoints', () => {
   it('scales with unitSize: larger unit → larger coordinate values', () => {
     const small = getPatternBlockPoints('square', 10);
     const large = getPatternBlockPoints('square', 40);
-    // Parse all finite numbers and compare the maximum absolute value
     const maxAbs = (s: string) =>
       Math.max(
         ...s
@@ -120,9 +106,6 @@ describe('getPatternBlockPoints', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// FRACTION_COLORS (single source of truth)
-// ---------------------------------------------------------------------------
 describe('FRACTION_COLORS', () => {
   const expectedDenominators = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 
@@ -139,9 +122,6 @@ describe('FRACTION_COLORS', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// PATTERN_BLOCK_COLORS (single source of truth)
-// ---------------------------------------------------------------------------
 describe('PATTERN_BLOCK_COLORS', () => {
   const shapes = [
     'hexagon',
@@ -165,9 +145,6 @@ describe('PATTERN_BLOCK_COLORS', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// ALGEBRA_TILE_META (single source of truth)
-// ---------------------------------------------------------------------------
 describe('ALGEBRA_TILE_META', () => {
   const kinds = [
     'x2-pos',
@@ -194,9 +171,6 @@ describe('ALGEBRA_TILE_META', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// TOOL_SUB_ITEMS — algebra tile IDs must match AlgebraTileKind
-// ---------------------------------------------------------------------------
 describe('TOOL_SUB_ITEMS algebra-tiles sub-items', () => {
   const items = TOOL_SUB_ITEMS['algebra-tiles'] ?? [];
 

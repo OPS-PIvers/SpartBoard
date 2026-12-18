@@ -1,5 +1,3 @@
-// Flashcards tab of the PLC Assessments section: shared sets plus shared class results.
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';

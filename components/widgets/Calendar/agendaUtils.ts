@@ -6,7 +6,6 @@ const ordinal = (n: number) => {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 };
 
-/** "Monday" and "October 5th" for an ISO date, or the raw label when it isn't one. */
 export const formatDayHeader = (date: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { weekday: date, rest: '' };
   const d = new Date(date + 'T00:00:00');
@@ -16,7 +15,6 @@ export const formatDayHeader = (date: string) => {
   };
 };
 
-/** Seconds since midnight for "14:30", "2:30 PM" or "3pm" (am/pm must follow the time; ranges are untimed), or -1. */
 export const toSeconds = (t: string | undefined): number => {
   if (!t) return -1;
   const match =
@@ -32,7 +30,6 @@ export const toSeconds = (t: string | undefined): number => {
   return h * 3600 + m * 60;
 };
 
-/** Drops repeat events with the same date, title and start; unparseable times compare by their text. */
 export const dedupeEvents = (events: CalendarEvent[]): CalendarEvent[] => {
   const seen = new Set<string>();
   return events.filter((e) => {
@@ -53,7 +50,6 @@ export const formatTime = (t: string | undefined) => {
   return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
-/** True once a timed event of today has ended (or started, when it has no end time). */
 export const isPastEvent = (
   event: CalendarEvent,
   today: string,
@@ -62,11 +58,10 @@ export const isPastEvent = (
   if (event.date !== today || !event.time) return false;
   const start = toSeconds(event.time);
   const end = toSeconds(event.endTime ?? event.time);
-  if (start >= 0 && end >= 0 && end < start) return false; // runs past midnight
+  if (start >= 0 && end >= 0 && end < start) return false;
   return end >= 0 && end <= nowSeconds;
 };
 
-/** Groups events by day; today always comes first, ordered past, all-day, then upcoming. */
 export const groupAgendaDays = (
   events: CalendarEvent[],
   today: string,

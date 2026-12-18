@@ -1,6 +1,3 @@
-// Rules tests: teacher-written quiz grade docs (`quiz_sessions/{id}/grades/{responseKey}`, GRADEBOOK D37).
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

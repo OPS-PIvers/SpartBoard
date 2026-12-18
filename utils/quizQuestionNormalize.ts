@@ -3,14 +3,12 @@ import { paperRubricOf } from './rubricPoints';
 
 const LEGACY_WRITTEN_TYPES = new Set(['short', 'essay']);
 
-/** Maps the retired 'short'/'essay' values onto 'free-response'. */
 export function normalizeLegacyQuestionType(type: string): QuizQuestionType {
   return LEGACY_WRITTEN_TYPES.has(type)
     ? 'free-response'
     : (type as QuizQuestionType);
 }
 
-/** Returns the same array reference when no question needed rewriting. */
 export function normalizeQuizQuestions<T extends { type: string }>(
   questions: T[]
 ): T[];
@@ -36,7 +34,6 @@ export function normalizeQuizQuestions<T extends { type: string }>(
 
 const RUBRIC_SNAPSHOT_KEYS = ['rubricSnapshot', 'modifiedRubricSnapshot'];
 
-/** Shared imports: re-reads each rubric snapshot, dropping one that is malformed. */
 export function normalizeSharedRubricSnapshots<T extends object>(
   questions: T[]
 ): T[] {
@@ -59,7 +56,6 @@ export function normalizeSharedRubricSnapshots<T extends object>(
   });
 }
 
-/** Returns the same quiz reference when no question needed rewriting. */
 export function normalizeQuizData(data: QuizData): QuizData {
   const questions = data?.questions;
   if (!Array.isArray(questions)) return data;
@@ -67,7 +63,6 @@ export function normalizeQuizData(data: QuizData): QuizData {
   return next === questions ? data : { ...data, questions: next };
 }
 
-/** Live session docs carry projected questions; same read-time mapping. */
 export function normalizeQuizSession<T extends QuizSession | null | undefined>(
   session: T
 ): T {

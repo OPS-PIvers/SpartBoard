@@ -75,7 +75,6 @@ describe('intake', () => {
     expect(p.posted).toHaveLength(1);
     expect(p.posted[0]).toMatchObject({ target: { kind: 'new', title: 'T' } });
     expect(p.posted[0].steps).toHaveLength(10);
-    // A second ready before created must not make a second draft.
     await p.reply({ type: 'intake/ready', drafts: [] });
     expect(p.posted).toHaveLength(1);
     await p.reply({ type: 'intake/created', jobId, setId: 'd1' });

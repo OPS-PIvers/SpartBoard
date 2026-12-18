@@ -58,7 +58,6 @@ describe('random-number questions in the app', () => {
     const right = formatCalcAnswer(calc, calcValuesFor(q, 'pin-Period 1-1001'));
     expect(gradeAnswer(questionForResponse(q, a), right).pointsEarned).toBe(2);
     expect(gradeAnswer(questionForResponse(q, a), '1').isCorrect).toBe(false);
-    // Without the student's numbers nothing is marked right, not even the formula.
     expect(gradeAnswer(q, 'd / t').isCorrect).toBe(false);
   });
 

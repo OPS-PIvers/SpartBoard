@@ -380,7 +380,6 @@ describe('recomputeOnePlcAssessment', () => {
     await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-1');
     const perQuestion = stub.get('plcs/plc-1/aggregates/grp-1')!
       .perQuestion as Array<Record<string, unknown>>;
-    // Student-writable isCorrect flags are ignored, so a keyless group grades nothing.
     expect(perQuestion[0]).toMatchObject({ graded: 0, correct: 0 });
     expect(perQuestion[0].choiceDistribution).toEqual([
       { label: 'Duluth', count: 1, isCorrect: false },
@@ -767,7 +766,6 @@ describe('recomputeOnePlcAssessment for a video activity', () => {
         Record<string, unknown>
       >
     ).find((q) => q.questionId === 'v4');
-    // (1 right - 2 wrong) / 2 floors at 0; the quiz rule would give partial credit.
     expect(row).toMatchObject({ pointsEarned: 0, pointsPossible: 4 });
     stub.store.set('video_activity_sessions/va-a/responses/r1', {
       studentUid: 'stu-1',
@@ -809,7 +807,6 @@ describe('recomputeOnePlcAssessment for a video activity', () => {
     await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
     const perQuestion = stub.get('plcs/plc-1/aggregates/grp-v')!
       .perQuestion as Array<Record<string, unknown>>;
-    // v1's answer differs from the checked one, so it is not scored; v2 was never asked.
     expect(perQuestion.find((q) => q.questionId === 'v1')).toMatchObject({
       correct: 0,
     });
@@ -992,7 +989,6 @@ describe('runRecomputePlcAssessments', () => {
     const counts = await runRecomputePlcAssessments(stub.db as unknown as Db);
     expect(counts).toEqual({ scanned: 2, recomputed: 1, failed: 1 });
     expect(stub.has('plcs/plc-1/aggregates/grp-1')).toBe(true);
-    // The failed item stays dirty but moves behind newer marks, so it can't hold the batch head.
     const requeued = stub.get('plcs/plc-2/assessments/older')?.dirtyAt;
     expect(typeof requeued).toBe('number');
     expect(requeued as number).toBeGreaterThan(NOW - 1000);
@@ -1180,7 +1176,6 @@ describe('recomputeOnePlcAssessment assignmentId check', () => {
         ...stub.get('quiz_sessions/sess-a'),
         assignmentId,
       });
-      // Real Firestore throws on these ids; the stub has to be told to.
       const realCollection = stub.db.collection.bind(stub.db);
       const strictDoc =
         <T>(doc: (id: string) => T) =>
@@ -1394,7 +1389,6 @@ describe('recomputeOnePlcAssessment for Flashcards checks', () => {
         ...stub.get('flashcard_sessions/fa'),
         setId,
       });
-      // Real Firestore throws or rejects on these paths; the stub has to be told to.
       const realDoc = stub.db.doc.bind(stub.db);
       (stub.db as { doc: (path: string) => unknown }).doc = (path) => {
         const parts = path.split('/');

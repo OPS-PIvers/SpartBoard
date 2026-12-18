@@ -1,4 +1,3 @@
-// Regression: clearing a project's rubric must deleteField() the run's stale copy, not just omit it from the payload.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ProjectDefinition, ProjectRun, Rubric } from '@/types';
 

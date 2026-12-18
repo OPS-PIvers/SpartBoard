@@ -7,8 +7,6 @@ import {
   LinksPanel,
 } from '@/components/admin/Analytics/LinksPanel';
 
-// Mutable hook return so each test can stage its own short-link set / loading
-// / error state without remounting providers.
 const hookValue: {
   links: ShortLink[];
   loading: boolean;
@@ -51,8 +49,8 @@ describe('computeLinksKpis', () => {
 
     expect(kpis.totalLinks).toBe(4);
     expect(kpis.totalClicks).toBe(15);
-    expect(kpis.createdLast7Days).toBe(2); // a + c
-    expect(kpis.zeroClickLinks).toBe(2); // c + d
+    expect(kpis.createdLast7Days).toBe(2);
+    expect(kpis.zeroClickLinks).toBe(2);
   });
 
   it('returns all-zero KPIs for an empty list', () => {
@@ -95,9 +93,7 @@ describe('LinksPanel', () => {
     ];
     render(<LinksPanel />);
 
-    // Total clicks KPI (42 + 7 = 49) is surfaced.
     expect(screen.getByText('49')).toBeInTheDocument();
-    // Top link code appears in the table (top + recent tables both list it).
     expect(screen.getAllByText('/r/top').length).toBeGreaterThan(0);
   });
 

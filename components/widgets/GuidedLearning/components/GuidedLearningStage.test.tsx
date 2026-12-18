@@ -66,7 +66,6 @@ afterEach(() => {
   restore = null;
 });
 
-// 1600x900 in 800x600 letterboxes to 800x450, 75px from the top.
 function layout() {
   const handle = mockStageLayout({
     container: { w: 800, h: 600 },
@@ -103,7 +102,6 @@ describe('GuidedLearningStage geometry', () => {
         expect(inverse.xPct).toBeCloseTo(p.xPct, 6);
         expect(inverse.yPct).toBeCloseTo(p.yPct, 6);
       }
-      // At zoom the focused step paints at the container centre.
       if (zoom > 1) {
         const focus = geometry.imagePctToContainerPx({ xPct: 40, yPct: 60 });
         expect(focus.x).toBeCloseTo(400);
@@ -135,7 +133,6 @@ describe('GuidedLearningStage geometry', () => {
     });
     expect(screen.queryByTestId('edit-layer')).toBeNull();
     act(() => handle.fireResize());
-    // Default region is the pin footprint: min(32, 8% of 600).
     expect(screen.getByTestId('edit-layer').textContent).toBe('800x600:32');
   });
 
@@ -156,8 +153,6 @@ describe('GuidedLearningStage geometry', () => {
     );
   });
 });
-
-// ─── P1-2b: regions, callout placement, rich text ───────────────────────────
 
 const v3 = (
   steps: GuidedLearningPublicStep[],
@@ -218,7 +213,6 @@ const cardRect = () => {
   return {
     x: parseFloat(el.style.left),
     y: parseFloat(el.style.top),
-    // jsdom fallback size: min(340, 50% w) x max(76, 16% h)
     w: 340,
     h: 96,
   };
@@ -237,7 +231,6 @@ describe('GuidedLearningStage regions and callouts', () => {
     act(() => handle.fireResize());
     const rim = screen.getByTestId('gl-spotlight-rim');
     expect(rim.tagName.toLowerCase()).toBe('path');
-    // 10% x 20% of an 800x450 image at (25%, 50%) → 80x90 centred on (200, 300).
     expect(rim.getAttribute('d')).toBe('M160,255 H240 V345 H160 Z');
   });
 
@@ -371,7 +364,6 @@ describe('GuidedLearningStage regions and callouts', () => {
       step({ xPct: 50, yPct: 50, calloutPin: { xPct: 75, yPct: 25 } }),
     ]);
     act(() => handle.fireResize());
-    // (75%, 25%) of the letterboxed image → (600, 187.5); card 340x96.
     const c = cardRect();
     expect(c.x).toBe(600 - 170);
     expect(c.y).toBe(187.5 - 48);

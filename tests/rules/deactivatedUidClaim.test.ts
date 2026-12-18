@@ -1,9 +1,3 @@
-// A deactivated member stays locked out by uid (the `deactivated` claim), whatever email the token carries;
-// a demoted student or deactivated member no longer passes isOrgMember() org reads.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -43,7 +37,6 @@ const google = (extra: TokenOptions): TokenOptions => ({
   ...extra,
 });
 
-// The same uid after deactivation, under every email shape an account change could produce.
 const DEACTIVATED_TOKENS: Array<[string, TokenOptions]> = [
   [
     'a different verified email',

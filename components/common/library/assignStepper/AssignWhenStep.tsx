@@ -41,7 +41,6 @@ const StateLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </p>
 );
 
-/** One class's or one student's own Opens and Closes, under their name. */
 const TimesFor: React.FC<{ name: string; children: React.ReactNode }> = ({
   name,
   children,
@@ -54,7 +53,6 @@ const TimesFor: React.FC<{ name: string; children: React.ReactNode }> = ({
   </div>
 );
 
-/** Manual's due date: when the teacher ends it, or a set date and time that closes it. */
 const DueRow: React.FC<{
   due: ManualDue;
   onChange: (due: ManualDue) => void;
@@ -107,24 +105,16 @@ const DueRow: React.FC<{
   );
 };
 
-/** The When (Manual / Scheduled) or Available step body of the assign stepper. */
 export const AssignWhenStep: React.FC<{
   value: AssignWhenValue;
   onChange: (next: AssignWhenValue) => void;
   variant: AssignWhenVariant;
-  /** The checked classes. */
   rosters: ClassRoster[];
-  /** Bell periods; absent hides the class bell times. */
   periodAccess?: AssignPeriodAccessContext;
-  /** Offers Manual; defaults to on only with bell periods. */
   manualAvailable?: boolean;
-  /** Staff audience: no classes, so Manual starts and pauses the whole assignment. */
   staff?: boolean;
-  /** Each class keeps one Opens for all classes, where only one open time can be saved. */
   sharedOpens?: boolean;
-  /** Offers a window per class; defaults to on only with bell periods, since only a period gate saves one. */
   perClass?: boolean;
-  /** Picked students who can each get their own time; absent hides "Different time for each student". */
   students?: readonly AvailabilityStudent[];
 }> = ({
   value,
@@ -140,7 +130,6 @@ export const AssignWhenStep: React.FC<{
 }) => {
   const { t } = useTranslation();
   const [openedAt] = useState(() => Date.now());
-  // A default end of class that already rang today for every picked class moves to 11:59 PM.
   const rosterKey = rosters.map((r) => r.id).join(',');
   const moveRungBell = useEffectEvent(() => {
     const { closes } = value.availability.all;
@@ -148,7 +137,6 @@ export const AssignWhenStep: React.FC<{
     if (closes.time !== 'bell' || closes.day !== getLocalIsoDate(new Date()))
       return;
     const now = Date.now();
-    // Only when every picked class's bell rang, so no class loses its end-of-class close.
     const allRang = rosters.every((roster) =>
       closesInPast(
         value.availability.all,
@@ -194,8 +182,6 @@ export const AssignWhenStep: React.FC<{
   const bellWindow = periodAccess?.bellWindow;
   const setAvailability = (next: AssignAvailability) =>
     onChange({ ...value, availability: next });
-  // A study resource can open now and stay until the teacher ends it; Each class keeps dates.
-  // Submit work can open when assigned too, with the due date flag on.
   const opensOnAssignOffered =
     !available && availability.opensOnAssign !== undefined;
   const opensNow =
@@ -233,7 +219,6 @@ export const AssignWhenStep: React.FC<{
                 ))
         )
       : [];
-  // Leaving a per-class or per-student time keeps only the shared one.
   const sharedOnly: AssignAvailability = {
     all: availability.all,
     allowLate: availability.allowLate,

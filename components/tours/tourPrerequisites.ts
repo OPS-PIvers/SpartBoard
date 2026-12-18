@@ -15,7 +15,6 @@ import {
 } from './resolveTourAnchor';
 import { asScriptedClick } from './autopilot';
 
-/** Window event the dock listens to; `detail.expanded` opens or collapses it. */
 export const TOUR_DOCK_EVENT = 'spart-tour-dock';
 
 export interface TourDockRequest {
@@ -41,25 +40,19 @@ type TourBinding = Pick<
 export interface PrerequisiteContext {
   binding: TourBinding;
   scope: TourAnchorScope;
-  /** The widget a widget-scoped anchor belongs to, when one is on the board. */
   widgetId: string | null;
   isMinimized: (id: string) => boolean;
   isSelected: (id: string) => boolean;
   select: (id: string | null) => void;
-  /** Un-minimizes a widget for the rest of the tour, without saving it. */
   restore: (id: string) => void;
-  /** Whether a widget's settings drawer is open (the widget is flipped). */
   isSettingsOpen: (id: string) => boolean;
-  /** Opens or closes a widget's settings drawer, as its gear button does. */
   setSettingsOpen: (id: string, open: boolean) => void;
-  /** The drawer tab that renders a field; undefined while the widget's schema loads. */
   fieldTab?: (
     widgetType: string,
     fieldKey: string
   ) => SettingsTab | null | undefined;
 }
 
-/** Puts a change back on teardown; `key` dedupes repeat calls within a tour. */
 export interface PrerequisiteUndo {
   key: string;
   undo: () => void;
@@ -93,12 +86,10 @@ const selectWidget = (ctx: PrerequisiteContext): PrerequisiteUndo[] => {
   ];
 };
 
-// Drawer tabs are `role="tab"`; the legacy panel's are pressed buttons.
 const isActiveTab = (el: Element) =>
   el.getAttribute('aria-selected') === 'true' ||
   el.getAttribute('aria-pressed') === 'true';
 
-/** Switches an open drawer to the tab that renders the step's field. */
 const showFieldTab = (ctx: PrerequisiteContext, widgetId: string) => {
   const { widgetType, fieldKey } = parseTourAnchorRef(ctx.binding.anchor);
   if (!widgetType || !fieldKey || !ctx.fieldTab) return;
@@ -111,7 +102,6 @@ const showFieldTab = (ctx: PrerequisiteContext, widgetId: string) => {
   if (tabEl && !isActiveTab(tabEl)) asScriptedClick(() => tabEl.click());
 };
 
-/** Undo keys for drawers a tour opened; the runner closes them when a step leaves the drawer. */
 export const settingsUndoKey = (widgetId: string) => `settings:${widgetId}`;
 
 const SATISFIERS: Record<
@@ -120,10 +110,8 @@ const SATISFIERS: Record<
 > = {
   'dock-expanded': (ctx) => {
     if (!dockElement()) return [];
-    // Items far along the dock sit outside its scroller at laptop widths.
     if (isDockExpanded()) return scrollIntoView(ctx);
     requestDock(true);
-    // Collapse again only if the dock is still open, so a teacher's own toggle wins.
     return [
       {
         key: 'dock',
@@ -148,7 +136,6 @@ const SATISFIERS: Record<
       return undos;
     }
     ctx.setSettingsOpen(id, true);
-    // Close only a drawer that is still open, so a teacher's own close wins.
     return [
       ...undos,
       {
@@ -161,7 +148,6 @@ const SATISFIERS: Record<
   },
 };
 
-/** Sets up the state a step's anchor needs; idempotent, so it can run until found. */
 export function satisfyPrerequisite(
   ctx: PrerequisiteContext
 ): PrerequisiteUndo[] {
@@ -169,7 +155,6 @@ export function satisfyPrerequisite(
   return requires ? SATISFIERS[requires](ctx) : [];
 }
 
-/** The widget a per-widget step points at: its bound slot, a tour widget, then any of the type. */
 export function prerequisiteWidgetId(
   binding: TourBinding,
   widgets: readonly Pick<WidgetData, 'id' | 'type'>[],

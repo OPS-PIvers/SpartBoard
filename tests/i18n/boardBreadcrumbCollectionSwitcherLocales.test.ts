@@ -1,24 +1,3 @@
-/**
- * Regression test for boardBreadcrumb.openManager and collectionSwitcher.title
- * placeholder translations in non-English locales.
- *
- * Both keys existed in DE, ES, and FR but were set to their verbatim English
- * source strings ("Manage Boards" and "Switch Collection") rather than proper
- * translations.  Because the keys are present in the locale files, i18next
- * resolves them to those English strings even for DE/ES/FR teachers — the
- * `defaultValue` fallback is only used when the key is absent entirely, not
- * when a wrong value is stored.
- *
- * Components affected:
- *   - BoardBreadcrumb.tsx: t('boardBreadcrumb.openManager', { defaultValue: 'Manage Boards' })
- *     used as the aria-label on the breadcrumb pill button.
- *   - CollectionSwitcherMenu.tsx: t('collectionSwitcher.title', { defaultValue: 'Switch Collection' })
- *     used both as the aria-label on the menu <div> and as the visible section heading.
- *
- * This test loads the locale JSON files directly (not through i18next) so the
- * issue is caught regardless of defaultValue fallbacks or i18next runtime behaviour.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -33,10 +12,6 @@ const NON_EN = [
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ];
 
-// ---------------------------------------------------------------------------
-// EN baseline — confirm the keys exist with the expected English values
-// ---------------------------------------------------------------------------
-
 describe('EN locale — boardBreadcrumb and collectionSwitcher baseline', () => {
   it('has boardBreadcrumb.openManager', () => {
     expect(en.boardBreadcrumb).toHaveProperty('openManager');
@@ -46,10 +21,6 @@ describe('EN locale — boardBreadcrumb and collectionSwitcher baseline', () => 
     expect(en.collectionSwitcher).toHaveProperty('title');
   });
 });
-
-// ---------------------------------------------------------------------------
-// Non-EN locales — keys must be present AND must not be verbatim English
-// ---------------------------------------------------------------------------
 
 describe.each(NON_EN)(
   '$code locale — boardBreadcrumb and collectionSwitcher are translated',

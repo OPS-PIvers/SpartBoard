@@ -31,10 +31,6 @@ describe('scoresUrl', () => {
     );
   });
 
-  // Regression guard: the trailing-slash strip is the ONLY protection against a
-  // Schoology-issued lineitem URL that ends in `/` producing a 404-prone double
-  // slash (`.../lineitem//scores`). Without the strip these cases all yield the
-  // wrong URL and every AGS grade push for that student would 404.
   it('strips a single trailing slash before inserting /scores', () => {
     expect(scoresUrl('https://x/lineitems/1/lineitem/')).toBe(
       'https://x/lineitems/1/lineitem/scores'
@@ -48,14 +44,12 @@ describe('scoresUrl', () => {
   });
 
   it('strips a trailing slash that precedes a query string', () => {
-    // e.g. Schoology returns "https://platform/lineitem/?type_id=5"
     expect(scoresUrl('https://x/lineitems/1/lineitem/?type_id=5')).toBe(
       'https://x/lineitems/1/lineitem/scores?type_id=5'
     );
   });
 
   it('is a no-op when there is no trailing slash (baseline)', () => {
-    // Ensures the strip doesn't corrupt clean URLs.
     expect(scoresUrl('https://x/lineitems/1/lineitem')).toBe(
       'https://x/lineitems/1/lineitem/scores'
     );
@@ -94,13 +88,8 @@ describe('getAgsAccessToken', () => {
     expect(body).toContain('client_assertion=');
     expect(body).toContain('scopeA');
     expect(body).toContain('scopeB');
-    // SSRF regression: `fetch()` follows redirects by default, so a 3xx from
-    // the token URL could silently retarget this request off-platform.
-    // `redirect: 'manual'` refuses to follow — see index.test.ts's
-    // `maxRedirects: 0` assertions for the equivalent axios-based guard.
     expect(call.redirect).toBe('manual');
 
-    // Cache hit for the same scope-set (order-independent).
     const tok2 = await getAgsAccessToken({
       clientId: 'c1',
       tokenUrl: 'https://schoology/token',
@@ -129,10 +118,6 @@ describe('getAgsAccessToken', () => {
     ).rejects.toThrow(/401/);
   });
 
-  // Regression (#2433 round-2 review): the 'refused redirect (SSRF guard)'
-  // reason string is only reachable via `res.type === 'opaqueredirect'` — a
-  // typo in that literal would silently fall through to the ordinary
-  // `${res.status}` branch with no test to catch it.
   it('names the failure "refused redirect (SSRF guard)" on an opaque redirect, not a bare status', async () => {
     const pem = await testPem();
     const opaqueRedirect = new Response(null, { status: 200 });
@@ -184,9 +169,6 @@ describe('postScore', () => {
     expect(init.headers['Content-Type']).toBe(
       'application/vnd.ims.lis.v1.score+json'
     );
-    // SSRF regression: without `redirect: 'manual'`, a 3xx from the
-    // (platform-asserted) lineitem URL would carry the bearer token to
-    // whatever host it redirects to.
     expect(init.redirect).toBe('manual');
     const sent = JSON.parse(init.body) as Record<string, unknown>;
     expect(sent).toMatchObject({
@@ -221,14 +203,6 @@ describe('postScore', () => {
     });
   });
 
-  // Regression (#2433 round-4 review): the error path drains the response
-  // body so undici returns the socket to the pool, but the 200 OK success
-  // path returned without consuming it. The AGS spec has the scores
-  // endpoint echo the submitted score record as JSON on success, so a
-  // 200 leaves an unconsumed body too — under Promise.all across many
-  // concurrent grade posts, that holds sockets out of the pool just like
-  // an unconsumed error body does, starving subsequent token
-  // exchanges/score posts until they time out.
   it('drains the response body on the 200 OK success path too', async () => {
     const okResponse = new Response(JSON.stringify({ scoreGiven: 8 }), {
       status: 200,
@@ -265,10 +239,6 @@ describe('postScore', () => {
     expect(r).toEqual({ ok: false, status: 0, isRedirect: false });
   });
 
-  // Regression (#2433 round-5 review): the catch block silently discarded
-  // the caught error, unlike fetchMembershipPage's equivalent catch in
-  // nrps.ts — a network timeout/DNS failure/AbortSignal expiry on a grade
-  // push produced a status:0 result with zero trace in Cloud Functions logs.
   it('logs the caught error on a network failure', async () => {
     const consoleWarnSpy = vi
       .spyOn(console, 'warn')
@@ -292,11 +262,6 @@ describe('postScore', () => {
     );
   });
 
-  // Regression (#2433 round-2 review): a refused redirect and a genuine
-  // network error both surfaced as {ok:false, status:0} with no
-  // caller-visible way to distinguish them — a future retry keyed on
-  // status:0 would also retry a redirect attack, resending the bearer token
-  // toward the attacker's redirect target on every attempt.
   it('drains the body and reports isRedirect:true on an opaque redirect, distinct from a network failure', async () => {
     const opaqueRedirect = new Response(null, { status: 200 });
     Object.defineProperty(opaqueRedirect, 'type', {
@@ -317,8 +282,6 @@ describe('postScore', () => {
       timestamp: 'now',
     });
     expect(r).toEqual({ ok: false, status: 0, isRedirect: true });
-    // Draining the body is what lets undici recycle the connection — without
-    // it, a burst of refused redirects/429s exhausts the pool.
     expect(drainSpy).toHaveBeenCalled();
   });
 });
@@ -451,7 +414,6 @@ describe('pacedScorePoster under Schoology rate limit', () => {
       score: { userId: 'u', scoreGiven: 1, scoreMaximum: 2 },
       timestamp: '2026-11-16T00:00:00Z',
     };
-    // Eight workers at a time, like pushSection.
     const queue = Array.from({ length: 150 }, (_, i) => i);
     const results: boolean[] = [];
     await Promise.all(

@@ -79,8 +79,6 @@ describe('SegmentedTabs', () => {
   });
 
   it('moves focus AND fires onChange (select-follows-focus) per ARIA tablist keyboard pattern', () => {
-    // Select-follows-focus: arrow keys move both DOM focus and selection so that
-    // tabIndex=0 always tracks the active tab — the roving tabIndex contract.
     const onChange = vi.fn();
     render(
       <SegmentedTabs
@@ -95,37 +93,30 @@ describe('SegmentedTabs', () => {
 
     firstTab.focus();
 
-    // ArrowRight → focus + select second tab
     fireEvent.keyDown(firstTab, { key: 'ArrowRight' });
     expect(secondTab).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith('students');
 
-    // ArrowLeft → focus + select first tab
     fireEvent.keyDown(secondTab, { key: 'ArrowLeft' });
     expect(firstTab).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith('overview');
 
-    // ArrowLeft from first → wraps to last (second)
     fireEvent.keyDown(firstTab, { key: 'ArrowLeft' });
     expect(secondTab).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith('students');
 
-    // ArrowRight from last → wraps to first
     fireEvent.keyDown(secondTab, { key: 'ArrowRight' });
     expect(firstTab).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith('overview');
 
-    // End from first → last tab
     fireEvent.keyDown(firstTab, { key: 'End' });
     expect(secondTab).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith('students');
 
-    // Home from last → first tab
     fireEvent.keyDown(secondTab, { key: 'Home' });
     expect(firstTab).toHaveFocus();
     expect(onChange).toHaveBeenLastCalledWith('overview');
 
-    // Modifier keys must NOT trigger navigation or onChange
     const prevCallCount = onChange.mock.calls.length;
     fireEvent.keyDown(firstTab, { key: 'ArrowRight', shiftKey: true });
     expect(onChange).toHaveBeenCalledTimes(prevCallCount);

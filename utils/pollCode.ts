@@ -1,21 +1,13 @@
-// Poll join-code alphabet and canonicalization, mirroring `utils/quizCode.ts`.
-
 export const POLL_CODE_LENGTH = 5;
 
-// No 0/O, 1/I/L, 5/S, 2/Z, or 8/B — a code read off a projector must be typable.
 const POLL_CODE_ALPHABET = 'ACDEFGHJKMNPQRTUVWXY34679';
 
-/** Trim, strip non-alphanumerics, uppercase — run on every code before lookup. */
 export const normalizePollCode = (code: string): string =>
   code
     .trim()
     .replace(/[^a-zA-Z0-9]/g, '')
     .toUpperCase();
 
-/**
- * Cryptographically random join code. Rejection-samples so every character in
- * the alphabet is equally likely rather than biased by the modulo remainder.
- */
 export const generatePollCode = (length: number = POLL_CODE_LENGTH): string => {
   const cryptoObj = globalThis.crypto;
   if (!cryptoObj?.getRandomValues) {
@@ -38,6 +30,5 @@ export const generatePollCode = (length: number = POLL_CODE_LENGTH): string => {
   return code;
 };
 
-/** Participant join URL for a code — short enough to read aloud or QR cleanly. */
 export const buildPollJoinUrl = (code: string): string =>
   `${window.location.origin}/poll?code=${code}`;

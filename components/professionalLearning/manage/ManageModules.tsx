@@ -32,7 +32,6 @@ import { PathEditor } from './PathEditor';
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 const partsText = (n: number) => `${n} ${n === 1 ? 'part' : 'parts'}`;
 
-/** The Modules or Paths manage tab (L27): an Author's own items, or every item for a Manager. */
 export const ManageModules: React.FC<{
   role: LearningRole;
   show: 'module' | 'path';

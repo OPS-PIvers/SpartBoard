@@ -1,4 +1,3 @@
-// The Focus side panel's caller: a Chrome token mapped to a trusted SpartBoard account.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../firebaseAdmin', () => ({

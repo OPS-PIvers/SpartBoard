@@ -10,11 +10,9 @@ export interface StageRect {
   height: number;
 }
 
-/** Start delay for the nth of count widgets; the last one starts STAGE_STAGGER_MS in. */
 export const staggerDelay = (index: number, count: number): number =>
   count > 1 ? Math.round((index * STAGE_STAGGER_MS) / (count - 1)) : 0;
 
-/** When the last cleared widget has finished leaving, in ms from the start. */
 export const stageClearMs = (count: number, reduced: boolean): number =>
   count === 0
     ? 0
@@ -22,7 +20,6 @@ export const stageClearMs = (count: number, reduced: boolean): number =>
       ? STAGE_FADE_MS
       : STAGE_MOVE_MS + (count > 1 ? STAGE_STAGGER_MS : 0);
 
-/** The transform that tucks a widget into its dock item, or a small shrink with no target. */
 export const awayTransform = (
   widget: StageRect,
   target: StageRect | null

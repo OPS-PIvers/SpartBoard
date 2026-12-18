@@ -72,7 +72,6 @@ describe('Sticker Book upload', () => {
 
   it('adds a dropped image as a custom sticker through the same upload', async () => {
     processAndUploadImage.mockResolvedValue('https://saved/new');
-    // The board's own drop handler must not also take the file.
     const boardDrop = vi.fn();
     const { container } = render(
       <div onDrop={boardDrop}>

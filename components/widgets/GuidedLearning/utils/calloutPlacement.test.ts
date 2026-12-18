@@ -196,7 +196,6 @@ describe('arrowBetween normal', () => {
   });
 
   it('picks the axis facing the target at a corner', () => {
-    // Up-right of the box, further right than up.
     const a = arrowBetween(box, { x: 500, y: 60, w: 10, h: 10 });
     expect(a.from).toEqual({ x: 300, y: 100 });
     expect(a.normal).toEqual({ x: 1, y: 0 });
@@ -211,7 +210,6 @@ describe('leaderCurve', () => {
     const d = 0.4 * Math.hypot(200, 200);
     expect(c1.x).toBeCloseTo(0);
     expect(c1.y).toBeCloseTo(d);
-    // c2 sits on the segment from the target back toward c1.
     const back = Math.hypot(c1.x - c2.x, c1.y - c2.y);
     const whole = Math.hypot(c1.x - to.x, c1.y - to.y);
     expect(back + d).toBeCloseTo(whole);

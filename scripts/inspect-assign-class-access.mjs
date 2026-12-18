@@ -1,4 +1,3 @@
-// Read-only: why a teacher's session create is refused. Prints ids, counts, flags and class names; no student data.
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 

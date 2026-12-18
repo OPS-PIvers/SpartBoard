@@ -1,5 +1,3 @@
-/** Share a Collection as a copy, Synced or View-Only. */
-
 import { Button } from '@/components/common/Button';
 import { type FC, useState, useId, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,14 +22,10 @@ import { Modal } from '@/components/common/Modal';
 interface ShareCollectionLinkCreatorModalProps {
   isOpen: boolean;
   collection: Collection | null;
-  /** Boards in the Collection and its sub-collections, in walk order. */
   boards: Dashboard[];
-  /** Where each board sits among the sub-collections. */
   tree?: CopyShareTree;
-  /** The collection, a parent or a sub-collection is already in a live share. */
   inLiveShare?: boolean;
   onClose: () => void;
-  /** Opens ShareWithSubModal. */
   onShareWithSub?: () => void;
 }
 
@@ -60,7 +54,6 @@ export const ShareCollectionLinkCreatorModal: FC<
 
   const linkedLive =
     !!collection?.linkedCollectionId && !collection.linkedCollectionEnded;
-  // Already in a live share, view-as, or no tree: only a copy is offered.
   const liveSharing = !linkedLive && !inLiveShare && !outward.active && !!tree;
   const effectiveMode: ShareMode = liveSharing ? mode : 'copy';
   const existingLiveUrl =
@@ -85,10 +78,6 @@ export const ShareCollectionLinkCreatorModal: FC<
       }
     }
     setBusy(true);
-    // try/finally guarantees `setBusy(false)` runs even if a future
-    // refactor adds an early `return` after a throw or an unawaited
-    // sub-action raises — without it, the modal would lock into a
-    // permanently "Creating…" state for the rest of the session.
     try {
       let url: string;
       try {
@@ -112,9 +101,6 @@ export const ShareCollectionLinkCreatorModal: FC<
           boardCount: boards.length,
           mode: effectiveMode,
         });
-        // `commitBoardBatches` re-throws partial-failure errors with a
-        // descriptive cause that's safe to show — surface verbatim so the
-        // host knows "X of Y boards committed" rather than a generic toast.
         const message =
           err instanceof Error
             ? err.message

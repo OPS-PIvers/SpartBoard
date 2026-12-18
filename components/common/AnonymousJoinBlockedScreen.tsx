@@ -3,7 +3,6 @@ import React from 'react';
 import { AlertCircle, ArrowRight } from 'lucide-react';
 import { ANONYMOUS_JOIN_BLOCKED_MESSAGE } from '@/utils/anonymousJoin';
 
-/** Shown to a PIN joiner on a session closed to no-sign-in joins; offers student sign-in instead. */
 export const AnonymousJoinBlockedScreen: React.FC<{ nextTarget: string }> = ({
   nextTarget,
 }) => (

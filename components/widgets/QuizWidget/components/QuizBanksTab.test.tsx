@@ -86,8 +86,6 @@ describe('QuizBanksTab drop-on-folder', () => {
     });
   });
 
-  // A rejected move must surface, not just log — a teacher watching the UI
-  // has no other signal that the drop silently did nothing.
   it('reports a failed move through onError instead of swallowing it', async () => {
     const onError = vi.fn();
     renderTab({ onError });

@@ -14,7 +14,6 @@ import { resolveWidgetRosterId } from '@/components/common/useWidgetRoster';
 export interface RosterView {
   rosters: ClassRoster[];
   groupsEnabled: boolean;
-  /** False until the saved-groups switch has answered; only matters for a Checklist with a saved group. */
   groupsReady: boolean;
 }
 
@@ -22,13 +21,10 @@ const isClassRosterChecklist = (w: WidgetData) =>
   w.type === 'checklist' &&
   checklistUsesClassRoster(w.config as ChecklistConfig);
 
-// The board's widgets as the engine needs them: a class-roster Checklist gets its rows' student ids, in the order the widget shows.
-// `waiting` holds class-roster Checklists in a Connection whose class isn't loaded yet; no step may act on them until it is.
 export const engineView = (
   board: Dashboard,
   view: RosterView
 ): { widgets: WidgetData[]; waiting: Set<string> } => {
-  // Each Checklist reads its own class, as its front face does.
   const rosterOf = (c: ChecklistConfig) => {
     const id = resolveWidgetRosterId({
       own: c.rosterId,

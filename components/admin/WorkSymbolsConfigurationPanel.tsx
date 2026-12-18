@@ -38,7 +38,6 @@ const TITLE_POSITION_OPTIONS: {
   { value: 'top', label: 'Top' },
 ];
 
-// Admin building-default panel for Work Symbols appearance fields (font family, text size, colour, title position); symbol library is configured separately in the surrounding modal.
 export const WorkSymbolsConfigurationPanel: React.FC<
   WorkSymbolsConfigurationPanelProps
 > = ({ config, onChange }) => {
@@ -46,7 +45,6 @@ export const WorkSymbolsConfigurationPanel: React.FC<
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -60,9 +58,6 @@ export const WorkSymbolsConfigurationPanel: React.FC<
   const handleUpdateBuilding = (
     updates: Partial<BuildingWorkSymbolsDefaults>
   ) => {
-    // No building selected yet (buildings still loading, or the org has none):
-    // bail out rather than writing a `buildingDefaults['']` key that would
-    // pollute the persisted global config with an invalid empty building id.
     if (!selectedBuildingId) return;
     onChange({
       ...config,
@@ -109,9 +104,6 @@ export const WorkSymbolsConfigurationPanel: React.FC<
             onChange={(next) => {
               const selected = next;
               handleUpdateBuilding({
-                // 'global' is the sentinel for "inherit the dashboard font" —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}

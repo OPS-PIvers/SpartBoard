@@ -1,11 +1,3 @@
-// Firestore security-rules tests for showing a student their previous attempt's answers.
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-//
-// Contract: the two settings live on the session doc. Students read them there but
-// only the session teacher writes them. Turning them on never opens attempt copies
-// or attempt scores to the student; the student reaches their last attempt only
-// through getMyPreviousAnswersV1, which applies the settings.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

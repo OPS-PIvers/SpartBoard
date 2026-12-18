@@ -32,8 +32,6 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(),
   setDoc: vi.fn().mockResolvedValue(undefined),
   onSnapshot: vi.fn(() => () => undefined),
-  // Silences "No 'X' export defined on the firebase/firestore mock" stderr
-  // noise from the returning-user probe at AuthContext.tsx:~1217.
   getDocs: vi.fn().mockResolvedValue({ empty: true, docs: [] }),
   query: vi.fn((c: unknown) => c),
   limit: vi.fn(() => undefined),
@@ -130,7 +128,6 @@ function deliverFeaturePermissions(perms: FeaturePermission[]): void {
       };
       (onNext as unknown as (s: typeof snapshot) => void)(snapshot);
     }
-    // `global_permissions` and any other listener: deliver an empty snapshot.
     return () => undefined;
   });
 }
@@ -186,7 +183,6 @@ beforeEach(() => {
 });
 
 describe('AuthContext — canAccessWidget buildings and dock defaults', () => {
-  // Dock defaults only seed a new dock; the library shows any enabled widget.
   const basePermission: FeaturePermission = {
     widgetType: 'clock',
     accessLevel: 'public',

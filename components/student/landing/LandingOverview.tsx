@@ -43,7 +43,6 @@ const scrollerOf = (el: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-/** How many Up next rows fit above the bottom of the page's scroller; null until measured. */
 const useRowsThatFit = (
   listRef: React.RefObject<HTMLDivElement | null>,
   workCount: number
@@ -53,7 +52,6 @@ const useRowsThatFit = (
     const list = listRef.current;
     const scroller = list && scrollerOf(list);
     if (!scroller || !list || typeof ResizeObserver === 'undefined') return;
-    // Room where every row was rendered and did not fit; stops growing back into it.
     let tooSmallAt = -1;
     const measure = () => {
       const rows = list.querySelectorAll(':scope > ul > li');
@@ -90,7 +88,6 @@ const useRowsThatFit = (
   return fit;
 };
 
-/** D19: Live only when something is live, then Up next across classes. */
 export const LandingOverview: React.FC<LandingOverviewProps> = ({
   partition: p,
   classOf,

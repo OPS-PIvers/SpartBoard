@@ -18,7 +18,6 @@ export function downloadGradebookCsv(rows: ExportCell[][], title: string) {
 const sheetValue = (cell: ExportCell) =>
   typeof cell === 'number' ? { numberValue: cell } : { stringValue: cell };
 
-/** Creates a new Sheet (drive.file scope) with a frozen header row and name column. */
 export async function createGradebookSheet(
   accessToken: string,
   rows: ExportCell[][],

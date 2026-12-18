@@ -1,4 +1,3 @@
-// Symbol and Schedule sections of a class group page (Group reminders flag).
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +31,6 @@ import { Select } from '@/components/common/Select';
 
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
-/** The reminder card as students see it, for the group being edited. */
 const ReminderPreview: React.FC<{ group: RosterGroup }> = ({ group }) => {
   const { t } = useTranslation();
   const reminder = group.reminder ?? defaultGroupReminder();
@@ -67,7 +65,6 @@ const ReminderPreview: React.FC<{ group: RosterGroup }> = ({ group }) => {
   );
 };
 
-/** Icon and color for the group; the reminder preview sits here only when there is no Schedule section. */
 export const GroupSymbolSection: React.FC<{
   group: RosterGroup;
   withPreview: boolean;
@@ -84,7 +81,6 @@ export const GroupSymbolSection: React.FC<{
   />
 );
 
-/** Weekly reminder on the board for the group. */
 export const GroupReminderSection: React.FC<{
   group: RosterGroup;
   emailAlertsEnabled: boolean;
@@ -96,7 +92,6 @@ export const GroupReminderSection: React.FC<{
     onChange={(patch) =>
       onPatch({
         reminder: { ...(group.reminder ?? defaultGroupReminder()), ...patch },
-        // The board card draws a missing symbol as a blank tile, so store the star the preview shows.
         ...(group.symbol ? {} : { symbol: defaultGroupSymbol() }),
       })
     }

@@ -5,7 +5,6 @@ import { resolveLabel } from '@/components/settings/renderer/resolveLabel';
 
 const pad = (n: string) => n.padStart(2, '0');
 
-// schema-gap: timeHourMinute — one control writes two zero-padded string keys (minute pads on blur only).
 const LunchTimeControlImpl: React.FC<CustomRenderCtx> = ({
   config,
   widget,

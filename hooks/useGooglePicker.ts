@@ -4,14 +4,12 @@ import { logError } from '@/utils/logError';
 import { isViewAsTab } from '@/utils/viewAsTab';
 import { VIEW_AS_DRIVE_UNAVAILABLE } from '@/utils/viewAsDrive';
 
-/** Subset of file metadata returned by the Google Picker. */
 export interface PickedFile {
   id: string;
   name: string;
   mimeType: string;
 }
 
-/** MIME types supported for text extraction via Google Drive API. */
 const SUPPORTED_MIME_TYPES = [
   'application/vnd.google-apps.document',
   'application/vnd.google-apps.presentation',
@@ -22,10 +20,8 @@ const SUPPORTED_MIME_TYPES = [
   'text/markdown',
 ].join(',');
 
-/** Image MIME types offered in the image-picker mode. */
 const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'].join(',');
 
-/** A printed test: a PDF, a Word or OpenDocument file, or a Google Doc (plan D9). */
 const TEST_DOCUMENT_MIME_TYPES = [
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -33,7 +29,6 @@ const TEST_DOCUMENT_MIME_TYPES = [
   'application/vnd.google-apps.document',
 ].join(',');
 
-/** What a copier's scan-to-Drive produces: a PDF or page images. */
 const SCAN_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
@@ -41,7 +36,6 @@ const SCAN_MIME_TYPES = [
   'image/tiff',
 ].join(',');
 
-/** A quiz stimulus: image, audio, video, PDF, or a Doc/Slides embed. */
 const STIMULUS_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -62,7 +56,6 @@ const STIMULUS_MIME_TYPES = [
   'application/vnd.google-apps.presentation',
 ].join(',');
 
-/** Options for `openPicker`. Default mode is `'docs'`. */
 export interface OpenPickerOptions {
   mode?:
     | 'docs'
@@ -73,23 +66,13 @@ export interface OpenPickerOptions {
     | 'scans'
     | 'documents'
     | 'stimuli';
-  /**
-   * Optional OAuth token override. When supplied, the Picker authenticates with
-   * this instead of the hook's render-time `googleAccessToken`. Lets a caller
-   * pass a token it just minted via `ensureGoogleScope('drive.file')` so the
-   * Picker doesn't depend on the hook state having re-rendered first. Picking a
-   * file grants this token per-file `drive.file` access — no broader scope.
-   */
   token?: string;
-  /** Restrict the view to these Drive files (e.g. files shared with a sub). Ignores `mode`. */
   fileIds?: string[];
   title?: string;
 }
 
-// Not in @types/google.picker, but the runtime still fires it.
 const PICKER_ACTION_LOADED = 'loaded';
 
-/** Max time (ms) to wait for the gapi script to become available. */
 const GAPI_LOAD_TIMEOUT_MS = 15_000;
 
 let pickerApiLoaded = false;
@@ -99,14 +82,12 @@ const pickerApiCallbacks: Array<{
   reject: (err: Error) => void;
 }> = [];
 
-/** Reject all queued callers and reset loading state. */
 function rejectAllCallbacks(error: Error) {
   pickerApiLoading = false;
   const pending = pickerApiCallbacks.splice(0);
   pending.forEach((cb) => cb.reject(error));
 }
 
-/** Dynamically inject the gapi script tag if not already present. */
 function injectGapiScript(): void {
   if (document.querySelector('script[src*="apis.google.com/js/api.js"]')) {
     return;
@@ -117,14 +98,13 @@ function injectGapiScript(): void {
   document.head.appendChild(script);
 }
 
-/** Ensure the gapi picker library is loaded exactly once. */
 function ensurePickerApi(): Promise<void> {
   if (pickerApiLoaded) return Promise.resolve();
 
   return new Promise<void>((resolve, reject) => {
     pickerApiCallbacks.push({ resolve, reject });
 
-    if (pickerApiLoading) return; // Already loading — just wait for the callback
+    if (pickerApiLoading) return;
     pickerApiLoading = true;
 
     injectGapiScript();
@@ -163,13 +143,6 @@ function ensurePickerApi(): Promise<void> {
   });
 }
 
-/**
- * Hook that wraps the Google Picker API to let users select files from Drive.
- *
- * Returns an `openPicker` function that opens the native Google file picker
- * dialog and resolves with the selected file's metadata, or `null` if the user
- * cancels.
- */
 export const useGooglePicker = () => {
   const { googleAccessToken } = useAuth();
   const pickerActiveRef = useRef(false);
@@ -177,7 +150,6 @@ export const useGooglePicker = () => {
   const openPicker = useCallback(
     (options?: OpenPickerOptions): Promise<PickedFile | null> => {
       const oauthToken = options?.token ?? googleAccessToken;
-      // The Picker browses the target's whole Drive and grants access to what is picked.
       if (isViewAsTab) {
         return Promise.reject(new Error(VIEW_AS_DRIVE_UNAVAILABLE));
       }
@@ -193,7 +165,6 @@ export const useGooglePicker = () => {
 
       const mode = options?.mode ?? 'docs';
 
-      // Set synchronously before async work to prevent race conditions
       pickerActiveRef.current = true;
 
       return ensurePickerApi()
@@ -223,7 +194,6 @@ export const useGooglePicker = () => {
                           ? STIMULUS_MIME_TYPES
                           : SUPPORTED_MIME_TYPES;
 
-            // Images and PDFs, for pickers that also take a PDF.
             const viewMimes =
               mode === 'images-pdf'
                 ? `${IMAGE_MIME_TYPES},application/pdf`
@@ -242,11 +212,6 @@ export const useGooglePicker = () => {
                     .setMimeTypes(viewMimes)
                     .setMode(google.picker.DocsViewMode.LIST);
 
-            // Only the dedicated Google API key is valid for Picker — the
-            // Firebase API key isn't authorized for Picker API in GCP and
-            // makes the picker fail with "developer API key not valid".
-            // Picker works fine without a developer key (OAuth-only); it's
-            // only required for usage/billing tracking.
             const apiKey = import.meta.env.VITE_GOOGLE_API_KEY as
               string | undefined;
 
@@ -276,8 +241,6 @@ export const useGooglePicker = () => {
                   google.picker.Response.ACTION
                 ] as google.picker.Action;
 
-                // The Picker also fires `loaded` before the user chooses;
-                // resolving there would drop the real pick that follows.
                 if (String(action) === PICKER_ACTION_LOADED) return;
 
                 if (action === google.picker.Action.PICKED) {
@@ -298,7 +261,6 @@ export const useGooglePicker = () => {
                   }
                   pickerActiveRef.current = false;
                 } else {
-                  // CANCEL, ERROR, or any unexpected action — always clean up
                   if (action !== google.picker.Action.CANCEL) {
                     logError(
                       'useGooglePicker.callback',

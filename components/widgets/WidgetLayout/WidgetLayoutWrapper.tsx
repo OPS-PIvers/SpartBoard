@@ -21,10 +21,6 @@ interface WidgetLayoutWrapperProps {
   isActive?: boolean;
 }
 
-/**
- * Standardized wrapper for all widgets.
- * Handles lazy loading and provides props to widget components.
- */
 export const WidgetLayoutWrapper: React.FC<WidgetLayoutWrapperProps> = ({
   widget,
   w,

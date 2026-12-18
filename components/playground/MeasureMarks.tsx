@@ -1,4 +1,3 @@
-// D22 Alt-to-measure: distances from the selected Piece to the one under the pointer.
 import React from 'react';
 import { measureMarks } from './measure';
 import type { Rect } from './sketchOps';

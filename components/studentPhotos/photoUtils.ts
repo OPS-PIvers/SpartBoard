@@ -3,10 +3,8 @@ import type { Student } from '@/types';
 
 export const STUDENT_PHOTO_FOLDER = 'Assets/StudentPhotos';
 export const PHOTO_PROP = 'spartboardStudentPhoto';
-/** Longest side a saved photo keeps; seats and print never need more. */
 const PHOTO_MAX_PX = 480;
 
-/** One photo per student across every class: ClassLink id first, so it survives roster rebuilds. */
 export const photoKeyFor = (
   s: Pick<Student, 'id' | 'classLinkSourcedId'>
 ): string => s.classLinkSourcedId ?? s.id;
@@ -15,11 +13,9 @@ export type PhotoStatus = 'off' | 'loading' | 'ready' | 'error';
 
 export interface StudentPhotosApi {
   status: PhotoStatus;
-  /** A displayable URL for the student's photo, once loaded. */
   urlFor: (key: string) => string | undefined;
   save: (key: string, image: Blob, nameHint: string) => Promise<void>;
   remove: (key: string) => Promise<void>;
-  /** A data URL of the photo for printing, or undefined. */
   dataUrlFor: (key: string) => Promise<string | undefined>;
 }
 
@@ -38,7 +34,6 @@ export const StudentPhotosContext = createContext<StudentPhotosApi | null>(
 export const useStudentPhotos = (): StudentPhotosApi =>
   useContext(StudentPhotosContext) ?? NO_PHOTOS;
 
-/** Shrinks a pasted picture to a small JPEG so seats load fast. */
 export async function shrinkPhoto(image: Blob): Promise<Blob> {
   if (typeof createImageBitmap !== 'function') return image;
   const bitmap = await createImageBitmap(image);
@@ -72,7 +67,6 @@ export const blobToDataUrl = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/** The first image on a clipboard or drop, if any. */
 export const imageFromTransfer = (data: DataTransfer | null): File | null => {
   if (!data) return null;
   for (const item of Array.from(data.items ?? [])) {

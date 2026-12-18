@@ -61,7 +61,6 @@ describe('renderAnnotatedSnapshot', () => {
   });
 
   it('wraps the annotated range in a <mark>', () => {
-    // Plaintext: "hello world" → annotate "hello" (0..5)
     const { container } = render(
       <div>
         {renderAnnotatedSnapshot({
@@ -82,7 +81,6 @@ describe('renderAnnotatedSnapshot', () => {
       <div>
         {renderAnnotatedSnapshot({
           html: '<p>alphabet soup</p>',
-          // Plaintext: "alphabet soup" — annotate "soup" (9..13).
           annotations: [ann(9, 13)],
         })}
       </div>
@@ -92,7 +90,6 @@ describe('renderAnnotatedSnapshot', () => {
   });
 
   it('renders marks across paragraph boundaries correctly', () => {
-    // Plaintext: "abc\ndef" — annotate "c\nd" (2..5)
     const { container } = render(
       <div>
         {renderAnnotatedSnapshot({
@@ -127,7 +124,6 @@ describe('renderAnnotatedSnapshot', () => {
       <div>
         {renderAnnotatedSnapshot({
           html: '<p>red and blue</p>',
-          // "red" (0..3), "blue" (8..12)
           annotations: [ann(0, 3, 'a1', 'pink'), ann(8, 12, 'a2', 'blue')],
         })}
       </div>
@@ -143,9 +139,6 @@ describe('renderAnnotatedSnapshot', () => {
   it('offsets agree with htmlToPlainText (round-trip invariant)', () => {
     const html = '<p>hello <b>brave</b> new</p><p>world</p>';
     const plain = htmlToPlainText(html);
-    // Annotate "brave new\nworld" — choose a non-trivial range that
-    // spans an inline tag, a paragraph boundary, and lands inside the
-    // second paragraph.
     const from = plain.indexOf('brave');
     const to = plain.indexOf('world') + 'world'.length;
     const { container } = render(
@@ -159,16 +152,12 @@ describe('renderAnnotatedSnapshot', () => {
     const marked = Array.from(container.querySelectorAll('mark'))
       .map((m) => m.textContent)
       .join('');
-    // Newlines between blocks are NOT in marks (they're structural, not
-    // text content). What matters is that the visible characters of the
-    // marked range are present.
     expect(marked.replace(/\s+/g, '')).toBe('bravenewworld');
   });
 });
 
 describe('annotated snapshot segments, screen and print', () => {
   const html = '<p>The <b>quick</b> fox</p><p>jumps high</p>';
-  // Plaintext "The quick fox\njumps high": 4-9 is "quick", 14-19 "jumps".
   const annotations: WrittenAnswerAnnotation[] = [
     { ...ann(14, 19, 'a2', 'green'), comment: 'Strong verb' },
     { ...ann(4, 9, 'a1'), comment: 'Nice' },
@@ -222,7 +211,6 @@ describe('annotated snapshot segments, screen and print', () => {
     expect(out.html).toContain(
       '<mark class="hl hl-green">jumps</mark><sup class="fn">2</sup>'
     );
-    // Uncommented highlights get no number.
     expect(out.html).toContain('<mark class="hl hl-pink">fox</mark></p>');
   });
 
@@ -267,19 +255,9 @@ describe('getPlainTextOffsetFromRange', () => {
   });
 
   it('resolves element-anchored offsets across block boundaries (regression: PR #1620 review)', () => {
-    // Reviewer flagged: when a Range anchors on an element node with a
-    // child-index offset (e.g. clicking past the last character of a
-    // paragraph), the old `childrenPlaintextLength` helper computed
-    // preceding-sibling lengths in isolation and missed the `\n` that
-    // joins consecutive block elements. This regression test pins the
-    // integrated-walk behavior.
     const div = document.createElement('div');
     div.innerHTML = '<p>abc</p><p>def</p>';
     document.body.appendChild(div);
-    // Anchor range on the outer div with startOffset=0 (before <p>abc</p>)
-    // and endOffset=2 (after both <p> children). Plaintext is "abc\ndef"
-    // so the expected end offset is 7 — every character + the block-
-    // boundary newline.
     const range = document.createRange();
     range.setStart(div, 0);
     range.setEnd(div, 2);
@@ -289,14 +267,6 @@ describe('getPlainTextOffsetFromRange', () => {
   });
 
   it('resolves an element-anchored offset that sits between sibling blocks', () => {
-    // startOffset=1 on the outer div means "between <p>abc</p> and
-    // <p>def</p>". In the integrated walk, that anchor is resolved as
-    // "after the first block's text, BEFORE the boundary newline that
-    // joins the next block" — i.e. offset 3, not 4. The newline only
-    // exists in the plaintext projection because two blocks are
-    // adjacent; the DOM has no separate "between blocks" position, so
-    // we collapse the boundary onto its trailing side. Pinned here so
-    // the choice is intentional, not accidental.
     const div = document.createElement('div');
     div.innerHTML = '<p>abc</p><p>def</p>';
     document.body.appendChild(div);

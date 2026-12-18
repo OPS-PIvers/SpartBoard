@@ -26,7 +26,6 @@ const SelectedMark: React.FC = () => (
   </span>
 );
 
-/** Wall background picker; presets come from `admin_backgrounds` via `useBackgrounds()` (teacher-context only). */
 export const AppearancePicker: React.FC<AppearancePickerProps> = ({
   value,
   onChange,

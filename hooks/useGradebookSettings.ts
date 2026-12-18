@@ -39,7 +39,6 @@ import {
 } from '@/utils/gradebook/settingsConfig';
 
 export interface GradebookScaleOption {
-  /** `district`, `plc:{plcId}` or `custom`. */
   value: string;
   label: string;
   scale: ProficiencyScale | null;
@@ -47,18 +46,14 @@ export interface GradebookScaleOption {
 
 export interface GradebookSettingsData {
   loading: boolean;
-  /** Personal, then PLC, then district configurations. */
   entries: GradebookConfigEntry[];
-  /** Classes that have a state doc; a null value means built-in defaults. */
   classRefs: ReadonlyMap<string, GradebookConfigRef | null>;
   districtScale: ProficiencyScale;
   scaleOptions: GradebookScaleOption[];
-  /** ANALYSIS.md D11: each class's saved Course setting; absent means its configuration seeds it. */
   classProficiency: ReadonlyMap<string, CourseProficiency>;
 }
 
 export interface GradebookSettingsActions {
-  /** Creates a personal configuration and returns its id. */
   createConfig: (body: GradebookSettingsBody, id?: string) => Promise<string>;
   saveConfig: (configId: string, body: GradebookSettingsBody) => Promise<void>;
   deleteConfig: (configId: string) => Promise<void>;
@@ -66,9 +61,7 @@ export interface GradebookSettingsActions {
     rosterId: string,
     ref: GradebookConfigRef | null
   ) => Promise<void>;
-  /** A fresh personal configuration id, so the caller can select it before the write lands. */
   newConfigId: () => string;
-  /** Saves one Course setting on every class in the Course. */
   setCourseProficiency: (
     rosterIds: string[],
     value: Omit<CourseProficiency, 'updatedAt'>
@@ -85,7 +78,6 @@ interface PlcSnapshot {
   cutoffs: { proficient: number; approaching: number } | null;
 }
 
-/** D16 settings configurations: personal docs, PLC sets, district configs and per-class links. */
 export function useGradebookSettings(
   enabled = true
 ): UseGradebookSettingsResult {
@@ -227,11 +219,9 @@ export function useGradebookSettings(
     return () => unsubs.forEach((u) => u());
   }, [live, plcKey]);
 
-  // Every teacher starts with one configuration named My settings (D16).
   const seeded = useRef(false);
   useEffect(() => {
     if (!live || !uid || seeded.current || !personal || !classRefs) return;
-    // A cache-only empty snapshot must not seed a duplicate.
     if (!serverLoaded.personal || !serverLoaded.classes) return;
     seeded.current = true;
     if (personal.length > 0 || classRefs.size > 0) return;
@@ -403,7 +393,6 @@ export function useGradebookSettings(
             rosterId,
             ownerUid: uid,
             editorUids: [],
-            // A new class doc keeps the configuration the class resolves to now, not the built-in one.
             ...(refs.has(rosterId)
               ? {}
               : { configRef: configForClass(rosterId).ref }),

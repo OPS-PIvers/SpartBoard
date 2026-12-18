@@ -1,11 +1,7 @@
-// Opens a Playground scene one or more clicks deep, such as a monitor with a status group already open.
-
 import { useEffect, useRef } from 'react';
 
 export interface AutoClickStep {
-  /** CSS selector for the control. */
   selector: string;
-  /** Visible text the control must contain, when the selector alone matches several. */
   text?: string;
 }
 
@@ -20,11 +16,9 @@ const find = (step: AutoClickStep): HTMLElement | null => {
   return null;
 };
 
-/** Clicks each step's control in turn once it renders, giving up on a step after a few seconds. */
 export const AutoClick: React.FC<{ steps: readonly AutoClickStep[] }> = ({
   steps,
 }) => {
-  // Survives StrictMode's second effect run, so no step is clicked twice.
   const next = useRef(0);
   useEffect(() => {
     let cancelled = false;

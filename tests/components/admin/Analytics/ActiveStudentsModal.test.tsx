@@ -6,7 +6,6 @@ let callImpl: (payload: unknown) => Promise<unknown> = () => Promise.resolve();
 
 vi.mock('@/config/firebase', () => ({ functions: {} }));
 vi.mock('firebase/functions', () => ({
-  // A plain function: vitest's spy flags a returned rejection as unhandled.
   httpsCallable: () => (payload: unknown) => {
     mockCall(payload);
     return callImpl(payload);

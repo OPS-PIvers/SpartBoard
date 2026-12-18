@@ -17,20 +17,17 @@ import { webToursDevSeed } from './webToursDevSeed';
 
 export type StepProblem = 'not-found' | 'many' | 'unsure' | 'missed' | 'weak';
 
-/** One web step's line in the status list, with its problem when it has one. */
 export interface StepStatusRow {
   stepId: string;
   index: number;
   label: string;
   page: string;
   problem: StepProblem | null;
-  /** For real-run problems: runs it struggled in, of all runs. */
   runs?: { hit: number; of: number };
 }
 
 export type TourStatus = 'passed' | 'issues' | 'unchecked';
 
-/** Every web step with its worst problem from the last check and from real runs of the published version. */
 export function stepStatusRows(
   set: GuidedLearningSet,
   field: WebTourFieldStats | null
@@ -73,7 +70,6 @@ export function tourStatus(
   return checkPasses(set) ? 'passed' : 'unchecked';
 }
 
-/** Real-run stats of the published version, read once; null while loading or when unpublished. */
 export function useWebTourField(
   setId: string,
   publishedAt: number | null

@@ -1,20 +1,3 @@
-/**
- * Privacy Policy — public page at /privacy.
- *
- * ⚠️ A final attorney pass remains advisable before relying on this in
- * production, but the copy below reflects the operator model DECIDED by the
- * owner on 2026-06-22 (see docs/external-availability-legal-review.md):
- *   - Orono Public Schools operates SpartBoard.
- *   - External (non-Orono) free-tier users are self-serve and act as their OWN
- *     data controller; Orono is NOT their data processor and offers no DPA at
- *     the free tier.
- *   - Orono's FERPA / COPPA / student-data framing is scoped to Orono students
- *     ONLY and is not broadened to external students.
- * Google's OAuth consent + Marketplace listing require this URL to be public.
- * The Google API Services User Data Policy / Limited Use disclosure (in the
- * "Google services and third parties" section) must remain intact — it is
- * required for OAuth verification regardless of audience.
- */
 import React from 'react';
 import { LegalPageLayout, LegalH2, LegalP, LegalList } from './LegalPageLayout';
 

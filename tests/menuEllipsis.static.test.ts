@@ -4,12 +4,10 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Menu and action labels never end in "…" or "..." (Paul, Nov 23: "Reopen…" reads as unfinished).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = ['components', 'hooks', 'utils', 'config', 'App.tsx'];
 const SKIP_DIRS = ['components/dev', 'components/legal'];
 const ACTION_PROPS = new Set(['onClick', 'onSelect', 'action', 'run']);
-// Labels allowed to keep an ellipsis (none). Never add to this list.
 const KNOWN = new Set<string>();
 
 const toRel = (abs: string) => relative(repoRoot, abs).split(sep).join('/');

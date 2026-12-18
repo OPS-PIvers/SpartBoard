@@ -5,7 +5,6 @@ import type { AudienceSessionFields } from '@/types';
 import { learningReturnHref } from '@/config/professionalLearning';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Back button after a submit: `card` fills the answer card, `standalone` sizes to its label. */
 export const ReturnToAssignmentsButton: React.FC<{
   session: AudienceSessionFields;
   variant?: 'card' | 'standalone';

@@ -7,9 +7,7 @@ import {
 import { db, isAuthBypass } from '@/config/firebase';
 import type { NextUpDrainLease } from '@/types';
 
-/** Joins left untouched this long under another tab's lease mean that tab is gone. */
 export const NEXT_UP_TAKEOVER_MS = 10_000;
-/** A drain whose Drive write failed is tried again after this long, doubling to the cap. */
 export const NEXT_UP_RETRY_MS = 10_000;
 const RETRY_CAP_MS = 120_000;
 const CLAIM_TIMEOUT_MS = 8_000;
@@ -25,7 +23,6 @@ const newTabId = () =>
 let tabId: Promise<string> | null = null;
 let resolvedTabId: string | null = null;
 
-// The id survives a reload (so the tab keeps its lease) but a duplicated tab, which copies sessionStorage, gets its own.
 const pickTabId = async (): Promise<string> => {
   let stored: string | null = null;
   try {
@@ -66,15 +63,12 @@ const pickTabId = async (): Promise<string> => {
   return id;
 };
 
-/** Names this tab in the lease. */
 export const getNextUpTabId = (): Promise<string> => (tabId ??= pickTabId());
 
-/** The tab id once known, for a page that is closing and can't wait. */
 export const knownNextUpTabId = (): string | null => resolvedTabId;
 
 const activeControllers = new Map<string, number>();
 
-/** Counts live drain controllers per session, so a re-run effect doesn't release the lease its successor holds. */
 export const trackNextUpController = (sessionId: string): (() => boolean) => {
   activeControllers.set(sessionId, (activeControllers.get(sessionId) ?? 0) + 1);
   return () => {
@@ -89,11 +83,8 @@ export const nextUpControllerLive = (sessionId: string): boolean =>
   (activeControllers.get(sessionId) ?? 0) > 0;
 
 export interface DrainClaim {
-  /** This tab may drain now. */
   won: boolean;
-  /** This tab just took the lease, so its queue and entries may be stale. */
   acquired: boolean;
-  /** The lease sequence the server holds after the claim. */
   seq: number;
 }
 
@@ -104,7 +95,6 @@ const leaseOf = (value: unknown): NextUpDrainLease | null => {
   return { clientId, seq };
 };
 
-// The lease to write (or null to leave it) and the verdict, for one claim; a takeover wins only if the lease is still the one this tab saw stall.
 export const decideDrainClaim = (
   current: unknown,
   clientId: string,
@@ -127,7 +117,6 @@ export const decideDrainClaim = (
   };
 };
 
-// Claims the drain lease on the session doc; a failed or slow claim drains as before, so the queue never stops taking joins.
 export const claimNextUpDrain = async (
   sessionId: string,
   clientId: string,
@@ -159,7 +148,6 @@ export const claimNextUpDrain = async (
   }
 };
 
-// Hands the lease back when this tab leaves, so another tab takes the next join without waiting.
 export const releaseNextUpDrain = async (
   sessionId: string,
   clientId: string,
@@ -167,7 +155,6 @@ export const releaseNextUpDrain = async (
 ): Promise<void> => {
   if (isAuthBypass) return;
   const ref = doc(db, 'nextup_sessions', sessionId);
-  // A page that is closing has no time for a transaction.
   if (!confirm) {
     await updateDoc(ref, { drainLease: deleteField() });
     return;
@@ -187,15 +174,11 @@ export interface EntryLike {
 }
 
 export interface DrainController<T extends EntryLike> {
-  /** The latest entries the listener saw. */
   onEntries: (entries: T[]) => void;
-  /** Whether this tab's last claim won the lease. */
   holding: () => boolean;
-  /** Stops timers and reports whether this tab last held the lease. */
   stop: () => boolean;
 }
 
-// One tab drains: each drain claims the lease first, and a tab that loses takes over only when the joins it saw stay put for the takeover window.
 export function createNextUpDrainController<T extends EntryLike>(opts: {
   claim: (takeoverSeq?: number) => Promise<DrainClaim>;
   drain: (entries: T[], acquired: boolean) => Promise<void>;
@@ -210,7 +193,6 @@ export function createNextUpDrainController<T extends EntryLike>(opts: {
   let stopped = false;
   let holder = false;
   let watch: { ids: Set<string>; seq: number; due: boolean } | null = null;
-  // The first drain after mount, or a takeover whose first drain failed, reloads before writing.
   let reloadOwed = true;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -233,7 +215,6 @@ export function createNextUpDrainController<T extends EntryLike>(opts: {
     if (watch) {
       const { ids } = watch;
       if (!latest.some((entry) => ids.has(entry.id))) {
-        // The holder took those joins, so it is alive; check again for the new ones.
         watch = null;
         clearTimeout(timer);
       } else if (!watch.due) {

@@ -1,4 +1,3 @@
-// Editor and assign checks for a random-number question's formula.
 import type { QuizQuestion } from '@/types';
 import { withModificationLevel } from '@/utils/quizModificationLevels';
 import {
@@ -9,7 +8,6 @@ import {
   type CalcSpec,
 } from '@/utils/quizCalculated';
 
-/** Why a random-number formula can't grade yet, as a lowercase phrase; null when it can. */
 export function calcFormulaProblem(calc: CalcSpec): string | null {
   if (!calc.formula.trim()) return 'add a formula';
   let names: string[];
@@ -29,7 +27,6 @@ export function calcFormulaProblem(calc: CalcSpec): string | null {
     : null;
 }
 
-/** Why the modified version can't grade yet, as a lowercase phrase; null when it can or isn't needed. */
 export function calcModifiedProblem(
   calc: CalcSpec,
   modifiedText: string | undefined,
@@ -42,7 +39,6 @@ export function calcModifiedProblem(
     : null;
 }
 
-/** Why Level 2's own wording can't grade yet; null when it can, isn't needed or falls back to Level 1. */
 export function calcLevel2Problem(
   q: Pick<
     QuizQuestion,

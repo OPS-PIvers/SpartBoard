@@ -13,7 +13,6 @@ export interface AnnouncementFormData {
   activationType: AnnouncementActivationType;
   scheduledActivationDate: string;
   scheduledActivationTime: string;
-  /** When true, the form's end date+time auto-deactivate the announcement */
   autoDeactivateEnabled: boolean;
   scheduledEndDate: string;
   scheduledEndTime: string;

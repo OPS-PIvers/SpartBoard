@@ -16,13 +16,10 @@ export type FieldRendererProps = {
   ctx: FieldCtx;
   updateConfig: UpdateConfig;
   defaults?: Record<string, unknown>;
-  /** Set by a PartnerWidget card while its partner is off the board. */
   forceDisabled?: boolean;
-  /** Tour field key for list rows, e.g. `urls.2.url`; defaults to the field key. */
   tourKey?: string;
 };
 
-// Control roots that are not native labelable elements; they take aria-labelledby instead of <label for>.
 const LABELLEDBY_TYPES = new Set<Field['type']>([
   'segmented',
   'list',
@@ -40,7 +37,6 @@ const LABELLEDBY_TYPES = new Set<Field['type']>([
   'partnerWidget',
 ]);
 
-// Structural equality so a deep-equal copy of a default (arrays, objects) doesn't offer Reset.
 const sameValue = (a: unknown, b: unknown): boolean => {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
@@ -100,7 +96,6 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
 
   const usesLabelledBy = LABELLEDBY_TYPES.has(field.type);
 
-  // Not memoized: `ctx` is a fresh object every render, so only Custom's own React.memo can skip work.
   const Component = FIELD_COMPONENTS[field.type];
   if (!Component) {
     if (!import.meta.env.DEV) return null;

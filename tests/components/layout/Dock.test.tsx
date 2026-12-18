@@ -1,4 +1,3 @@
-// Record / Magic / Remote read their Widgets-page doc, falling back to the retired global flag when none exists.
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -9,8 +8,6 @@ import {
   resetImportHandoffsForTest,
   takeImportHandoff,
 } from '@/components/import/importHandoff';
-
-// ── Module mocks ─────────────────────────────────────────────────────────────
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -23,7 +20,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: vi.fn(),
 }));
 
-// F9 — Dock now reads tool-visibility fields from a separate context.
 vi.mock('@/context/useToolVisibility', () => ({
   useToolVisibility: vi.fn(),
 }));
@@ -96,7 +92,6 @@ vi.mock('@/utils/localDate', async (importOriginal) => {
   };
 });
 
-// Mock heavy sub-components to keep the test focused on the permission logic
 vi.mock('@/components/layout/dock/WidgetLibrary', () => {
   const WidgetLibraryMock = React.forwardRef<HTMLDivElement>(() => (
     <div data-testid="widget-library" />
@@ -228,8 +223,6 @@ vi.mock('@dnd-kit/sortable', () => ({
   arrayMove: vi.fn(),
 }));
 
-// ── Imports after mocks ────────────────────────────────────────────────────
-
 import { useDashboard } from '@/context/useDashboard';
 import { useToolVisibility } from '@/context/useToolVisibility';
 import { useAuth } from '@/context/useAuth';
@@ -247,9 +240,6 @@ import type { DockFolder } from '@/types';
 type MockDockItem =
   { type: 'tool'; toolType: string } | { type: 'folder'; folder: DockFolder };
 
-// ── Helpers ───────────────────────────────────────────────────────────────
-
-/** Wire up all required hook mocks with safe defaults. */
 function setupMocks({
   canAccessWidget = vi.fn().mockReturnValue(true),
   canAccessFeature = vi.fn().mockReturnValue(true),
@@ -286,7 +276,6 @@ function setupMocks({
     annotationState: { activeTool: annotationTool },
   } as unknown as ReturnType<typeof useDashboard>);
 
-  // F9 — tool-visibility fields now live on their own context.
   vi.mocked(useToolVisibility).mockReturnValue({
     visibleTools: [],
     dockItems,
@@ -357,13 +346,10 @@ function setupMocks({
   } as unknown as ReturnType<typeof useNotebookSharing>);
 }
 
-/** Expand the dock so the tool items are visible. */
 function expandDock() {
   const openButton = screen.getByTitle('sidebar.header.openTools');
   fireEvent.click(openButton);
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────
 
 describe('Dock – InternalToolType permission gate', () => {
   beforeEach(() => {
@@ -485,10 +471,6 @@ describe('Dock – InternalToolType permission gate', () => {
   });
 
   it('hides a folder entirely when every one of its items is inaccessible', () => {
-    // Mirrors the top-level `if (!tool || !canAccessTool(tool.type)) return
-    // null;` guard: a folder whose contents are all permission-gated must
-    // be just as invisible as a single gated widget, not merely empty when
-    // opened.
     const canAccessWidget = vi.fn().mockReturnValue(false);
     const canAccessFeature = vi.fn().mockReturnValue(false);
     const folder: DockFolder = {
@@ -510,46 +492,21 @@ describe('Dock – InternalToolType permission gate', () => {
   });
 });
 
-// ── Regression: spurious processAndUploadImage dep in smart-paste useEffect ──
-//
-// Bug: `processAndUploadImage` was listed in the deps array of the smart-paste
-// `useEffect` in Dock.tsx even though it is never called inside the effect
-// body (it is only used in a JSX click handler at line ~839).
-//
-// `processAndUploadImage` is wrapped in `useCallback([user, uploadSticker,
-// uploadFn])` inside `useImageUpload`, so it gets a NEW identity every time
-// auth state changes (sign-in / sign-out).  Including it in the effect deps
-// causes the paste listener to be torn down and re-registered on every auth
-// state change — an unnecessary churn that briefly leaves the board without a
-// paste handler.
-//
-// Fix: remove `processAndUploadImage` from the deps array.
-// After the fix the listener must NOT be torn down when only
-// `processAndUploadImage` changes identity.
-
 describe('Dock smart-paste – processAndUploadImage is not a spurious dep', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  // Restore window.addEventListener / removeEventListener spies even if a test
-  // throws before reaching its assertions, so a failure can't leak the spy into
-  // sibling tests.
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   it('does NOT remove/re-add the paste listener when processAndUploadImage identity changes', () => {
-    // Spy on the window event listener methods BEFORE rendering.
     const addSpy = vi.spyOn(window, 'addEventListener');
     const removeSpy = vi.spyOn(window, 'removeEventListener');
 
-    // setupMocks() internally mocks useImageUpload with a fresh vi.fn(), so it
-    // must run BEFORE we set the fnA return value below — otherwise it would
-    // overwrite fnA and the first render would not use it.
     setupMocks();
 
-    // --- First render with processAndUploadImage = fnA ---
     const fnA = vi.fn();
     vi.mocked(useImageUpload).mockReturnValue({
       processAndUploadImage: fnA,
@@ -558,7 +515,6 @@ describe('Dock smart-paste – processAndUploadImage is not a spurious dep', () 
 
     const { rerender } = render(<Dock />);
 
-    // Count how many times the paste listener was added on initial render.
     const addCountAfterMount = addSpy.mock.calls.filter(
       ([event]) => event === 'paste'
     ).length;
@@ -569,15 +525,10 @@ describe('Dock smart-paste – processAndUploadImage is not a spurious dep', () 
     ).length;
     expect(removeCountAfterMount).toBe(0);
 
-    // Reset spy counts so we only measure what happens on the re-render.
     addSpy.mockClear();
     removeSpy.mockClear();
 
-    // --- Re-render with processAndUploadImage = fnB (new identity) ---
-    // This simulates what happens when the user signs in/out and useAuth
-    // gives back a new `user` object, causing useImageUpload to return a
-    // new `processAndUploadImage` callback reference.
-    const fnB = vi.fn(); // different reference, same signature
+    const fnB = vi.fn();
     vi.mocked(useImageUpload).mockReturnValue({
       processAndUploadImage: fnB,
       uploading: false,
@@ -585,12 +536,6 @@ describe('Dock smart-paste – processAndUploadImage is not a spurious dep', () 
 
     rerender(<Dock />);
 
-    // BUG (before fix): the effect would see the new `processAndUploadImage`
-    // reference in its deps, call cleanup (removeEventListener), then
-    // re-register (addEventListener) — both counts would be 1.
-    //
-    // CORRECT (after fix): `processAndUploadImage` is NOT in the deps array,
-    // so the effect does NOT re-run — both counts stay at 0.
     const removeCountAfterRerender = removeSpy.mock.calls.filter(
       ([event]) => event === 'paste'
     ).length;
@@ -604,20 +549,6 @@ describe('Dock smart-paste – processAndUploadImage is not a spurious dep', () 
   });
 });
 
-// ── Regression: unstable onError inline arrow causes startRecording churn ────
-//
-// Bug: `onError` was defined as an inline arrow function inside the
-// `useScreenRecord(...)` call in Dock.tsx, giving it a new identity every
-// render. useScreenRecord now owns stability via render-body refs so
-// startRecording is unconditionally stable regardless of onError identity, but
-// Dock.tsx still wraps handleRecordingError in useCallback([addToast]) as good
-// practice — the test below guards that.
-//
-// The listener-stability test verifies the correct useEffect behavior: when
-// startRecording / stopRecording / isRecording are all stable across a
-// re-render, the spart-screen-record-toggle/-query listeners are not torn down
-// and re-registered.
-
 describe('Dock screen-record – startRecording identity is stable across unrelated re-renders', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -628,15 +559,11 @@ describe('Dock screen-record – startRecording identity is stable across unrela
   });
 
   it('does NOT remove/re-add the spart-screen-record-toggle listener when startRecording identity is stable', () => {
-    // Spy on window event listener methods BEFORE rendering so we capture every
-    // call made during mount and re-renders.
     const addSpy = vi.spyOn(window, 'addEventListener');
     const removeSpy = vi.spyOn(window, 'removeEventListener');
 
     setupMocks();
 
-    // Give useScreenRecord a stable startRecording reference (the fn identity
-    // must NOT change between renders — simulating the fix being in place).
     const stableStartRecording = vi.fn();
     const stableStopRecording = vi.fn();
     vi.mocked(useScreenRecord).mockReturnValue({
@@ -649,7 +576,6 @@ describe('Dock screen-record – startRecording identity is stable across unrela
 
     const { rerender } = render(<Dock />);
 
-    // After initial mount the listeners should have been added exactly once.
     const addToggleAfterMount = addSpy.mock.calls.filter(
       ([event]) => event === 'spart-screen-record-toggle'
     ).length;
@@ -659,20 +585,15 @@ describe('Dock screen-record – startRecording identity is stable across unrela
     expect(addToggleAfterMount).toBe(1);
     expect(addQueryAfterMount).toBe(1);
 
-    // No removals yet.
     expect(
       removeSpy.mock.calls.filter(
         ([event]) => event === 'spart-screen-record-toggle'
       ).length
     ).toBe(0);
 
-    // Reset spy counts so we only measure what happens on the re-render.
     addSpy.mockClear();
     removeSpy.mockClear();
 
-    // Trigger an unrelated Dock re-render by keeping the same mock for
-    // useScreenRecord so that startRecording / stopRecording / isRecording are
-    // all unchanged.
     vi.mocked(useScreenRecord).mockReturnValue({
       isRecording: false,
       duration: 0,
@@ -683,13 +604,6 @@ describe('Dock screen-record – startRecording identity is stable across unrela
 
     rerender(<Dock />);
 
-    // BUG (before fix): startRecording was a new reference on every render
-    // (because onError inline arrow → new options object → new startRecording).
-    // The useEffect would see the new reference in its deps, call cleanup
-    // (removeEventListener) and re-register (addEventListener) — counts each 1.
-    //
-    // CORRECT (after fix): startRecording identity is stable across unrelated
-    // re-renders, so the useEffect does NOT re-run — both counts stay at 0.
     const removeToggleAfterRerender = removeSpy.mock.calls.filter(
       ([event]) => event === 'spart-screen-record-toggle'
     ).length;
@@ -712,9 +626,6 @@ describe('Dock screen-record – startRecording identity is stable across unrela
   it('passes a stable onError reference to useScreenRecord across unrelated re-renders', () => {
     setupMocks();
 
-    // Capture the options object passed to useScreenRecord on each call so we
-    // can assert onError identity is stable (i.e. handleRecordingError is a
-    // stable useCallback, not a new inline arrow per render).
     const capturedOnError: Array<unknown> = [];
     vi.mocked(useScreenRecord).mockImplementation((opts = {}) => {
       capturedOnError.push(opts.onError);
@@ -730,32 +641,10 @@ describe('Dock screen-record – startRecording identity is stable across unrela
     const { rerender } = render(<Dock />);
     rerender(<Dock />);
 
-    // handleRecordingError is defined via useCallback([addToast]) in Dock.tsx.
-    // Its reference must be stable — an inline arrow would be a new ref every
-    // render. With the old hook implementation, an unstable onError caused
-    // startRecording to churn; with the current render-body-ref implementation
-    // it no longer does, but stability here is still good practice.
     expect(capturedOnError.length).toBeGreaterThanOrEqual(2);
     expect(capturedOnError[0]).toBe(capturedOnError[1]);
   });
 });
-
-// ── Regression: handlePaste guard missing 'SELECT' ────────────────────────
-//
-// Bug: The isTypingField guard in handlePaste checked only INPUT and TEXTAREA
-// (plus isContentEditable), but omitted SELECT.  Every other keyboard/paste
-// guard in the codebase includes SELECT:
-//   DashboardView.tsx – lines 1220-1222
-//   SettingsPanel.tsx  – lines 170-173
-//
-// Consequence: pasting while a <select> element has focus fires the global
-// paste handler, which tries to interpret clipboard text as a widget-creation
-// command.  Because SELECT elements receive paste events that bubble to
-// window, this causes accidental widget creation or smart-paste modal
-// display when the user is merely interacting with a dropdown.
-//
-// Fix: add 'SELECT' to the tagName array so the guard is consistent with the
-// rest of the codebase.
 
 describe('Dock smart-paste – SELECT element is excluded from paste interception', () => {
   beforeEach(() => {
@@ -767,8 +656,6 @@ describe('Dock smart-paste – SELECT element is excluded from paste interceptio
   });
 
   it('does NOT intercept a paste event whose target is a SELECT element', () => {
-    // Override canAccessFeature so the smart-paste useEffect actually registers,
-    // and capture addWidget to assert it is never called.
     const addWidgetSpy = vi.fn();
     const addToastSpy = vi.fn();
 
@@ -808,14 +695,9 @@ describe('Dock smart-paste – SELECT element is excluded from paste interceptio
 
     render(<Dock />);
 
-    // Simulate a paste event whose target is a <select> element.
-    // JSDOM does not expose ClipboardEvent as a global constructor, so we
-    // manually invoke the registered window 'paste' handler by spying on
-    // window.addEventListener to capture it, then calling it directly.
     const selectEl = document.createElement('select');
     document.body.appendChild(selectEl);
 
-    // Capture the paste handler that Dock registers via useEffect.
     const pasteHandlers: EventListenerOrEventListenerObject[] = [];
     const origAdd = window.addEventListener.bind(window);
     vi.spyOn(window, 'addEventListener').mockImplementation(
@@ -829,14 +711,10 @@ describe('Dock smart-paste – SELECT element is excluded from paste interceptio
       }
     );
 
-    // Re-render so that the useEffect fires and registers via our spy.
     const { unmount } = render(<Dock />);
 
-    // We should have captured exactly one paste handler.
     expect(pasteHandlers.length).toBe(1);
 
-    // Call it directly with a synthetic event object whose target is SELECT
-    // and whose clipboardData would match a YouTube URL (normally widget-worthy).
     const fakeEvent = {
       target: selectEl,
       defaultPrevented: false,
@@ -854,9 +732,6 @@ describe('Dock smart-paste – SELECT element is excluded from paste interceptio
       handler.handleEvent(fakeEvent);
     }
 
-    // With the bug: addWidget or addToast would be called because SELECT was
-    // absent from the guard and the YouTube URL would be detected as a widget.
-    // After the fix: neither must be called — the handler returns early.
     expect(addWidgetSpy).not.toHaveBeenCalled();
     expect(addToastSpy).not.toHaveBeenCalled();
 
@@ -865,13 +740,6 @@ describe('Dock smart-paste – SELECT element is excluded from paste interceptio
   });
 });
 
-// Regression: the recording download filename was built from
-// `new Date().toISOString()` — the UTC calendar date/time — instead of the
-// teacher's local time. For every timezone west of UTC (all of the
-// Americas), the last few hours of the local day fall on the *next* UTC
-// date, so a recording saved in the evening gets tomorrow's date baked into
-// the filename. Fix: use the shared `getLocalTimestampForFilename()` helper
-// (utils/localDate.ts), matching the DraggableWindow/AnnotationOverlay fixes.
 describe('Dock screen-record – recording filename uses local time, not UTC', () => {
   const originalCreateObjectURL = URL.createObjectURL.bind(URL);
   const originalRevokeObjectURL = URL.revokeObjectURL.bind(URL);
@@ -891,12 +759,8 @@ describe('Dock screen-record – recording filename uses local time, not UTC', (
   it('names the downloaded recording using getLocalTimestampForFilename(), not a raw UTC ISO string', () => {
     setupMocks();
 
-    // A sentinel local timestamp unrelated to the real current time — proves
-    // the filename comes from the mocked helper, not from Dock computing its
-    // own `new Date().toISOString()`.
     mockGetLocalTimestampForFilename.mockReturnValue('2026-03-05T23-45-00');
 
-    // Capture the onSuccess callback useScreenRecord is wired with.
     let capturedOnSuccess: ((blob: Blob) => void) | undefined;
     vi.mocked(useScreenRecord).mockImplementation((opts = {}) => {
       capturedOnSuccess = opts.onSuccess;
@@ -920,17 +784,11 @@ describe('Dock screen-record – recording filename uses local time, not UTC', (
     render(<Dock />);
     expect(capturedOnSuccess).toBeDefined();
 
-    // driveService is null in setupMocks(), so this takes the local-download
-    // fallback path (URL.createObjectURL + a.click()), which is synchronous.
     act(() => {
       capturedOnSuccess?.(new Blob(['x'], { type: 'video/webm' }));
     });
 
     expect(anchors.length).toBeGreaterThan(0);
-    // BUG: toISOString-based code names the file after the real current UTC
-    // time, not the mocked local timestamp — this assertion fails on the
-    // pre-fix implementation and passes once the filename is sourced from
-    // getLocalTimestampForFilename().
     expect(anchors[anchors.length - 1].download).toBe(
       'SPART-Board-Recording-2026-03-05T23-45-00.webm'
     );
@@ -942,7 +800,6 @@ describe('Dock – annotation overlay guards', () => {
     vi.clearAllMocks();
   });
 
-  /** Dispatch a window-level text paste the way a real Ctrl+V does. */
   function pasteText(text: string) {
     const event = new Event('paste', { bubbles: true }) as ClipboardEvent;
     Object.defineProperty(event, 'clipboardData', {
@@ -961,8 +818,6 @@ describe('Dock – annotation overlay guards', () => {
     expect(addWidget).toHaveBeenCalledTimes(1);
   });
 
-  // Regression: the Dock now stays mounted during annotation, so Ctrl+V while
-  // inking used to add a widget (or navigate away on a share link) mid-stroke.
   it('REGRESSION: a text paste while annotating never reaches smart paste', () => {
     const addWidget = vi.fn();
     setupMocks({ addWidget, annotationActive: true });
@@ -971,8 +826,6 @@ describe('Dock – annotation overlay guards', () => {
     expect(addWidget).not.toHaveBeenCalled();
   });
 
-  // Regression: the lifted dock painted above the ink and swallowed pen
-  // strokes that crossed it (and drag-collapsed on a stroke starting there).
   it('REGRESSION: the dock drops pointer events while a drawing tool is armed', () => {
     setupMocks({ annotationActive: true, annotationTool: 'pen' });
     const { container } = render(<Dock />);
@@ -991,10 +844,6 @@ describe('Dock – annotation overlay guards', () => {
     expect(shell).toBeNull();
   });
 
-  // The dead pointer target had no visible affordance, so a click just drew
-  // an ink dot and read as a broken dock. aria-disabled on a generic div is
-  // ignored and pointer-events:none leaves the buttons keyboard-operable, so
-  // the container is marked inert instead.
   it('marks the dock inert and fades it while a drawing tool is armed', () => {
     setupMocks({ annotationActive: true, annotationTool: 'pen' });
     render(<Dock />);
@@ -1013,8 +862,6 @@ describe('Dock – annotation overlay guards', () => {
     expect(shell.style.opacity).toBe('1');
   });
 
-  // Regression: the ink layer sits above the fixed chrome, so the dock has to
-  // outrank it or Select mode leaves every dock button unclickable.
   it('REGRESSION: the dock outranks the ink layer while annotating', () => {
     setupMocks({ annotationActive: true, annotationTool: 'select' });
     render(<Dock />);

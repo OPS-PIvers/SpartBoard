@@ -1,4 +1,3 @@
-// Seeded web and Live tour steps with drawn pictures, shared by the dev harnesses. Dev builds only.
 import type {
   GuidedLearningSet,
   GuidedLearningStep,
@@ -14,17 +13,11 @@ export interface Fixture {
   action: 'click' | 'observe' | 'type';
   name: string;
   box: Box;
-  /** Shown only on some boards or pages. */
   only?: boolean;
-  /** No picture at all. */
   bare?: boolean;
-  /** The picture fails to load. */
   broken?: boolean;
-  /** Picture with no place for the target (older recordings). */
   unplaced?: boolean;
-  /** A Message step: words only. */
   message?: boolean;
-  /** The site this step is on; defaults to the first tour's. */
   host?: string;
 }
 

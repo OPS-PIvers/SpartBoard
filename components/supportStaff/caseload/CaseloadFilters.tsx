@@ -18,7 +18,6 @@ import {
   type CaseloadFilterState,
 } from '@/utils/supportStaff/caseloadFilters';
 
-/** One filter: a menu button that shows its choice. */
 const FilterMenu: React.FC<{
   field: string;
   label: string;
@@ -49,7 +48,6 @@ const FilterMenu: React.FC<{
   />
 );
 
-/** Class, assignment type and status filters above the All students table. */
 export const CaseloadFilters: React.FC<{
   value: CaseloadFilterState;
   onChange: (next: CaseloadFilterState) => void;

@@ -12,7 +12,6 @@ const schema = defineSettings<EmbedConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: buildingGatedContent — see EmbedContentControl.tsx.
         {
           key: 'mode',
           type: 'custom',

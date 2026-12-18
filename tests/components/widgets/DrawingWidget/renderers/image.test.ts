@@ -34,8 +34,6 @@ const imageObj = (overrides: Partial<ImageObject> = {}): ImageObject => ({
 });
 
 describe('renderImage', () => {
-  // Hold a reference to the most-recently constructed Image so we can drive
-  // its load/error callbacks from the tests.
   let lastImage: HTMLImageElement | null = null;
   let OriginalImage: typeof Image;
 
@@ -56,11 +54,9 @@ describe('renderImage', () => {
       }
       set src(value: string) {
         this._src = value;
-        // Capture every constructed instance; tests dispatch onload manually.
         lastImage = this as unknown as HTMLImageElement;
       }
     }
-    // Cast through unknown because the stub deliberately omits unused fields.
     window.Image = StubImage as unknown as typeof Image;
   });
 
@@ -92,14 +88,12 @@ describe('renderImage', () => {
     const ctx = makeMockCtx();
     const onLoad = vi.fn();
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj(), onLoad);
-    // Simulate the load completing and the cached element being marked ready.
     if (lastImage) {
       (lastImage as { complete: boolean }).complete = true;
       (lastImage as { naturalWidth: number }).naturalWidth = 300;
       (lastImage as { naturalHeight: number }).naturalHeight = 200;
       lastImage.onload?.(new Event('load'));
     }
-    // Second render reuses the cached entry and draws.
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj());
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
     expect(ctx.drawImage).toHaveBeenCalledWith(lastImage, 10, 20, 100, 80);
@@ -111,7 +105,6 @@ describe('renderImage', () => {
     const ctx = makeMockCtx();
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj());
     const first = lastImage;
-    // Re-render the same src several times — no new Image should be created.
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj());
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj());
     expect(lastImage).toBe(first);
@@ -122,7 +115,6 @@ describe('renderImage', () => {
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj());
     const first = lastImage;
     first?.onerror?.(new Event('error'));
-    // Next render should allocate a fresh Image (the failed entry was purged).
     renderImage(ctx as unknown as CanvasRenderingContext2D, imageObj());
     expect(lastImage).not.toBe(first);
   });

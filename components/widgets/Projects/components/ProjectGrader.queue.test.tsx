@@ -1,4 +1,3 @@
-// R3 — the grader now wears the quiz free-response grader's chrome: a queue rail, autosave on advance.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   render,
@@ -132,7 +131,6 @@ describe('ProjectGrader — the queue', () => {
     });
   });
 
-  // Skip is the "come back to this one" escape hatch; it must not write.
   it('leaves an unsaved draft behind when skipping', () => {
     renderGrader();
     fireEvent.click(screen.getByRole('button', { name: 'Score it' }));

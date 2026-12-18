@@ -1,14 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await -- mock callable returns
    Promise-shaped data without awaiting; matches production contract. */
-/**
- * Tests for `useLtiSessionNames` — the NRPS teacher-side name resolver hook.
- *
- * Pins: (1) it resolves `{ uid → name }` when enabled; (2) it makes ZERO
- * callable invocations when `enabled` is false (the `ltiNrps` gate keeps every
- * non-LTI session free of the round trip); (3) it stays silent (no call) when
- * the sessionId is absent; (4) a callable failure logs and degrades to an empty
- * map rather than throwing.
- */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';

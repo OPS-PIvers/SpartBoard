@@ -7,9 +7,6 @@ import {
 
 describe('formatGradeLevelsLabel', () => {
   it('orders a partial grade-band selection by canonical grade order, not string order', () => {
-    // Selecting these three (in this click order) previously produced
-    // "3-5, 6-8, 9-12" via a plain `.sort()` (digits < 'K' in ASCII) once a
-    // 4th band like 'k-2' was mixed in — reproduced directly below.
     expect(formatGradeLevelsLabel(['9-12', 'k-2', '3-5'])).toBe(
       'K-2, 3-5, 9-12'
     );

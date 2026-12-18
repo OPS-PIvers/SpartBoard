@@ -24,12 +24,10 @@ import { IconButton } from '@/components/common/IconButton';
 export interface BankPickerModalProps {
   bankApi: QuizEditorBankApi;
   onClose: () => void;
-  /** Pick mode: fresh copies (decision 22). */
   onInsertQuestions: (
     questions: QuizQuestion[],
     stimuli: QuizStimulus[]
   ) => void;
-  /** Random mode: a new slot. */
   onAddSlot: (slot: QuizBankSlot) => void;
 }
 
@@ -80,7 +78,6 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
     }
   };
 
-  // Bank content lives in Drive / Firestore; fetch when a bank is chosen.
   const sourceKey = source?.key ?? null;
   useEffect(() => {
     if (!source) return;
@@ -156,7 +153,6 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
     if (mode === 'pick') {
       const copied = copyBankQuestions(content, [...picked]);
       const districtItemId = content.districtItemId;
-      // Library questions keep their origin so the quiz can never go on a share link.
       onInsertQuestions(
         districtItemId
           ? copied.questions.map((q) => ({ ...q, districtItemId }))

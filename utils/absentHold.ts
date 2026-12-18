@@ -4,7 +4,6 @@ import type { PeriodAccessSessionFields } from '@/types';
 import { isMarkedAbsent } from '@/utils/periodAccess';
 import { getServerNow } from '@/utils/serverTime';
 
-/** Resolves once the student isn't marked Absent on the session: cleared, let in, or the mark ran out. */
 export function untilNotAbsent(
   collection: string,
   sessionId: string,
@@ -27,7 +26,6 @@ export function untilNotAbsent(
         resolve();
         return;
       }
-      // No snapshot fires when the mark ends or a scheduled Let in starts, so wake for those.
       const edges = [
         data.absentUntil?.[uid],
         data.studentAccessFrom?.[uid],

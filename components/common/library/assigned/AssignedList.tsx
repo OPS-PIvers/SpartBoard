@@ -47,43 +47,32 @@ import { Spinner } from '@/components/common/Spinner';
 export interface AssignedListItem {
   id: string;
   status: AssignedStatus;
-  /** A view-only share: no Move to Finished or Publish scores. */
   viewOnly?: boolean;
-  /** Scores already published; bulk publish leaves the row out. */
   published?: boolean;
-  /** The assignment is still active or paused, even if every class closed by time; bulk publish skips it. */
   inProgress?: boolean;
 }
 
 interface AssignedListProps<T extends AssignedListItem> {
   items: readonly T[];
   loading: boolean;
-  /** D17: a just-assigned row sits on top of Active. */
   pinnedId?: string | null;
   renderRow: (item: T, index: number) => React.ReactNode;
-  /** Turns on the search box. */
   titleOf?: (item: T) => string;
-  /** With `rosters`, search also finds an assignment by one of its students' names. */
   targetsOf?: (item: T) => AssignedTargets;
   rosters?: readonly ClassRoster[];
   emptyTitle: string;
   emptySub: string;
   tourWidgetType: string;
-  /** D11: renders a class left open (usually `AssignedLeftOpenFlag`); omitted shows no flags. */
   renderLeftOpen?: (
     item: T,
     cls: AssignedClass,
     index: number,
     leaveOpen: () => void
   ) => React.ReactNode;
-  /** Turns on selecting several rows. `remove` deletes them and resolves to how many failed. */
   bulk?: {
     remove: (items: T[]) => Promise<number>;
-    /** Opens the publish dialog once for these closed rows; resolves true when confirmed, false when cancelled. */
     publish?: (items: T[]) => void | Promise<boolean>;
-    /** Rows that can never publish (no scores); they are left out silently. */
     canPublish?: (item: T) => boolean;
-    /** Opens the merge dialog for these rows; resolves true once merged, false when cancelled. */
     merge?: (items: T[]) => Promise<boolean>;
   };
 }
@@ -124,7 +113,6 @@ const SECTION_STYLE: React.CSSProperties = {
   padding: 'min(10px, 2.4cqmin) min(6px, 1.4cqmin) min(4px, 1cqmin)',
 };
 
-/** The Assigned tab body: an Active section and a Finished section, open until the teacher folds it (ASSIGNED_TAB.md D12, D13). */
 export function AssignedList<T extends AssignedListItem>({
   items,
   loading,
@@ -146,7 +134,6 @@ export function AssignedList<T extends AssignedListItem>({
   const [busy, setBusy] = useState(false);
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
-  // Each row's latest close and move-to-done writes, read only when an action runs.
   const ops = useRef(new Map<string, AssignedBulkOps>());
   const registerFor = (id: string) => (o: AssignedBulkOps | null) => {
     if (o) ops.current.set(id, o);
@@ -182,7 +169,6 @@ export function AssignedList<T extends AssignedListItem>({
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
     [items]
   );
-  // A class that no longer exists stops filtering.
   const focusClass = classLabels.includes(classFilter) ? classFilter : '';
   const filtering = !!query.trim() || !!focusClass || !!statusFilter;
   const studentSearch = !!targetsOf && !!rosters;
@@ -203,7 +189,6 @@ export function AssignedList<T extends AssignedListItem>({
       ? item.status.classes.filter((c) => c.label === focusClass)
       : item.status.classes;
     if (focusClass && pool.length === 0) return false;
-    // Grading and publishing are per assignment, so a picked class must also hold the work.
     if (statusFilter === 'grade')
       return (
         item.status.grading === 'needs-grading' &&
@@ -236,7 +221,6 @@ export function AssignedList<T extends AssignedListItem>({
   }, [items, pinnedId, query, focusClass, statusFilter, byStudent]);
 
   const shown = doneOpen ? [...active, ...done] : active;
-  // Only rows on screen count, so a closed Finished section is never acted on.
   const selected = shown.filter((i) => picked.has(i.id));
   const stateOf = (rows: readonly T[]): 'on' | 'off' | 'some' => {
     const n = rows.filter((i) => picked.has(i.id)).length;
@@ -274,13 +258,11 @@ export function AssignedList<T extends AssignedListItem>({
     }
     setBusy(true);
     try {
-      // A run that returns false (cancelled) keeps the selection.
       if ((await action.run()) !== false) setPicked(new Set());
     } finally {
       setBusy(false);
     }
   };
-  /** Runs one op on every picked row that has it, then offers one Undo for all. */
   const runOps = async (
     pick: (o: AssignedBulkOps) => (() => Promise<AssignedBulkUndo>) | undefined,
     done: (n: number) => string,
@@ -299,7 +281,6 @@ export function AssignedList<T extends AssignedListItem>({
     const bad = results.length - undos.length;
     for (const r of results)
       if (r.status === 'rejected') logError('AssignedList.bulk', r.reason);
-    // Undo puts back every row whose write can be undone.
     const back = undos.filter((u) => u != null);
     if (undos.length > 0)
       addToast(
@@ -320,7 +301,6 @@ export function AssignedList<T extends AssignedListItem>({
       );
     if (bad > 0) addToast(failed(bad), 'error');
   };
-  // Shown from each row's status; rows whose host has no such write are skipped.
   const canClose = selected.some((i) =>
     i.status.classes.some((c) => c.status !== 'closed')
   );
@@ -329,7 +309,6 @@ export function AssignedList<T extends AssignedListItem>({
   );
   const isClosed = (i: T) =>
     !i.inProgress && i.status.classes.every((c) => c.status === 'closed');
-  // Already-published rows are left out so a bulk run never re-pushes LMS grades.
   const scored = selected.filter(
     (i) => !i.viewOnly && !i.published && (bulk?.canPublish?.(i) ?? true)
   );

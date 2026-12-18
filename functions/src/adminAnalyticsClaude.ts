@@ -1,4 +1,3 @@
-// Claude connector usage for Admin Analytics, read from the server-written log and grants.
 import * as admin from './firebaseAdmin';
 import { addDays } from './adminAnalyticsHistory';
 

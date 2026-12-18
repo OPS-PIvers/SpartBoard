@@ -46,13 +46,11 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-// Widths relative to the panel; 1 is fit to width.
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
 const FIT_IDX = ZOOM_STEPS.indexOf(1);
 const DEFAULT_ZOOM_IDX = ZOOM_STEPS.indexOf(0.75);
 
 export interface PaperCropPanelProps {
-  /** Printed question number, for the image's alt text. */
   questionNumber: number;
   sessionId: string;
   responseKey: string;
@@ -61,18 +59,13 @@ export interface PaperCropPanelProps {
     QuizResponseAnswer,
     'answer' | 'artifacts' | 'paperScanId' | 'paperTranscript'
   >;
-  /** Teacher-only transcription record; null while loading or absent. */
   privateDoc: PaperPrivateAnswer | null;
   archive?: ArtifactArchiveEntry;
-  /** The saved grade anchors highlights to a snapshot an edit would replace. */
   hasSnapshot: boolean;
   resolveCrop: PaperCropResolver;
-  /** Omit for a read-only panel. */
   actions?: PaperWrittenActions;
   onConnectDrive?: () => void;
-  /** Called after the answer text changed on the server. */
   onAnswerChanged?: () => void;
-  /** Turns on image markup; omitted, the panel is exactly the plain viewer. */
   markup?: PaperMarkupBinding;
 }
 
@@ -209,7 +202,6 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
       await fn();
       return true;
     } catch (err) {
-      // A live transcription lease on the page refuses these actions for a moment.
       setError(
         isScanSuperseded(err)
           ? tp(kind === 'retry' ? 'errors.superseded' : 'errors.busy')
@@ -224,8 +216,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
   const startEdit = () => {
     setDraft(
       answer.answer.includes(FIB_BLANK_SEP)
-        ? // Fill in the blank: one line per blank, so an empty first or last blank keeps its place.
-          answer.answer
+        ? answer.answer
             .split(FIB_BLANK_SEP)
             .map((s) => s.trim() || '[empty]')
             .join('\n')

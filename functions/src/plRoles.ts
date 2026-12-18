@@ -1,10 +1,7 @@
-// Who may edit Professional Learning modules and paths (docs/plans/PROFESSIONAL_LEARNING.md L17); mirrors plEditor in firestore.rules.
 import type * as admin from './firebaseAdmin';
 
-/** A site admin edits everything, a Manager every module, an Author only their own. */
 export type PlEditorRole = 'admin' | 'manager' | 'author';
 
-/** The caller's editing role, or null when they have none; a site admin mirrors isSiteAdmin() in the rules. */
 export async function plEditorRole(
   db: admin.firestore.Firestore,
   email: string
@@ -27,7 +24,6 @@ export async function plEditorRole(
   return role === 'manager' || role === 'author' ? role : null;
 }
 
-/** Whether this role may change an item its owner made. */
 export const plCanEdit = (
   role: PlEditorRole | null,
   email: string,

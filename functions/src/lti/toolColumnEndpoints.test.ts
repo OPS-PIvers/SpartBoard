@@ -2,7 +2,6 @@
    the async Admin-SDK surface without awaiting anything. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Staff is decided by an org member doc (districtStaff.ts); here any verified non-student token is staff.
 const districtStaffMock = vi.hoisted(() =>
   vi.fn(
     (
@@ -35,7 +34,6 @@ vi.mock('firebase-functions/params', () => ({
   defineSecret: (name: string) => ({ value: () => secrets[name] ?? '' }),
 }));
 
-// ── Path-keyed Firestore fake ───────────────────────────────────────────────
 const docs = new Map<string, Record<string, unknown>>();
 
 interface FakeDoc {
@@ -204,7 +202,6 @@ const INSTRUCTOR_MEMBER = {
   roles: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'],
   status: 'Active',
 };
-// Only section 111's roster lists the caller as a teacher.
 const teachesOnly111 = async (url: string) =>
   url === schoologySectionUrls('111').membershipUrl ? [INSTRUCTOR_MEMBER] : [];
 const ITEM = `${schoologySectionUrls('111').lineitemsUrl}/555`;
@@ -250,7 +247,6 @@ beforeEach(() => {
     classIds: ['cl-1'],
     rosterIds: ['r-2'],
   });
-  // Targeted by class id, by roster id, untargeted, another teacher's, and a non-Schoology id.
   docs.set('lti_course_links/111', {
     teacherUid: 'teacher-1',
     classlinkClassId: 'cl-1',

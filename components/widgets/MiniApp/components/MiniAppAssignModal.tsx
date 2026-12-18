@@ -1,4 +1,3 @@
-// The view-only Share dialog and the link shown after a Mini App is assigned.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
@@ -20,10 +19,6 @@ import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
-// --- M17 B3: setAssignmentTargetsV1 client caller ---
-// Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
-// shared `utils/studentTargetRef.ts`) so each B3 PR's save-wiring stays
-// independent per the spec's "differ only in save-wiring" contract.
 export interface SetAssignmentTargetsParams {
   assignmentId: string;
   kind: 'quiz' | 'video-activity' | 'guided-learning' | 'mini-app';
@@ -47,7 +42,6 @@ export interface SetAssignmentTargetsResult {
   skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
 }
 
-// --- ASSIGN / SHARE MODAL ---
 interface MiniAppAssignModalProps {
   appTitle: string;
   assignmentName: string;
@@ -56,10 +50,7 @@ interface MiniAppAssignModalProps {
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
-  /** Org-wide mode. Drives the modal copy (Assign vs Share). */
   mode: AssignmentMode;
-  /** M17 B3 — names of students `setAssignmentTargetsV1` could not target,
-   *  surfaced after creation so a skip is never silent (spec §5 B3(4)). */
   skippedStudentNames: string[];
 }
 
@@ -144,7 +135,6 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
 
         <div style={{ padding: 'min(20px, 5cqmin)' }} className="space-y-4">
           {createdSessionId && link ? (
-            /* Post-creation: show link */
             <>
               <div className="text-center">
                 <p
@@ -258,10 +248,6 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
               </div>
             </>
           ) : (
-            /* Pre-creation (view-only only): zero form fields. Class targeting
-               has no effect (rules don't gate views by class; sessions are
-               filtered out of /my-assignments anyway). The auto-generated share
-               name is used behind the scenes for the Shared archive. */
             <>
               <div className="text-center">
                 <p

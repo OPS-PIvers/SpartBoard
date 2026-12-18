@@ -158,7 +158,6 @@ describe('OverrideEditorRow', () => {
   });
 
   it('clamps a sub-1 tab-warning threshold instead of storing it', () => {
-    // `min={1}` only gates form validation, so the handler has to clamp.
     const onChange = vi.fn();
     render(
       <OverrideEditorRow
@@ -178,13 +177,11 @@ describe('OverrideEditorRow', () => {
     fireEvent.change(input, { target: { value: '-3' } });
     expect(onChange).toHaveBeenLastCalledWith({ tabWarningThreshold: 1 });
 
-    // A valid threshold still passes through untouched.
     fireEvent.change(input, { target: { value: '4' } });
     expect(onChange).toHaveBeenLastCalledWith({ tabWarningThreshold: 4 });
   });
 
   it('clears the tab-warning threshold rather than clamping an emptied field to 1', () => {
-    // Needs a stored value so emptying the input is a real DOM change.
     const onChange = vi.fn();
     render(
       <OverrideEditorRow
@@ -222,9 +219,6 @@ describe('OverrideEditorRow', () => {
       />
     );
 
-    // Without the association both selects announce identically as "Default".
-    // The subset checkbox carries the same question label, so scope to the
-    // select — they stay distinguishable by role for a screen reader.
     expect(
       screen.getByLabelText('Question 2 (essay)', { selector: 'select' })
     ).toHaveValue('');
@@ -279,11 +273,9 @@ describe('OverrideEditorRow', () => {
         defaultExpanded
       />
     );
-    // Reads as the stored snapshot, not a misleading "Default".
     const select = screen.getByDisplayValue('Retired rubric');
     expect(select).toHaveValue('gone');
 
-    // Re-selecting it keeps the snapshot instead of silently clearing.
     fireEvent.change(select, { target: { value: 'r1' } });
     fireEvent.change(select, { target: { value: 'gone' } });
     expect(onChange).toHaveBeenLastCalledWith({
@@ -292,8 +284,6 @@ describe('OverrideEditorRow', () => {
   });
 
   it('opens the row when defaultExpanded is set', () => {
-    // `expanded` is seeded from defaultExpanded on mount, so compare two
-    // separate mounts rather than re-rendering one with a changed prop.
     const collapsed = render(
       <OverrideEditorRow
         studentName="Ada Lovelace"
@@ -320,8 +310,6 @@ describe('OverrideEditorRow', () => {
   });
 
   it('round-trips a window-shift timestamp through the datetime-local input', () => {
-    // Both helpers work in local time, so assert the ms → input → ms identity
-    // rather than a fixed string: CI runs UTC, developers do not.
     const openAt = new Date(2026, 2, 8, 9, 30).getTime();
     const onChange = vi.fn();
     render(
@@ -333,11 +321,9 @@ describe('OverrideEditorRow', () => {
       />
     );
 
-    // Renders as the local wall-clock time, not the UTC instant.
     const input = screen.getByLabelText(/Opens/);
     expect(input).toHaveValue('2026-03-08T09:30');
 
-    // And typing that same wall-clock value back yields the original epoch ms.
     fireEvent.change(input, { target: { value: '2026-03-08T09:30' } });
     fireEvent.change(input, { target: { value: '2026-03-09T09:30' } });
     expect(onChange).toHaveBeenLastCalledWith({

@@ -1,6 +1,3 @@
-// Rules tests: a scan-first hybrid row stays closed to devices until claimPaperResponseV1 hands it over (AB-127).
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -45,7 +42,6 @@ const PAPER_ANSWER = {
   paperTranscript: 'pending',
 };
 
-// What importPaperResponses writes for a seat with no device row and no pseudonym.
 const scanFirstRow = (extra: Record<string, unknown> = {}) => ({
   studentUid: PIN_KEY,
   pin: '1234',

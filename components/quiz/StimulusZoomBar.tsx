@@ -5,7 +5,6 @@ import { tourAttr } from '@/config/tourAnchors';
 
 const mm = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
 
-/** Tool strip over a stimulus: its label, any tools, then − / % / + when it zooms (the % resets to 100). */
 export const StimulusZoomBar: React.FC<{
   zoom?: number;
   onZoomIn?: () => void;
@@ -13,7 +12,6 @@ export const StimulusZoomBar: React.FC<{
   onReset?: () => void;
   light: boolean;
   cqScaled?: boolean;
-  /** Buttons such as the guide bar, just before the zoom controls. */
   tools?: React.ReactNode;
   children?: React.ReactNode;
 }> = ({

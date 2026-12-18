@@ -9,7 +9,6 @@ import type {
 } from '@/types';
 import type { GuidedLearningMediaKind } from '@/utils/guidedLearningMedia';
 
-/** The undoable part of the editor: everything that is saved with the set. */
 export interface EditorDocument {
   title: string;
   description: string;
@@ -22,29 +21,22 @@ export interface EditorDocument {
   imageTransition: 'none' | 'slide' | 'fade';
   welcomeEnabled: boolean;
   welcomeMessage: string;
-  /** '' when the welcome screen has no image. */
   welcomeImageUrl: string;
   welcomeImageAlt: string;
   watchPace: GuidedLearningWatchPace | undefined;
-  /** Live tours: widget types the tour adds to the board before it starts. */
   tourSetupWidgets: WidgetType[];
-  /** Live tours: recorded widget layouts the tour opens with. */
   tourSetupLayouts: TourWidgetLayout[];
-  /** Live tours: play on the teacher's board as-is instead of clearing it. */
   tourUseTeacherBoard: boolean;
 }
 
-/** A file to delete once the set is saved and the editor closes. */
 export interface MediaDeletionRef {
   storagePath?: string;
   driveFileId?: string;
 }
 
-/** The document before an edit, plus the deletions that edit queued. */
 export interface HistoryEntry {
   doc: EditorDocument;
   media: MediaDeletionRef[];
-  /** Identifies the edit that pushed this entry, for a targeted undo. */
   tag?: object;
 }
 
@@ -52,11 +44,8 @@ export interface EditorHistoryState {
   past: HistoryEntry[];
   present: EditorDocument;
   future: HistoryEntry[];
-  /** Deletions whose edits can no longer be undone (trimmed or cleared). */
   retiredMedia: MediaDeletionRef[];
-  /** Document at beginGesture; null when no gesture is open. */
   gestureBase: EditorDocument | null;
-  /** Key and time of the last coalescable edit. */
   lastCoalesce: { key: string; at: number } | null;
 }
 
@@ -67,7 +56,6 @@ export type EditorHistoryAction =
   | {
       type: 'apply';
       update: (doc: EditorDocument) => EditorDocument;
-      /** Edits sharing a key within COALESCE_MS of each other form one entry. */
       coalesceKey?: string;
       at?: number;
       tag?: object;
@@ -81,7 +69,6 @@ export type EditorHistoryAction =
   | { type: 'queueMedia'; ref: MediaDeletionRef }
   | {
       type: 'rebase';
-      /** Rewrites every document in history without adding an entry; null drops that entry and older ones. */
       convert: (doc: EditorDocument) => EditorDocument | null;
     }
   | { type: 'reset'; doc: EditorDocument };
@@ -146,7 +133,6 @@ function pushPast(
   };
 }
 
-/** True while the tagged edit is the newest undoable one and nothing was undone since. */
 export function isLatestEdit(state: EditorHistoryState, tag: object): boolean {
   return (
     !state.gestureBase &&
@@ -276,7 +262,6 @@ export function editorHistoryReducer(
   }
 }
 
-/** Deletions still owed: every one whose edit is live or no longer undoable. */
 export function pendingMediaDeletions(
   state: EditorHistoryState
 ): MediaDeletionRef[] {

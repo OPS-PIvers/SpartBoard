@@ -28,7 +28,6 @@ export interface ConsistencyScan {
 const isShared = (spec: string): boolean =>
   SHARED_PREFIXES.some((p) => spec.startsWith(p));
 
-/** `faceFiles` get the control and color checks; every file counts toward shared imports. */
 export function scanConsistency(
   faceFiles: SourceFileText[],
   otherFiles: SourceFileText[]
@@ -86,7 +85,6 @@ export function scanConsistency(
   };
 }
 
-/** The script only sets a ceiling: no shared components and a pile of one-offs is level 1. */
 export const V4_MIN_ONE_OFFS_FOR_L1 = 5;
 
 export function impliedConsistencyLevel(s: ConsistencyScan): Level | null {

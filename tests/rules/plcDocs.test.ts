@@ -1,13 +1,3 @@
-// Firestore security rules regression coverage for `plcs/{plcId}/docs`.
-// Pins the invariants introduced in the PLC redesign Wave 1:
-//   - Only current PLC members can read docs; creating, editing and deleting
-//     run in plcContentWriteV1, so clients are refused.
-//   - The one direct write left is a member updating only `actionItems`
-//     (a list of at most 200) and `updatedAt`.
-//   - Non-members cannot read or write.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -68,7 +58,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed the PLC doc so membership lookups resolve.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Test PLC',
@@ -81,10 +70,6 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const validDoc = (overrides: Record<string, unknown> = {}) => ({
   id: DOC_ID,
   title: 'Meeting Notes',
@@ -95,10 +80,6 @@ const validDoc = (overrides: Record<string, unknown> = {}) => ({
   updatedAt: 1000,
   ...overrides,
 });
-
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/docs — read', () => {
   beforeEach(async () => {
@@ -122,10 +103,6 @@ describe('plcs/{plcId}/docs — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Create, edit and delete: refused for clients (plcContentWriteV1 writes them)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/docs — client writes refused', () => {
   const docRef = (db: ReturnType<typeof asMember>) =>

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Usage: affected-functions.mjs <repo-root> < changed-paths; prints ALL, nothing, or the affected exports (any doubt is ALL).
-// AFFECTED_FUNCTIONS_OLD_INDEX names a copy of the deployed index.ts, so an index.ts that only adds or repoints exports names just those.
-// AFFECTED_FUNCTIONS_OLD_FEATURE_MISSING_DOC does the same for featureMissingDoc.ts, so a new feature id names only the code that uses it.
-// AFFECTED_FUNCTIONS_OLD_PACKAGE and AFFECTED_FUNCTIONS_OLD_LOCKFILE do the same for functions/package.json and its lockfile, so a dependency bump names only the code that imports it.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -11,10 +7,8 @@ const repoRoot = resolve(process.argv[2] ?? '.');
 const srcRoot = join(repoRoot, 'functions', 'src');
 const indexFile = join(srcRoot, 'index.ts');
 
-// Above this share of all exports, a plain full deploy is about as fast and also runs deletes.
 const MAX_NAMED_SHARE = 0.75;
 
-// Changes under functions/ that never reach the deployed code.
 const NO_RUNTIME_EFFECT = [
   /\.(test|spec)\.ts$/,
   /\.md$/,
@@ -28,14 +22,12 @@ class Ambiguous extends Error {}
 
 const PACKAGE_JSON = 'functions/package.json';
 const LOCKFILE = 'functions/pnpm-lock.yaml';
-// The functions runtime loads these itself, so a bump reaches every function.
 const RUNTIME_PACKAGES = new Set([
   'firebase-functions',
   'firebase-admin',
   '@google-cloud/functions-framework',
 ]);
 
-// Scripts that never shape lib/ or the Cloud Build install; any other script edit (build, an install hook) can.
 const DEV_ONLY_SCRIPTS = new Set([
   'type-check',
   'lint',
@@ -48,11 +40,9 @@ const DEV_ONLY_SCRIPTS = new Set([
   'logs',
   'test',
 ]);
-// devDependencies that never reach lib/: test runners and type-only packages. A compiler bump can change every file.
 const devOnlyPackage = (name) =>
   name === 'vitest' || name === 'vite' || name.startsWith('@types/');
 
-// Runtime dependencies whose entry changed since the deployed package.json; any other runtime-relevant edit is ambiguous.
 function packageJsonChanges() {
   const oldFile = process.env.AFFECTED_FUNCTIONS_OLD_PACKAGE;
   if (!oldFile || !existsSync(oldFile)) throw new Ambiguous(PACKAGE_JSON);
@@ -88,11 +78,9 @@ function packageJsonChanges() {
 }
 
 const unquote = (text) => text.trim().replace(/^'(.*)'$/, '$1');
-// A snapshot key from a name and its resolved version; an npm alias resolves to `real-name@version`.
 const snapshotKey = (name, version) =>
   /^\d/.test(version) ? `${name}@${version}` : version;
 
-// pnpm-lock.yaml v9: the runtime roots (importer `.` dependencies) and each snapshot's runtime children.
 function parseLock(text) {
   const lines = text.split('\n');
   if (!/^lockfileVersion: '9\.\d+'$/.test(lines[0] ?? ''))
@@ -138,7 +126,6 @@ function parseLock(text) {
   }
   if (roots.size === 0 || graph.size === 0)
     throw new Ambiguous(`${LOCKFILE} could not be read`);
-  // Settings and overrides shape every install.
   const shared = ['settings', 'overrides', 'patchedDependencies']
     .map((section) => (sections.get(section) ?? []).join('\n'))
     .join('\n---\n');
@@ -153,7 +140,6 @@ function runtimeClosure(lock, root) {
     if (seen.has(key)) continue;
     seen.add(key);
     const children = lock.graph.get(key);
-    // link:, file: and anything misread have no snapshot, so their tree is unknown.
     if (!children)
       throw new Ambiguous(`${LOCKFILE} has no snapshot for ${key}`);
     stack.push(...children);
@@ -161,7 +147,6 @@ function runtimeClosure(lock, root) {
   return seen;
 }
 
-// Direct dependencies whose installed tree differs between the deployed and current lockfile, peers included.
 function lockfileChanges() {
   const oldFile = process.env.AFFECTED_FUNCTIONS_OLD_LOCKFILE;
   if (!oldFile || !existsSync(oldFile)) throw new Ambiguous(LOCKFILE);
@@ -185,7 +170,6 @@ function lockfileChanges() {
   return changed;
 }
 
-// Changed runtime dependencies from package.json and the lockfile together.
 function changedDependencies(relevant) {
   const names = new Set();
   if (relevant.includes(PACKAGE_JSON))
@@ -199,7 +183,6 @@ function changedDependencies(relevant) {
   return [...names].sort();
 }
 
-// Bare package names a file loads, without subpaths or node: builtins.
 function packageImports(file) {
   const names = new Set();
   for (const { spec } of specifiers(read(file))) {
@@ -210,7 +193,6 @@ function packageImports(file) {
   return names;
 }
 
-// Feature ids are data here: a new id can only reach code that names it, unless the caller builds the id at runtime.
 const FEATURE_MISSING_DOC = 'functions/src/featureMissingDoc.ts';
 const RUNTIME_FEATURE_ID_CALLERS = [
   'functions/src/aiGeneration.ts',
@@ -218,7 +200,6 @@ const RUNTIME_FEATURE_ID_CALLERS = [
   'functions/src/quizMediaArchive.ts',
 ];
 
-// The quoted strings in each id list, and the file with those lists blanked out.
 function featureIdLists(source) {
   const lists = [
     /(ADMIN_PREVIEW_FEATURES[^=]*=\s*\[)([^\]]*)(\])/,
@@ -240,7 +221,6 @@ function featureIdLists(source) {
   return { entries, rest };
 }
 
-// Ids featureMissingDoc.ts only added since the deployed copy; any other edit is null.
 function addedFeatureIds() {
   const oldFile = process.env.AFFECTED_FUNCTIONS_OLD_FEATURE_MISSING_DOC;
   if (!oldFile || !existsSync(oldFile)) return null;
@@ -261,7 +241,6 @@ function addedFeatureIds() {
   return added;
 }
 
-// Whether a closure can see one of the added ids: it names one, or builds ids at runtime.
 function reachesFeatureIds(files, ids) {
   if (ids.length === 0) return false;
   for (const file of files) {
@@ -288,9 +267,7 @@ function reachesFeatureIds(files, ids) {
 const read = (file) => readFileSync(file, 'utf-8');
 const toRepo = (file) => relative(repoRoot, file).split('\\').join('/');
 
-// `import type`, `export type` and lists of only `type` names are erased by tsc, so they never load the module.
 function typeOnly(statement) {
-  // A match that started in a comment runs on into the real statement, so keep it.
   if (/\/\/|\/\*|.\b(?:import|export)\b/s.test(statement)) return false;
   if (/^(?:import|export)\s+type\s+(?!from\b)/.test(statement)) return true;
   const clause = /^(?:import|export)\s*\{([^}]*)\}\s*from\b/.exec(statement);
@@ -305,7 +282,6 @@ function typeOnly(statement) {
   );
 }
 
-// Module specifiers in a file; `checked` forms are resolved by tsc, so an unresolvable one is a comment.
 function specifiers(source) {
   const found = [];
   const patterns = [
@@ -319,14 +295,12 @@ function specifiers(source) {
       if (!typeOnly(match[0])) found.push({ spec: match[1], checked });
     }
   }
-  // A computed import() or require() could load anything (Prettier writes calls without a space).
   if (/\b(?:import|require)\(\s*[^'"\s)]/.test(source)) {
     throw new Ambiguous('computed import');
   }
   return found;
 }
 
-// Resolved relative imports of a .ts file.
 function dependencies(file) {
   const deps = [];
   for (const { spec, checked } of specifiers(read(file))) {
@@ -374,7 +348,6 @@ function closure(entry) {
   return seen;
 }
 
-// export name -> defining module, from the barrel's `export { a, b as c } from './m'` lines.
 function barrelExports(raw = read(indexFile)) {
   const source = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const statements = source
@@ -408,7 +381,6 @@ function barrelExports(raw = read(indexFile)) {
   return exports;
 }
 
-// Exports that index.ts added or repointed since the deployed copy; a removed one needs the full pass that deletes it.
 function changedBarrelExports(exports) {
   const oldIndex = process.env.AFFECTED_FUNCTIONS_OLD_INDEX;
   if (!oldIndex || !existsSync(oldIndex))
@@ -432,7 +404,6 @@ function affected(changed) {
       path.startsWith('functions/') &&
       !NO_RUNTIME_EFFECT.some((re) => re.test(path))
   );
-  // A dependency change names the functions that import it; the lockfile shows transitive and peer moves.
   let deps = [];
   if (relevant.includes(PACKAGE_JSON) || relevant.includes(LOCKFILE)) {
     deps = changedDependencies(relevant);
@@ -445,7 +416,6 @@ function affected(changed) {
   const changedSources = new Set();
   for (const path of relevant) {
     const file = join(repoRoot, path);
-    // Files outside src, deleted files, the barrel and shared init can touch every function.
     if (!path.startsWith('functions/src/') || !existsSync(file))
       throw new Ambiguous(path);
     if (path === 'functions/src/index.ts') continue;
@@ -489,12 +459,10 @@ function affected(changed) {
     }
     if ((real.length > 0 || usesDep) && !names.includes(name)) names.push(name);
   }
-  // A dependency no deployed code imports by name may still be loaded another way (a peer, require.resolve).
   if (unimported.size > 0)
     throw new Ambiguous(
       `${PACKAGE_JSON} changed ${[...unimported].join(', ')}, which no function imports by name`
     );
-  // A non-TS file no function imports may still be read at runtime (fs, __dirname).
   for (const file of unattributed) {
     if (!file.endsWith('.ts'))
       throw new Ambiguous(
@@ -506,7 +474,6 @@ function affected(changed) {
   return names.sort();
 }
 
-// --edges <file>...: each file's resolved relative imports, for the parity test against TypeScript.
 if (process.argv[3] === '--edges') {
   const edges = {};
   for (const path of process.argv.slice(4)) {

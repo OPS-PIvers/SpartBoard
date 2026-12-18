@@ -17,12 +17,6 @@ import {
 const PLCS_COLLECTION = 'plcs';
 const QUIZZES_SUBCOLLECTION = 'quizzes';
 
-/**
- * Recognized boolean toggle keys on `QuizSessionOptions` (plus the inherited
- * `BaseSessionOptions` fields). Used by `parsePlcQuizEntry` to validate that a stored
- * `sessionOptions` object carries at least one real run-setting before we cast
- * it — guards against `{}` / malformed objects being treated as valid.
- */
 const SESSION_OPTION_KEYS: readonly (keyof QuizSessionOptions)[] = [
   'tabWarningsEnabled',
   'blockCopyPaste',
@@ -39,42 +33,18 @@ const SESSION_OPTION_KEYS: readonly (keyof QuizSessionOptions)[] = [
 ];
 
 interface ShareQuizWithPlcInput {
-  /** Firestore doc id for the new PLC quiz entry. Caller mints (uuid). */
   plcQuizId: string;
-  /** Pointer to the canonical `/synced_quizzes/{groupId}` doc. */
   syncGroupId: string;
-  /** Mirrored from the synced group at share time. */
   title: string;
-  /** Mirrored from the synced group's questions array length. */
   questionCount: number;
-  /** Display name snapshot for attribution. */
   sharedByName: string;
-  /** Lowercased email snapshot for display. */
   sharedByEmail: string;
-  /**
-   * Optional default session mode a teacher can pick up when assigning the
-   * shared quiz. Omitted from the Firestore doc when absent.
-   */
   sessionMode?: QuizSessionMode;
-  /**
-   * Optional default session options. Omitted from the Firestore doc when
-   * absent.
-   */
   sessionOptions?: QuizSessionOptions;
-  /**
-   * Optional default attempt limit (`null` = unlimited). Omitted from the
-   * Firestore doc when absent.
-   */
   attemptLimit?: number | null;
-  /** Optional source quiz id — informational only. Omitted when absent. */
   quizId?: string;
 }
 
-/**
- * Build the optional run-settings fields, omitting any that are `undefined`
- * so we never write `undefined` to Firestore. `attemptLimit: null` is a
- * meaningful value (unlimited) and is preserved.
- */
 function runSettingsFields(
   input: ShareQuizWithPlcInput
 ): Partial<PlcQuizEntry> {
@@ -89,7 +59,6 @@ function runSettingsFields(
   return fields;
 }
 
-/** Mirrorable header fields: title/count plus the run-settings a pickup inherits. */
 export interface PlcQuizHeaderPatch {
   title?: string;
   questionCount?: number;
@@ -98,7 +67,6 @@ export interface PlcQuizHeaderPatch {
   attemptLimit?: number | null;
 }
 
-/** Firestore update payload for a header mirror; skips undefined so nothing is wiped. */
 function headerPatchFields(patch: PlcQuizHeaderPatch): Record<string, unknown> {
   const fields: Record<string, unknown> = { updatedAt: Date.now() };
   if (patch.title !== undefined) fields.title = patch.title;
@@ -114,11 +82,6 @@ function headerPatchFields(patch: PlcQuizHeaderPatch): Record<string, unknown> {
   return fields;
 }
 
-/**
- * Mirror a published quiz's header onto every PLC library row that points at
- * `syncGroupId`, across the given PLCs. Used by the board editor, which has no
- * PLC in scope; best-effort per PLC, never rejects.
- */
 export async function mirrorPlcQuizHeadersBySyncGroup(
   plcIds: readonly string[],
   syncGroupId: string,
@@ -152,36 +115,13 @@ export async function mirrorPlcQuizHeadersBySyncGroup(
 interface UsePlcQuizzesResult {
   quizzes: PlcQuizEntry[];
   loading: boolean;
-  /**
-   * Snapshot subscription error. Non-null means the empty `quizzes`
-   * array is "couldn't load," not "no items yet" — consumers should
-   * distinguish so the UI doesn't render a misleading empty state.
-   */
   error: Error | null;
-  /**
-   * Write a new PLC quiz entry. Caller is responsible for first standing
-   * up the canonical `synced_quizzes/{syncGroupId}` doc (via
-   * `createSyncedQuizGroup`). Doc id = `plcQuizId`. The signed-in user is
-   * stamped as `sharedBy`.
-   */
   shareQuizWithPlc: (input: ShareQuizWithPlcInput) => Promise<void>;
-  /**
-   * Mirror title/questionCount onto the PLC quiz doc after a peer's
-   * publish. Fire-and-forget — failures log but don't reject so the
-   * caller's primary action (e.g. `publishSyncedQuiz`) returns cleanly.
-   */
   mirrorPlcQuizHeader: (
     plcQuizId: string,
     patch: PlcQuizHeaderPatch
   ) => Promise<void>;
-  /**
-   * Unshare (soft-delete, Decision 3.1) a PLC quiz entry. Any member can
-   * unshare (PLC-owned model). Writes a `deletedAt` tombstone so the entry
-   * drops out of the live library but stays restorable from Trash; the
-   * canonical synced group is untouched. Restore with `restoreQuizInPlc`.
-   */
   unshareQuizFromPlc: (plcQuizId: string) => Promise<void>;
-  /** Restore a soft-deleted PLC quiz entry by clearing its `deletedAt`. */
   restoreQuizInPlc: (plcQuizId: string) => Promise<void>;
 }
 
@@ -212,8 +152,6 @@ export function parsePlcQuizEntry(
     sharedAt: data.sharedAt,
     updatedAt: data.updatedAt,
   };
-  // Optional run-settings — present only on entries shared after run-settings
-  // moved onto the quiz library. Absent on legacy entries.
   if (
     data.sessionMode === 'teacher' ||
     data.sessionMode === 'auto' ||
@@ -221,10 +159,6 @@ export function parsePlcQuizEntry(
   ) {
     entry.sessionMode = data.sessionMode;
   }
-  // Only attach `sessionOptions` if it's a non-null object that carries at
-  // least one recognized boolean toggle. This rejects obvious garbage (`{}`,
-  // arrays, malformed shapes) without being so strict it drops valid data —
-  // any single known key is enough to treat the object as real run-settings.
   if (
     typeof data.sessionOptions === 'object' &&
     data.sessionOptions !== null &&
@@ -241,8 +175,6 @@ export function parsePlcQuizEntry(
     entry.attemptLimit = data.attemptLimit;
   }
   if (typeof data.quizId === 'string') entry.quizId = data.quizId;
-  // Soft-delete tombstone (Decision 3.1): optional so legacy entries parse
-  // cleanly; written as a plain int (Date.now()) like the other time fields.
   if (typeof data.deletedAt === 'number') {
     entry.deletedAt = data.deletedAt;
   } else if (data.deletedAt === null) {
@@ -268,7 +200,6 @@ const QUIZ_LIBRARY: PlcLibrarySpec<PlcQuizEntry, ShareQuizWithPlcInput> = {
   share: writePlcQuizEntry,
 };
 
-/** Live PLC quiz library, newest edit first; `null` plcId disables the listener. */
 export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
   const { user } = useAuth();
   const { entries, loading, error, share, unshare, restore } =
@@ -285,7 +216,6 @@ export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
           headerPatchFields(patch)
         );
       } catch (err) {
-        // Best-effort: `not-found` means a teammate unshared it meanwhile.
         logError('usePlcQuizzes.mirrorHeader', err, { plcId, plcQuizId });
       }
     },
@@ -306,14 +236,6 @@ export const usePlcQuizzes = (plcId: string | null): UsePlcQuizzesResult => {
   );
 };
 
-/**
- * One-shot write of a PLC quiz entry. Used from the QuizWidget's
- * "Share with PLC" handler — the widget knows the target PLC at call
- * time but isn't subscribed to that PLC's `usePlcQuizzes`. Mirrors the
- * `writePlcAssignmentIndexEntry` shape from Phase 1, but rejects on
- * failure (unlike the index writer this is a primary user action, not a
- * fire-and-forget side effect).
- */
 export async function writePlcQuizEntry(
   plcId: string,
   uid: string,

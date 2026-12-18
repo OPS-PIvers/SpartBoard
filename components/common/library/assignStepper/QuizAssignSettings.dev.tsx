@@ -1,4 +1,3 @@
-// DEV-only: the in-progress Quiz settings dialog on the stepper, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { QuizAssignment } from '@/types';
@@ -6,7 +5,6 @@ import { QuizAssignmentSettingsModal } from '@/components/widgets/QuizWidget/com
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 import { classStudentRows } from '@/utils/studentTargetRef';
 
-// Avery has a saved modification, so Modifications opens on a group.
 const avery = classStudentRows({
   rosters: SAMPLE_ROSTERS,
   selectedRosterIds: ['c1'],

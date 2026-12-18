@@ -29,7 +29,7 @@ describe('mergeClassLinkStudents', () => {
     expect(result.students).toHaveLength(1);
     expect(result.students[0].firstName).toBe('Ada');
     expect(result.students[0].classLinkSourcedId).toBe(cl[0].sourcedId);
-    expect(result.students[0].pin).toBe(''); // caller assigns
+    expect(result.students[0].pin).toBe('');
   });
 
   it('matches by classLinkSourcedId and preserves id + pin (handles upstream rename)', () => {
@@ -50,7 +50,6 @@ describe('mergeClassLinkStudents', () => {
     expect(result.matchedCount).toBe(1);
     expect(result.alreadySourcedCount).toBe(1);
     expect(result.addedCount).toBe(0);
-    // Existing row untouched (we deliberately do NOT overwrite local name)
     expect(result.students[0].firstName).toBe('Old');
     expect(result.students[0].lastName).toBe('Name');
     expect(result.students[0].pin).toBe('42');
@@ -91,7 +90,6 @@ describe('mergeClassLinkStudents', () => {
     const result = mergeClassLinkStudents(existing, cl);
     expect(result.addedCount).toBe(1);
     expect(result.matchedCount).toBe(1);
-    // Local aide remains in result with their pin
     const aide = result.students.find((s) => s.lastName === 'Aide');
     expect(aide).toBeDefined();
     expect(aide?.pin).toBe('99');
@@ -126,7 +124,6 @@ describe('mergeClassLinkStudents', () => {
       }),
     ];
     const result = mergeClassLinkStudents(existing, cl);
-    // First matches the local row; second is appended as a new student
     expect(result.addedCount).toBe(1);
     expect(result.matchedCount).toBe(1);
     expect(result.students).toHaveLength(2);
@@ -151,10 +148,6 @@ describe('mergeClassLinkStudents', () => {
   });
 
   it('persists email on appended students and backfills it on matched ones', () => {
-    // Pre-existing students: one matched by sourcedId, one matched by name,
-    // one local-only. Each starts without an email; the merge should backfill
-    // emails from the ClassLink payload onto the two matched rows and stamp
-    // the email onto the newly appended row.
     const existing = [
       makeLocal({
         firstName: 'Ada',
@@ -197,23 +190,20 @@ describe('mergeClassLinkStudents', () => {
 
     const ada = result.students.find((s) => s.firstName === 'Ada');
     expect(ada?.email).toBe('ada@school.org');
-    expect(ada?.pin).toBe('01'); // unchanged
+    expect(ada?.pin).toBe('01');
 
     const grace = result.students.find((s) => s.firstName === 'Grace');
     expect(grace?.email).toBe('grace@school.org');
-    expect(grace?.pin).toBe('02'); // unchanged
+    expect(grace?.pin).toBe('02');
 
     const alan = result.students.find((s) => s.firstName === 'Alan');
     expect(alan?.email).toBe('alan@school.org');
 
-    // Local aide must NOT receive an email (no upstream match).
     const aide = result.students.find((s) => s.lastName === 'Aide');
     expect(aide?.email).toBeUndefined();
   });
 
   it('does not overwrite an existing email on re-sync', () => {
-    // If a teacher already edited a student's email locally, the merge
-    // should preserve it even when ClassLink reports a different value.
     const existing = makeLocal({
       firstName: 'Ada',
       lastName: 'Lovelace',
@@ -241,7 +231,6 @@ describe('mergeClassLinkStudents', () => {
         pin: '01',
         classLinkSourcedId: 'cl-ada',
       }),
-      // This row has the same name but no sourcedId
       makeLocal({ firstName: 'Ada', lastName: 'Lovelace', pin: '77' }),
     ];
     const cl = [
@@ -251,7 +240,6 @@ describe('mergeClassLinkStudents', () => {
     expect(result.matchedCount).toBe(1);
     expect(result.alreadySourcedCount).toBe(1);
     expect(result.addedCount).toBe(0);
-    // Second "Ada Lovelace" row is untouched (no sourcedId stamped)
     expect(result.students[1].classLinkSourcedId).toBeUndefined();
     expect(result.students[1].pin).toBe('77');
   });

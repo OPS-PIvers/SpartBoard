@@ -1,4 +1,3 @@
-// Admin Settings > Tools > Playground (UI_PLAYGROUND.md D4): the list of Sketches.
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';

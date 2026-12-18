@@ -1,13 +1,3 @@
-/**
- * M17 C3-gl regression coverage: the per-student pointer-doc override read
- * must be gated on the `studentRole` custom claim. Anonymous/PIN joiners
- * (the majority of GL traffic) never hold that claim, so the Firestore rule
- * rejects the read — before the fix, every anonymous join fired a
- * `getDoc` against `/student_assignments/{uid}/items/{sessionId}`, which
- * failed permission-denied and was routed through `logError` on every
- * ordinary join. SSO `studentRole` joiners are the only ones that should
- * ever read the pointer doc.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -111,7 +101,7 @@ describe('GuidedLearningStudentApp — pointer-override gate', () => {
   });
 
   it('anonymous/PIN joiners never enable the pointer-override hook (zero reads, zero logError)', async () => {
-    mockAuth.currentUser = null; // triggers signInAnonymously fallback
+    mockAuth.currentUser = null;
 
     render(<GuidedLearningStudentApp />);
 
@@ -120,13 +110,11 @@ describe('GuidedLearningStudentApp — pointer-override gate', () => {
       // point — the assertion below on the hook call is.
     });
 
-    // Give the async auth-init effect a tick to settle.
     await new Promise((r) => setTimeout(r, 0));
 
     expect(mockUseOverride).toHaveBeenCalled();
     const lastCallArgs =
       mockUseOverride.mock.calls[mockUseOverride.mock.calls.length - 1];
-    // Third arg is `enabled` — must be false for an anonymous joiner.
     expect(lastCallArgs[2]).toBe(false);
   });
 

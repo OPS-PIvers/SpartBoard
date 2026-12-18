@@ -1,4 +1,3 @@
-// Study settings step for a Flashcards study resource: what students start with, locked or not.
 import React from 'react';
 import type { FlashcardStudySettings, FlashcardTestType } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -28,7 +27,6 @@ export const FlashcardsStudyStep: React.FC<FlashcardsStudyStepProps> = ({
     const next = on
       ? [...value.testTypes.filter((t) => t !== type), type]
       : value.testTypes.filter((t) => t !== type);
-    // The player always keeps one question type.
     if (next.length > 0) update({ testTypes: next });
   };
 

@@ -44,19 +44,16 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.folder-dialog-confirm': 'library-shell.folder-menu-delete',
     },
   },
-  // Every library's In Progress and Archive tabs render these rows, so each widget's face maps the tab.
   'library.assignments': {
     label: 'Assignment rows on a library In Progress or Archive tab',
     kind: 'shared',
     files: ['components/common/library/AssignmentArchiveCard.tsx'],
   },
-  // Shared by every library's Import wizard, so it has no single opener.
   'library.import-wizard': {
     label: 'Import wizard (file, Google Sheet, JSON, AI draft)',
     kind: 'shared',
     files: ['components/common/library/importer/'],
   },
-  // Import's review step for an AI-made Activity Wall; opened from Import once a target is picked.
   'library.import-wall-review': {
     label: 'Import review for an AI-made Activity Wall',
     kind: 'shared',
@@ -218,7 +215,6 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.archive-menu:video-activity#row-1',
     },
   },
-  // Owns no anchors (the face lists the manager first): the In Progress tab, where a live row's primary action is Monitor.
   'library.video-activity.in-progress': {
     label: 'Video Activity In Progress tab',
     kind: 'panel',
@@ -412,7 +408,6 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/widgets/Flashcards/FlashcardAssignmentSettingsModal.tsx',
     ],
-    // On a live row the menu reads Results, then Settings.
     opensWith: 'library-shell.archive-menu-item:flashcards#row-1-item-2',
     parent: 'library.flashcards',
     needs: ['library-item'],

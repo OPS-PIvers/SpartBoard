@@ -9,7 +9,6 @@ export const sketchPerson = (
   name: user.displayName ?? '',
 });
 
-/** The Sketch id from `/playground/<id>`. */
 export const sketchIdFromPath = (pathname: string): string =>
   decodeURIComponent(
     pathname.replace(/^\/playground\/?/, '').split('/')[0] ?? ''

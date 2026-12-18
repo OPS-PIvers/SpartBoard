@@ -7,8 +7,6 @@ import type {
   AiTerm,
 } from '@/types';
 
-// Verbatim from the district "OPS Responsible AI Use Guidelines" doc; source typos are kept on purpose.
-
 export const AI_POLICY_LINE =
   "Any work created or significantly altered with AI that is submitted as the student's own original work or to misrepresent the students' skills-based proficiency without proper citation falls under building policy for Academic Dishonesty.";
 
@@ -142,7 +140,6 @@ export const AI_SCALE_PRESETS: Record<AiScalePresetId, AiScalePreset> = {
 
 export const DEFAULT_AI_SCALE_PRESET: AiScalePresetId = 'ops-4';
 
-// Group headers are placeholders until the district confirms them (plan §8).
 const tasks = (groupId: string, labels: string[]) =>
   labels.map((label, i) => ({ id: `${groupId}-${i + 1}`, label }));
 
@@ -215,7 +212,6 @@ export const AI_TERMS_PILLARS = [
   'Practice Attribution',
 ] as const;
 
-// Definitions are drafts awaiting district review (PT-342) before the widget opens to teachers.
 export const DEFAULT_AI_TERMS: AiTerm[] = [
   {
     id: 'prompt',

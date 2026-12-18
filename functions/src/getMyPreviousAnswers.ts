@@ -1,4 +1,3 @@
-// A student's answers from their last finished attempt, shown during a retake when the teacher allows it.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -24,7 +23,6 @@ export interface PreviousAnswer extends AnswerVerdictFields {
 }
 
 export interface PreviousAnswersResult {
-  /** The finished attempt these answers come from; absent when there is none to show. */
   attempt?: number;
   answers: PreviousAnswer[];
 }
@@ -60,7 +58,6 @@ export async function handleGetMyPreviousAnswers(
   ]);
   const session = sessionSnap.data();
   const response = responseSnap.data();
-  // The doc's own studentUid is the only ownership fact trusted.
   if (
     !session ||
     !response ||
@@ -73,7 +70,6 @@ export async function handleGetMyPreviousAnswers(
     return none;
   if (typeof session.teacherUid !== 'string' || !session.teacherUid)
     return none;
-  // Only during a later attempt: a finished attempt has its own results screen.
   if (
     response.status === 'completed' ||
     (num(response.completedAttempts) ?? 0) < 1
@@ -83,7 +79,6 @@ export async function handleGetMyPreviousAnswers(
   const copiesSnap = await responseRef
     .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
     .get();
-  // A copy left by an earlier occupant of this key is never the caller's.
   const last = copiesSnap.docs
     .map((d) => asRecord(d.data()))
     .filter(
@@ -108,7 +103,6 @@ export async function handleGetMyPreviousAnswers(
     questionId: a.questionId,
     answer: a.answer,
   });
-  // A student locked out of their results gets no marks either.
   if (
     session.showPreviousVerdicts !== true ||
     response.resultsLockedOut === true
@@ -134,10 +128,7 @@ export async function handleGetMyPreviousAnswers(
       q.type === 'FIB' ? fib[q.id] : undefined,
       trustedPaperTranscript(q, parsed.paperAttested, a)
     );
-    // An answer still waiting on the teacher shows no mark and no score.
     if (g.state !== 'scored') return plain(a);
-    // answerVerdict leaves out choose-all pick marks when the student picked more than the key holds.
-    // Choice points could reveal how many options are right, so choices get the mark only.
     const verdict = answerVerdict(q, a.answer, g);
     if (q.type === 'MC' || q.type === 'MA') {
       delete verdict.earnedPoints;

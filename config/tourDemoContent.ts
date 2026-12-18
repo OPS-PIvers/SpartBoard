@@ -7,7 +7,6 @@ const clock = (minutes: number): string => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 
-// Three back-to-back periods around `now`, so a tour always has a Now row with a timer icon.
 export const tourDemoScheduleItems = (now: Date): ScheduleItem[] => {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const base = Math.min(Math.max(nowMin, 60), 22 * 60 + 30);
@@ -24,7 +23,6 @@ export const tourDemoScheduleItems = (now: Date): ScheduleItem[] => {
   }));
 };
 
-// Sample content a tour adds to its own fresh widgets so every step has something to point at.
 export const tourDemoConfig = (
   type: WidgetType,
   now: Date = new Date()

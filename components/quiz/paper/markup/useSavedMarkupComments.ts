@@ -29,7 +29,6 @@ const tidy = (raw: unknown): string[] => {
   return out.slice(0, QUIZ_MARKUP_COMMENTS_MAX);
 };
 
-/** The teacher's saved comments, read and written through the profile's `savedWidgetPresets.quiz`; `undefined` while off. */
 export function useSavedMarkupComments(
   auth: PresetAuth | null | undefined,
   enabled: boolean
@@ -40,7 +39,6 @@ export function useSavedMarkupComments(
     ?.markupComments;
   const list = useMemo(() => (raw ? tidy(raw) : EMPTY), [raw]);
   const save = auth?.saveWidgetPreset;
-  // Read after each write, so two quick changes never overwrite each other.
   const listRef = useRef<readonly string[]>(list);
   const saveRef = useRef(save);
   useLayoutEffect(() => {
@@ -95,7 +93,6 @@ export function useSavedMarkupComments(
   );
 }
 
-/** The same saved-comments shape backed by the Comment bank, so paper grading shares it (COMMENT_BANK.md R2). */
 export function useBankMarkupComments(
   api: CommentBankApi | null,
   enabled: boolean

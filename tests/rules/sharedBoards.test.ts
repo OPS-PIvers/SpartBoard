@@ -1,15 +1,3 @@
-// Firestore security-rules regression for the `/shared_boards/{shareId}`
-// match block introduced with the live-share board picker. The rules carry
-// two update branches (host/admin, collaborator) each with its own
-// immutability invariants; joins and leaves go through shareMembershipV1. A single CEL edit
-// can silently relax any of them — most dangerously the
-// `originalAuthorName` immutability check that prevents a Synced
-// collaborator from spoofing the host display name shown in everyone's
-// import-picker / banner UI.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -50,7 +38,7 @@ const ADMIN_UID = 'admin-uid-sb';
 const ADMIN_EMAIL = 'admin@external-district.org';
 
 const NOW_MS = Date.now();
-const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000; // 1209600000
+const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
@@ -58,14 +46,12 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// The host is district staff: only staff may publish a substitute share.
 const HOST_EMAIL = 'host@orono.k12.mn.us';
 const asHost = () =>
   testEnv
     .authenticatedContext(HOST_UID, { email: HOST_EMAIL, email_verified: true })
     .firestore();
 
-// Collaborators are staff too: a Synced edit needs a staff account.
 const COLLAB_EMAIL = 'collab@orono.k12.mn.us';
 const asCollab = () =>
   testEnv
@@ -85,7 +71,6 @@ const asStranger = () =>
     .authenticatedContext(STRANGER_UID, { email: 'stranger@example.com' })
     .firestore();
 
-// The same stranger signed in as a staff teacher, the only kind shareMembershipV1 lets join.
 const STAFF_STRANGER_EMAIL = 'stranger@orono.k12.mn.us';
 const asStaffStranger = () =>
   testEnv
@@ -95,7 +80,6 @@ const asStaffStranger = () =>
     })
     .firestore();
 
-// Real Orono staff sign in via Google, which always sets email_verified: true.
 const asOronoTeacher = () =>
   testEnv
     .authenticatedContext(ORONO_UID, {
@@ -104,9 +88,6 @@ const asOronoTeacher = () =>
     })
     .firestore();
 
-// Email/password sign-in leaves email_verified false until confirmed, so an
-// unverified account can self-report an @orono.k12.mn.us address it doesn't
-// own. Regression fixture for the substitute-share email_verified gap.
 const asUnverifiedOronoImpersonator = () =>
   testEnv
     .authenticatedContext('unverified-orono-impersonator-uid', {
@@ -115,8 +96,6 @@ const asUnverifiedOronoImpersonator = () =>
     })
     .firestore();
 
-// isAdmin() matches on request.auth.token.email.lower() and also requires
-// email_verified: true.
 const asAdmin = () =>
   testEnv
     .authenticatedContext(ADMIN_UID, {
@@ -141,7 +120,6 @@ const seededShare = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** A valid substitute-mode `/shared_boards` document. */
 const subShareDoc = (overrides: Record<string, unknown> = {}) => ({
   name: 'Sub Board',
   background: 'bg-slate-800',
@@ -182,7 +160,6 @@ beforeEach(async () => {
       doc(ctx.firestore(), `shared_boards/${SHARE_ID}`),
       seededShare()
     );
-    // Seed the admin doc so isAdmin() resolves for ADMIN_EMAIL.
     await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {
       email: ADMIN_EMAIL,
     });
@@ -197,8 +174,6 @@ beforeEach(async () => {
 
 describe('shared_boards — read', () => {
   it('any authenticated user can read a known shareId', async () => {
-    // The shareId is an unguessable Firestore-generated id, so reads are
-    // gated only on auth (matches the existing posture).
     await assertSucceeds(
       getDoc(doc(asStranger(), `shared_boards/${SHARE_ID}`))
     );
@@ -239,9 +214,6 @@ describe('shared_boards — read, substitute share', () => {
   });
 
   it('a spoofed email with an embedded @ before the orono domain is denied', async () => {
-    // Regression: `.*@orono...` let `.*` absorb an embedded `@`, so a token
-    // email like `x@evil.com@orono.k12.mn.us` matched the old regex. `[^@]+`
-    // requires the local part to be @-free, closing the gap.
     const spoofedDb = testEnv
       .authenticatedContext('spoofed-uid', {
         email: 'x@evil.com@orono.k12.mn.us',
@@ -265,13 +237,12 @@ describe('shared_boards — read, substitute share', () => {
   });
 });
 
-// Regression: the @orono.k12.mn.us read branch had no expiresAt cutoff.
 describe('shared_boards — read, substitute share expiry', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(ctx.firestore(), `shared_boards/${SHARE_ID}`),
-        subShareDoc({ expiresAt: NOW_MS - 60_000 }) // 1 minute past
+        subShareDoc({ expiresAt: NOW_MS - 60_000 })
       );
     });
   });
@@ -345,7 +316,6 @@ describe('shared_boards — host update', () => {
     await assertFails(deleteDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`)));
   });
 
-  // The victim's expiry sweep trusts a doc naming them as originalAuthor.
   it('host CANNOT hand the share to another uid via originalAuthor', async () => {
     await assertFails(
       updateDoc(doc(asHost(), `shared_boards/${SHARE_ID}`), {
@@ -386,10 +356,6 @@ describe('shared_boards — collaborator update', () => {
   });
 
   it('collaborator CANNOT change originalAuthorName (host display-name spoof)', async () => {
-    // This is the spoofing attack the immutability check at
-    // firestore.rules:611 prevents. Without it, a Synced collaborator
-    // could rewrite the host display name shown in every other
-    // participant's import-picker and ShareStatusBanner UI.
     await assertFails(
       updateDoc(doc(asCollab(), `shared_boards/${SHARE_ID}`), {
         originalAuthorName: 'Imposter',
@@ -435,8 +401,6 @@ describe('shared_boards — collaborator update', () => {
 
 describe('shared_boards — viewer (read-only)', () => {
   it('viewer CANNOT update content', async () => {
-    // View-only mode is one-way by design — the viewer's role check on
-    // the collaborator update branch fails, and no other branch matches.
     await assertFails(
       updateDoc(doc(asViewer(), `shared_boards/${SHARE_ID}`), {
         name: 'Hijacked by viewer',
@@ -502,20 +466,14 @@ describe('shared_boards — client self-leave is denied (shareMembershipV1 leave
   });
 });
 
-// `intendedMode` is the host-chosen import mode. The recipient flow trusts
-// it to skip the picker and to drive role assignment, so any update path
-// that allows it to drift would let a participant spoof the host's choice.
 describe('shared_boards — intendedMode immutability', () => {
   beforeEach(async () => {
-    // Re-seed with intendedMode so we can exercise the immutability check.
     await testEnv.clearFirestore();
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(ctx.firestore(), `shared_boards/${SHARE_ID}`),
         seededShare({ intendedMode: 'view-only' })
       );
-      // Re-seed the admin doc wiped by clearFirestore() above (top-level
-      // beforeEach already seeded it, but this block clears again).
       await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {
         email: ADMIN_EMAIL,
       });
@@ -555,13 +513,6 @@ describe('shared_boards — intendedMode immutability', () => {
   });
 });
 
-// Regression: `allow list` is evaluated against the QUERY, not the matched
-// documents — only equality-pinned fields carry a value, others fall back to
-// the `.get()` default, and a range-filtered field errors outright, denying
-// the whole query even when it matches zero docs. Under the /subs directory
-// query the old get-side branches gave: `intendedMode != 'substitute'` false
-// (pinned), `originalAuthor` null (unpinned), `expiresAt` an evaluation error
-// (range-filtered) — so every non-admin, non-host sub was denied on /subs.
 describe('shared_boards — substitute directory list query', () => {
   const dirQuery = (db: ReturnType<typeof asOronoTeacher>) =>
     query(
@@ -631,8 +582,6 @@ describe('shared_boards — substitute directory list query', () => {
   });
 });
 
-// The PLC board picker lists by `plcId` alone, so the list rule resolves
-// membership from that pinned value — non-members are denied.
 describe('shared_boards — PLC board list query', () => {
   const PLC_ID = 'plc-list-test';
   const MEMBER_UID = 'plc-member-uid';
@@ -668,12 +617,6 @@ describe('shared_boards — PLC board list query', () => {
   });
 });
 
-// Regression (PR #2503 review): the `allow list` plcId branch admits any member
-// of the queried PLC with no @orono/expiry gate, and cannot re-check
-// `intendedMode` — the PLC query doesn't pin that field, so in query scope it
-// resolves to the `.get()` default and the check silently passes (verified
-// against the emulator). The branch is therefore sound only while a substitute
-// share can never carry a plcId: create forbids it, and update must too.
 describe('shared_boards — substitute shares can never acquire a plcId', () => {
   const PLC_ID = 'plc-attach-test';
 
@@ -944,13 +887,11 @@ describe('shared_boards — a synced building admin', () => {
         seededShare({ intendedMode: 'view-only' })
       );
     });
-    // A View-Only link only ever makes a viewer.
     await assertFails(
       updateDoc(doc(asBuildingAdmin(), 'shared_boards/view-share'), {
         [`participants.${BA_UID}`]: { role: 'collaborator', joinedAt: 1 },
       })
     );
-    // Nor alongside another change.
     await assertFails(
       updateDoc(doc(asBuildingAdmin(), `shared_boards/${SHARE_ID}`), {
         [`participants.${BA_UID}`]: { role: 'collaborator', joinedAt: 1 },

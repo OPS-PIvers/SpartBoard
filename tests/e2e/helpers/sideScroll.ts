@@ -6,7 +6,6 @@ export interface SideScroll {
   overflow: number;
 }
 
-// Finds stray sideways scrollbars, and content cut off by a vertical scroller's clipped sides, inside `root`.
 export const measureSideScroll = (root: Locator): Promise<SideScroll[]> =>
   root.evaluate((el) => {
     const optedIn =
@@ -31,13 +30,11 @@ export const measureSideScroll = (root: Locator): Promise<SideScroll[]> =>
           overflow: node.scrollWidth - node.clientWidth,
         });
       } else if (overflowX === 'hidden' && scrollsY) {
-        // Pseudo-element tap areas are fine to clip; a real box past the edge is lost content.
         let worst = 0;
         for (const child of Array.from(node.querySelectorAll('*'))) {
           const box = child.getBoundingClientRect();
           if (box.width === 0 || getComputedStyle(child).position === 'fixed')
             continue;
-          // A box inside an inner scroller or clip is that box's business.
           let inner = false;
           for (
             let p = child.parentElement;

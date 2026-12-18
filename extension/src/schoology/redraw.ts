@@ -1,8 +1,5 @@
-// Redraws a picture the inbox can't take (SVG, BMP, or over 5 MB) as a PNG or JPEG, in the Schoology page.
-
 import { MAX_PICTURE_BYTES } from './payload';
 
-// The longest side after redrawing; plenty for a quiz picture on a projector.
 export const REDRAW_MAX_SIDE = 2000;
 
 const SVG_START =
@@ -13,7 +10,6 @@ export function looksLikeSvg(bytes: Uint8Array): boolean {
   return SVG_START.test(head);
 }
 
-/** The size to draw at: the picture's own, shrunk so neither side passes `max`. */
 export function fitWithin(
   width: number,
   height: number,
@@ -40,7 +36,6 @@ async function loadSvg(bytes: Uint8Array): Promise<HTMLImageElement> {
   }
 }
 
-// A bigger picture is refused before decoding, which would need gigabytes of memory.
 export const MAX_REDRAW_PIXELS = 50_000_000;
 
 const u16be = (b: Uint8Array, at: number) => (b[at] << 8) | b[at + 1];
@@ -50,7 +45,6 @@ const u32be = (b: Uint8Array, at: number) =>
 const i32le = (b: Uint8Array, at: number) =>
   b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24);
 
-/** Width and height from a PNG, GIF, BMP, JPEG or WebP header; null for anything else. */
 export function pictureSize(
   b: Uint8Array
 ): { width: number; height: number } | null {
@@ -99,7 +93,6 @@ export function pictureSize(
   return null;
 }
 
-/** A PNG for a drawing, a JPEG for a photo; null when the browser can't decode it. */
 export async function redrawPicture(
   bytes: Uint8Array
 ): Promise<Uint8Array | null> {
@@ -110,7 +103,6 @@ export async function redrawPicture(
   const source: CanvasImageSource & { width: number; height: number } = svg
     ? await loadSvg(bytes)
     : await createImageBitmap(new Blob([new Uint8Array(bytes)]));
-  // An SVG with no size of its own draws at a sensible width.
   const { width, height } = fitWithin(
     source.width || REDRAW_MAX_SIDE,
     source.height || REDRAW_MAX_SIDE
@@ -118,7 +110,6 @@ export async function redrawPicture(
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext('2d');
   if (!context) return null;
-  // JPEG has no transparency, so a clear background stays white rather than black.
   const draw = (white: boolean) => {
     context.clearRect(0, 0, width, height);
     if (white) {

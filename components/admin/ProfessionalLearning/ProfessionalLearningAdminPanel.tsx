@@ -47,7 +47,6 @@ const errorLine = (text: string) => (
   </p>
 );
 
-/** Who may build and run Professional Learning (PROFESSIONAL_LEARNING.md L17). */
 const RolesSection: React.FC<{ adminEmail: string }> = ({ adminEmail }) => {
   const [entries, setEntries] = useState<LearningRoleEntry[] | null>(null);
   const [email, setEmail] = useState('');
@@ -194,7 +193,6 @@ const RolesSection: React.FC<{ adminEmail: string }> = ({ adminEmail }) => {
   );
 };
 
-/** The position list and who holds each one (PROFESSIONAL_LEARNING.md L18). */
 const PositionsSection: React.FC = () => {
   const { showConfirm } = useDialog();
   const { config, error: loadFailed } = useLearningConfig(true);
@@ -482,7 +480,6 @@ const PositionsSection: React.FC = () => {
   );
 };
 
-/** The one shared tag list authors pick module tags from (L10). */
 const TagsSection: React.FC = () => {
   const { config, error: loadFailed } = useLearningConfig(true);
   const [name, setName] = useState('');
@@ -574,7 +571,6 @@ const TagsSection: React.FC = () => {
   );
 };
 
-/** Admin Settings > Organization > Professional Learning. */
 export const ProfessionalLearningAdminPanel: React.FC = () => {
   const { user } = useAuth();
   const adminEmail = user?.email?.toLowerCase() ?? '';

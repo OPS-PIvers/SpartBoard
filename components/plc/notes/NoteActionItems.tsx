@@ -44,7 +44,6 @@ interface NoteActionItemsProps {
   canEdit: boolean;
   onChange: (next: PlcActionItem[]) => void;
   currentUid: string;
-  /** Side panel: no heading, and assignee and due date sit under the text. */
   panel?: boolean;
 }
 
@@ -54,7 +53,6 @@ const NO_HANDLE: SortableListDragHandleProps = {
   isDragging: false,
 };
 
-/** Parse a date input value into ms at local midnight, or null. */
 function dateInputToMs(value: string): number | null {
   if (!value) return null;
   const [y, m, d] = value.split('-').map(Number);
@@ -62,7 +60,6 @@ function dateInputToMs(value: string): number | null {
   return new Date(y, m - 1, d).getTime();
 }
 
-/** Format ms as a date input value (local date), or ''. */
 function msToDateInput(ms: number | null | undefined): string {
   if (ms == null) return '';
   const d = new Date(ms);
@@ -78,7 +75,6 @@ const formatDue = (ms: number) =>
     day: 'numeric',
   });
 
-/** Due date shown as plain text; clicking it opens the browser's date picker. */
 const DueDateText: React.FC<{
   dueAt: number | null;
   overdue: boolean;
@@ -135,16 +131,6 @@ const DueDateText: React.FC<{
   );
 };
 
-/**
- * Per-note action item list — checkbox, inline text, assignee, due date, and
- * remove per row, plus an "add" input. Shared by every note kind (§7.4).
- *
- * Rows drag to reorder, and the stored array order is that manual order. Sort
- * and filter are a view over it, local to whoever set them: dragging is
- * therefore offered only under "Manual order", where what the user drags is
- * what gets written. A drag while filtered still works — the moved row lands
- * among its visible neighbours and the hidden rows keep their slots.
- */
 export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
   items,
   members,
@@ -161,7 +147,6 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     [members]
   );
   const [view, setView] = useState<ActionItemView>(DEFAULT_ACTION_ITEM_VIEW);
-  // Lazy-init so `Date.now()` isn't called impurely during render.
   const [now] = useState(() => Date.now());
   const emit = (next: PlcActionItem[]) =>
     onChange(pruneClearedActionItems(next, now));

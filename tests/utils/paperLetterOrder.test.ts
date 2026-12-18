@@ -1,6 +1,3 @@
-// A scan is only right when bubble N means the option the student read as letter N. Every print mode
-// must agree on that across the client planner, the server planner and the import read-back.
-
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { PaperBatch, QuizQuestion } from '@/types';
 import { planPaperBatch as clientPlan } from '@/utils/paperSheetPlan';
@@ -57,10 +54,6 @@ const base = {
   createdAt: 0,
 };
 
-/**
- * Every way a stack can print, and the order the student reads each question's letters in.
- * Add a row for any new print mode: a mode whose sheet carries no options letters from the teacher's own copy.
- */
 const MODES: {
   name: string;
   input: Partial<Parameters<typeof clientPlan>[0]>;
@@ -90,9 +83,7 @@ const MODES: {
 
 type PlanInput = Parameters<typeof clientPlan>[0];
 
-/** Plan inputs that change what students read their letters from; each needs a MODES row. */
 type ChangesWhatStudentsRead = 'answersOnly' | 'sheetLayout' | 'choiceOrder';
-/** Plan inputs that don't. A new input must be added to one of these two lists. */
 type LettersUnaffected =
   | 'batchId'
   | 'quizId'
@@ -122,7 +113,6 @@ describe('paper letters match what the student read, in every print mode', () =>
           ...base,
           ...(mode.input.answersOnly ? { answersOnly: true as const } : {}),
         });
-        // The server has no own-paper door; its letters match wherever both plan.
         if (mode.input.choiceOrder) return;
         expect(server.batch.choiceOrder).toEqual(batch.choiceOrder);
       });
@@ -130,7 +120,6 @@ describe('paper letters match what the student read, in every print mode', () =>
       for (const q of QUESTIONS) {
         it(`reads "${q.id}" back in the order the student saw`, () => {
           const read = printedOptionsFor(batch, q, q.id);
-          // A bare-letter question prints A, B, C in order whatever the mode.
           const seen = lettersAreBare(q)
             ? [...read].sort()
             : mode.studentReads(q, batch);

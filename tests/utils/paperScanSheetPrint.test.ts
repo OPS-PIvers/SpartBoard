@@ -167,7 +167,6 @@ describe('buildScanSheetPageHtml', () => {
     const firstPatch = html.indexOf('fill="#fff"/>');
     expect(firstPatch).toBeGreaterThan(0);
     expect(firstPatch).toBeLessThan(html.indexOf(CHECK));
-    // Page 1 of the fixture holds 10 rows: 7 right, 3 wrong.
     expect(glyphCount(html, CHECK)).toBe(7);
     expect(glyphCount(html, CROSS)).toBe(3);
     expect(html.split('<circle').length - 1).toBe(10);
@@ -232,9 +231,7 @@ describe('buildScanSheetPageHtml', () => {
       expect(m, `ring on row ${row.label}`).not.toBeNull();
       const r = Number(m?.[1]);
       const w = Number(m?.[2]);
-      // Outside the printed bubble and a heavy pencil fill.
       expect(r - w / 2).toBeGreaterThan(BUBBLE_DIAMETER_MM / 2 + 0.4);
-      // Never reaches the right-aligned question number left of bubble A.
       expect(cx - r - w / 2).toBeGreaterThan(
         row.originMm.x + NUMBER_WIDTH_MM - 2 + 0.8
       );
@@ -273,7 +270,6 @@ describe('buildScanSheetPageHtml', () => {
     expect(html).toContain('viewBox="0 0 215.9 279.4"');
     expect(html).toContain('Strong claim.');
     expect(html).toContain('Which gas do plants take in?');
-    // Markup draws last, over the marks.
     expect(html.lastIndexOf('<svg')).toBeGreaterThan(html.indexOf('scan-fb'));
   });
 
@@ -296,7 +292,6 @@ describe('buildScanSheetPageHtml', () => {
     expect(html).toContain('…');
     expect(html).not.toContain('word299');
     expect(html).toMatch(/\+\d+ more in the report/);
-    // The note wraps at 10 pt, so its two lines fit under the cut comments.
     const col =
       /<div class="scan-fb"[^>]*max-height:([\d.]+)mm[^>]*>(.*)<\/div>/.exec(
         html
@@ -316,7 +311,6 @@ describe('buildScanSheetPageHtml', () => {
     const base = scanPageMaps()[0];
     const w1 = base.items.find((i) => i.questionId === 'w1');
     if (!w1 || w1.kind !== 'written') throw new Error('fixture');
-    // A second written box 28 mm below leaves the column about five lines.
     const next = {
       ...w1,
       questionId: 'w-next',

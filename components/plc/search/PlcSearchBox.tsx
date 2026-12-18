@@ -1,26 +1,3 @@
-/**
- * PlcSearchBox — the per-PLC search box mounted in the PlcDashboard header
- * (PRD §6.4, Decision 4.3 — defer the ⌘K palette).
- *
- * A debounced text input with a grouped, keyboard-navigable results dropdown that
- * searches across the team's assessments, synced quizzes + video activities, shared
- * notes, Google docs, and shared boards. Matching + ranking is the pure
- * `searchPlcRecords` logic (see `plcSearchIndex.ts`); reading the loaded slices +
- * the on-demand boards query is the `usePlcSearch` selector (see `usePlcContext`).
- * Selecting a result navigates to that result's rail section.
- *
- * Accessibility (WCAG AA):
- *   - The input is an ARIA combobox (`role="combobox"`, `aria-expanded`,
- *     `aria-controls`, `aria-activedescendant`) over a `listbox` of `option`s.
- *   - Arrow Up/Down move the active option, Enter selects it, Escape closes.
- *   - Result count changes are announced via an `aria-live="polite"` region.
- *   - The input is `aria-label`led; the clear button has an `aria-label`.
- *
- * This lives on the PLC header's BLUE gradient surface, so the collapsed input uses
- * a translucent-white treatment; the open dropdown is a standard white card on the
- * light app surface and uses the light-surface text palette.
- */
-
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -48,16 +25,12 @@ import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface PlcSearchBoxProps {
-  /** The active PLC's id — targets the on-demand boards subscription. */
   plcId: string;
-  /** Navigate to a rail section (the dashboard's `handleNavigateSection`). */
   onNavigate: (section: PlcSectionId) => void;
 }
 
-/** Debounce window for the live query (calm; avoids re-ranking on every keypress). */
 const SEARCH_DEBOUNCE_MS = 150;
 
-/** Icon per searched-record kind. */
 const KIND_ICONS: Record<PlcSearchKind, LucideIcon> = {
   assessment: ClipboardList,
   quiz: BookOpen,
@@ -67,7 +40,6 @@ const KIND_ICONS: Record<PlcSearchKind, LucideIcon> = {
   board: LayoutDashboard,
 };
 
-/** i18n key + default for each result group's section heading. */
 const SECTION_HEADINGS: Record<
   PlcSearchSection,
   { key: string; defaultValue: string }
@@ -102,21 +74,16 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
   const liveId = `${baseId}-live`;
   const optionId = (index: number) => `${baseId}-opt-${index}`;
 
-  // Clamp the active index whenever the result set shrinks/grows (computed during
-  // render — no effect — per the house "adjusting state while rendering" rule).
   const clampedActiveIndex =
     flat.length === 0 ? 0 : Math.min(activeIndex, flat.length - 1);
   if (clampedActiveIndex !== activeIndex) setActiveIndex(clampedActiveIndex);
 
-  // Show the dropdown only when focused/open AND the query is long enough to have
-  // produced something (or boards are still loading for a long-enough query).
   const hasQuery = debouncedQuery.trim().length >= 2;
   const showDropdown = open && hasQuery;
   const showEmpty = showDropdown && flat.length === 0 && !loadingBoards;
 
   useClickOutside(containerRef, () => setOpen(false));
 
-  // Stable map from flat index → result for keyboard selection.
   const flatByIndex = useMemo(() => flat, [flat]);
 
   const selectResult = (result: PlcSearchResult) => {
@@ -156,7 +123,6 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
     }
   };
 
-  // The polite live-region message announcing the result count.
   const liveMessage = !hasQuery
     ? ''
     : loadingBoards && flat.length === 0
@@ -284,8 +250,6 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
                               role="option"
                               aria-selected={isActive}
                               onMouseDown={(e) => {
-                                // Keep focus on the input (don't blur-close before
-                                // the click handler runs).
                                 e.preventDefault();
                                 selectResult(result);
                               }}

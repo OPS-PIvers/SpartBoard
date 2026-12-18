@@ -1,13 +1,11 @@
-// Singleton-like Audio Manager to prevent performance issues and ensure SSR safety
 let audioCtx: AudioContext | null = null;
 
-// Add type definition for webkitAudioContext
 interface CustomWindow extends Window {
   webkitAudioContext: typeof AudioContext;
 }
 
 export const getAudioCtx = () => {
-  if (typeof window === 'undefined') return null; // Guard against SSR/non-browser env
+  if (typeof window === 'undefined') return null;
   if (!audioCtx) {
     const AudioContextClass =
       window.AudioContext ||
@@ -33,7 +31,6 @@ export const playTimerAlert = (sound: string) => {
     const ctx = getAudioCtx();
     if (!ctx) return;
 
-    // Ensure context is running (though resumeAudio should be called on interaction)
     if (ctx.state === 'suspended') {
       // We can't await here easily without making this async, but the oscillator start might fail or be silent.
       // Usually resume is called on user interaction beforehand.

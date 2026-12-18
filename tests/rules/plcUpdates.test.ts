@@ -1,6 +1,3 @@
-// Rules for team updates, their acks and the team calendar URL (TEAMS_REDESIGN T27, T28).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

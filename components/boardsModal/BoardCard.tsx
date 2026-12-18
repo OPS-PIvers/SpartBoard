@@ -16,21 +16,12 @@ import { Spinner } from '@/components/common/Spinner';
 interface BoardCardProps {
   board: Dashboard;
   isSelected: boolean;
-  // Set when the card is rendered inside the "All Boards" view and the
-  // Board lives in a Collection. Renders a small folder-icon + name badge
-  // so the user can see at a glance which Collection each Board belongs to.
-  // null when in a Collection-scoped view (every Board there shares the
-  // header Collection already) or when the Board is at root.
   collectionBadge?: { name: string; color?: string } | null;
   canShare: boolean;
-  // True while a duplicate of this board is in-flight. Disables the
-  // Duplicate button and swaps its icon for a spinner so rapid clicks
-  // don't queue multiple copies.
   isDuplicating?: boolean;
   onClick: () => void;
   onToggleSelect: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
-  /** Opens the board's action menu under the Edit button. */
   onEdit: (anchor: HTMLElement) => void;
   onDuplicate: () => void;
   onShare: () => void;
@@ -60,7 +51,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
     setNodeRef: setDragRef,
     isDragging,
   } = useDraggable({ id: dndId });
-  // Droppable too, so other boards can be dropped before/after this one.
   const { setNodeRef: setDropRef } = useDroppable({ id: dndId });
   const setNodeRef = (node: HTMLDivElement | null) => {
     setDragRef(node);
@@ -73,10 +63,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
     ? new Date(board.updatedAt).toLocaleDateString()
     : '—';
 
-  // Border accent for boards that live in a Collection — visually ties
-  // the card to its parent. Multi-select still wins outright (deliberate
-  // in-modal user action). Active state intentionally has no border
-  // treatment — the active board is implicit context the user already has.
   const borderColor =
     !isSelected && collectionBadge?.color ? collectionBadge.color : undefined;
   const useCollectionBorder = Boolean(borderColor);
@@ -259,8 +245,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            // Action toasts + rolls back on failure; .catch keeps the
-            // rethrow from surfacing as an unhandled rejection.
             const op = board.isPinned
               ? unpinBoard(board.id)
               : pinBoard(board.id);
@@ -284,10 +268,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
   );
 };
 
-// Lightweight visual stand-in rendered inside DndContext's <DragOverlay>
-// while a Board is being dragged. Mirrors the real card's silhouette
-// (border + name + optional Collection badge) without any DnD wiring,
-// click handlers, or buttons — those would be inert and confusing here.
 export const BoardCardDragPreview: React.FC<{
   board: Dashboard;
   collectionBadge?: { name: string; color?: string } | null;

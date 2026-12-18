@@ -1,6 +1,5 @@
 import { runLineCountGuard } from './helpers/lineCountGuard';
 
-// Fails on a new hand-built anchored panel; use Popover from components/common (or OverflowMenu for a menu).
 const ANCHORED_INLINE =
   /absolute[^"\n]*(top-full|bottom-full|mt-|right-0|left-0)/;
 

@@ -1,5 +1,3 @@
-// The My Classes "View Student Page" preview on fixture sessions at /class-student-page-dev (dev and auth-bypass builds only).
-
 import React from 'react';
 import type {
   ActivityWallSession,

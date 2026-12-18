@@ -8,15 +8,12 @@ export interface NoiseRun {
 }
 
 export interface NoiseSession {
-  /** Seconds spent at each poster level. */
   seconds: number[];
-  /** Run-length timeline, one entry per stretch at the same level. */
   runs: NoiseRun[];
   alerts: number;
 }
 
 const BLIP_SECONDS = 3;
-// Keeps the timeline small on an all-day session; the oldest runs merge first.
 export const MAX_RUNS = 300;
 
 const emptySession = (): NoiseSession => ({
@@ -37,7 +34,6 @@ export const addSample = (
   if (last?.level === level) {
     runs[runs.length - 1] = { level, seconds: last.seconds + 1 };
   } else if (last && before?.level === level && last.seconds < BLIP_SECONDS) {
-    // A brief blip between two stretches at one level folds into them.
     runs.splice(-2, 2, { level, seconds: before.seconds + last.seconds + 1 });
   } else {
     runs.push({ level, seconds: 1 });
@@ -52,10 +48,8 @@ export const addSample = (
   return { ...session, seconds, runs };
 };
 
-/** In-memory record of how loud the room was, one sample a second while listening. */
 export const useNoiseSession = (listening: boolean, currentLevel: number) => {
   const [session, setSession] = useState(emptySession);
-  // A hidden tab freezes the meter, so its frozen level is not recorded.
   const visible = usePageVisible();
   const active = listening && visible;
   const sample = useEffectEvent(() => {

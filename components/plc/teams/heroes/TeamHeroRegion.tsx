@@ -1,5 +1,3 @@
-// The landing page hero: dispatches the pinned item or the type's default rule to its renderer.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { getPlcGroupType, type Plc, type TeamPageId } from '@/types';

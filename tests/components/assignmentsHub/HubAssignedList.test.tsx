@@ -191,7 +191,6 @@ describe('HubAssignedList', () => {
     expect(screen.getByText('Volcano Video')).toBeInTheDocument();
     expect(screen.getByText('Spanish Verbs')).toBeInTheDocument();
     expect(screen.getByText('kind:video-activity')).toBeInTheDocument();
-    // The ended legacy quiz sits in the Finished section, open by default.
     expect(screen.getByText('Fractions Quiz')).toBeInTheDocument();
     expect(screen.getByText('kind:quiz')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
@@ -213,13 +212,11 @@ describe('HubAssignedList', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
       await Promise.resolve();
     });
-    // The single line's class key, as the Quiz tab passes it.
     expect(openClass).toHaveBeenCalledWith('');
   });
 
   it('Flashcards closes through the shared class actions, and the title picks the row', async () => {
     const onSelect = renderList([row('f1', 'flashcards')]);
-    // Close lives in the row's panel; the menu keeps whole-assignment items.
     expect(menuItems()).toEqual(['Move to Finished']);
     fireEvent.click(screen.getByRole('button', { name: /Details for/ }));
     await act(async () => {

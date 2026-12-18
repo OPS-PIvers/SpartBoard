@@ -1,6 +1,5 @@
 import type { SubLaunchedSessionFields } from '@/types';
 
-/** "Launched by {sub} · {day}", or an empty string when there is no stamp. */
 export function launchedBySubLabel(
   launchedBy: SubLaunchedSessionFields['launchedBy'],
   at?: number | null

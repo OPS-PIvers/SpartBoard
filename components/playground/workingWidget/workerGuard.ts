@@ -1,8 +1,5 @@
-// Runs the Playground network guard inside workers; both functions are sent as source text, so they use nothing from outside.
-
 type Ctor = new (...args: unknown[]) => object;
 
-/** The parts of a window or worker scope the worker guard patches. */
 export interface WorkerGuardScope {
   fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
   XMLHttpRequest?: { prototype: XMLHttpRequest };
@@ -12,7 +9,6 @@ export interface WorkerGuardScope {
   SharedWorker?: unknown;
 }
 
-/** Patches a worker scope so writes, Drive calls and foreign sockets fail, and wraps the workers it starts. */
 export function guardWorkerScope(
   scope: WorkerGuardScope,
   scriptUrl: string,
@@ -32,7 +28,6 @@ export function guardWorkerScope(
     'sheets.googleapis.com',
     'slides.googleapis.com',
   ];
-  // A worker started from a blob has a blob address, so relative paths resolve against the real script.
   const resolve = (url: unknown): string => {
     try {
       return new URL(String(url), scriptUrl).href;
@@ -62,7 +57,6 @@ export function guardWorkerScope(
     }
   };
 
-  // Built workers read self.location.href for import.meta.url, so it names the real script, not the blob.
   try {
     Object.defineProperty(scope, 'location', {
       configurable: true,
@@ -163,7 +157,6 @@ export function guardWorkerScope(
   });
 }
 
-/** The source of a worker that guards itself, then runs the script at href, holding messages until it has loaded. */
 export function workerBootstrap(
   guardSource: string,
   bootSource: string,
@@ -172,7 +165,6 @@ export function workerBootstrap(
   channel: string
 ): string {
   const text = JSON.stringify;
-  // A block keeps these names out of a classic worker's global scope, where the real script runs.
   const guard = [
     '{',
     `const boot = ${bootSource};`,

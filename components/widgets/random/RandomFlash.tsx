@@ -2,11 +2,6 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useGlobalStyle } from '@/context/dashboardCanvasStore';
 import { findFittingFontSize } from './randomFlashFit';
 
-/**
- * Placeholder text shown when no winner has been picked yet. Exported so the
- * sizing formula in RandomWidget can match its width to this exact string —
- * keep the two in sync if this is ever translated or replaced.
- */
 export const RANDOM_FLASH_PLACEHOLDER = 'Ready?';
 
 interface RandomFlashProps {
@@ -42,16 +37,11 @@ export const RandomFlash: React.FC<RandomFlashProps> = ({
 
   const fontStyle = typeof fontSize === 'number' ? `${fontSize}px` : fontSize;
 
-  // Defensive: this component only renders strings. If stale state ever hands
-  // us an array (e.g., RandomGroup[] from a prior 'groups' run), fall back to
-  // the idle label rather than crashing React with "Objects are not valid as
-  // a React child".
   const label =
     typeof displayResult === 'string' && displayResult.length > 0
       ? displayResult
       : RANDOM_FLASH_PLACEHOLDER;
 
-  // Settled names are measured to fill the box; spinning keeps the stable roster-wide size.
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (isSpinning || !box) return;
@@ -65,7 +55,6 @@ export const RandomFlash: React.FC<RandomFlashProps> = ({
         box.clientHeight -
         parseFloat(cs.paddingTop || '0') -
         parseFloat(cs.paddingBottom || '0');
-      // A throwaway copy so the measuring text never sits in the DOM between fits.
       const measurer = document.createElement('span');
       measurer.className = TEXT_CLASS;
       Object.assign(measurer.style, TEXT_STYLE, MEASURER_STYLE);
@@ -95,9 +84,7 @@ export const RandomFlash: React.FC<RandomFlashProps> = ({
     };
   }, [label, isSpinning, globalStyle.fontFamily]);
 
-  // Cap by line count so wrapped names fit the flash area's height.
   const words = label.trim().split(/[ \t\n\r\f\v]+/);
-  // While spinning keep the roster-wide size so the font doesn't jump each tick.
   const lines = isSpinning ? 1 : words.length;
   const fitted =
     lines > 1
@@ -114,7 +101,6 @@ export const RandomFlash: React.FC<RandomFlashProps> = ({
           : 'scale-100 text-brand-blue-primary drop-shadow-xl'
       }`}
       style={{
-        // Only multi-word names measure against this box; single words keep the widget's units.
         containerType: lines > 1 ? 'size' : undefined,
         height: '100%',
         padding: 'min(12px, 2.5cqmin)',

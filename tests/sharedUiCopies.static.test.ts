@@ -3,7 +3,6 @@ import { execFileSync } from 'child_process';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a new copy of a shared UI piece appears: toasts, clipboard copy, the class picker, CSV parsing, MM:SS.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const filesMatching = (pattern: string): string[] => {

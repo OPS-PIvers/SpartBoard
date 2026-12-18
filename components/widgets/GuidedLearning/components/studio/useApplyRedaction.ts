@@ -10,7 +10,6 @@ import {
 } from '../../utils/redactImage';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 
-/** Bakes blur areas into the current slide: download, redact, upload, replace. */
 export function useApplyRedaction(state: GuidedLearningEditorController) {
   const { t } = useTranslation();
   const dialog = useContext(DialogContext);

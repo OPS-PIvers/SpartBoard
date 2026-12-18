@@ -10,7 +10,6 @@ import { PaperPrintModal } from '@/components/widgets/QuizWidget/components/Pape
 import type { PaperBatch } from '@/types';
 import type { CaseloadPaperCopy } from '@/utils/supportStaff/caseload';
 
-/** The teacher's own print dialog for this one student's copy, saved to the teacher's stacks. */
 export const CaseloadPaperPrint: React.FC<{
   copy: CaseloadPaperCopy;
   onSave: (batch: PaperBatch) => Promise<void>;
@@ -29,7 +28,6 @@ export const CaseloadPaperPrint: React.FC<{
       onSaveBatch={(batch) =>
         onSave({
           ...batch,
-          // A question subset grades only the questions this copy printed.
           ...(pick.questionIds && !batch.versions
             ? {
                 versions: [

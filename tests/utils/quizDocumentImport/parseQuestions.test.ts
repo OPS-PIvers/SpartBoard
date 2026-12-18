@@ -1,9 +1,3 @@
-/**
- * Parser fixtures for the layouts a real classroom test actually uses
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D2). Every case here is "what the
- * document said", never a guess: a question the reader can't type comes back
- * as written-response with a warning rather than an invented key.
- */
 import { describe, it, expect } from 'vitest';
 import {
   parseQuestionLines,
@@ -123,7 +117,6 @@ A. First
 C. Not second
 2. Next?`)
     );
-    // `C.` cannot follow `A.`, so it continues the option above it.
     expect(q.options).toHaveLength(1);
     expect(q.options[0].text).toBe('First C. Not second');
   });
@@ -200,9 +193,6 @@ B. Venus`)
 
 describe('a key for a question that parsed with no choices', () => {
   it('says the choices were probably missed (deferred from #3219)', () => {
-    // The document answered question 2, so it had choices there. Reading it
-    // as written-response silently would leave the teacher wondering why one
-    // question came out the wrong type on a test where the rest are fine.
     const [, second] = parseQuestionLines(
       lines(`1. Which planet is closest to the sun?
 A. Mercury

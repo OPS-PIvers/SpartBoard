@@ -1,4 +1,3 @@
-// Rules tests for the orgId sign-in claim: it grants nothing on its own, so a fake second district stays out of Orono and vice versa.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -76,10 +75,8 @@ const as = (uid: string, email: string, orgId?: string) =>
       ...(orgId ? { orgId } : {}),
     })
     .firestore();
-// A claim naming Orono on a non-Orono address: the server never mints this, and the rules must not trust it.
 const asForged = () => as('forged-uid', OTHER_EMAIL, ORONO);
 
-// Each case runs with and without the claim: the outcome must not change.
 describe.each([
   ['with the orgId claim', true],
   ['without the orgId claim', false],

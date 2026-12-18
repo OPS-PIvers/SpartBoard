@@ -1,6 +1,3 @@
-// A quiz session and a Video Activity session never share an id, so a PIN token can't cross kinds (Claude Security 4m1d).
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

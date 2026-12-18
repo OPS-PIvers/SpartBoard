@@ -1,19 +1,3 @@
-/**
- * PlcMentionPicker — the @mention autocomplete popover for the comment composer
- * (Decision 2.6). Given the active `@`-query and the PLC member list, it renders
- * a keyboard-navigable list of matching teammates. The parent owns the textarea
- * + the query parsing; this component is presentational + interaction-only.
- *
- * Accessibility: rendered as an ARIA listbox; the active option is tracked via
- * `aria-activedescendant` on the textarea (managed by the parent) and reflected
- * here via `activeIndex`. Each option is a button with a focus ring; clicking or
- * pressing Enter on the highlighted row selects it.
- *
- * This sits on the PLC's LIGHT surface (white cards on slate-50), so the muted
- * text uses the light-surface palette (`text-slate-500`), per the project's
- * dark-vs-light contrast guidance.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MentionCandidate } from './mentionUtils';
@@ -24,7 +8,6 @@ interface PlcMentionPickerProps {
   activeIndex: number;
   onSelect: (candidate: MentionCandidate) => void;
   onHoverIndex: (index: number) => void;
-  /** id prefix so the parent can wire `aria-activedescendant`. */
   idPrefix: string;
 }
 
@@ -72,8 +55,6 @@ export const PlcMentionPicker: React.FC<PlcMentionPickerProps> = ({
               id={`${idPrefix}-opt-${index}`}
               role="option"
               aria-selected={isActive}
-              // Use onMouseDown (not onClick) so the textarea doesn't blur and
-              // dismiss the popover before the selection handler runs.
               onMouseDown={(e) => {
                 e.preventDefault();
                 onSelect(candidate);

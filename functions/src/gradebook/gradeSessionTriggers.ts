@@ -1,4 +1,3 @@
-// The grade index session triggers only queue a recompute, so they load none of the grading code.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from '../firebaseAdmin';
@@ -46,7 +45,6 @@ export async function guarded(
   }
 }
 
-/** Session handler body: a relevant change queues a whole-session recompute. */
 export async function handleSessionWrite(
   kind: GradeKind,
   event: WriteEvent

@@ -511,7 +511,6 @@ describe('assemblePaperScan on a page-map batch (layoutVersion 2)', () => {
     ]);
     expect(sheets[0].isBlank).toBe(false);
     expect(skipSheetPage(v2, sheets, 2)[0].written).toEqual([]);
-    // A resumed review keeps only the first page; the batch maps still know the rest.
     const [map1, map2] = v2.pageMaps ?? [];
     const twoPageMaps: PaperBatch = {
       ...v2,
@@ -542,7 +541,6 @@ describe('assemblePaperScan on a page-map batch (layoutVersion 2)', () => {
     const [skipped] = skipSheetPage(v2, sheets, 1);
     expect(skipped.isBlank).toBe(true);
     const [other] = skipSheetPage(v2, sheets, 2);
-    // Page 2 never arrived, but its rows are still left out rather than sent blank.
     expect(other.skippedRows).toEqual([1, 2]);
     expect(other.missingPages).toEqual([]);
     expect(other.flags).not.toContain('missing-page');

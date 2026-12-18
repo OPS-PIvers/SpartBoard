@@ -7,23 +7,18 @@ import {
 
 export interface GroupAccommodations {
   group: RosterGroup;
-  /** Members still on the roster, sorted as the roster is. */
   memberIds: string[];
-  /** The settings every member has in common. */
   shared: StudentOverride;
 }
 
 export interface StudentAccommodationSources {
-  /** Each group that gives this student something, with what it gives. */
   fromGroups: Array<{ group: RosterGroup; override: StudentOverride }>;
-  /** What this student has beyond their groups. */
   own: StudentOverride;
 }
 
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** What a group's members share; a group of one shares nothing, or that student's own settings would pass as the group's. */
 export const groupSharedOverride = (
   overrides: Record<string, StudentOverride>,
   memberIds: string[]
@@ -46,7 +41,6 @@ export const groupAccommodations = (
     };
   });
 
-/** Splits a student's settings into what their groups give and what is their own. */
 export const studentAccommodationSources = (
   studentId: string,
   groups: GroupAccommodations[],
@@ -88,7 +82,6 @@ export const studentAccommodationSources = (
 
 const MAX_SUPPORTS = 5;
 
-/** Gives students who join a group its shared settings, and takes them back from students who leave. */
 export const applyGroupMembershipChange = (
   overrides: Record<string, StudentOverride>,
   groupShared: StudentOverride,

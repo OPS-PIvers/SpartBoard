@@ -1,17 +1,3 @@
-/**
- * OverrideEditorRow — per-selected-student accommodation row for the M17
- * individual-assignment override editor (spec §5 B2, Decision 16).
- *
- * Collapsed: a chip strip summarizing the student's active overrides.
- * Expanded: a compact grid of controls — time multiplier, tab-warning
- * threshold, per-student window shift, and (quiz only) question subset,
- * per-question MC-option hider, and rubric swap. Emits a `StudentOverride`
- * via `onChange`; the parent (B1 picker / B3 assign flow) owns persistence.
- *
- * Reference cloned: `RubricScoringPanel`/`RubricBuilderPanel` (M12) for the
- * per-criterion/per-question row layout and light-surface card treatment.
- */
-
 import React, { useContext, useId, useMemo, useState } from 'react';
 import { MathText } from '@/components/common/MathText';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
@@ -45,18 +31,11 @@ export interface OverrideEditorQuestionOption {
   isCorrect: boolean;
 }
 
-/**
- * A question the override editor can target. `options` present ⇒ MC (hider
- * applies). `isWritten` true ⇒ free-response (rubric swap applies). A question
- * with neither (FIB/Matching/Ordering) is only selectable in the bare
- * question-subset picker — no per-question hider or rubric swap (F2 fix).
- */
 export interface OverrideEditorQuestion {
   id: string;
   label: string;
   options?: OverrideEditorQuestionOption[];
   isWritten?: boolean;
-  /** Each Modified version's wording, with Level 2's fallback applied. */
   levelText?: { 1?: string; 2?: string };
 }
 
@@ -70,41 +49,26 @@ export interface OverrideEditorRowProps {
   studentName: string;
   override: StudentOverride;
   onChange: (next: StudentOverride) => void;
-  /** Quiz-only fields (subset picker, option hider, rubric swap, tab warning) render only when true. */
   quizMode?: boolean;
-  /** Flashcards Check: tab rules, a card subset (`questions` are the cards) and fewer answer choices. */
   flashcardsMode?: boolean;
-  /** Flashcards only. Shows "Answer choices" when the Check's Test uses multiple choice. */
   answerChoicesAvailable?: boolean;
   questions?: OverrideEditorQuestion[];
   rubrics?: Rubric[];
-  /** Other selected students eligible for "Copy overrides from". */
   peers?: OverrideEditorPeer[];
   defaultExpanded?: boolean;
-  /** Quiz only. Shows the "Read aloud" checkbox; the host resolves the 'quiz-read-aloud' gate. */
   readAloudAvailable?: boolean;
-  /** Quiz, Writing and the roster only. Shows "Speech to text"; the host resolves the 'speech-to-text' gate. */
   speechToTextAvailable?: boolean;
-  /** Quiz and Video Activity only; the row also needs the focus-sessions flag. */
   pageProtectionsAvailable?: boolean;
-  /** Writing only. Shows "Spelling help" (D22). */
   writingMode?: boolean;
-  /** Set false on standing-default surfaces (e.g. roster accommodations) where openAt/closeAt are absolute timestamps that must never be copied onto future assignments. */
   allowWindowShift?: boolean;
-  /** Controlled open state; uncontrolled when omitted. */
   expanded?: boolean;
   onExpandedChange?: (next: boolean) => void;
-  /** Extra read-only chips after the override summary (e.g. "Skipped"). */
   extraChips?: string[];
-  /** Rendered at the end of the open body. */
   footer?: React.ReactNode;
-  /** 'card' is the assign stepper's row: rounded-xl, slate chips, "No changes". 'row' is a hairline row with a plain-text summary. */
   appearance?: 'default' | 'card' | 'row';
-  /** Rendered beside the row's header button, e.g. a remove button. */
   trailing?: React.ReactNode;
 }
 
-/** `labelKey`/`labelDefault` are absent for the bare multiplier units (1.5x, 2x), which read the same in every locale. */
 const TIME_MULTIPLIER_OPTIONS: Array<{
   id: string;
   labelKey?: string;
@@ -134,7 +98,6 @@ const timeMultiplierIdForValue = (
 ): string =>
   TIME_MULTIPLIER_OPTIONS.find((opt) => opt.value === value)?.id ?? 'none';
 
-/** ms epoch <-> `<input type="datetime-local">` value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
   if (!ms) return '';
   const d = new Date(ms);
@@ -173,7 +136,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   const card = appearance === 'card';
   const row = appearance === 'row';
   const { t } = useTranslation();
-  // Read via context so a provider-less host denies instead of throwing.
   const authContext = useContext(AuthContext);
   const translationAvailable =
     authContext?.canAccessFeature?.('quiz-translation') === true;
@@ -187,7 +149,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   const { languages: enabledLanguages } =
     useQuizTranslationSettings(translationAvailable);
-  // A student already on a now-disabled code must still render their choice.
   const languageOptions = useMemo(() => {
     const codes = new Set(enabledLanguages.map((l) => l.code));
     if (override.language) codes.add(override.language);
@@ -199,10 +160,8 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   const [copySourceId, setCopySourceId] = useState('');
   const tabWarningInputId = useId();
   const tabAwayInputId = useId();
-  // Per-question ids, so each rubric select is named by its own question.
   const rubricSelectIdBase = useId();
 
-  // Quiz and Flashcards share the tab rules and the subset picker.
   const tabRules = quizMode || flashcardsMode;
   const totalQuestions = tabRules ? questions.length : undefined;
   const chips = [
@@ -219,7 +178,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   const handleCopy = () => {
     const source = peers.find((p) => p.id === copySourceId);
     if (!source) return;
-    // Deep clone so the two rows never share nested references.
     onChange(structuredClone(source.override));
   };
 
@@ -238,7 +196,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
     question: OverrideEditorQuestion,
     option: OverrideEditorQuestionOption
   ) => {
-    // Never allow hiding the correct answer — enforced here regardless of UI state.
     if (option.isCorrect) return;
     const current = override.hiddenOptionIdsByQuestion ?? {};
     const forQuestion = current[question.id] ?? [];
@@ -647,8 +604,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                       : ''
                   }
                   onChange={(e) => {
-                    // `min` only gates form validation, so clamp here: a 0 or
-                    // negative threshold would reach the live quiz session.
                     const n = Number.parseInt(e.target.value, 10);
                     patch({
                       tabWarningThreshold: Number.isFinite(n)
@@ -880,10 +835,6 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                       : overrideValue
                         ? overrideValue.id
                         : '';
-                  // A stored snapshot whose source rubric is gone from the
-                  // library (edited away, deleted, or copied from a peer) still
-                  // needs an option, or the select would silently read
-                  // "Default" while the override says otherwise.
                   const storedSnapshot =
                     overrideValue && overrideValue !== 'points'
                       ? overrideValue

@@ -1,12 +1,9 @@
 import type { PdfPageStroke, Point } from '@/types';
 
-/** Four decimals of the page width is under a tenth of a pixel on a 4K screen. */
 const round = (n: number) => Math.round(n * 10000) / 10000;
 
-/** Points closer than this many screen pixels add size without changing the line. */
 export const MIN_POINT_GAP_PX = 1.5;
 
-/** Screen pixels inside the page box to page-width fractions, dropping near-duplicate points. */
 export function toPageStroke(
   page: number,
   color: string,
@@ -35,7 +32,6 @@ export function toPageStroke(
   };
 }
 
-/** Paints strokes onto a canvas whose drawing space is `pageWidthPx` wide (already scaled for the device). */
 export function paintStrokes(
   ctx: CanvasRenderingContext2D,
   strokes: readonly PdfPageStroke[],
@@ -80,7 +76,6 @@ export function paintStroke(
   ctx.globalCompositeOperation = 'source-over';
 }
 
-/** Drive file id from a Drive preview or view link, else null. */
 export function driveFileIdFromUrl(url: string): string | null {
   const m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(url);
   if (m) return m[1];

@@ -8,7 +8,6 @@ const LABEL_STYLE = {
   fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
 } as const;
 
-/** The Results home's hero card: a label, the big number and a line under it. */
 export const ResultsSummaryCard: React.FC<{
   label: string;
   value: string;
@@ -52,7 +51,6 @@ export const ResultsSummaryCard: React.FC<{
   </div>
 );
 
-/** Score distribution bars over whole-number percents. */
 export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   scores,
 }) => (
@@ -115,13 +113,10 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   </div>
 );
 
-/** A Results home row that opens a drill-down screen; without `onClick` it is a plain tally row. */
 export const ResultsDrillRow: React.FC<{
   label: string;
   detail: string;
-  /** A muted line under the label. */
   secondary?: string;
-  /** 'danger' colors the detail rose, e.g. a miss count. */
   tone?: 'danger';
   onClick?: () => void;
   anchor?: TourAnchorAttrs;

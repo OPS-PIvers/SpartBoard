@@ -43,7 +43,6 @@ describe('changelog fragments', () => {
   });
 
   it('rebuilds the committed file when its newest entries and notes arrive as fragments', () => {
-    // Before: the top entries and notes were edited into the shared file. After: each came from its own PR file.
     const notes = current.widgetNotes ?? [];
     const base = {
       ...current,

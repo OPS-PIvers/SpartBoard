@@ -12,15 +12,10 @@ const HOVER_CSS = `[${HOVER_ATTR}]{outline:2px solid #2d3f89!important;outline-o
 
 export interface Shooter {
   picking: () => boolean;
-  /** Turns Click to blur on or off and marks what was already picked on this page. */
   setPicking: (on: boolean, picks: readonly string[]) => void;
-  /** Picks or unpicks one element; true when it is now picked. */
   togglePick: (el: Element) => boolean;
-  /** Blurs the frame for one picture and resolves once that has painted. */
   shoot: (settings: BlurSettings, picks: readonly string[]) => Promise<void>;
-  /** Also blurs these elements (child frames that couldn't blur themselves) for the same picture. */
   cover: (els: readonly Element[]) => Promise<void>;
-  /** Takes the blur off again after the picture. */
   done: () => Promise<void>;
   dispose: () => void;
 }
@@ -30,7 +25,6 @@ const nextPaint = (win: Window) =>
     win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve()))
   );
 
-/** One frame's blur state while recording; `setPill` hides the Recording pill in the top frame. */
 export function createShooter(
   doc: Document,
   setPill: (shown: boolean) => Promise<void>
@@ -86,7 +80,6 @@ export function createShooter(
     },
     shoot: async (settings, picks) => {
       undo?.();
-      // The hover outline would show in the picture.
       const wasHovered = hovered;
       setHover(null);
       const blur = applyPageBlur(doc, settings, picks);

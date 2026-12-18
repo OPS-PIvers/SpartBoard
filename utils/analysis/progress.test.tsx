@@ -68,7 +68,6 @@ const col = (sessionId: string, at: number): AnalysisColumn => ({
   config: null,
 });
 
-// q1 and q2 share a day; q3 is a week later. Ann climbs 50 -> 95, Ben scores only on q3.
 const at: Record<string, number> = {
   q1: t0,
   q2: t0 + 3_600_000,

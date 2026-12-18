@@ -1,5 +1,3 @@
-// Building Hub landing page layout (T26), props only (mock: BuildingHubMock).
-
 import React from 'react';
 import { PAGE, Section } from '@/components/plc/redesignMockup/ui';
 import type { PlcUpdate, TeamCardId } from '@/types';
@@ -16,7 +14,6 @@ export interface BuildingHubViewProps {
   myUid: string;
   hero: React.ReactNode;
   heroLabel: string;
-  /** True when the hero already shows the calendar, so the card is skipped. */
   heroIsCalendar?: boolean;
   quickLinks: QuickLink[];
   latest: PlcUpdate[];
@@ -24,7 +21,6 @@ export interface BuildingHubViewProps {
   categories: ResourceCategory[];
   calendarUrl: string | undefined;
   calendarEmbed?: React.ReactNode;
-  /** The goals list; shown when the layout has the goals card. */
   goals?: React.ReactNode;
   onAllUpdates?: () => void;
   onAllResources?: () => void;

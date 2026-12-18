@@ -1,6 +1,5 @@
 import React from 'react';
 
-/** One hairline row with an icon, a name, a one-line detail and its controls on the right. */
 export const AdminSwitchRow: React.FC<{
   icon: React.ReactNode;
   title: string;

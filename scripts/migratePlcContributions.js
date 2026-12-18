@@ -89,7 +89,6 @@ function naiveGrade(question, studentAnswer) {
     if (normalize(studentAnswer) === normalize(question.correctAnswer)) {
       return maxPoints;
     }
-    // Optional variants the production grader supports.
     const variants = Array.isArray(question.correctAnswerVariants)
       ? question.correctAnswerVariants
       : [];
@@ -97,16 +96,10 @@ function naiveGrade(question, studentAnswer) {
       ? maxPoints
       : 0;
   }
-  // MA, Matching, Ordering — naive bootstrap returns 0; auto-publish from
-  // QuizResults will overwrite with canonical grading.
   return 0;
 }
 
 function resolveStudentDisplayName(response) {
-  // Migration doesn't have access to the per-teacher roster maps in this
-  // script (those live client-side in the dashboard). Use what's on the
-  // response: prefer recorded studentName if present, else the PIN
-  // fallback, else a generic.
   if (typeof response.studentName === 'string' && response.studentName.trim()) {
     return response.studentName.trim();
   }
@@ -179,17 +172,6 @@ function buildContribution(args) {
 }
 
 async function loadQuestions(db, assignment) {
-  // Prefer synced quiz canonical questions — that's where modern PLC
-  // quizzes keep their schema.
-  //
-  // For unsynced (copy-mode) assignments the migration can't recover the
-  // questions from Firestore — each teacher's `users/{uid}/quizzes/{quizId}`
-  // doc is metadata only; the actual question list lives in Drive (only
-  // reachable with the teacher's OAuth token, which this admin script
-  // doesn't have). Those assignments are skipped with reason
-  // `'no-questions-available'`; their PLC contributions get bootstrapped
-  // the next time the owning teacher opens her Results screen and the
-  // auto-publish path fires.
   const syncGroupId = assignment.sync?.groupId ?? null;
   if (syncGroupId) {
     const syncDoc = await db
@@ -246,10 +228,6 @@ async function migrateAssignment(db, plcId, memberUid, assignment, report) {
     });
     return;
   }
-  // The naive grader scores MA/Matching/Ordering as 0 (see naiveGrade above).
-  // Surface this so the operator knows which assignments will have wrong
-  // per-question stats until each teacher re-opens her Results screen
-  // (which triggers auto-publish + canonical grader).
   const ungradeableTypes = new Set();
   for (const q of questions) {
     if (q.type === 'MA' || q.type === 'Matching' || q.type === 'Ordering') {
@@ -413,10 +391,6 @@ async function main() {
       `\n⚠ ${report.partialGrading.length} assignment(s) contain MA/Matching/Ordering questions — the migration bootstrapped those at 0 points each. Teachers re-opening Results will overwrite with canonical grading via the auto-publish path. See report.partialGrading for the list.`
     );
   }
-  // Exit non-zero on errors so CI / cron / `&&`-chained shell scripts
-  // don't conclude "success" from a partially-failed migration. The
-  // report file is still written, so the operator can diff and decide
-  // whether to re-run with --plc=<id> to retry just the failed slice.
   if (report.errors.length > 0) {
     console.error(
       `\nFAILED: ${report.errors.length} error(s) — see report at ${outPath}.`

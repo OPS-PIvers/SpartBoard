@@ -1,10 +1,7 @@
-// Saves a Synced colleague's edit to another member's wall through saveSharedActivityWallV1.
-
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { ActivityWallLibraryEntry } from '@/types';
 
-/** The setup fields the server lets a colleague change; classes travel as the colleague's own list. */
 const EDITABLE_KEYS = [
   'title',
   'prompt',
@@ -38,7 +35,6 @@ export interface SharedWallEditRequest {
   ownerUid: string;
   activityId: string;
   changes: Partial<ActivityWallLibraryEntry>;
-  /** The colleague's own classes on the wall, sent only when they change. */
   myClassIds?: string[];
 }
 
@@ -49,7 +45,6 @@ const classIdsOf = (entry: ActivityWallLibraryEntry): string[] =>
       ? [entry.classId]
       : [];
 
-/** Classes a colleague can't change on someone else's wall, and whether they may add their own. */
 export interface SharedWallClassLock {
   locked: string[];
   canAdd: boolean;
@@ -63,12 +58,10 @@ export function sharedWallClassLock(
   const all = classIdsOf(entry);
   return {
     locked: all.filter((id) => !mine.includes(id)),
-    // A link-only wall stays link-only until its owner targets classes.
     canAdd: all.length > 0,
   };
 }
 
-/** Only what the colleague changed, so a save never overwrites the owner's other edits. */
 export function diffSharedWallEdit(
   before: ActivityWallLibraryEntry,
   after: ActivityWallLibraryEntry,

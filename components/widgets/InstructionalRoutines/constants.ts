@@ -16,7 +16,6 @@ import {
 } from '@/utils/timeToolClock';
 import { showsLibraryItem } from '@/utils/boardItemPicks';
 
-// Sorts by canonical grade-band order, not string order (digits sort before 'K').
 export function formatGradeLevelsLabel(gradeLevels: GradeLevel[]): string {
   if (gradeLevels.length === 0) return 'None';
   if (gradeLevels.length >= ALL_GRADE_LEVELS.length) return 'Universal';
@@ -26,13 +25,11 @@ export function formatGradeLevelsLabel(gradeLevels: GradeLevel[]): string {
     .join(', ');
 }
 
-// Saved routines hold a copy of the quick-tool config, so a running timer is stamped from its duration at launch.
 export function prepareLaunchConfig<T extends object>(
   type: string,
   config: T | undefined,
   now: number = Date.now()
 ): T | undefined {
-  // Routine steps are board content, so a launched library widget starts empty.
   if (showsLibraryItem(type)) return undefined;
   if (type !== 'time-tool' || !config) return config;
   const timer: Partial<TimeToolConfig> = config;

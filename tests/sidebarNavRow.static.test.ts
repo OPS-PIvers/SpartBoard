@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Main menu rows render through SidebarNavRow so every icon tile stays the same brand blue.
 const MENU_FILES = [
   'components/layout/sidebar/Sidebar.tsx',
   'components/layout/sidebar/SidebarGettingStarted.tsx',

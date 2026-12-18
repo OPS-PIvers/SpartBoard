@@ -1,4 +1,3 @@
-// Student Grades tab view model (docs/plans/shipped/GRADEBOOK.md D35, D36) and the teacher's Preview as student builder.
 import { formatScore } from '@/utils/formatScore';
 import {
   buildStudentGradeEntry,
@@ -25,7 +24,6 @@ export const STUDENT_GRADE_KIND_LABELS: Record<GradebookKind, string> = {
   writing: 'Writing',
 };
 
-/** What the Grades tab renders; the student's projection doc or a teacher preview. */
 export interface StudentGradesData {
   entries: Record<string, StudentGradeEntry & { updatedAt?: number }>;
   standards: StudentStandardEntry[] | null;
@@ -37,7 +35,6 @@ export interface StudentGradeRow extends StudentGradeEntry {
   updatedAt: number;
 }
 
-/** Rows with something to show, newest due date first. */
 export function studentGradeRows(data: StudentGradesData): StudentGradeRow[] {
   return Object.entries(data.entries)
     .map(([sessionId, e]) => ({
@@ -55,7 +52,6 @@ export function studentGradeRows(data: StudentGradesData): StudentGradeRow[] {
     );
 }
 
-/** The parts of a row whose change earns a New badge (D36). */
 export interface SeenMark {
   score: string | null;
   comment: string | null;
@@ -72,7 +68,6 @@ export function seenMarkOf(row: StudentGradeEntry): SeenMark {
   };
 }
 
-/** A new published score, a new shared comment or a new Missing flag since last viewed. */
 export function isNewRow(row: StudentGradeRow, seen: SeenMarks): boolean {
   const prev = seen[row.sessionId];
   const now = seenMarkOf(row);
@@ -128,7 +123,6 @@ export function formatPoints(points: number): string {
 }
 
 export interface PreviewInputs {
-  /** One student's index rows in one class. */
   rows: GradeIndexRow[];
   marksBySession: Record<string, GradebookMark | undefined>;
   columnsBySession: Record<string, GradebookColumnConfig | undefined>;
@@ -137,7 +131,6 @@ export interface PreviewInputs {
   now: number;
 }
 
-/** D26 Preview as student: the same projection the server writes, built from the teacher's data. */
 export function buildStudentGradesPreview(
   input: PreviewInputs
 ): StudentGradesData {
@@ -191,7 +184,6 @@ export interface TargetView {
   evidence: TargetEvidenceView[];
 }
 
-/** Learning targets view rows, with each piece of evidence named after its assignment. */
 export function studentTargets(data: StudentGradesData): TargetView[] {
   return (data.standards ?? []).map((s) => ({
     targetId: s.targetId,

@@ -1,4 +1,3 @@
-// The Language select every accommodations editor shows; opens the app's own list.
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -7,9 +6,7 @@ import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 export const AccommodationLanguageSelect: React.FC<{
   value: string | undefined;
   onChange: (language: string | undefined) => void;
-  /** Language codes to offer after the empty choice. */
   languages: readonly string[];
-  /** The empty choice's label, such as "English". */
   emptyLabel: string;
   anchor: TourAnchorAttrs;
 }> = ({ value, onChange, languages, emptyLabel, anchor }) => (

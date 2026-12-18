@@ -62,9 +62,7 @@ export const GeoboardTool: React.FC = () => {
   const handlePegClick = useCallback(
     (row: number, col: number) => {
       const peg = { row, col };
-      // Check if closing the polygon (clicked first peg again)
       if (activePegs.length >= 2 && pegsEqual(peg, activePegs[0])) {
-        // Close polygon
         const newBand: Band = {
           id: crypto.randomUUID(),
           pegs: activePegs,
@@ -75,7 +73,6 @@ export const GeoboardTool: React.FC = () => {
         setColorIdx((c) => c + 1);
         return;
       }
-      // Check if peg already in active selection
       if (activePegs.some((p) => pegsEqual(p, peg))) return;
       setActivePegs((prev) => [...prev, peg]);
     },

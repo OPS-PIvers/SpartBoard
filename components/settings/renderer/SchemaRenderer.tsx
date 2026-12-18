@@ -21,9 +21,7 @@ export type SchemaRendererProps = {
   ctx: FieldCtx;
   updateConfig: UpdateConfig;
   defaults?: Record<string, unknown>;
-  /** Which tab's groups to render (D8 order within the tab). Defaults to the Settings tab. */
   tab?: SettingsTab;
-  /** Rendered instead of nothing when the tab has no visible fields. */
   emptyFallback?: React.ReactNode;
 };
 

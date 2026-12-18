@@ -23,7 +23,6 @@ interface Props {
   inputClass: string;
 }
 
-/** Which widget, and which setting, a per-widget-type or per-field anchor points at. */
 export const TourWidgetFields: React.FC<Props> = ({
   tour,
   onChange,

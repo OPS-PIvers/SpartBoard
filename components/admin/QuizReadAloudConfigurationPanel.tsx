@@ -1,4 +1,3 @@
-// Admin card for quiz languages: read-aloud voices and translation (plan §7, D24).
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -54,14 +53,12 @@ const normalizeCap = (n: number): number => Math.max(0, Math.trunc(n));
 
 const formatChars = (n: number): string => n.toLocaleString();
 
-/** Read-aloud tags are regional (`es-US`); translation codes are bare (`es`). */
 const readAloudTagForCode = (code: string): string | undefined =>
   QUIZ_READ_ALOUD_LANGUAGES.find(
     ({ tag }) => tag.split('-')[0].toLowerCase() === code.toLowerCase()
   )?.tag;
 
 interface QuizReadAloudConfigurationPanelProps {
-  /** Notifies the host modal when this panel holds an unsaved draft. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -144,7 +141,6 @@ export const QuizReadAloudConfigurationPanel: React.FC<
     );
   }, []);
 
-  // Seed the draft from the first snapshot only; later snapshots never clobber edits.
   if (saved && !seeded) {
     setDraft(saved);
     setSeeded(true);
@@ -190,7 +186,6 @@ export const QuizReadAloudConfigurationPanel: React.FC<
     setError(null);
     try {
       const now = Date.now();
-      // Save is enabled by a translation-only edit too; don't rewrite read-aloud then.
       if (readAloudDirty) {
         await setDoc(
           doc(db, 'admin_settings', QUIZ_READ_ALOUD_SETTINGS_DOC),

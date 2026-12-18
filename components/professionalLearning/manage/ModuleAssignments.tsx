@@ -38,13 +38,11 @@ const toggleId = (list: string[], id: string, on: boolean) =>
 
 interface Props {
   module: Pick<LearningModule, 'id' | 'ownerEmail' | 'title'>;
-  /** A path is assigned the same way as a module (L20). */
   kind?: 'module' | 'path';
   config: LearningConfig;
   onClose: () => void;
 }
 
-/** Required assignments for one published module (L13): by position, building, or person, with an optional due date. */
 export const ModuleAssignments: React.FC<Props> = ({
   module,
   kind = 'module',
@@ -84,7 +82,6 @@ export const ModuleAssignments: React.FC<Props> = ({
     return true;
   };
 
-  // An email typed but not yet added with Enter or + still counts.
   const typed = draft.trim().toLowerCase();
   const people =
     typed && FULL_EMAIL.test(typed) && !emails.includes(typed)

@@ -1,16 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-// Regression: InviteAcceptance never re-armed its claim after the signed-in
-// user changed. A user who hit "Wrong account" (permission-denied), signed
-// out via the in-page button, and signed back in with the correct account
-// stayed stuck on the stale "Wrong account" card forever — claimRanRef.current
-// was already true and status.kind was already 'error', so the claim effect's
-// own guards (`if (claimRanRef.current) return;` / `if (status.kind !== 'idle')
-// return;`) permanently blocked a retry for the new account. Sibling
-// PlcInviteAcceptance.tsx already fixes this with a trackedUid reset; this
-// test reproduces the same scenario for InviteAcceptance.
-
 const mockClaim = vi.fn();
 let mockUser: { uid: string; email: string } | null = null;
 
@@ -60,7 +50,6 @@ describe('InviteAcceptance re-arms the claim after a user change', () => {
     });
     expect(mockClaim).toHaveBeenCalledTimes(1);
 
-    // User signs out, then back in with the correct account.
     mockUser = { uid: 'right-uid', email: 'right@example.com' };
     rerender(<InviteAcceptance />);
 

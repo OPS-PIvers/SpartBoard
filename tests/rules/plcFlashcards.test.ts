@@ -1,6 +1,3 @@
-// Rules for /plcs/{plcId}/flashcard_sets and /plcs/{plcId}/flashcard_results: reads only, clients cannot write (plcContentWriteV1 does).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

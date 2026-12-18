@@ -1,5 +1,3 @@
-// Screens 5a and 5b: Building Hub and Updates (T25 to T28).
-
 import React, { useState } from 'react';
 import {
   CalendarDays,

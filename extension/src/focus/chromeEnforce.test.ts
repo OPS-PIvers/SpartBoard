@@ -257,7 +257,6 @@ describe('createChromeEnforcer sync', () => {
     expect(c.rules()[0].condition.requestDomains).toContain('desmos.com');
     expect(windows[0].state).toBe('fullscreen');
 
-    // The student leaves fullscreen: the next sync covers the page instead of forcing it back.
     windows[0].state = 'normal';
     await e.sync(current);
     expect(windows[0].state).toBe('normal');
@@ -434,7 +433,6 @@ describe('createChromeEnforcer non-web pages', () => {
     const e = enforcer();
     e.opened(2);
     e.opened(3);
-    // Before any session: the link-opened tab shows a real page, which is recorded anyway.
     expect(
       await e.navigated(2, 'https://desmos.com/x', undefined, true, 'link')
     ).toBe(false);
@@ -449,7 +447,6 @@ describe('createChromeEnforcer non-web pages', () => {
       true
     );
     expect(c.removed).toEqual([2]);
-    // Typed, even as the opened tab's first load.
     expect(await e.navigated(3, 'about:blank', undefined, true, 'typed')).toBe(
       true
     );
@@ -568,7 +565,6 @@ describe('createChromeEnforcer navigated', () => {
       id: 1,
       props: { url: 'https://desmos.com/' },
     });
-    // The same address reported again by a later event is the same try.
     expect(
       await e.navigated(1, 'https://games.example/', undefined, true)
     ).toBe(false);
@@ -743,7 +739,6 @@ describe('createChromeEnforcer navigated', () => {
     expect(await e.navigated(1, 'https://desmos.com/x', undefined, false)).toBe(
       false
     );
-    // Another address inside the restore window is sent back and counted.
     expect(
       await e.navigated(1, 'https://games.example/', undefined, true)
     ).toBe(true);
@@ -765,7 +760,6 @@ describe('createChromeEnforcer navigated', () => {
     const e = enforcer();
     current = local(session());
     await e.navigated(1, 'https://desmos.com/a', undefined, true);
-    // Allowed short link seen before it commits, then its blocked target commits.
     await e.navigated(
       1,
       'https://desmos.com/go',

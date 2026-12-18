@@ -30,7 +30,6 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
   const isSelected = selectedCollectionId === node.id;
   const hasChildren = children.length > 0;
 
-  // Distinct from the grid card ids ('collection:') for the same Collection.
   const dndId = `tree:${node.id}`;
   const {
     attributes,
@@ -42,7 +41,6 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
   const dropMode = useDropMode(dndId);
   const isOver = dropMode === 'into';
 
-  // Combine drag + drop refs for this dual-purpose element.
   const setRef = (n: HTMLDivElement | null) => {
     setDragRef(n);
     setDropRef(n);
@@ -73,11 +71,6 @@ export const CollectionTreeNode: React.FC<CollectionTreeNodeProps> = ({
             e.stopPropagation();
             setIsExpanded((v) => !v);
           }}
-          // Stop pointerdown from reaching the dnd-kit drag listener
-          // on the outer wrapper. Without this, pressing the chevron
-          // would start a drag instead of toggling expansion (click
-          // stopPropagation doesn't cover pointer events that dnd-kit
-          // listens for).
           onPointerDown={(e) => e.stopPropagation()}
           aria-label={isExpanded ? 'Collapse' : 'Expand'}
           {...tourAttr('boards-modal.tree-expand')}

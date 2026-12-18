@@ -1,12 +1,9 @@
 import type { BaseSessionOptions, FocusLevel, StudentOverride } from '@/types';
 
-/** Global feature that gates copy, paste and print blocking and fullscreen (CHROME_EXTENSION.md F14). */
 export const PAGE_PROTECTIONS_FEATURE = 'focus-sessions' as const;
 
-/** Global feature that makes Focus mode work open only in a school Chrome profile. */
 export const SCHOOL_PROFILE_FEATURE = 'require-school-profile' as const;
 
-/** Session field stamped at assign time; absent without the flag. */
 export const schoolProfileSessionField = (
   flagOn: boolean
 ): Pick<BaseSessionOptions, 'requireSchoolProfile'> =>
@@ -26,7 +23,6 @@ type ProtectionOptions = Pick<
   'blockCopyPaste' | 'blockPrint' | 'focusLevel'
 >;
 
-/** Session fields stamped at assign time; with the flag print follows copy and paste, without it neither key is written. */
 export function pageProtectionSessionFields(
   flagOn: boolean,
   options: ProtectionOptions
@@ -40,7 +36,6 @@ export function pageProtectionSessionFields(
   };
 }
 
-/** Video Activity options bag: drops the protection keys without the flag; with it print follows copy and paste. */
 export function withPageProtectionGate<T extends ProtectionOptions>(
   flagOn: boolean,
   options: T
@@ -54,7 +49,6 @@ export function withPageProtectionGate<T extends ProtectionOptions>(
   return rest;
 }
 
-/** Whether a session asks for fullscreen; only with Focus mode on. */
 export const sessionRequiresFullscreen = (
   o: Pick<BaseSessionOptions, 'focusLevel' | 'tabWarningsEnabled'>
 ): boolean => o.focusLevel === 'lock' && o.tabWarningsEnabled !== false;
@@ -63,11 +57,9 @@ export interface PageProtections {
   blockClipboard: boolean;
   blockPrint: boolean;
   fullscreen: boolean;
-  /** The page opens only in a school Chrome profile. */
   schoolProfile?: boolean;
 }
 
-/** Whether a session asks for a school Chrome profile; only with Focus mode on. */
 export const sessionRequiresSchoolProfile = (
   o: Pick<BaseSessionOptions, 'requireSchoolProfile' | 'tabWarningsEnabled'>,
   override?: Pick<StudentOverride, 'skipSchoolProfile'>
@@ -76,7 +68,6 @@ export const sessionRequiresSchoolProfile = (
   o.tabWarningsEnabled !== false &&
   override?.skipSchoolProfile !== true;
 
-/** What the student page enforces: the per-student override wins over the session for copy, paste and print. */
 export function effectivePageProtections(
   session: Pick<
     BaseSessionOptions,

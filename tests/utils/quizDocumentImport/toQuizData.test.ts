@@ -51,7 +51,6 @@ describe('extractedToQuizData', () => {
     const [q] = data.questions;
     expect(q.needsKey).toBe(true);
     expect(q.correctAnswer).toBe('');
-    // Nothing is dropped — the teacher picks one in the review table.
     expect(q.incorrectAnswers).toEqual(['Blue', 'Green']);
   });
 
@@ -249,7 +248,6 @@ describe('extractedToQuizData — reliability fields (R9, R23, R25)', () => {
     });
     const data = extractedToQuizData(extracted);
     expect(data.questions[0].type).toBe('free-response');
-    // Its picture still comes in.
     expect(data.questions[0].stimulusIds).toContain('img-1');
     expect(data.questions[0].text).toBe(
       'Put them in order. A. second / B. first'
@@ -306,7 +304,6 @@ describe('extractedToQuizData — reliability fields (R9, R23, R25)', () => {
     expect(
       reviewExtrasFor(data)?.suggestedTargets.get(data.questions[0].id)
     ).toEqual({ code: 'ELT 1.1', label: 'I can x.' });
-    // Review edits hand back a copy; the extras must survive it.
     const edited = { ...data, questions: [] };
     expect(reviewExtrasFor(edited)?.suggestedTargets.size).toBe(1);
   });

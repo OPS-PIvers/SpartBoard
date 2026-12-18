@@ -23,7 +23,6 @@ import {
 
 export type TourEditorSaveState = 'saved' | 'saving' | 'error' | 'conflict';
 
-/** Delay after the last edit before the draft is written. */
 export const AUTOSAVE_MS = 800;
 export interface TourEditorSession {
   set: GuidedLearningSet;
@@ -32,26 +31,21 @@ export interface TourEditorSession {
   updateStep: (
     stepId: string,
     patch: Partial<GuidedLearningStep>,
-    /** Field name, so a run of keystrokes undoes in one step. */
     coalesce?: string
   ) => void;
-  /** Replaces a step's binding; undefined makes it a plain step. */
   setBinding: (
     stepId: string,
     binding: GuidedLearningTourBinding | undefined
   ) => void;
-  /** Inserts a step after `afterStepId` (or first when null) and selects it. */
   insertStepAfter: (
     afterStepId: string | null,
     step?: Partial<GuidedLearningStep>
   ) => GuidedLearningStep;
-  /** Inserts steps after `afterStepId` as one edit, listing their pictures' Storage paths on the set, and selects the last. */
   insertStepsAfter: (
     afterStepId: string | null,
     steps: GuidedLearningStep[],
     imagePaths?: string[]
   ) => void;
-  /** Stores a picture on the step if it is still bound to `anchor`; not an undoable edit. */
   setThumbnail: (
     stepId: string,
     thumbnail: GuidedLearningTourThumbnail
@@ -64,13 +58,10 @@ export interface TourEditorSession {
   canUndo: boolean;
   canRedo: boolean;
   saveState: TourEditorSaveState;
-  /** Writes any unsaved edits now; false when the draft could not be saved. */
   flush: () => Promise<boolean>;
-  /** True once another save won; this draft can no longer be saved. */
   isConflicted: () => boolean;
 }
 
-/** A new tour step: bound to nothing yet, waiting for its click. */
 export const newTourStep = (
   patch: Partial<GuidedLearningStep> = {}
 ): GuidedLearningStep => ({
@@ -87,7 +78,6 @@ export const newTourStep = (
 const stepOrder = (set: GuidedLearningSet) =>
   set.steps.map((s) => s.id).join('\n');
 
-/** The selection that keeps `stepId` selected in `next`, else the nearest step. */
 const reselect = (
   next: GuidedLearningSet,
   stepId: string | undefined,
@@ -98,7 +88,6 @@ const reselect = (
   return Math.min(Math.max(fallback, 0), Math.max(next.steps.length - 1, 0));
 };
 
-/** Applies an edit: history, selection, and a replay when the step order changed. */
 const applyEdit = (
   cur: TourEditTarget,
   next: GuidedLearningSet,
@@ -106,7 +95,6 @@ const applyEdit = (
 ): TourEditTarget => {
   const keepId = selectId ?? cur.set.steps[cur.selected]?.id;
   const selected = reselect(next, keepId, cur.selected);
-  // v2 replays only when a step before the selection moved, was added or went away.
   const upTo = Math.min(cur.selected, selected);
   const reordered = cur.v2
     ? stepOrder({ ...next, steps: next.steps.slice(0, upTo) }) !==
@@ -120,14 +108,12 @@ const applyEdit = (
   };
 };
 
-/** The board editor's draft: edits, undo, and debounced autosave to the set doc. */
 export function useTourEditorSession(): TourEditorSession | null {
   const target = useTourEditTarget();
   const history = useRef<TourHistory<GuidedLearningSet>>(newTourHistory());
   const [depth, setDepth] = useState({ past: 0, future: 0 });
   const [saveState, setSaveState] = useState<TourEditorSaveState>('saved');
 
-  // The last revision written, so each save conflicts with edits made elsewhere.
   const opened = getTourEdit()?.set ?? null;
   const saved = useRef<{ set: GuidedLearningSet | null; updatedAt?: number }>({
     set: opened,
@@ -162,7 +148,6 @@ export function useTourEditorSession(): TourEditorSession | null {
     []
   );
 
-  // The newest draft, kept after the editor closes so the closing save still has it.
   const lastSet = useRef<GuidedLearningSet | null>(opened);
 
   const save = useCallback(async (): Promise<boolean> => {
@@ -184,7 +169,6 @@ export function useTourEditorSession(): TourEditorSession | null {
       })
       .catch((err: unknown) => {
         if (err instanceof GuidedLearningSaveConflictError) {
-          // Someone else saved this tour; stop before overwriting their work.
           blocked.current = true;
           setSaveState('conflict');
         } else {
@@ -210,7 +194,6 @@ export function useTourEditorSession(): TourEditorSession | null {
     return () => clearTimeout(id);
   }, [draft, save]);
 
-  // Closing the editor writes whatever is still pending.
   useEffect(
     () => () => {
       void save();

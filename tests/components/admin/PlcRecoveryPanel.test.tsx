@@ -1,15 +1,3 @@
-/**
- * UI-gating + behavior tests for the admin PLC recovery panel (W4-T11).
- *
- * Pins the defense-in-depth gating that mirrors the rules layer:
- *   - hidden for non-admins,
- *   - hidden for admins with no resolved org,
- *   - lists ONLY same-org PLCs (cross-org PLCs and org-less legacy PLCs are
- *     never offered),
- * plus the two recovery actions (reassign lead → adminReassignLead; dissolve →
- * deletePlc), both confirm-gated.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PlcRecoveryPanel } from '@/components/admin/PlcResourcesManager/PlcRecoveryPanel';
@@ -173,7 +161,6 @@ describe('PlcRecoveryPanel - reassign lead', () => {
     render(<PlcRecoveryPanel />);
 
     fireEvent.click(screen.getByRole('button', { name: /reassign lead/i }));
-    // The eligible-member select defaults to the only non-lead member (m-2).
     fireEvent.click(screen.getByRole('button', { name: /^confirm$/i }));
 
     await waitFor(() =>

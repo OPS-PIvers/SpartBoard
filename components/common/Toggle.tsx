@@ -7,30 +7,11 @@ export interface ToggleProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   className?: string;
-  /** `scaled` sizes from the widget's container (cqmin) and hides the ON/OFF text. */
   size?: 'xs' | 'sm' | 'md' | 'scaled';
-  /**
-   * Accessible label for the toggle (required for screen readers).
-   * Rendered as aria-label on the switch element.
-   */
   label?: string;
-  /**
-   * Tailwind class for the active background color.
-   * Defaults to 'bg-brand-blue-primary'.
-   */
   activeColor?: string;
-  /**
-   * Whether to show "ON" and "OFF" labels inside the toggle.
-   * Defaults to true.
-   */
   showLabels?: boolean;
-  /**
-   * Visual style variant.
-   * 'standard' - Opaque background (default)
-   * 'transparent' - Semi-transparent background for dark containers
-   */
   variant?: 'standard' | 'transparent';
-  /** Live-tour anchor attrs. */
   anchor?: TourAnchorAttrs;
   id?: string;
   describedBy?: string;

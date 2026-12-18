@@ -20,8 +20,6 @@ export function useStarterPacks(userId?: string | null) {
   const [loading, setLoading] = useState(!isAuthBypass);
   const [prevUserId, setPrevUserId] = useState(userId);
 
-  // Adjusting-state-while-rendering: synchronously reset on userId transitions
-  // (skipped in bypass mode — no subscription, state stays at initial values).
   if (!isAuthBypass && prevUserId !== userId) {
     setPrevUserId(userId);
     setLoading(true);

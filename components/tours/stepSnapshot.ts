@@ -20,25 +20,21 @@ interface Size {
   h: number;
 }
 
-/** Room around the control, and the smallest picture, so a step's slide shows where it sits. */
 export const SNAPSHOT_PAD_PX = 24;
 export const SNAPSHOT_MIN: Size = { w: 640, h: 360 };
 
 export interface StepSnapshot {
-  /** Already blurred; the raw capture never leaves `captureStepSnapshot`. */
   frame: Blob;
   boxes: RedactRect[];
   placement: RecordedPlacement;
 }
 
-// Stands in for a picture another site won't share, like a Google profile photo.
 const BLANK_IMAGE =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(Math.max(n, lo), Math.max(lo, hi));
 
-/** The viewport area a step's picture covers: the control, padded and grown to the minimum, kept on screen. */
 export function snapshotCrop(rect: ViewportRect, viewport: Size): ViewportRect {
   const width = Math.min(
     viewport.w,
@@ -70,7 +66,6 @@ const overlaps = (r: DOMRect, crop: ViewportRect) =>
   r.left < crop.x + crop.width &&
   r.top < crop.y + crop.height;
 
-/** Elements inside a box with nothing in the crop; that box stays to hold the layout, its contents are skipped so a picture doesn't freeze the page. */
 export function elementsOutsideCrop(
   root: Element,
   crop: ViewportRect
@@ -85,7 +80,6 @@ export function elementsOutsideCrop(
   }
   const outside = (el: Element | null) =>
     !!el && el !== root && !inside.has(el);
-  // Defs, gradients and clip paths have no box, so an SVG in the crop keeps all of its parts.
   const inSvgInCrop = (el: Element) => {
     const svg = el.parentElement?.closest('svg');
     return !!svg && inside.has(svg);
@@ -105,7 +99,6 @@ const toBlob = (canvas: HTMLCanvasElement) =>
     )
   );
 
-/** Pictures the board around `el` without the tour's own UI, blurring student names and `data-pii`. */
 export async function captureStepSnapshot(
   el: Element,
   people: readonly RosterPerson[]
@@ -129,7 +122,6 @@ export async function captureStepSnapshot(
     width: viewport.w,
     height: viewport.h,
     pixelRatio: 1,
-    // Never let the library read web-font sheets itself: it writes every rule into the live page, which flashes it white.
     fontEmbedCSS,
     imagePlaceholder: BLANK_IMAGE,
     filter: (node) =>

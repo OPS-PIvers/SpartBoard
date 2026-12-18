@@ -1,4 +1,3 @@
-// getPaperPageV1: the session's teacher reads a kept page; its own student may once results are returned (K1, K19).
 import { describe, it, expect, vi } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';

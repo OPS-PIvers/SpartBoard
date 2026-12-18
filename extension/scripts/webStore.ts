@@ -1,5 +1,3 @@
-// Chrome Web Store API v2 upload and publish for one listing (docs/plans/CHROME_EXTENSION.md D7).
-
 export const CREDENTIAL_NAMES = [
   'CWS_CLIENT_ID',
   'CWS_CLIENT_SECRET',
@@ -15,7 +13,6 @@ const API = 'https://chromewebstore.googleapis.com';
 
 export class PublishError extends Error {}
 
-/** The credentials from the environment, or a plain message naming each missing one. */
 export function readCredentials(
   env: Record<string, string | undefined>,
   environmentName: string
@@ -41,7 +38,6 @@ async function json(res: Response, what: string): Promise<unknown> {
   }
 }
 
-/** A top-level string field of a JSON reply, if it is one. */
 const field = (body: unknown, key: string): string | undefined => {
   const value =
     typeof body === 'object' && body !== null
@@ -73,7 +69,6 @@ export async function accessToken(
   return token;
 }
 
-/** Compares dotted versions part by part: negative, zero or positive like a sort comparator. */
 export function compareVersions(a: string, b: string): number {
   const pa = a.split('.').map(Number);
   const pb = b.split('.').map(Number);
@@ -94,7 +89,6 @@ const revisionVersions = (revision: unknown): string[] => {
     : [];
 };
 
-/** The highest version the item has published or submitted for review, or undefined if it reports none. */
 export async function storeVersion({
   creds,
   itemId,
@@ -128,14 +122,12 @@ export interface PublishOptions {
   creds: Credentials;
   itemId: string;
   zip: Uint8Array<ArrayBuffer>;
-  /** The version in the zip's manifest; the upload must report the same one. */
   version: string;
   fetchImpl?: Fetch;
   sleep?: (ms: number) => Promise<void>;
   log?: (line: string) => void;
 }
 
-/** Uploads the zip to the item, waits for processing, then submits it for review and publishing. */
 export async function uploadAndPublish({
   creds,
   itemId,

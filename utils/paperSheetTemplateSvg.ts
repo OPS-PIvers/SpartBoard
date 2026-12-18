@@ -1,25 +1,11 @@
-/**
- * Draws the answer sheet's templates (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md
- * D9). A template is a spec rather than a file, so it is rendered as SVG at
- * print time: always sharp at any size, and nothing to fetch or share.
- *
- * Pure string building, shared by the print document and the modal preview.
- * Everything is drawn into a viewBox in the template's own millimetres, so the
- * auto-fit's shrink scales the drawing the way it scales an image.
- */
-
 import type { PaperSheetTemplate } from '@/types';
 
-/** Hairlines a copier still reproduces, and the darker line on top of them. */
 const GRID_STROKE = 0.2;
 const AXIS_STROKE = 0.45;
 const GRID_COLOR = '#9a9a9a';
 const INK = '#333333';
-/** Ruling for the lined writing area. */
 export const LINE_RULE_MM = 8;
-/** Side of a graph-paper square. */
 export const GRAPH_SQUARE_MM = 5;
-/** Label size on an axis, in millimetres of cap height. */
 const LABEL_MM = 3;
 
 const n = (value: number): string =>
@@ -38,7 +24,6 @@ const line = (
 const text = (x: number, y: number, value: string, anchor: string): string =>
   `<text x="${n(x)}" y="${n(y)}" font-size="${LABEL_MM}" font-family="Helvetica, Arial, sans-serif" fill="${INK}" text-anchor="${anchor}">${value}</text>`;
 
-/** Ticks from `min` to `max`, guarded so a bad step cannot run forever. */
 function ticks(min: number, max: number, step: number): number[] {
   const span = max - min;
   if (!(step > 0) || !(span > 0)) return [min, max];
@@ -86,7 +71,6 @@ function numberLine(
 
   const parts = [
     line(inset / 2, axisY, widthMm - inset / 2, axisY, AXIS_STROKE, INK),
-    // Arrowheads, so the line reads as continuing past the numbers shown.
     `<path d="M${n(inset / 2)} ${n(axisY)} l3 -1.6 v3.2 z" fill="${INK}" />`,
     `<path d="M${n(widthMm - inset / 2)} ${n(axisY)} l-3 -1.6 v3.2 z" fill="${INK}" />`,
   ];
@@ -110,7 +94,6 @@ function coordinateGrid(
   const span = values[values.length - 1] - values[0] || 1;
   const toX = (value: number): number =>
     pad + ((value - values[0]) / span) * plot;
-  // SVG y grows downward; the grid's does not.
   const toY = (value: number): number =>
     pad + plot - ((value - values[0]) / span) * plot;
 
@@ -139,7 +122,6 @@ function coordinateGrid(
   return parts.join('');
 }
 
-/** The template as a standalone `<svg>` filling `widthMm` × `heightMm`. */
 export function renderTemplateSvg(
   template: PaperSheetTemplate,
   widthMm: number,
@@ -164,7 +146,6 @@ export function renderTemplateSvg(
   )}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 }
 
-/** A label for the template picker and the row it becomes. */
 export function templateLabel(template: PaperSheetTemplate): string {
   switch (template.kind) {
     case 'coordinate-grid':

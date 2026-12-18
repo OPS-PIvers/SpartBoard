@@ -253,7 +253,6 @@ describe('quizJoinFlowReducer', () => {
   });
 
   it('reconnecting after end joins in review when there is a submission', () => {
-    // SessionEndedError, then subscribeForReview succeeds.
     expect(run(pin, { type: 'joined' }).step.kind).toBe('joined');
   });
 
@@ -377,7 +376,6 @@ describe('deriveQuizStudentScreen', () => {
         input({ response: response({ status: 'completed' }) })
       )
     ).toMatchObject({ kind: 'submitted', completed: true });
-    // A capped response whose status was reset never sees questions again.
     expect(
       deriveQuizStudentScreen(
         input({
@@ -428,7 +426,6 @@ describe('deriveQuizStudentScreen', () => {
         })
       )
     ).toMatchObject({ kind: 'heldAtStop', ready: true });
-    // Teacher-paced sessions have no Stops.
     expect(
       kindOf({
         session: session({ sections } as Partial<QuizSession>),
@@ -583,7 +580,6 @@ describe('questionStepReducer', () => {
     );
     expect(questionTimedOut(zero, 'q1', true)).toBe(false);
     expect(questionTimedOut(zero, undefined, false)).toBe(false);
-    // Two ticks can land before a render; below zero still counts as out.
     expect(questionTimedOut({ ...timed, timeLeft: -1 }, 'q1', false)).toBe(
       true
     );
@@ -591,7 +587,6 @@ describe('questionStepReducer', () => {
 
   it('still sends the timed-out answer when a listener flip marks it answered in the same render', () => {
     const zero = { ...timed, timeLeft: 0 };
-    // The render sees the clock out, then queues the flip before the timeout.
     expect(questionTimedOut(zero, 'q1', false)).toBe(true);
     const out = run(
       zero,

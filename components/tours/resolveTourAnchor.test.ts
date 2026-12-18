@@ -22,7 +22,6 @@ const mount = (html: string) => {
   document.body.innerHTML = html;
 };
 
-// jsdom has no layout: `data-zero` marks a zero-size box, `data-invisible` a hidden one.
 beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: Element) {
@@ -323,7 +322,6 @@ describe('wildcard row refs', () => {
       findTourAnchor({ anchor: 'plc-assessments.status:plc#row-1' }, { picks })
         ?.dataset.tourField
     ).toBe('b2');
-    // The picked row has no menu, so the step finds nothing instead of another row's.
     expect(
       findTourAnchor({ anchor: 'plc-assessments.menu:plc#row-1' }, { picks })
     ).toBeNull();
@@ -366,7 +364,6 @@ describe('wildcard row refs', () => {
       findTourAnchor({ anchor: 'plc-assessments.assign:plc' }, { picks })
         ?.dataset.tourField
     ).toBe('d4');
-    // The other control follows the record, and the first widget adds no row of its own.
     expect(
       findTourAnchors({ anchor: 'plc-assessments.status:plc#row-1' }, { picks })
         .length
@@ -455,7 +452,6 @@ describe('wildcard row refs', () => {
     expect(followPickedRow('library-shell.archive-menu:quiz', picks)).toBe(
       'library-shell.archive-menu:quiz#row-3'
     );
-    // Another list, another widget type, or the wildcard itself stay put.
     for (const ref of [
       'library-shell.card-menu-item:quiz#row-1-item-2',
       'library-shell.archive-menu-item:mini-app#row-1-item-2',

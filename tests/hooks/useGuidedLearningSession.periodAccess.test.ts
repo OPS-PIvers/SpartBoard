@@ -1,5 +1,3 @@
-// Per-period GL sessions: the teacher create writes the session and its content doc in one
-// batch, and the student hook seats the student, then loads the content once it can.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { doc, onSnapshot, setDoc, writeBatch } from 'firebase/firestore';
@@ -213,7 +211,6 @@ describe('useGuidedLearningSessionStudent — per-period gate', () => {
     );
     expect(result.current.contentPending).toBe(false);
     expect(result.current.session?.imageUrls).toHaveLength(2);
-    // Step indexes clamp against the merged slide list.
     expect(result.current.session?.publicSteps[0]).toMatchObject({
       id: 's1',
       imageIndex: 1,

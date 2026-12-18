@@ -16,7 +16,6 @@ const RESPONSES = 'responses';
 
 type SessionGate = (s: GuidedLearningSession | undefined) => boolean;
 
-/** A join with no answer to an activity that asks questions has nothing to turn in; a walkthrough never writes answers. */
 const isBlank = (
   r: GuidedLearningResponse,
   s: GuidedLearningSession
@@ -24,14 +23,12 @@ const isBlank = (
   (!Array.isArray(r.answers) || r.answers.length === 0) &&
   (s.publicSteps ?? []).some((step) => !!step.question);
 
-/** Turns in one closed class's unfinished GL responses (ASSIGNED_TAB D6); `closedAt` is the Close that scheduled it. */
 export async function finalizeClassGuidedLearningResponses(
   sessionId: string,
   classKey: string,
   closedAt: number,
   now: number = Date.now()
 ): Promise<void> {
-  // A Reopen, or a later Close with its own timer, makes this one stale.
   const gate: SessionGate = (s) => {
     const row = s?.periodAccess?.[classKey];
     return row?.state === 'closed' && row.closedAt === closedAt;
@@ -45,7 +42,6 @@ export async function finalizeClassGuidedLearningResponses(
   });
 }
 
-/** Turns in every unfinished GL response with answers once a whole-run End's `closeAt` still stands. */
 export async function finalizeOpenGuidedLearningResponses(
   sessionId: string,
   closeAt: number,
@@ -91,7 +87,6 @@ function turnIn(
   now: number
 ): Promise<void> {
   return runTransaction(db, async (tx) => {
-    // A Reopen that lands while these run wins.
     const parent = await tx.get(sessionRef);
     if (!gate(parent.data() as GuidedLearningSession | undefined)) return;
     const fresh = await tx.get(ref);

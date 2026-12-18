@@ -1,9 +1,3 @@
-// Unit tests for the quiz media Drive archival core (Brief 3.3).
-//
-// `archiveQuizArtifactCore` takes an injectable `ArchiveDeps`, so Storage,
-// ffmpeg, Drive and the name resolver are all stubs here; only the decision
-// logic the brief specifies is under test.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -124,7 +118,6 @@ type Bag = Record<string, unknown>;
 const isDelete = (v: unknown) =>
   typeof v === 'object' && v !== null && '__delete' in (v as Bag);
 
-/** Firestore `set(..., {merge: true})` semantics, including map-field merging. */
 function mergeInto(target: Bag, patch: Bag): Bag {
   for (const [key, value] of Object.entries(patch)) {
     if (isDelete(value)) {
@@ -186,7 +179,6 @@ function makeStubDb(seed: SeedOptions) {
       }),
     collection: () => ({ doc: () => responseRef }),
   };
-  // Transactions serialize, so a concurrent sibling sees the first claim.
   let chain: Promise<unknown> = Promise.resolve();
   const db = {
     collection: (name: string) => {
@@ -346,7 +338,6 @@ describe('pure helpers', () => {
         STUDENT_UID
       )
     ).toBe(true);
-    // Without the legacy segment the uid-keyed path is outside the response.
     expect(
       hasQuizMediaStoragePrefix(LEGACY_PATH, SESSION_ID, RESPONSE_KEY)
     ).toBe(false);
@@ -767,7 +758,6 @@ describe('archiveQuizArtifactCore', () => {
       collection: db.collection,
       runTransaction: (fn: Parameters<typeof db.runTransaction>[0]) => {
         transactions++;
-        // 1 = claim, 2 = the terminal 'archived' write.
         if (transactions === 2) {
           return Promise.reject(new Error('aborted; transaction conflict'));
         }
@@ -951,7 +941,6 @@ describe('a compliance delete that lands mid-archive', () => {
     const { db, response } = makeStubDb(baseSeed());
     const deps = makeDeps(db, {
       uploadToDrive: vi.fn(() => {
-        // The org-admin delete tombstones the entry while Drive is uploading.
         (response as Bag).artifactArchive = {
           [ARTIFACT_ID]: {
             archiveStatus: 'deleted',
@@ -995,7 +984,6 @@ describe('a compliance delete that lands mid-archive', () => {
     });
     const result = await call(deps);
     expect(result.archiveStatus).toBe('deleted');
-    // Tracked before the delete was attempted, and still tracked after it failed.
     expect(seen).toEqual(['drive-late']);
     const entry = (response?.artifactArchive as Record<string, Bag>)[
       ARTIFACT_ID
@@ -1869,7 +1857,6 @@ describe('handwriting crops', () => {
         },
         deps
       );
-    // The student's own upload call never spends the notice.
     const student = await call(deps).catch((e: unknown) => e);
     expect(noDriveArchiveNotice(student)).toEqual({ firstNotice: false });
     const first = await sweep().catch((e: unknown) => e);

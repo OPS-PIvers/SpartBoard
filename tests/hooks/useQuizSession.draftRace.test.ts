@@ -30,11 +30,7 @@ type Doc = Record<string, unknown> & {
 };
 const stamp = (seconds: number) => ({ seconds, nanoseconds: 0 });
 
-// Finding #16: a draft autosave rebuilt `answers` from the listener cache and
-// could undo a transactional write the listener had not echoed yet.
 describe('useQuizSessionStudent — draft autosave vs transactional writes', () => {
-  // The server's copy of the response doc. Transactions read and write it;
-  // the listener cache only changes when a test calls `deliver()`.
   let server: Doc;
   let clock = 10;
   let responseCallback: ((snap: unknown) => void) | null = null;
@@ -221,7 +217,6 @@ describe('useQuizSessionStudent — draft autosave vs transactional writes', () 
     await act(async () => {
       await result.current.submitAnswer('q1', 'one', 0, { isDraft: true });
     });
-    // The listener reports the cache plus the pending draft only.
     deliver({ pending: true });
     await act(async () => {
       await result.current.submitAnswer('q3', 'three', 0, { isDraft: true });
@@ -236,7 +231,6 @@ describe('useQuizSessionStudent — draft autosave vs transactional writes', () 
     await act(async () => {
       await result.current.submitAnswer('q2', 'B');
     });
-    // Teacher-side change after the commit, then the listener catches up.
     server = {
       ...server,
       answers: server.answers.map((a) =>
@@ -355,7 +349,6 @@ describe('useQuizSessionStudent — draft autosave vs transactional writes', () 
         'unavailable'
       );
     });
-    // A teacher-side change the listener delivers at the same stamp must still be used.
     server = { ...server, answers: [{ ...draftQ1, teacherNote: 'kept' }] };
     deliver();
     await act(async () => {

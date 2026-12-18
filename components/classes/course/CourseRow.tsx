@@ -1,4 +1,3 @@
-// A linked Course in My Classes: one collapsed row whose chevron shows each linked class's own row (D3).
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
@@ -9,11 +8,8 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface CourseRowProps<R extends CourseRoster> {
   group: CourseGroup<R>;
-  /** The class list row key of the Course's first class, for its tour anchor. */
   rowKey: string;
-  /** Renders one linked class's usual row (an `li`). */
   renderSection: (roster: R) => React.ReactNode;
-  /** Thread A's Course controls (rename, unlink), shown on the right of the row. */
   actions?: React.ReactNode;
 }
 

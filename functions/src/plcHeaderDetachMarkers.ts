@@ -1,5 +1,3 @@
-// Server-side markers that keep a leaver's PLC headers joinable after they stop syncing.
-
 import * as logger from 'firebase-functions/logger';
 import type * as admin from './firebaseAdmin';
 import {
@@ -15,7 +13,6 @@ export interface LeaverPlcHeader {
   headerId: string;
 }
 
-/** Finds the leaver's own PLC headers for the group outside the transaction; a failed query (e.g. index building) skips only that collection. */
 export async function findLeaverPlcHeaders(
   db: admin.firestore.Firestore,
   kind: PlcHeaderGroupKind,
@@ -31,7 +28,6 @@ export async function findLeaverPlcHeaders(
         .where('syncGroupId', '==', groupId)
         .get();
       for (const doc of snap.docs) {
-        // An unshared header must not become joinable again by someone clearing its tombstone.
         if (doc.data()?.deletedAt) continue;
         const plcRef = doc.ref.parent.parent;
         if (
@@ -55,7 +51,6 @@ export async function findLeaverPlcHeaders(
   return found;
 }
 
-/** Marks each header; only call after this transaction confirmed `uid` was a participant. */
 export function writeLeaverHeaderMarkers(
   tx: admin.firestore.Transaction,
   groupRef: admin.firestore.DocumentReference,

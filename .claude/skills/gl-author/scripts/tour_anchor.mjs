@@ -1,7 +1,5 @@
-// Live-tour helpers for Playwright capture scripts; they mirror components/tours/resolveTourAnchor.ts.
 import { loadTourAnchors } from './validate_gl_json.mjs';
 
-// utils/layoutMath.ts SNAP_LAYOUT_CONSTANTS.PADDING: the board's gap from each screen edge.
 const BOARD_PADDING = 16;
 const round = (n) => Math.round(n * 10000) / 10000;
 const quote = (value) => `"${value.replace(/["\\]/g, '\\$&')}"`;

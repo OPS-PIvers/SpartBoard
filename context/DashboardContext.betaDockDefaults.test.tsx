@@ -1,14 +1,9 @@
-// Regression coverage for getDefaultDockTools/resetDockToDefaults's beta-access check staying in sync with AuthContext.isBetaUser.
 import React, { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { useToolVisibility } from './useToolVisibility';
 import type { FeaturePermission, UserRolesConfig } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks (mirrors context/toolVisibility.test.tsx)
-// ---------------------------------------------------------------------------
 
 interface AuthMockShape {
   user: { uid: string; displayName: string; email: string };
@@ -65,8 +60,6 @@ vi.mock('@/hooks/useFirestore', () => {
     saveDashboard: vi.fn().mockResolvedValue(Date.now()),
     saveDashboards: vi.fn().mockResolvedValue(undefined),
     deleteDashboard: vi.fn().mockResolvedValue(undefined),
-    // This suite never needs a loaded dashboard — resetDockToDefaults only
-    // reads featurePermissions/user, so the snapshot callback is unused.
     subscribeToDashboards: vi.fn(() => () => undefined),
     shareDashboard: vi.fn(),
     loadSharedDashboard: vi.fn().mockResolvedValue(null),
@@ -147,10 +140,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Harness
-// ---------------------------------------------------------------------------
-
 const captured: { toolVis: ReturnType<typeof useToolVisibility> | null } = {
   toolVis: null,
 };
@@ -198,9 +187,6 @@ beforeEach(() => {
 
 describe('DashboardContext getDefaultDockTools beta-access parity', () => {
   it('includes a beta widget whose betaUsers entry is lowercase but the sign-in email is mixed-case', () => {
-    // Mirrors real post-#2375 data: the admin panel normalizes betaUsers to
-    // lowercase on write, but Firebase Auth / Google Workspace does not
-    // guarantee a lowercase `user.email` on sign-in.
     authMock.user.email = 'Teacher@School.org';
     authMock.featurePermissions = [
       betaPermission({ betaUsers: ['teacher@school.org'] }),

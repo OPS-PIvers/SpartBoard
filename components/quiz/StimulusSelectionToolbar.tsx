@@ -83,11 +83,8 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   return r ? { node: r.startContainer, offset: r.startOffset } : null;
 }
 
-/** Highlight, note and quote tools over text a student selects in a stimulus. */
 export const StimulusSelectionToolbar: React.FC<{
-  /** Present when the current question takes a written answer with passage quotes. */
   onQuote?: (quote: { stimulusId: string; text: string }) => void;
-  /** Present when the teacher allows highlights and notes. */
   annotations?: StimulusAnnotations;
 }> = ({ onQuote, annotations }) => {
   const { t } = useTranslation();
@@ -95,7 +92,6 @@ export const StimulusSelectionToolbar: React.FC<{
   const [draft, setDraft] = useState('');
   const [, setTick] = useState(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  // Real panel height, so the tools sit fully above or below the text and never on it.
   const [panelH, setPanelH] = useState(0);
   useLayoutEffect(() => {
     const el = panelRef.current;
@@ -107,7 +103,6 @@ export const StimulusSelectionToolbar: React.FC<{
     ro.observe(el);
     return () => ro.disconnect();
   }, [mode]);
-  // Touch browsers may clear the selection mid-tap; hold the tools until the press ends.
   const pressingRef = useRef(false);
   const modeRef = useRef(mode);
   const latest = useRef({ annotations, highlightsOn: !!annotations });
@@ -123,7 +118,6 @@ export const StimulusSelectionToolbar: React.FC<{
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const current = modeRef.current;
-        // Typing a note never closes the tools.
         if (
           current?.kind !== 'selection' &&
           panelRef.current?.contains(document.activeElement)
@@ -143,10 +137,8 @@ export const StimulusSelectionToolbar: React.FC<{
         scrollFrame = requestAnimationFrame(() => setTick((n) => n + 1));
       }
     };
-    // A tap on a highlight opens its tools; a tap elsewhere closes them.
     const onClick = (e: MouseEvent) => {
       const node = e.target as Node;
-      // A press inside the tools can swap the pressed button out before this runs.
       if (!node.isConnected || panelRef.current?.contains(node)) return;
       const sel = document.getSelection();
       if (sel && !sel.isCollapsed) return;
@@ -223,9 +215,7 @@ export const StimulusSelectionToolbar: React.FC<{
   const coarse =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
-  // The real height once measured; a guess only decides the side on first paint.
   const panelHeight = panelH || (mode.kind === 'view' ? 120 : 160);
-  // Touch browsers draw their own copy menu above a selection, so go below there.
   const position = annotationPopoverStyle(
     rect,
     panelHeight,
@@ -233,7 +223,6 @@ export const StimulusSelectionToolbar: React.FC<{
     { width: window.innerWidth, height: window.innerHeight }
   );
 
-  // Keep the passage selection alive through a press on the tools.
   const holdSelection = {
     onPointerDown: (e: React.PointerEvent) => {
       if ((e.target as HTMLElement).closest('textarea')) return;
@@ -246,7 +235,6 @@ export const StimulusSelectionToolbar: React.FC<{
     onPointerLeave: () => {
       pressingRef.current = false;
     },
-    // Every press ends in a click, so the hold never outlives a button.
     onClick: () => {
       pressingRef.current = false;
     },
@@ -330,7 +318,6 @@ export const StimulusSelectionToolbar: React.FC<{
     </Button>
   );
 
-  // Quote only: no highlight tools on this text.
   if (!canHighlight || !annotations) {
     return (
       <PopoverLayer>
@@ -348,7 +335,6 @@ export const StimulusSelectionToolbar: React.FC<{
     );
   }
 
-  // A selection becomes a highlight on the first color or on starting a note.
   const ensureHighlight = (color: HighlightColor): string | undefined => {
     if (mode.kind !== 'selection') return annotation?.id;
     const id = annotations.highlight(mode.target.spans, color);

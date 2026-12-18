@@ -1,4 +1,3 @@
-// Video Activity short answers in Quiz's shapes, so VA grades in Quiz's own grader.
 import type {
   QuizData,
   QuizResponse,
@@ -10,13 +9,11 @@ import { escapeHtml } from '@/utils/printHtmlDocument';
 import { currentShortAnswerGrading } from '@/utils/videoActivityGrading';
 import { isVaResponseCompleted } from '@/utils/videoActivityState';
 
-/** "1:05" for a question's place in the video. */
 export const formatVideoTime = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** Each short-answer question as a written question, in the activity's order. */
 export function vaGraderQuiz(
   sessionId: string,
   title: string,
@@ -42,7 +39,6 @@ export function vaGraderQuiz(
   };
 }
 
-/** Finished responses with a written short answer; marks left from an earlier attempt's answer are dropped. */
 export function vaGraderResponses(
   responses: readonly VideoActivityResponse[],
   questions: readonly VideoActivityQuestion[]
@@ -68,7 +64,6 @@ export function vaGraderResponses(
         pin: r.pin ?? '',
         joinedAt: r.joinedAt,
         status: 'completed' as const,
-        // Only answered questions are listed, as the old marking list did.
         servedQuestionIds: answers.map((a) => a.questionId),
         answers: answers.map((a) => ({
           questionId: a.questionId,
@@ -84,7 +79,6 @@ export function vaGraderResponses(
   });
 }
 
-/** The grade as VA stores it: tied to the answer it marks, so a new attempt's answer starts ungraded. */
 export const vaGradeForAnswer = (
   grade: WrittenAnswerGrade,
   response: VideoActivityResponse | undefined,

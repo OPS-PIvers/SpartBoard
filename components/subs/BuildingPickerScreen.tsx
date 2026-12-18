@@ -17,7 +17,6 @@ export const BuildingPickerScreen: React.FC<BuildingPickerScreenProps> = ({
 }) => {
   const { user, signOut, orgId } = useAuth();
   const adminBuildings = useAdminBuildings();
-  // Another district only ever sees its own schools.
   const otherDistrict = !!orgId && orgId !== OPERATOR_ORG_ID;
   const buildings = useMemo(() => {
     const source =

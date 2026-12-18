@@ -81,23 +81,17 @@ const WIDEST = 'hidden [@container(min-width:60rem)]:table-cell';
 interface RowProps {
   name: string;
   row: CaseloadNowRow | undefined;
-  /** The student's classes with open work, for the Class and Assignment menus. */
   choices: CaseloadClassChoice[];
-  /** Teacher names by class, to tell apart classes that share a name. */
   teacherOf: (classKey: string) => string | undefined;
   onPick: (rowKey: string) => void;
-  /** Holds the row on its assignment once staff act on it, so a poll doesn't swap it. */
   pin: () => void;
   index: number;
   run: CaseloadRunSource | undefined;
   refresh: () => void;
   onOpenStudent: () => void;
   onOpenWork: (compositeId: string) => void;
-  /** The minute clock that turns Working into Idle. */
   clock: number;
-  /** What the status cell says when the student has nothing open. */
   emptyLabel: string;
-  /** One student's page: a row per assignment, led by its title. */
   single?: boolean;
 }
 
@@ -120,7 +114,6 @@ const StatusLabel: React.FC<{
   );
 };
 
-/** "6 of 10 answered", counted the way the kind's own monitor counts it. */
 const ProgressText: React.FC<{ row: CaseloadNowRow | undefined }> = ({
   row,
 }) => {
@@ -136,7 +129,6 @@ const ProgressText: React.FC<{ row: CaseloadNowRow | undefined }> = ({
   );
 };
 
-/** The status, as a menu of what can change it when there is anything. */
 const StatusCell: React.FC<{
   row: CaseloadNowRow | undefined;
   items: LibraryMenuAction[];
@@ -169,7 +161,6 @@ const StatusCell: React.FC<{
     />
   );
 
-/** Time left, with Add time when the work is timed. */
 const TimeCell: React.FC<{
   deadline: number | null;
   onAdd: (() => void) | undefined;
@@ -205,7 +196,6 @@ const TimeCell: React.FC<{
 const workLabel = (r: CaseloadNowRow): string =>
   r.title || GRADEBOOK_KIND_META[r.kind].label;
 
-/** A cell's value, as a menu of the other open choices when there are any. */
 const PickCell: React.FC<{
   label: string;
   items: LibraryMenuAction[];
@@ -236,7 +226,6 @@ const PickCell: React.FC<{
     />
   );
 
-/** The Class and Assignment menus for one student's row. */
 const usePickers = (p: RowProps) => {
   const { row, choices, teacherOf, onPick, name, index, clock } = p;
   const rowKey = `row-${index + 1}`;
@@ -248,7 +237,6 @@ const usePickers = (p: RowProps) => {
     checked: c.key === current,
     onClick: () => onPick(caseloadRowKey(c.rows[0])),
   }));
-  // Every open assignment, whatever its class, so the menu is there whenever there's a choice.
   const workItems: LibraryMenuAction[] = choices
     .flatMap((c) => c.rows)
     .map((r, i) => ({
@@ -265,7 +253,6 @@ const usePickers = (p: RowProps) => {
       checked: row !== undefined && caseloadRowKey(r) === caseloadRowKey(row),
       onClick: () => onPick(caseloadRowKey(r)),
     }));
-  // The narrow layout repeats a cell under the name; only the wide one carries the tour anchors.
   const classCell = (tagged: boolean) => (
     <PickCell
       label={row?.className ?? ''}
@@ -316,7 +303,6 @@ const usePickers = (p: RowProps) => {
   };
 };
 
-/** One student: name, what they're on, where they are, and time left. */
 const Row: React.FC<
   RowProps & {
     menu: LibraryMenuAction[];
@@ -454,7 +440,6 @@ const Row: React.FC<
   );
 };
 
-/** Open the work and the student, under every row's ⋯. */
 const baseMenu = (p: RowProps): LibraryMenuAction[] => {
   const { row } = p;
   return [
@@ -566,7 +551,6 @@ const RunRow: React.FC<
   );
 };
 
-/** One student's row, showing the open assignment picked in its Class and Assignment menus. */
 const StudentRow: React.FC<
   Omit<RowProps, 'row' | 'choices' | 'onPick' | 'pin'> & {
     rows: CaseloadNowRow[];
@@ -600,17 +584,13 @@ const teacherNames = (classes: readonly CaseloadClass[]) =>
 
 const HEAD = 'px-3 pb-2 text-left text-xs font-semibold text-slate-500';
 
-/** Every student in one table, at a glance. */
 export const CaseloadOverview: React.FC<{
   source: CaseloadSource;
   students: CaseloadRailStudent[];
   onOpenStudent: (sourcedId: string) => void;
   onOpenWork: (sourcedId: string, compositeId: string) => void;
-  /** The page's open-work poll, shared with the student rail. */
   now: ReturnType<typeof useCaseloadNow>;
-  /** The minute clock that turns Working into Idle. */
   clock: number;
-  /** One student's page: their open assignments, a row each. */
   studentId?: string;
 }> = ({
   source,

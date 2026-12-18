@@ -2,7 +2,6 @@ import type { QuizBehaviorSettings, QuizSessionOptions } from '@/types';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 import { sessionRequiresFullscreen } from '@/utils/pageProtections';
 
-/** Feature gates shared by the legacy Quiz settings panel and the stepper's Quiz rule steps. */
 export interface QuizRuleGates {
   timeLimitOn: boolean;
   tabAwayTimerOn: boolean;
@@ -10,14 +9,11 @@ export interface QuizRuleGates {
   stimulusQuotesOn?: boolean;
   pageProtectionsOn?: boolean;
   schoolProfileOn?: boolean;
-  /** Flag previous-attempt-answers. */
   previousAnswersOn?: boolean;
 }
 
 export interface QuizRuleStepContext extends Partial<QuizRuleGates> {
-  /** A question needs a teacher grade, so "Show score on submit" is unavailable. */
   hasManualGrading?: boolean;
-  /** Flashcards Check: shuffling names cards and there is no final score. */
   flashcards?: boolean;
 }
 
@@ -29,7 +25,6 @@ export const patchQuizSessionOptions = (
   sessionOptions: { ...value.sessionOptions, ...patch },
 });
 
-/** Collapsed value for "Attempts and order". */
 export function formatQuizAttemptsValue(
   value: QuizBehaviorSettings,
   context: QuizRuleStepContext = {}
@@ -59,7 +54,6 @@ export function formatQuizAttemptsValue(
   return parts.join(', ');
 }
 
-/** Collapsed value for "Quiz integrity". */
 export function formatQuizIntegrityValue(
   value: QuizBehaviorSettings,
   context: Pick<QuizRuleGates, 'pageProtectionsOn'> = {}
@@ -74,7 +68,6 @@ export function formatQuizIntegrityValue(
   return parts.join(', ') || 'Off';
 }
 
-/** Collapsed value for "What students see". */
 export function formatQuizFeedbackValue(
   value: QuizBehaviorSettings,
   context: QuizRuleStepContext = {}

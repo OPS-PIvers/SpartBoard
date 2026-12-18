@@ -1,5 +1,3 @@
-// Two sample classes the Playground's assignment views share, with the names the student-name lookup answers.
-
 import { answerCallables } from '@/components/playground/workingWidget/networkGuard';
 
 export interface MockStudent {
@@ -52,14 +50,11 @@ const BY_CLASS: Record<string, MockStudent[]> = {
   [PERIOD_3.id]: PERIOD_3_STUDENTS,
 };
 
-/** Every sample student, both classes. */
 export const ALL_STUDENTS = [...PERIOD_1_STUDENTS, ...PERIOD_3_STUDENTS];
 
-/** "First Last" as the views show a student. */
 export const fullName = (s: MockStudent): string =>
   `${s.givenName} ${s.familyName}`;
 
-// The real lookup returns the targeted class's roster; a call without a sample class gets nothing.
 answerCallables((name, data) => {
   if (name !== 'getPseudonymsForAssignmentV1') return undefined;
   const classId = (data as { classId?: unknown } | null)?.classId;

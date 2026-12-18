@@ -1,5 +1,3 @@
-// Create or edit one group goal from SMART frame pieces; save builds the sentence.
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
@@ -44,20 +42,16 @@ interface GoalEditorModalProps {
   goal: PlcGoal | null;
   nextOrder: number;
   routines: readonly RoutineGuideRoutine[];
-  /** Grades the routine list starts filtered to; empty shows every routine. */
   gradeLevels?: readonly GradeLevel[];
   onSave: (draft: PlcGoalDraft) => Promise<void>;
   onDelete?: () => Promise<void>;
   onClose: () => void;
-  /** Adds the Now percent (teams redesign). */
   showProgress?: boolean;
-  /** Offers a plain goal, one free-text sentence, beside the SMART frame. */
   allowPlain?: boolean;
 }
 
 type GoalKind = 'smart' | 'plain';
 
-/** A saved goal with no SMART piece is a plain goal. */
 const isPlainGoal = (goal: PlcGoal): boolean =>
   !goal.outcome &&
   !goal.students &&
@@ -135,7 +129,6 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
     ...(progress.target !== undefined ? { target: progress.target } : {}),
     practices: practices.map((p) => practiceWording(p, routines)),
   });
-  // A goal saved before the frame keeps its wording until a piece is filled in.
   const title = plain ? plainText.trim() : (sentence ?? goal?.title ?? '');
   const tooLong = title.length > GOAL_SENTENCE_MAX;
 
@@ -154,7 +147,6 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
     setBusy(true);
     try {
       if (plain) {
-        // Empty pieces and progress clear any SMART frame the goal had.
         await onSave({
           id: goal?.id,
           title,

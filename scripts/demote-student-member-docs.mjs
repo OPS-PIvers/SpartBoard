@@ -44,7 +44,9 @@ const clientId = process.env.CLASSLINK_CLIENT_ID ?? '';
 const clientSecret = process.env.CLASSLINK_CLIENT_SECRET ?? '';
 const tenantUrl = (process.env.CLASSLINK_TENANT_URL ?? '').replace(/\/$/, '');
 if (!clientId || !clientSecret || !tenantUrl) {
-  console.error('Set CLASSLINK_CLIENT_ID, CLASSLINK_CLIENT_SECRET and CLASSLINK_TENANT_URL.');
+  console.error(
+    'Set CLASSLINK_CLIENT_ID, CLASSLINK_CLIENT_SECRET and CLASSLINK_TENANT_URL.'
+  );
   process.exit(1);
 }
 
@@ -64,7 +66,6 @@ function roleNames(user) {
   return names;
 }
 
-// Same rules as functions/src/studentEmailIdentity.ts isOneRosterStaff / isOneRosterStudent.
 const STAFF_ROLES = new Set([
   'teacher',
   'administrator',
@@ -76,7 +77,8 @@ const STAFF_ROLES = new Set([
   'siteadministrator',
   'systemadministrator',
 ]);
-const isOneRosterStaff = (user) => roleNames(user).some((n) => STAFF_ROLES.has(n));
+const isOneRosterStaff = (user) =>
+  roleNames(user).some((n) => STAFF_ROLES.has(n));
 
 function isOneRosterStudent(user) {
   if (roleNames(user).includes('student')) return true;
@@ -91,7 +93,9 @@ function isOneRosterStudent(user) {
 async function oneRosterUsers(email) {
   const url = `${tenantUrl}${ONEROSTER_BASE}/users`;
   const params = { filter: `email='${email}'` };
-  const headers = oauth.toHeader(oauth.authorize({ url, method: 'GET', data: params }));
+  const headers = oauth.toHeader(
+    oauth.authorize({ url, method: 'GET', data: params })
+  );
   const res = await axios.get(url, { params, headers });
   return res.data.users ?? [];
 }
@@ -99,7 +103,9 @@ async function oneRosterUsers(email) {
 initializeApp({ credential: cert(loadCredentials()) });
 const db = getFirestore();
 
-const mockSnap = await db.collection(`organizations/${ORG_ID}/testClasses`).get();
+const mockSnap = await db
+  .collection(`organizations/${ORG_ID}/testClasses`)
+  .get();
 const mockEmails = new Set(
   mockSnap.docs.flatMap((d) =>
     (d.get('memberEmails') ?? []).map((e) => String(e).toLowerCase())
@@ -128,7 +134,9 @@ for (const doc of members.docs) {
     }
   } catch (err) {
     failed += 1;
-    console.warn(`ClassLink lookup failed for ${doc.id}: ${err.response?.status ?? err.message}`);
+    console.warn(
+      `ClassLink lookup failed for ${doc.id}: ${err.response?.status ?? err.message}`
+    );
   }
 }
 
@@ -142,6 +150,9 @@ if (!apply) {
   process.exit(0);
 }
 for (const { ref } of students) {
-  await ref.update({ roleId: 'student', demotedBy: 'demote-student-member-docs' });
+  await ref.update({
+    roleId: 'student',
+    demotedBy: 'demote-student-member-docs',
+  });
 }
 console.log(`Updated ${students.length} member docs.`);

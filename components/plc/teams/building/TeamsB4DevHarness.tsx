@@ -1,5 +1,3 @@
-// Production Building Hub and Updates views on fixtures at /teams-b4-dev (auth-bypass dev builds only), for side-by-side checks.
-
 import React, { useState } from 'react';
 import { LayoutDashboard, Megaphone, Library } from 'lucide-react';
 import {

@@ -22,7 +22,6 @@ interface TalkingToolConfigurationPanelProps {
 export const TalkingToolConfigurationPanel: React.FC<
   TalkingToolConfigurationPanelProps
 > = ({ config, onChange: emitChange }) => {
-  // Every edit below rebuilds the config, so carry the building sets through.
   const onChange = (next: TalkingToolGlobalConfig) =>
     emitChange({
       ...(config.buildingContent !== undefined
@@ -34,9 +33,6 @@ export const TalkingToolConfigurationPanel: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `schumann-elementary`) when an org's building doc predates the short-id
-  // migration, so buildingDefaults reads/writes must key off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -70,9 +66,6 @@ export const TalkingToolConfigurationPanel: React.FC<
   ) => {
     if (!canonicalId) return;
     onChange({
-      // Pass through only what was already persisted — never force the
-      // DEFAULT_TALKING_TOOL_CATEGORIES fallback into storage just because
-      // an admin touched the (unrelated) appearance section.
       ...(config.categories !== undefined
         ? { categories: config.categories }
         : {}),

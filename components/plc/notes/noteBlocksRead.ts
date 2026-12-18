@@ -1,5 +1,3 @@
-// Read-only view models for a note's Data, Decision and agenda blocks (legacy Notes and the Google Doc export).
-
 import type {
   LearningTarget,
   PlcAssessmentAggregate,
@@ -18,12 +16,10 @@ import {
 type Translate = (key: string, opts: Record<string, unknown>) => string;
 
 export interface NoteBlockGroup<B extends { section: string }> {
-  /** The `## ` heading the blocks sit under; null before the first heading. */
   heading: string | null;
   blocks: B[];
 }
 
-/** Blocks grouped under the body section they belong to, in body order; unknown sections join the last one. */
 export function groupBlocksBySection<B extends { section: string }>(
   body: string,
   blocks: readonly B[]
@@ -55,7 +51,6 @@ export interface NoteBlockLiveData {
   targets: readonly LearningTarget[];
 }
 
-/** Whether showing these blocks needs the team's assessments, results or targets. */
 export function noteBlocksNeedLiveData(blocks: readonly PlcNoteBlock[]): {
   results: boolean;
   targets: boolean;
@@ -93,7 +88,6 @@ export function decisionRevisitLabel(
     : null;
 }
 
-/** One block as plain text for the Google Doc export. */
 export type NoteDocBlock =
   | { section: string; kind: 'agenda'; text: string; who: string }
   | { section: string; kind: 'data'; title: string }

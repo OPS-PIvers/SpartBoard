@@ -1,4 +1,3 @@
-// Writes a viewer's step analytics to guided_learning_sessions/{id}/progress/{uid} (GL Studio plan P2-5).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -12,21 +11,16 @@ import {
 import { logError } from '@/utils/logError';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 
-/** At most one write per this interval, plus a flush when the page hides. */
 export const PROGRESS_WRITE_INTERVAL_MS = 10_000;
 
 interface Options {
   sessionId: string | null | undefined;
   uid: string | null | undefined;
-  /** Off until the session loads, and for an excluded student. */
   enabled: boolean;
-  /** Step ids in set order, for the furthest-step index. */
   stepIds: readonly string[];
-  /** Holds writes (the rules would refuse them) while the student's period is shut. */
   paused?: boolean;
 }
 
-// Legacy mode fields stay on old docs but are never written.
 function toPayload(p: GuidedLearningProgress) {
   const { mode: _mode, modeSwitches: _switches, ...rest } = p;
   return rest;
@@ -40,7 +34,6 @@ export function useGuidedLearningProgress({
   paused = false,
 }: Options): {
   onStepEvent: (e: StepEvent) => void;
-  /** The doc as first read: undefined while loading, null when absent or unreadable. */
   stored: GuidedLearningProgress | null | undefined;
 } {
   const stepIdsRef = useRef(stepIds);
@@ -79,7 +72,6 @@ export function useGuidedLearningProgress({
     if (!active || !sessionId || !uid) return;
     const ref = doc(db, 'guided_learning_sessions', sessionId, 'progress', uid);
     let cancelled = false;
-    // Set when the load failed: the doc may exist, so writes omit startedAt until one is rejected.
     let assumedExists = false;
     stateRef.current = emptyProgress();
     pendingRef.current = [];
@@ -172,7 +164,6 @@ export function useGuidedLearningProgress({
     };
   }, [active, sessionId, uid, apply]);
 
-  // Held writes go out once the period reopens.
   useEffect(() => {
     if (!paused) scheduleRef.current();
   }, [paused]);

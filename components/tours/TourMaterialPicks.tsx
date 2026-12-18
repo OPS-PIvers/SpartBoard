@@ -8,14 +8,12 @@ import { Select } from '@/components/common/Select';
 
 interface Props {
   title: string;
-  /** The tour's materials that use one of the teacher's own items. */
   materials: readonly TourMaterial[];
   uid: string | undefined;
   onCancel: () => void;
   onStart: (picks: Record<string, string>) => void;
 }
 
-/** Before a tour starts, the teacher picks which of their items it works on. */
 export const TourMaterialPicks: React.FC<Props> = ({
   title,
   materials,
@@ -29,7 +27,6 @@ export const TourMaterialPicks: React.FC<Props> = ({
   >({});
   const [picks, setPicks] = useState<Record<string, string>>({});
 
-  // Keyed on the kinds, not the array, so a parent render doesn't re-read the library.
   const kindsKey = [...new Set(materials.map((m) => m.kind))].join(',');
   useEffect(() => {
     if (!uid) return;

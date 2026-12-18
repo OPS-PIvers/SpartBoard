@@ -1,4 +1,3 @@
-// Speak likelihood scorer (S11c, prototype gop2.mjs): CTC forward scores of each one-sound change; pure, no I/O.
 import type { SpeakLanguage } from '@/types';
 import {
   PRONUNCIATION_GROUPS,
@@ -17,14 +16,12 @@ import { PRONUNCIATION_MODEL } from '@/config/pronunciationModel';
 import vocab from './xlsr53EspeakVocab.json';
 import type { AlignmentEntry } from './score';
 
-/** Per-frame log-softmax of the model output, flat [frames × vocabSize]. */
 export interface SpeakLogProbs {
   data: Float32Array;
   frames: number;
   vocabSize: number;
 }
 
-/** One alternative reading of a reference sound; `spoken` null drops it. `lead` is how many nats likelier the take gets. */
 export interface SoundReading {
   spoken: string | null;
   lead: number;
@@ -42,7 +39,6 @@ const lse = (a: number, b: number): number => {
     : b + Math.log1p(Math.exp(a - b));
 };
 
-/** Log-softmax over each frame of raw logits. */
 export function logSoftmax(
   logits: Float32Array,
   frames: number,
@@ -71,14 +67,12 @@ const tokenIds = (tokens: readonly string[]): number[] | null => {
   return ids;
 };
 
-// CTC label sequence with blanks between and around the tokens.
 const extend = (ids: readonly number[]): Int32Array => {
   const ext = new Int32Array(2 * ids.length + 1).fill(BLANK);
   ids.forEach((id, i) => (ext[2 * i + 1] = id));
   return ext;
 };
 
-/** CTC forward pass from state `from` on; earlier states come from `prefix`, a pass over labels that agree there. */
 function forward(
   lp: SpeakLogProbs,
   ext: Int32Array,
@@ -111,7 +105,6 @@ function forward(
   return { alpha, score };
 }
 
-/** Total CTC log-likelihood of a token sequence; -Infinity when a token is outside the vocabulary. */
 export function ctcLogLikelihood(
   lp: SpeakLogProbs,
   tokens: readonly string[]
@@ -123,7 +116,6 @@ export function ctcLogLikelihood(
 
 const cache = new WeakMap<Float32Array, Map<string, SoundReading[][] | null>>();
 
-/** Per reference sound, each candidate swap's or the drop's lead; null for an out-of-vocabulary token or empty take. */
 export function scoreReference(
   lp: SpeakLogProbs,
   tokens: readonly string[],
@@ -151,7 +143,6 @@ function scoreReferenceUncached(
   if (!ids || ids.length === 0 || lp.frames === 0) return null;
   const ext = extend(ids);
   const base = forward(lp, ext, 0, null);
-  // Too few frames to spell the reference: the greedy tokens judge it instead.
   if (base.score === NEG) return null;
   const prefix = { alpha: base.alpha, width: ext.length };
   const lead = (score: number) => score - base.score;
@@ -182,7 +173,6 @@ function scoreReferenceUncached(
   });
 }
 
-/** The sounds tried in place of each reference sound: the language's inventory plus the card's own espeak sounds. */
 export function scoringCandidates(
   language: SpeakLanguage,
   ownTokens: Iterable<string>
@@ -203,7 +193,6 @@ const pairMatches = (
   pair.spoken === spoken &&
   (!pair.final || finals.has(position));
 
-/** 1-based positions where word-final rules apply: the last sound, and each word's last sound in a phrase. */
 export const wordFinalPositions = (
   length: number,
   wordEnds: readonly number[] = []
@@ -238,7 +227,6 @@ const variantKey = (target: string, spoken: string | null) =>
 
 const variantSets = new Map<SpeakLanguage, ReadonlySet<string>>();
 
-/** The language's native variants, never including a sound-group pair. */
 export function nativeVariants(language: SpeakLanguage): ReadonlySet<string> {
   const known = variantSets.get(language);
   if (known) return known;
@@ -256,7 +244,6 @@ export function nativeVariants(language: SpeakLanguage): ReadonlySet<string> {
   return set;
 }
 
-/** gop2's rule per sound: wrong past the swap cut-off, partners on their own cut-offs, charitable within the window. */
 export function decideSounds(
   tokens: readonly string[],
   readings: readonly (readonly SoundReading[])[],

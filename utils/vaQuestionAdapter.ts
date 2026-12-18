@@ -1,4 +1,3 @@
-// Maps Video Activity questions to and from the Quiz editor's shape; VA storage is unchanged (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md V7).
 import type {
   QuizQuestion,
   QuizQuestionType,
@@ -7,7 +6,6 @@ import type {
 } from '@/types';
 import { FIB_BLANK_SEP } from '@/utils/quizFibBlanks';
 
-/** Question types the Quiz editor offers for a Video Activity; its written type stands in for VA 'SA'. */
 export const VA_EDITOR_TYPES: readonly QuizQuestionType[] = [
   'MC',
   'FIB',
@@ -22,7 +20,6 @@ const toVaType = (t: QuizQuestionType): VideoActivityQuestionType | null =>
       ? 'SA'
       : null;
 
-/** The Quiz editor's view of a VA question: accepted variants become alternate answers. */
 export function vaToQuizQuestion(q: VideoActivityQuestion): QuizQuestion {
   const { acceptableVariants, timestamp: _timestamp, type, ...rest } = q;
   return {
@@ -34,7 +31,6 @@ export function vaToQuizQuestion(q: VideoActivityQuestion): QuizQuestion {
   };
 }
 
-/** A Quiz editor patch as a VA patch; null for a type VA can't play. */
 export function quizUpdatesToVa(
   updates: Partial<QuizQuestion>
 ): Partial<VideoActivityQuestion> | null {
@@ -44,7 +40,6 @@ export function quizUpdatesToVa(
   if (type !== undefined) out.type = type;
   if ('text' in updates && updates.text !== undefined) out.text = updates.text;
   if ('correctAnswer' in updates && updates.correctAnswer !== undefined)
-    // VA grades one typed FIB answer, so a multi-blank key starts empty.
     out.correctAnswer = updates.correctAnswer.includes(FIB_BLANK_SEP)
       ? ''
       : updates.correctAnswer;

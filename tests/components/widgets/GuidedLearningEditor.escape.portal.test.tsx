@@ -8,7 +8,6 @@ import {
   act,
 } from '@testing-library/react';
 
-// Heavy mocking so we can render just the chip row without the full editor
 vi.mock('@/components/common/SortableList', () => ({
   SortableList: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
@@ -139,17 +138,14 @@ describe('GuidedLearningEditorContextPane — SettingChip Escape closes popover'
   it('closes the Pulse SettingChip popover when Escape is pressed inside it', () => {
     render(<GuidedLearningEditorContextPane state={makeState()} />);
 
-    // Open the Pulse chip popover
     const pulseChip = screen.getByRole('button', { name: /pulse/i });
     act(() => {
       fireEvent.click(pulseChip);
     });
 
-    // The portal renders a menu via createPortal — look for it in the document
     const menu = document.querySelector('[role="menu"][data-widget-portal]');
     expect(menu).not.toBeNull();
 
-    // Press Escape from inside the portal — popover should close
     act(() => {
       (menu as Element).dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -166,11 +162,6 @@ describe('GuidedLearningEditorContextPane — SettingChip Escape closes popover'
   });
 
   it('does not bubble the popover Escape to an ancestor onKeyDown (would close the settings panel)', () => {
-    // Reproduces the real DraggableWindow nesting: the editor renders inside the
-    // widget settings panel, whose wrapper has an onKeyDown that closes the panel
-    // on Escape. createPortal preserves React-tree bubbling, so without
-    // e.stopPropagation() in the popover handler the Escape reaches this ancestor
-    // and closes the whole panel along with the popover.
     const ancestorEscape = vi.fn();
     render(
       <div
@@ -190,13 +181,8 @@ describe('GuidedLearningEditorContextPane — SettingChip Escape closes popover'
     const menu = document.querySelector('[role="menu"][data-widget-portal]');
     expect(menu).not.toBeNull();
 
-    // fireEvent routes through React's synthetic system, which traverses the
-    // fiber tree across the portal boundary — the path that actually exercises
-    // e.stopPropagation() (a raw dispatchEvent would not reliably reach the
-    // ancestor's React onKeyDown).
     fireEvent.keyDown(menu as Element, { key: 'Escape' });
 
-    // Popover closed, but the ancestor keydown must NOT have fired.
     expect(
       document.querySelector('[role="menu"][data-widget-portal]')
     ).toBeNull();

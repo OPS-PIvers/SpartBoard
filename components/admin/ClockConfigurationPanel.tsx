@@ -46,7 +46,6 @@ export const ClockConfigurationPanel: React.FC<
   const fontFamilyLabelId = useId();
   const clockStyleLabelId = useId();
   const themeColorLabelId = useId();
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(

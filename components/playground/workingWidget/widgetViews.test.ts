@@ -39,7 +39,6 @@ describe('Playground widget views', () => {
         pickableViews(type).every((v) => v.inList ?? v.surface === 'page')
       ).toBe(true);
     }
-    // A Frame already on a teacher view keeps it in its list.
     expect(pickableViews('quiz', 'monitor').map((v) => v.id)).toContain(
       'monitor'
     );
@@ -81,7 +80,6 @@ describe('Playground widget views', () => {
       );
       expect(work.length).toBeGreaterThan(5);
     }
-    // The assignment page holding Monitor and Results is an admin preview.
     expect(data.features).toContain('assignment-page');
     expect(data.config).toEqual({ activeApp: null });
   });

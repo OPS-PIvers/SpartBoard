@@ -1,5 +1,3 @@
-// Synthetic camera and microphone so Webcam and Sound mount in browsers with no devices.
-
 const DEVICES = [
   { kind: 'videoinput', deviceId: 'grader-camera', label: 'Grader camera' },
   { kind: 'audioinput', deviceId: 'grader-mic', label: 'Grader microphone' },

@@ -1,4 +1,3 @@
-// The /playground/<id> canvas (UI_PLAYGROUND.md PR 1): pan and zoom, Frames, Pieces, guides, Instructions.
 import React, {
   useCallback,
   useEffect,
@@ -186,15 +185,12 @@ import {
   type Point,
 } from './touchGestures';
 
-/** S3: an edited widget packed into one picture; its Pieces move only with the Frame. */
 const isLockedFrame = (f: SketchFrame): boolean =>
   f.content.kind === 'widget' && f.content.unpack?.state === 'locked';
 
-/** A Packed Shell or an edited widget Frame: its Pieces run as a live preview. */
 const isPackedPreview = (f: SketchFrame | undefined): boolean =>
   !!f && (isPackedShell(f) || isLockedFrame(f));
 
-/** Where a button leads: a linked Frame, or the live widget's view a click there opens. */
 type ConnectedView =
   | { kind: 'link'; frameId: string }
   | { kind: 'widget'; frameId: string; at: SketchPoint; name: string };
@@ -212,7 +208,6 @@ export type { Selection } from './selection';
 
 type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-/** Shell regions a new top-level Piece lands in. */
 const CONTENT_ZONES = [
   'Content',
   'Items',
@@ -230,7 +225,6 @@ type Gesture =
       sx: number;
       sy: number;
       frame0: SketchFrame;
-      /** Every Frame moving with it, where each started. */
       group: SketchFrame[];
       started: boolean;
     }
@@ -254,16 +248,12 @@ type Gesture =
       started: boolean;
       floated: boolean;
       last: Rect | null;
-      /** The layer a click without a drag selects when the press landed inside the selection. */
       clickPick: string | null;
-      /** Each top layer's parent and slot among the layers left behind, as the drag began. */
       parent0: Map<
         string,
         { parentId: string | null; order: number; slot: number }
       >;
-      /** Group layers lifted out of a row or column for the drag. */
       lifted: string[];
-      /** How far the group has moved, in Frame units. */
       delta: { x: number; y: number };
     }
   | {
@@ -271,7 +261,6 @@ type Gesture =
       sx: number;
       sy: number;
       handle: Handle;
-      /** The box around the whole selection as the drag began. */
       box0: Rect;
       target:
         | {
@@ -293,7 +282,6 @@ type Gesture =
       abs0: Rect;
       parentAbs: { x: number; y: number };
       others: GuideRect[];
-      /** A text Piece resizes like a slide text box: sides re-wrap, corners scale. */
       text: {
         el: HTMLElement | null;
         base: SketchPiece[];
@@ -305,13 +293,9 @@ type Gesture =
       type: 'marquee';
       sx: number;
       sy: number;
-      /** Start corner in canvas units, so a pan mid-drag keeps it in place. */
       start: { x: number; y: number };
-      /** The Frame whose empty area the drag started on; null on bare canvas. */
       frameId: string | null;
-      /** Pieces already selected when Shift was held. */
       base: { frameId: string; ids: string[] } | null;
-      /** Frames already selected when Shift was held. */
       baseFrames: string[];
       started: boolean;
       rects: Map<string, Map<string, Rect>> | null;
@@ -320,7 +304,6 @@ type Gesture =
       type: 'link';
       sx: number;
       sy: number;
-      /** Where the drag started, in canvas units. */
       start: { x: number; y: number };
       pieceId: string;
       frameId: string;
@@ -332,7 +315,6 @@ type Gesture =
       sy: number;
       ins0: SketchInstruction;
       part: InstructionPart;
-      /** The callout arrow being dragged, once a new one exists. */
       index: number;
       started: boolean;
     };
@@ -358,7 +340,6 @@ const HANDLE_CURSOR: Record<Handle, string> = {
   se: 'nwse-resize',
 };
 
-/** Applies a handle drag of (dx, dy) to a rect, keeping a minimum size. */
 const resizeRect = (
   r: Rect,
   h: Handle,
@@ -389,11 +370,9 @@ const Handles: React.FC<{
   rect: Rect;
   zoom: number;
   onHandle: (e: React.PointerEvent, h: Handle) => void;
-  /** Fingers get a bigger square and a 32px hit area around it. */
   coarse: boolean;
 }> = ({ rect, zoom, onHandle, coarse }) => {
   const size = (coarse ? 12 : 8) / zoom;
-  // The hit area never swallows a small Piece, so a finger can still grab its middle.
   const side = Math.min(rect.w, rect.h) * zoom;
   const hit = coarse ? Math.max(12, Math.min(32, side / 3)) / zoom : size;
   return (
@@ -457,16 +436,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   }, [sketch.id, savesPicture]);
   useEffect(() => {
-    // A new picture follows each finished save, not the first load.
     if (lastSave.current === 'saving' && editor.save === 'saved')
       pictureSaver.current?.schedule();
     lastSave.current = editor.save;
   }, [editor.save]);
   const frameBodies = useRef(new Map<string, HTMLDivElement>());
   const gesture = useRef<Gesture | null>(null);
-  /** Fingers on the canvas, in viewport coordinates. */
   const touches = useRef(new Map<number, Point>());
-  /** The pointer that started the current drag; other fingers and pointers don't move it. */
   const activePointer = useRef<number | null>(null);
   const longPress = useRef<{
     timer: number;
@@ -474,9 +450,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     target: Element;
     fired: boolean;
   } | null>(null);
-  /** What was selected before the first finger landed, so a pinch that starts on a Piece leaves the selection alone. */
   const selBeforeTouch = useRef<Selection>(null);
-  // Ctrl+C holds layers or a Frame here; each Ctrl+V pastes one step further down and right.
   const clipboard = useRef<
     | { kind: 'pieces'; clip: PieceClipboard; pastes: number }
     | { kind: 'frames'; ids: string[] }
@@ -486,16 +460,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const coarse = useCoarsePointer();
   const narrow = useNarrowScreen();
   const [selection, setSelection] = useState<Selection>(null);
-  /** Phone: taps add to or remove from the selection, like Shift-click. */
   const [addMode, setAddMode] = useState(false);
   const [canPaste, setCanPaste] = useState(false);
   const [guides, setGuides] = useState<{
-    /** Null when the guides are in canvas coordinates, between Frames. */
     frameId: string | null;
     guides: Guides;
   } | null>(null);
   const [showGrid, setShowGrid] = useState(false);
-  // Rulers eat a phone's canvas, so they start off there.
   const [showRulers, setShowRulers] = useState(
     () => !window.matchMedia?.('(max-width: 639px)').matches
   );
@@ -507,7 +478,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [panning, setPanning] = useState(false);
   const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
-  /** The text Piece whose words are being typed on the canvas; dropped once another layer is selected. */
   const [textEditing, setTextEditing] = useState<{
     id: string;
     at?: { x: number; y: number };
@@ -517,10 +487,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       ? selection.ids[0]
       : null;
   if (textEditing && textEditing.id !== soleId) setTextEditing(null);
-  /** The note or arrow whose text is being typed on the canvas. */
   const [editingId, setEditingId] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
-  /** What each Packed Shell Frame is showing. */
   const [packedNav, setPackedNav] = useState<Record<string, PackedNav>>({});
   const [linkDrag, setLinkDrag] = useState<LinkDrag | null>(null);
   const [menu, setMenu] = useState<{
@@ -528,22 +496,17 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     y: number;
     target: ContextTarget;
     canPaste: boolean;
-    /** Paste lands where the menu was opened, in this Frame. */
     into?: { frameId: string; at: { x: number; y: number } };
-    /** The view the right-clicked button opens. */
     connected?: ConnectedView;
   } | null>(null);
-  /** The Piece the left gallery is replacing; `n` reopens its gallery each time Replace starts. */
   const [replacing, setReplacing] = useState<{ id: string; n: number } | null>(
     null
   );
-  /** The Piece a gallery tile dragged over the canvas would replace. */
   const [dropReplace, setDropReplace] = useState<{
     frameId: string;
     id: string;
     rect: Rect;
   } | null>(null);
-  // An unpacked Frame starts from its own view the next time it is packed.
   const staleNav = Object.keys(packedNav).filter(
     (id) => !isPackedPreview(sketch.frames.find((f) => f.id === id))
   );
@@ -565,7 +528,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return m;
   }, [sketch.pieces]);
 
-  // Drop a selection that an undo or another admin's edit removed.
   const liveSelection: Selection = useMemo(() => {
     if (!selection) return null;
     if (selection.kind === 'frame')
@@ -584,7 +546,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return sketch.instructions.some((i) => i.id === selection.id)
         ? selection
         : null;
-    // Locked widget Pieces move only with their Frame.
     const owner = sketch.frames.find((f) => f.id === selection.frameId);
     if (owner && (isLockedFrame(owner) || isPackedShell(owner)))
       return { kind: 'frame', id: owner.id };
@@ -597,7 +558,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const zoom = view.zoom;
   const { glideTo, panBy, stop: stopGlide } = useSmoothView(view, setView);
 
-  // Viewport size, for Fit and the rulers.
   useLayoutEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -608,7 +568,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return () => ro.disconnect();
   }, []);
 
-  // Buttons and other self-sizing pieces keep their box on the rendered component, Packed Frames included.
   useLayoutEffect(() => {
     const root = viewportRef.current;
     if (!root) return;
@@ -634,7 +593,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }));
   }, [sketch, preview]);
 
-  // Selected Pieces' rects come from the page, so rows and columns are exact.
   useLayoutEffect(() => {
     if (liveSelection?.kind !== 'pieces') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- rects are read from the laid-out page
@@ -654,7 +612,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setSelRects(next);
   }, [liveSelection, sketch, zoom, hoverId, altDown]);
 
-  // Connectors show for every linked Piece, except in a Packed Frame showing another view; off hides them all.
   const linkIds = useMemo(
     () =>
       showLinks
@@ -664,7 +621,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         : [],
     [showLinks, sketch.pieces, packedNav]
   );
-  // Connectors start on the Piece as drawn, so rows, hugging buttons and Packed previews line up.
   const [linkRects, setLinkRects] = useState<{
     key: string;
     map: ReadonlyMap<string, LinkSource>;
@@ -702,7 +658,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     glideTo(() => fitView(b, el.clientWidth, el.clientHeight));
   };
 
-  // First paint fits the Sketch; the first Frame lands centred (D12).
   const fitted = useRef(false);
   useLayoutEffect(() => {
     if (fitted.current || viewportSize.w === 0) return;
@@ -715,7 +670,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
   };
 
-  // Ctrl/Cmd + wheel zooms at the pointer; a plain wheel pans (D11). Needs a non-passive listener.
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -725,7 +679,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const p = viewportPoint(e);
       if (e.ctrlKey || e.metaKey) {
         const k = wheelZoomFactor(e.deltaY, e.deltaMode);
-        // Anchor on the point under the pointer now, so a pan or pointer move mid-glide never drifts.
         glideTo((t, now) => zoomAt(now, t.zoom * k, p.x, p.y));
       } else {
         const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
@@ -737,7 +690,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return () => el.removeEventListener('wheel', onWheel);
   }, [glideTo, panBy]);
 
-  /** Rects in a Frame to snap against: other Pieces, the Frame edges and its Shell regions. */
   const snapTargetsFor = (
     frameId: string,
     exclude: Set<string>
@@ -773,7 +725,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onEmpty: e.target === e.currentTarget,
           deep,
         });
-    // A press inside a selected layer picks up the whole selection; a click without a drag still selects the layer under it.
     const aroundId = deep ? null : selectedAround(framePieces, hit, cur);
     const around = aroundId
       ? framePieces.find((p) => p.id === aroundId)
@@ -781,7 +732,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const holdsSelection =
       !!around && !e.shiftKey && !(addMode && cur.length > 0);
     const piece = holdsSelection && around ? around : picked;
-    // The window is the Frame itself: a press on it acts on the Frame.
     const pieceFrame = sketch.frames.find((f) => f.id === piece.frameId);
     if (
       !deep &&
@@ -895,7 +845,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     e.stopPropagation();
     const held = selectedFrameIds(liveSelection);
     const frameSelected = held.includes(frame.id);
-    // Shift-click on a Frame's name adds it to the selected Frames or takes it out.
     if (e.shiftKey && part === 'label' && held.length) {
       setSelection(
         framesSelection(
@@ -906,7 +855,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       );
       return;
     }
-    // Dragging the empty part of a Frame with Pieces selects; once the Frame is selected it moves.
     if (
       part === 'body' &&
       !frameSelected &&
@@ -916,7 +864,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       startMarquee(e, frame.id);
       return;
     }
-    // A Frame among several selected drags them all.
     const group =
       frameSelected && held.length > 1
         ? sketch.frames.filter((f) => held.includes(f.id))
@@ -966,7 +913,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     const box0 = unionRect(items.map((i) => i.abs0));
     if (!box0 || items.length === 0) return;
-    // Text drawn at an inherited size scales from what is on screen now.
     const { fontPx, linePx } = drawnTextSizes(
       body,
       items.flatMap((item) => [...subtreeIds(sketch, item.id)])
@@ -984,7 +930,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const onHandlePointerDown = (e: React.PointerEvent, handle: Handle) => {
     e.stopPropagation();
-    // Keeps the release with us when it happens over a live widget's page.
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     if (liveSelection?.kind === 'frame') {
       const frame0 = sketch.frames.find((f) => f.id === liveSelection.id);
@@ -1057,7 +1002,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   };
 
-  /** The Piece, or else the Frame, under a canvas point: what a dropped arrow tip points at. */
   const targetAt = (p: { x: number; y: number }) => {
     const r = viewportRef.current?.getBoundingClientRect();
     if (r) {
@@ -1083,7 +1027,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return frame ? { frameId: frame.id } : {};
   };
 
-  /** The top Frame under a canvas point, other than `skip`. */
   const frameAt = (p: { x: number; y: number }, skip: string) =>
     [...sketch.frames]
       .reverse()
@@ -1125,7 +1068,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setMarquee(null);
     setPanning(false);
   };
-  /** A drag or resize under way owns the finger: no menu opens mid-drag. */
   const dragging = () => {
     const g = gesture.current;
     return (
@@ -1137,15 +1079,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     );
   };
 
-  // Fingers are counted before any Frame or Piece sees them, so a second finger always pinches.
   const onViewportPointerDownCapture = (e: React.PointerEvent) => {
-    // Menus portaled out of the canvas are not canvas fingers.
     if (!viewportRef.current?.contains(e.target as Node)) return;
     if (e.pointerType !== 'touch') {
       activePointer.current = e.pointerId;
       return;
     }
-    // A first finger means no other is down, whatever a lost pointerup left behind.
     if (e.isPrimary) touches.current.clear();
     if (touches.current.size === 0) selBeforeTouch.current = liveSelection;
     touches.current.set(e.pointerId, viewportPoint(e));
@@ -1153,7 +1092,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       activePointer.current = e.pointerId;
       const start = { x: e.clientX, y: e.clientY };
       const target = e.target as Element;
-      // Typing keeps the phone's own select and paste menu.
       if (isTyping(target)) return;
       longPress.current = {
         start,
@@ -1163,7 +1101,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           const lp = longPress.current;
           if (!lp || lp.fired || dragging()) return;
           lp.fired = true;
-          // Only a menu that opened takes over the press; otherwise the finger can still drag.
           if (!openContextMenuAt(lp.target, lp.start)) dropPressForMenu();
         }, LONG_PRESS_MS),
       };
@@ -1174,7 +1111,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const two = twoFingers(touches.current.values());
     if (!two) return;
     const g = gesture.current;
-    // A drag already under way keeps going; otherwise the first finger's press is undone.
     if (g && 'started' in g && g.started) return;
     if (
       g?.type === 'frame-resize' ||
@@ -1194,7 +1130,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   };
 
-  // Android opens its own long-press menu event too: whichever comes first wins, the other is dropped.
   const onViewportContextMenuCapture = (e: React.MouseEvent) => {
     const lp = longPress.current;
     if (!e.nativeEvent.isTrusted || !lp) return;
@@ -1207,7 +1142,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     window.clearTimeout(lp.timer);
     lp.fired = true;
   };
-  // Android's own long-press menu: once a handler opened a menu, the press stops dragging.
   const onViewportContextMenu = (e: React.MouseEvent) => {
     if (e.nativeEvent.isTrusted && longPress.current && e.defaultPrevented)
       dropPressForMenu();
@@ -1219,7 +1153,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       e.button === 0 &&
       e.target === e.currentTarget
     ) {
-      // One finger on bare canvas moves the view; a tap clears the selection.
       stopGlide();
       setPanning(true);
       gesture.current = {
@@ -1246,7 +1179,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (e.button === 0 && e.target === e.currentTarget) startMarquee(e, null);
   };
 
-  /** Every Piece's rect per Frame, read once when a selection box starts. */
   const measureAll = (frameId: string | null) => {
     const out = new Map<string, Map<string, Rect>>();
     for (const f of sketch.frames) {
@@ -1262,12 +1194,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return out;
   };
 
-  /** Selects what the box covers: in its own Frame, or the Frame it picks most from. */
   const applyMarquee = (
     g: Extract<Gesture, { type: 'marquee' }>,
     box: Rect
   ) => {
-    // From bare canvas, a box that covers whole Frames selects those Frames.
     if (g.frameId === null && !g.base) {
       const covered = framesInBox(sketch.frames, box);
       if (covered.length || g.baseFrames.length) {
@@ -1291,7 +1221,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         local,
         (id) => rects.get(id) ?? null
       );
-      // Shift keeps adding inside the Frame that already has the selection.
       if (g.base && g.base.frameId !== frameId) continue;
       if (ids.length > (best?.ids.length ?? 0)) best = { frameId, ids };
     }
@@ -1349,7 +1278,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
         return;
       case 'link': {
-        // The button came up outside the window.
         if (e.buttons === 0) {
           gesture.current = null;
           setLinkDrag(null);
@@ -1412,7 +1340,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'frame-resize': {
         let r = resizeRect(g.frame0, g.handle, dx, dy, 80);
         if (showGrid) {
-          // Only the dragged edges move to the grid; the size stays whole steps.
           const edges = resizeEdges(g.handle);
           if (edges.x === 'start') {
             const x = r.x + r.w - grid(r.w);
@@ -1433,7 +1360,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           if (!far) return;
           g.started = true;
           beginGesture();
-          // A Piece in a row or column floats free while it moves; dropping puts it back in a slot.
           if (g.ids.length === 1) {
             const p = sketch.pieces.find((x) => x.id === g.ids[0]);
             const parent = p?.parentId
@@ -1445,7 +1371,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               preview((s) => reparentPiece(s, p.id, null, abs));
             }
           } else {
-            // Layers of the group that sit in a row or column float free too, so every one moves.
             const lifted = floatGroup(sketch, g.ids, g.abs0).floated;
             if (lifted.length) {
               g.lifted = lifted;
@@ -1484,7 +1409,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           });
           return;
         }
-        // Several Pieces snap as one box around them all.
         const box = unionRect([...g.abs0.values()]);
         let ddx = dx;
         let ddy = dy;
@@ -1522,7 +1446,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'group-resize': {
         const free = e.shiftKey || !isCornerHandle(g.handle);
         const t = g.target;
-        // Frames stop when the smallest one reaches its smallest size.
         const groupMin =
           t.kind === 'frames'
             ? {
@@ -1548,7 +1471,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           if (edges.y === 'start')
             box = { ...box, y: grid(box.y), h: y2 - grid(box.y) };
           if (edges.y === 'end') box = { ...box, h: grid(y2) - box.y };
-          // A grid step never takes the box below its smallest size.
           const w = Math.max(Math.min(groupMin.w, g.box0.w), box.w);
           const h = Math.max(Math.min(groupMin.h, g.box0.h), box.h);
           box = {
@@ -1566,7 +1488,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               spots.set(f.id, m);
               return resizeFrame(next, f.id, m);
             }, s);
-            // A working widget's resize keeps one edge still, so its mapped corner is set here.
             return {
               ...sized,
               frames: sized.frames.map((f) => {
@@ -1590,7 +1511,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       }
       case 'piece-resize': {
         const text = g.text;
-        // A text box's corner scales the words with the box, as in Slides; Shift frees it.
         if (text && isCornerHandle(g.handle) && !e.shiftKey) {
           const box = groupBoxAfterDrag(g.abs0, g.handle, dx, dy, false, 8);
           setGuides(null);
@@ -1650,14 +1570,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         let h = Math.max(4, Math.round(r.h));
         if (text) {
           const base = text.base.find((q) => q.id === g.id);
-          // Width changes re-wrap the words; the box never gets shorter than its text.
           const style =
             edges.x !== null ? rewrapTextStyle(base?.style) : base?.style;
           const fit = text.el ? measureTextHeight(text.el, w, style) : 0;
           const grown = Math.max(h, fit);
           const y = edges.y === 'start' ? r.y + r.h - grown : r.y;
           h = grown;
-          // Firestore refuses undefined, so style is left off when there is none.
           preview((s) =>
             updatePiece(s, g.id, (q) => {
               const { style: _style, ...rest } = q;
@@ -1796,7 +1714,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       cancelLongPress();
     }
     const g = gesture.current;
-    // Lifting one finger of a pinch ends it; the other finger does nothing until it lifts too.
     if (g?.type === 'pinch') {
       gesture.current = null;
       return;
@@ -1822,13 +1739,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const p = viewportPoint(e);
       const to = toCanvas(view, p.x, p.y);
       const own = sketch.frames.find((f) => f.id === g.frameId);
-      // Let go over its own Frame or back on the handle, the drag is cancelled.
       if (own && frameAt(to, '') === own.id) return;
       if (Math.hypot(to.x - g.start.x, to.y - g.start.y) < 24 / zoom) return;
       const target = frameAt(to, g.frameId);
       const open =
         sketch.pieces.find((x) => x.id === g.pieceId)?.link?.open ?? 'view';
-      // Dropped on empty canvas, the link gets a new Frame there.
       commit((s) =>
         target
           ? setPieceLink(s, g.pieceId, { frameId: target, open })
@@ -1837,14 +1752,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (g.type === 'marquee') {
-      // A click without a drag: on a Frame it selects the Frame, on bare canvas it clears.
       if (!g.started) {
         if (g.frameId) setSelection({ kind: 'frame', id: g.frameId });
         else if (!g.base && !g.baseFrames.length) setSelection(null);
       }
       return;
     }
-    // A click without a drag on one of several selected Frames keeps just that one.
     if (g.type === 'frame-move' && !g.started && g.group.length > 1) {
       setSelection({ kind: 'frame', id: g.frame0.id });
       return;
@@ -1860,7 +1773,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       endGesture();
       return;
     }
-    // A click without a drag inside the selection selects the layer under the pointer.
     if (
       g.type === 'piece-move' &&
       !g.started &&
@@ -1870,7 +1782,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setSelection({ kind: 'pieces', frameId: g.frameId, ids: [g.clickPick] });
       return;
     }
-    // Let go over another Frame, the layers move into it instead of hiding under it.
     if (g.type === 'piece-move' && g.started) {
       const vp = viewportPoint(e);
       const over = frameAt(toCanvas(view, vp.x, vp.y), '');
@@ -1903,7 +1814,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         if (a) absAt.set(id, { x: a.x + g.delta.x, y: a.y + g.delta.y });
       }
       if (body && parents.size === 1) {
-        // A group from one parent drops into the box under the pointer, as one layer does.
         const from = [...parents][0];
         const b = body.getBoundingClientRect();
         const pt = {
@@ -1935,7 +1845,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           box ?? undefined
         );
         const to = target?.id ?? null;
-        // Lifted layers dropped back over their own row go back into it.
         if (to !== from || (g.lifted.length > 0 && to !== null)) {
           let index: number | undefined;
           if (target && target.row !== null) {
@@ -1955,7 +1864,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           );
         }
       } else if (g.lifted.length) {
-        // Layers from different parents never merge: lifted ones go back to their own row or column.
         preview((s) =>
           [...g.lifted]
             .sort(
@@ -2026,7 +1934,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const id = g.ins0.id;
       const part = g.part.type;
       const index = g.index;
-      // preview runs at once on the latest Sketch, so the tip is where the drag left it.
       preview((s) => {
         const ins = s.instructions.find((i) => i.id === id);
         if (
@@ -2057,7 +1964,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const g = gesture.current;
-      // The button came up where we never heard it, such as over a widget's page: end the drag.
       if (g && g.type !== 'pinch' && releasedUnheard(e)) onPointerUp(e);
       else onPointerMove(e);
     };
@@ -2071,8 +1977,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       window.removeEventListener('pointercancel', up);
     };
   }, []);
-
-  // ---- Actions shared by the toolbar, panels and keyboard ----
 
   const selectedPieceIds =
     liveSelection?.kind === 'pieces' ? liveSelection.ids : [];
@@ -2107,7 +2011,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         clip: copyPieces(sketch, liveSelection.ids),
         pastes: 0,
       };
-      // One layer also goes on the clipboard as an image, for pasting into Slides or Canva.
       const el =
         liveSelection.ids.length === 1
           ? document.querySelector<HTMLElement>(
@@ -2204,7 +2107,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setReplacing((r) => ({ id, n: (r?.n ?? 0) + 1 }));
   };
 
-  // Replace lasts while its Piece is the only one selected.
   const replaceTarget =
     replacing &&
     liveSelection?.kind === 'pieces' &&
@@ -2212,14 +2114,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     liveSelection.ids[0] === replacing.id
       ? sketch.pieces.find((p) => p.id === replacing.id)
       : undefined;
-  // Selecting anything else ends Replace, so it never comes back by itself.
   if (replacing && !replaceTarget) setReplacing(null);
-  /** True when the new Pieces were selected in its place. */
   const replaceWith = (id: string, spec: NewPiece): boolean => {
     setReplacing(null);
     setEditingId(null);
     const old = sketch.pieces.find((p) => p.id === id);
-    // Replaced as usual first, so the new component keeps the old words, size, name and link.
     const swapped = old ? replacePiece(sketch, id, spec) : sketch;
     const next = swapped.pieces.find((p) => p.id === id);
     const parts =
@@ -2250,18 +2149,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setEditingId(null);
     if (ids.length) setSelection({ kind: 'pieces', frameId: old.frameId, ids });
   };
-  // An Edit-mode widget's own components arrive as their parts, so one added to it does too.
   const addsParts = (frameId: string) => {
     const f = sketch.frames.find((x) => x.id === frameId);
     return f?.content.kind === 'widget' && f.content.unpack?.state === 'open';
   };
-  /** The Pieces a component Piece draws, read in its own Frame. */
   const partsOf = (piece: ComponentPieceData) => {
     const frame = sketch.frames.find((f) => f.id === piece.frameId);
     const body = frameBodies.current.get(piece.frameId);
     return frame && body ? componentParts(piece, frame, body, zoom) : null;
   };
-  /** The Pieces a new gallery component draws, or null for any other tile. */
   const partsFor = (frameId: string, spec: NewPiece) => {
     if (spec.kind !== 'component') return null;
     const built = buildPiece(spec, {
@@ -2274,7 +2170,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     });
     return built.kind === 'component' ? partsOf(built) : null;
   };
-  /** Edit pieces: swaps a component Piece for the Pieces it draws, in the same spot. */
   const takeApart = (id: string) => {
     const piece = sketch.pieces.find((p) => p.id === id);
     if (piece?.kind !== 'component') return;
@@ -2301,7 +2196,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       : null;
 
   const closeMenu = useCallback(() => setMenu(null), []);
-  // A wheel, pan or press anywhere else closes the menu, so it never floats off its target.
   const menuOpen = menu !== null;
   useEffect(() => {
     if (!menuOpen) return;
@@ -2321,7 +2215,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   }, [menuOpen]);
 
-  // Layer order is stacking; in a row or column it would move Pieces along the row instead.
   const canLayer =
     liveSelection?.kind === 'pieces' &&
     liveSelection.ids.every((id) => {
@@ -2388,7 +2281,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  /** The view a right-clicked button opens, if it opens one. */
   const connectedViewAt = (
     el: Element,
     clientX: number,
@@ -2412,7 +2304,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         return { kind: 'widget', frameId: frame.id, at: piece.origin.at, name };
       fallback ??= frame;
     }
-    // Frames unpacked before clicks were recorded use the point itself.
     if (
       !fallback ||
       (piecesByFrame.get(fallback.id) ?? []).some((p) => p.origin?.at)
@@ -2428,11 +2319,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     };
   };
 
-  // Right-click selects what is under the pointer, as a click would, then opens the menu.
   const onCanvasContextMenu = (e: React.MouseEvent) => {
     if (isTyping(e.target)) return;
     e.preventDefault();
-    // A Mac Ctrl+click or a long-press also starts a press; it never moved, so drop it.
     const g = gesture.current;
     if (g && (('started' in g && !g.started) || (g.type === 'pan' && g.touch)))
       gesture.current = null;
@@ -2488,7 +2377,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setSelection({ kind: 'instruction', id: insEl.dataset.instructionId });
     } else if (frameId && sketch.frames.some((f) => f.id === frameId)) {
       target = 'frame';
-      // A Frame among several selected keeps the group, so the menu acts on all of them.
       if (!selectedFrameIds(liveSelection).includes(frameId))
         setSelection({ kind: 'frame', id: frameId });
     }
@@ -2497,7 +2385,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       held?.kind === 'pieces' ||
       (held?.kind === 'frames' &&
         held.ids.some((id) => sketch.frames.some((f) => f.id === id)));
-    // An empty spot with nothing to paste has no menu.
     if (target === 'canvas' && !canPaste) return;
     const pasteFrame = target === 'pieces' ? hitFrame : undefined;
     const intoId = pasteFrame?.id ?? (target === 'frame' ? frameId : null);
@@ -2530,7 +2417,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const viewCenter = () =>
     toCanvas(view, viewportSize.w / 2, viewportSize.h / 2);
 
-  /** Which Frame and parent a new Piece goes into: the selected box, the selection's parent, or the chosen Frame. */
   const insertTarget = (): {
     frameId: string;
     parentId: string | null;
@@ -2551,7 +2437,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return frameId ? { frameId, parentId: null } : null;
   };
 
-  /** Where a new Piece's corner lands: inside the Shell's content region when it has one. */
   const insertCorner = (t: { frameId: string; parentId: string | null }) => {
     const frame = sketch.frames.find((f) => f.id === t.frameId);
     const zone =
@@ -2589,7 +2474,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (ids.length) setSelection({ kind: 'pieces', frameId: t.frameId, ids });
   };
 
-  // A widget's own component goes back where the widget draws it when added to that widget's Frame.
   const insertWidgetPart = (c: WidgetPart) => {
     const t = insertTarget();
     const frame = t && sketch.frames.find((f) => f.id === t.frameId);
@@ -2628,8 +2512,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (id) setSelection({ kind: 'pieces', frameId: t.frameId, ids: [id] });
   };
 
-  // A gallery tile dropped on a Frame lands centred under the pointer, inside the box it was dropped on.
-  /** The Frame and topmost Piece under a point; the Piece is null on an empty spot. */
   const dropTargetAt = (x: number, y: number) => {
     const frame = [...sketch.frames].reverse().find((f) => {
       const r = frameBodies.current.get(f.id)?.getBoundingClientRect();
@@ -2638,7 +2520,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         : false;
     });
     if (!frame) return null;
-    // Pieces of a locked widget move only with their Frame.
     if (isLockedFrame(frame) || isPackedShell(frame))
       return { frame, piece: undefined, pieceEl: undefined };
     const pieceEl = document
@@ -2693,7 +2574,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const { frame } = t;
     const body = frameBodies.current.get(frame.id);
     if (!body) return;
-    // Dropped on a Piece that holds none: the tile takes its place.
     if (t.piece && !holdsPieces(t.piece)) {
       if (spec) {
         if (!replaceWith(t.piece.id, spec))
@@ -2715,7 +2595,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           y: 0,
         })
       : { w: saved?.w ?? 0, h: saved?.h ?? 0 };
-    // A box takes only what fits in it, as a moved Piece does, so a menu hanging past a card isn't cut off by it.
     const dropped = {
       left: e.clientX - (size.w * zoom) / 2,
       top: e.clientY - (size.h * zoom) / 2,
@@ -2739,7 +2618,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     const parentId = boxEl?.dataset.pieceId ?? null;
     const r = (boxEl ?? body).getBoundingClientRect();
-    // Children sit inside the parent's border.
     const origin = {
       left: r.left + (boxEl?.clientLeft ?? 0) * zoom,
       top: r.top + (boxEl?.clientTop ?? 0) * zoom,
@@ -2809,7 +2687,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         outer = { x: f.x, y: f.y, w: f.w, h: f.h };
       }
     }
-    // A spot beside what it points at that stays on screen and off the target.
     const v0 = toCanvas(view, 0, 0);
     const v1 = toCanvas(view, viewportSize.w, viewportSize.h);
     const [bw, bh] = kind === 'note' ? [260, 110] : [280, 96];
@@ -2823,7 +2700,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       const cy = box.y + box.h / 2;
       const cx = box.x + box.w / 2;
       const gap = 60;
-      // Outside the Frame, lined up with the target.
       const spots = [
         {
           x: outer.x + outer.w + gap,
@@ -2855,7 +2731,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       if (liveSelection?.kind === 'pieces')
         target = kind === 'note' ? { x: cx, y: cy } : spot.tip;
       if (kind === 'arrow' && target) {
-        // The arrow runs from the spot's far side straight at the target.
         const tip = liveSelection?.kind === 'pieces' ? spot.tip : target;
         const mid = { x: at.x + bw / 2, y: at.y + bh / 2 };
         const len = Math.hypot(tip.x - mid.x, tip.y - mid.y) || 1;
@@ -2896,7 +2771,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   };
   const zoomStep = (dir: 1 | -1) => zoomTo((z) => stepZoom(z, dir));
 
-  /** Ctrl+A: the selected layers' siblings, or every Frame. */
   const selectAll = (): Selection => {
     if (liveSelection?.kind === 'pieces') {
       const first = sketch.pieces.find((p) => p.id === liveSelection.ids[0]);
@@ -2917,7 +2791,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return framesSelection(sketch.frames.map((f) => f.id));
   };
 
-  /** The selection's box in canvas coordinates, for Zoom to selection. */
   const selectionBounds = (): Rect | null => {
     if (!liveSelection) return null;
     if (liveSelection.kind === 'frames')
@@ -2968,13 +2841,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (isTyping(e.target)) return;
-    // Keys in a format popover, colour picker or the right-click menu belong to it.
     if (
       e.target instanceof Element &&
       e.target.closest('[role="dialog"], [role="menu"]')
     )
       return;
-    // Keys pressed while trying a Packed preview belong to the preview.
     if (e.target instanceof Element && e.target.closest('[data-packed]'))
       return;
     const mod = e.ctrlKey || e.metaKey;
@@ -3030,7 +2901,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') {
-      // Leave a real text selection to the browser's own copy.
       if (window.getSelection()?.isCollapsed === false) return;
       if (copySelection()) e.preventDefault();
       return;
@@ -3045,7 +2915,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       !e.shiftKey &&
       (e.code === 'BracketRight' || e.code === 'BracketLeft')
     ) {
-      // Never the browser's Back or Forward while in the editor.
       e.preventDefault();
       const up = e.code === 'BracketRight';
       const move: LayerMove = e.altKey
@@ -3093,7 +2962,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return;
     }
     if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
-      // Selects everything on the canvas instead of the page's text.
       e.preventDefault();
       setSelection(selectAll());
       return;
@@ -3163,7 +3031,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const blur = () => {
       setSpaceDown(false);
       setAltDown(false);
-      // Left for another app, whose copy should win: drop the held layers. A widget iframe keeps them.
       setTimeout(() => {
         if (!document.hasFocus()) clipboard.current = null;
       }, 0);
@@ -3186,8 +3053,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setHoverId(el?.dataset.pieceId ?? null);
   };
 
-  // ---- Overlays in canvas coordinates ----
-
   const selFrame =
     liveSelection?.kind === 'frame'
       ? sketch.frames.find((f) => f.id === liveSelection.id)
@@ -3207,7 +3072,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       coarse={coarse}
     />
   );
-  // Several selected Pieces or Frames resize together from one box around them all.
   const renderGroupHandles = (r: Rect) => (
     <div data-testid="playground-group-box" data-sketch-picture="exclude">
       <div
@@ -3231,13 +3095,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     </div>
   );
 
-  // A Shell Frame's Packed/Unpacked sits on the canvas once it is packed or selected with Pieces.
   const showShellToggle = (f: SketchFrame) =>
     f.content.kind === 'shell' &&
     (isPackedShell(f) ||
       (selFrame?.id === f.id && (piecesByFrame.get(f.id)?.length ?? 0) > 0));
 
-  // One selected Piece in a Shell Frame can link to another Frame.
   const linkable =
     liveSelection?.kind === 'pieces' &&
     liveSelection.ids.length === 1 &&
@@ -3265,7 +3127,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       commit((s) => {
         const p = s.pieces.find((q) => q.id === id);
         if (p?.kind !== 'text') return s;
-        // The box grows to fit its words, like a Slides text box, and never shrinks.
         const next = updatePiece(s, id, (q) =>
           q.kind === 'text'
             ? {
@@ -3279,7 +3140,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       });
     },
   };
-  // While words are typed, the box draws its own outline as it grows.
   const pieceOverlay =
     liveSelection?.kind === 'pieces' && selFrame && !textEditing ? (
       <div
@@ -3566,7 +3426,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onPointerDown={onViewportPointerDown}
             onPointerMove={onCanvasPointerMove}
             onContextMenuCapture={onViewportContextMenuCapture}
-            // Typing near an edge must not scroll the canvas out from under the view.
             onScroll={(e) => {
               e.currentTarget.scrollTop = 0;
               e.currentTarget.scrollLeft = 0;
@@ -3583,7 +3442,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             <div
               className="absolute left-0 top-0 origin-top-left"
               style={{
-                // Whole pixels, so Unpacked text lands on the same pixel grid the widget's iframe snaps to.
                 transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
               }}
             >
@@ -3678,7 +3536,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                           onNav={(nav) =>
                             setPackedNav((m) => {
                               const { [f.id]: _gone, ...rest } = m;
-                              // Back at its own view, the Frame needs no entry.
                               return nav.page === f.id &&
                                 !nav.overlay &&
                                 !nav.live

@@ -29,16 +29,13 @@ interface LandingClassViewProps {
   tab: LandingTab;
   onTabChange: (tab: LandingTab) => void;
   gradesEnabled: boolean;
-  /** This class's grades, when the student gradebook is on. */
   grades?: StudentGradesState;
   initialSeen?: SeenMarks;
-  /** Rows on the Completed or Gradebook tab. */
   doneCount: number;
   nowMs: number;
   pseudonymUid: string | null;
   onLockedClick: (a: AssignmentSummary) => void;
   onOpenGradeOnly: (item: DoneItem) => void;
-  /** The Agenda and pinned links, above the tabs (D11). */
   classTop?: React.ReactNode;
 }
 

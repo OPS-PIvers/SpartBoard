@@ -1,14 +1,3 @@
-/**
- * Tests for the pure async helpers in useSyncedQuizGroups:
- *   - publishSyncedQuiz  — behavior field threading (include when present, omit when absent)
- *   - pullSyncedQuizContent — returns behavior from the doc snapshot
- *   - createSyncedQuizGroup — behavior field threading (include when present, omit when absent)
- *
- * Mocking strategy mirrors usePlcInvitations.test.ts / usePlcQuizzes.test.ts:
- *   - firebase/firestore is fully mocked so runTransaction, getDoc, setDoc are observable.
- *   - A fake transaction object is constructed and injected via runTransaction mock.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
@@ -19,10 +8,6 @@ import {
   useSyncedQuizGroupsByIds,
 } from '@/hooks/useSyncedQuizGroups';
 import type { PaperSheetStimulus, QuizBehaviorSettings } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('firebase/firestore');
 
@@ -35,15 +20,9 @@ vi.mock('@/utils/logError', () => ({
   logError: vi.fn(),
 }));
 
-// httpsCallable is in firebase/functions — not exercised by these tests but
-// the hook imports it at module level.
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(),
 }));
-
-// ---------------------------------------------------------------------------
-// Test data
-// ---------------------------------------------------------------------------
 
 const GROUP_ID = 'group-abc';
 const UID = 'teacher-uid-1';
@@ -68,10 +47,6 @@ const BASE_GROUP_DOC = {
   updatedBy: UID,
 };
 
-// ---------------------------------------------------------------------------
-// Helper — build a fake Firestore transaction
-// ---------------------------------------------------------------------------
-
 interface FakeTx {
   get: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
@@ -90,25 +65,15 @@ function makeFakeTx() {
   return { tx, updates };
 }
 
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
-
 beforeEach(() => {
   vi.clearAllMocks();
 
-  // doc() returns an addressable string for easy assertions
   (firestore.doc as unknown as Mock).mockImplementation(
     (_db: unknown, ...segs: string[]) => segs.join('/')
   );
 
-  // setDoc resolves by default
   (firestore.setDoc as unknown as Mock).mockResolvedValue(undefined);
 });
-
-// ---------------------------------------------------------------------------
-// publishSyncedQuiz — behavior field threading
-// ---------------------------------------------------------------------------
 
 describe('publishSyncedQuiz — behavior field threading', () => {
   async function runPublish(overrides: {
@@ -117,7 +82,6 @@ describe('publishSyncedQuiz — behavior field threading', () => {
   }) {
     const { tx, updates } = makeFakeTx();
 
-    // tx.get returns the base group doc (version matches expectedVersion)
     tx.get.mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ ...BASE_GROUP_DOC, version: overrides.version ?? 2 }),
@@ -165,10 +129,6 @@ describe('publishSyncedQuiz — behavior field threading', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// pullSyncedQuizContent — returns behavior from doc
-// ---------------------------------------------------------------------------
-
 describe('pullSyncedQuizContent — behavior field', () => {
   it('returns behavior when the doc contains it', async () => {
     (firestore.getDoc as unknown as Mock).mockResolvedValueOnce({
@@ -205,10 +165,6 @@ describe('pullSyncedQuizContent — behavior field', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// createSyncedQuizGroup — behavior field threading
-// ---------------------------------------------------------------------------
-
 describe('createSyncedQuizGroup — behavior field threading', () => {
   it('includes behavior in setDoc payload when input.behavior is provided', async () => {
     await createSyncedQuizGroup({
@@ -239,10 +195,6 @@ describe('createSyncedQuizGroup — behavior field threading', () => {
     expect(payload).not.toHaveProperty('behavior');
   });
 });
-
-// ---------------------------------------------------------------------------
-// paperSheetStimuli — the same round trip every PLC member's copy relies on
-// ---------------------------------------------------------------------------
 
 const SHEET_STIMULI: PaperSheetStimulus[] = [
   {
@@ -284,8 +236,6 @@ describe('paperSheetStimuli threading', () => {
   });
 
   it('clears the canonical field when the last sheet stimulus is removed', async () => {
-    // A stale array would resurrect deleted stimuli on every peer pull, the
-    // same way it would for question stimuli.
     const patch = await runPublish();
     expect(patch).toHaveProperty('paperSheetStimuli');
     expect(patch.paperSheetStimuli).not.toEqual(SHEET_STIMULI);
@@ -401,13 +351,8 @@ describe('bank slot threading', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// useSyncedQuizGroupsByIds — loading must resolve even with duplicate ids
-// ---------------------------------------------------------------------------
-
 describe('useSyncedQuizGroupsByIds — duplicate id handling', () => {
   beforeEach(() => {
-    // `doc()` is mocked (top-level beforeEach) to return the joined path string.
     (firestore.onSnapshot as unknown as Mock).mockImplementation(
       (
         ref: string,
@@ -425,7 +370,6 @@ describe('useSyncedQuizGroupsByIds — duplicate id handling', () => {
       useSyncedQuizGroupsByIds(['group-1', 'group-1', 'group-2'])
     );
 
-    // Regression for the twin bug already fixed in useSyncedVideoActivityGroups.
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.groups.size).toBe(2);
   });

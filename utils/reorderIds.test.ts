@@ -42,7 +42,6 @@ describe('shiftId', () => {
 
 describe('mergeSubsetOrder', () => {
   it('keeps non-members in place and permutes members within their slots', () => {
-    // Collection boards b and d swap; a, c and e (other collections) hold still.
     expect(mergeSubsetOrder(['a', 'b', 'c', 'd', 'e'], ['d', 'b'])).toEqual([
       'a',
       'd',

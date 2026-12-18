@@ -1,13 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installDragSelectEnhancer } from './contentEditableDragSelect';
 
-/**
- * `caretPositionFromPoint` isn't implemented in jsdom, so we stub it
- * before each test to return the editor's first text node at offset 0.
- * That lets the installer's drag-start path run end-to-end and we can
- * observe whether `e.preventDefault()` was called — the core gating
- * behavior these tests guard.
- */
 const stubCaretAt = (node: Node, offset: number) => {
   type CaretAPI = {
     caretPositionFromPoint: (
@@ -137,8 +130,6 @@ describe('installDragSelectEnhancer — preventDefault gating', () => {
   });
 
   it('skips preventDefault on Chromium mobile (pointer: coarse)', () => {
-    // Chrome on Android — Chromium UA but touch primary input. Skipping
-    // here preserves virtual-keyboard / long-press selection handles.
     setUserAgent(
       'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
     );

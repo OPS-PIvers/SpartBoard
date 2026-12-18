@@ -1,5 +1,3 @@
-// DEV-only: Mini Apps' monitor, student and Try as student screens on sample data, for the Playground.
-
 import React, { useState } from 'react';
 import type {
   MiniAppSession,
@@ -87,7 +85,6 @@ const NAME_MAP = new Map<string, StudentName>(
 const ANSWERS = ['3/4', 15, 'true', 'numerator', '3 of 8 slices'];
 const MISSES = ['2/3', 12, 'false', 'denominator', '2 of 8 slices'];
 
-// 18 of 25 submitted; the rest show under Not started.
 const SUBMISSIONS = NAMES.slice(0, 18).map((_, i) => {
   const items = MANIFEST.questions.map((q, n) => {
     const right = (i * 3 + n * 5) % 7 > [-1, 0, 1, 2][i % 4];
@@ -105,7 +102,6 @@ const SUBMISSIONS = NAMES.slice(0, 18).map((_, i) => {
   };
 });
 
-// Scored attempts per student: a few took the app again.
 const attemptCountOf = (i: number): number =>
   i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1;
 
@@ -162,7 +158,6 @@ const attemptsFor = (rowId: string): Promise<MiniAppAttemptView[]> => {
   );
 };
 
-/** The teacher's assignment page: Students and Results, as the widget opens it. */
 const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
   initial,
 }) => {
@@ -260,7 +255,6 @@ export const MiniAppResultsScene: React.FC = () => (
   <AssignmentPage initial="results" />
 );
 
-/** The assigned app as a student opens it, with I'm Done ready. */
 export const MiniAppStudentScene: React.FC = () => (
   <AppViewer session={SESSION} />
 );
@@ -313,12 +307,10 @@ const PUBLISHED: PublishedMiniAppResult = {
   details: { timeSpentSeconds: 312, levelReached: 4 },
 };
 
-/** A student's own results once the teacher shows scores. */
 export const MiniAppStudentResultsScene: React.FC = () => (
   <MiniAppPublishedResults appTitle={TITLE} result={PUBLISHED} />
 );
 
-/** The editor's Try as student, which runs the app and grades a submit without saving it. */
 const TryPreview: React.FC = () => (
   <MiniAppTryAsStudent
     title={TITLE}

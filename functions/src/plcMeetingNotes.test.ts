@@ -1,4 +1,3 @@
-// Unit tests for PLC meeting notes: request gating, quota refunds, the queued job steps and draft resolve.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

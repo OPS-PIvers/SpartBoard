@@ -93,7 +93,6 @@ const useMiniAppSource = (): SourceList => {
   };
 };
 
-/** Picks one of the author's items and copies it into the tour. */
 const SamplePicker: React.FC<{
   label: string;
   value?: string;
@@ -179,7 +178,6 @@ const MiniAppPicker: React.FC<PickerProps> = (p) => (
   <SamplePicker {...p} source={useMiniAppSource()} />
 );
 
-/** Settings > Materials: the library items the tour works on, and where each comes from. */
 export const TourMaterialsSection: React.FC<{
   materials: readonly TourMaterial[];
   onChange: (materials: TourMaterial[]) => void;

@@ -16,8 +16,6 @@ const ToggleRow: React.FC<{
   <button /* no-tour-anchor: phone remote page, never on the board */
     onClick={onToggle}
     disabled={disabled}
-    // touch-action:manipulation prevents the 300 ms ghost-click delay on mobile
-    // and stops double-fire events that would immediately re-toggle the value.
     style={{ touchAction: 'manipulation' }}
     className={`flex items-center justify-between w-full px-4 py-4 rounded-2xl border transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400/60 disabled:opacity-50 disabled:active:scale-100 ${
       value
@@ -47,14 +45,11 @@ export const RemoteClockControl: React.FC<RemoteClockControlProps> = ({
 }) => {
   const config = widget.config as ClockConfig;
 
-  // Send only the changed field — the context merge handles the rest.
-  // This avoids stale full-config spreads when renders are batched.
   const toggle = (field: keyof ClockConfig) =>
     updateWidget(widget.id, {
       config: { [field]: !config[field] },
     });
 
-  // Unset means on; the last of time and date left on can't be turned off.
   const showTime = config.showTime !== false;
   const showDate = config.showDate !== false;
   const toggleShown = (field: 'showTime' | 'showDate') => {
@@ -64,7 +59,6 @@ export const RemoteClockControl: React.FC<RemoteClockControlProps> = ({
     updateWidget(widget.id, { config: { [field]: !on } });
   };
 
-  // Live time display — ticks so the preview stays current
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const intervalMs = config.showSeconds ? 1000 : 30000;

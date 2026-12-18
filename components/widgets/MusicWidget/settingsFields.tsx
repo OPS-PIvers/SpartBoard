@@ -159,7 +159,6 @@ export const MusicStationField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const removeMySong = (song: MySong) =>
     void removeSong(song.id)
       .then(() => {
-        // Clear the pick only if it is still the removed song.
         if (stationIdRef.current === song.id) {
           ctx.updateConfig({ stationId: '', mySong: null });
         }
@@ -237,7 +236,6 @@ export const MusicStationField: React.FC<{ ctx: CustomRenderCtx }> = ({
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
       onKeyDown={(event) => {
-        // Arrow keys on a song's remove button must not change the station.
         if ((event.target as HTMLElement).getAttribute('role') !== 'radio') {
           return;
         }

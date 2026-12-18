@@ -7,7 +7,6 @@ import type { RenderAnswerInput } from './answerInput';
 
 const MAX_OPTIONS_PER_LIST = 6;
 
-// `|` separates stored options, so it can never appear inside one.
 const clean = (value: string) => value.replace(/\|/g, '');
 
 interface OptionListProps {
@@ -114,7 +113,6 @@ const OptionList: React.FC<OptionListProps> = ({
   </div>
 );
 
-/** FIB: other answers also marked correct. */
 export const AlternateAnswersEditor: React.FC<{
   alternates: string[];
   onChange: (next: string[]) => void;

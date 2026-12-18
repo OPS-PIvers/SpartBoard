@@ -124,12 +124,10 @@ export const ScoreHistogramImpl: React.FC<ScoreHistogramProps> = ({
 
 export interface TrendPoint {
   id: string;
-  /** X-axis label, e.g. a short due date. */
   label: string;
   title: string;
   pct: number | null;
   median: number | null;
-  /** A flag value (Missing as 0) produced this score. */
   zeroed?: boolean;
 }
 

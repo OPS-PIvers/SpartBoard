@@ -60,7 +60,6 @@ import {
 } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-// Lazy so the player's first render never loads the recognizer (plan §7 performance).
 const SpeakMode = lazy(() =>
   import('./SpeakMode').then((module) => ({ default: module.SpeakMode }))
 );
@@ -83,7 +82,6 @@ interface PlayerSession {
   speakCards: FlashcardCard[];
 }
 
-/** The teacher's Speak stamp (F21); present means Speak is offered. */
 export type FlashcardPlayerSpeak = FlashcardSpeakStudentSettings & {
   locked?: boolean;
 };
@@ -99,12 +97,10 @@ export interface FlashcardCheckSubmission {
   flags: FlashcardFlag[];
 }
 
-/** Check assignments: one locked mode, then a single server-graded submission. */
 export interface FlashcardPlayerCheck {
   mode: FlashcardMode;
   masteryThreshold?: number;
   initialCheckLog?: Record<string, FlashcardCheckWriteEntry>;
-  /** Test multiple choice shows this many answers instead of 4 (an accommodation). */
   answerChoices?: number;
   submitting: boolean;
   error?: string | null;
@@ -131,27 +127,19 @@ export interface FlashcardPlayerProps {
   definitionLanguage: string;
   adapter: FlashcardProgressAdapter;
   initialSettings?: Partial<FlashcardModeSettings>;
-  /** Teacher-locked settings; only Shuffle stays editable, in Flashcards mode. */
   lockedSettings?: FlashcardModeSettings;
-  /** Study resource: the teacher's starting settings, which students can't change while locked. */
   studySettings?: FlashcardStudySettings;
   check?: FlashcardPlayerCheck;
   allowedModes?: FlashcardMode[];
   speak?: FlashcardPlayerSpeak;
-  /** District word fixes (utils/pronunciation/wordFixes.ts), applied to Speak only. */
   speakFixes?: SpeakWordFixes;
-  /** Admin Say it only: offers to save what the recognizer heard as an accepted reading. */
   onSaveHeard?: SpeakModeProps['onSaveHeard'];
-  /** The page runs inside a frame, which may block the microphone (F12). */
   framed?: boolean;
   theme?: 'light' | 'present';
   seed?: string;
-  /** Test shows one question at a time under a question bar (assigned sessions). */
   testQuestionBar?: boolean;
-  /** Students can study just the cards they missed (stamped on study assignments). */
   missedCards?: boolean;
   onSettingsChange?: (settings: FlashcardModeSettings) => void;
-  /** Present mode text size step the board saved; 1 is the fitted size. */
   textZoom?: number;
   onTextZoomChange?: (zoom: number) => void;
   onBack?: () => void;
@@ -182,7 +170,6 @@ const modes: Array<{
   { id: 'speak', labelKey: 'flashcards.modes.speak', icon: Mic },
 ];
 
-// A district word fix changes a card's Speak status or readings, so it rebuilds the queues too.
 const deckEntrySignature = (card: FlashcardCard): string =>
   `${card.id}:${card.term}:${card.definition}:${card.speak?.status ?? ''}:${card.speak?.refs.map((ref) => ref.tokens.join(' ')).join('|') ?? ''}`;
 
@@ -225,7 +212,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
         : deckCards,
     [deckCards, speakFixes, speakLanguage]
   );
-  // Without a stamp and a supported language there is no Speak tab and no Speak state (F21).
   const termOnly = isTermOnlyDeck(deckCards);
   const allowedModes = check
     ? [check.mode]
@@ -262,7 +248,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
   const [chosenMode, setMode] = useState<FlashcardMode>(
     allowedModes[0] ?? 'flashcards'
   );
-  // Speak drops out if the stamp goes away mid-session; fall back to the first mode left.
   const mode = allowedModes.includes(chosenMode)
     ? chosenMode
     : (allowedModes[0] ?? 'flashcards');
@@ -281,8 +266,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
   const [checkLog, setCheckLog] = useState<
     Record<string, FlashcardCheckWriteEntry>
   >(() => check?.initialCheckLog ?? {});
-  // A Speak check asks each undecided card once, in deck order; its round summary leads to Submit.
-  // Ids are frozen so word fixes that load later still apply; the server grades every card speakable as saved.
   const [speakCheckIds] = useState<string[]>(() =>
     speakCheck
       ? deckCards
@@ -308,7 +291,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
     () => speakCheck && speakCheckIds.length === 0
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // Check rounds and Present mode never offer the missed pile.
   const missedEnabled = missedCards && adapter.showsMarks && !check;
   const [missedOnly, setMissedOnly] = useState(false);
   const [testDraft, setTestDraft] = useState<{
@@ -389,7 +371,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
             `${seed}:speak:missed:${fromSpeakRound}`
           )
         : [];
-    // An empty pile drops back to every card, so a cleared pile never leaves an empty round.
     const useMissed =
       nextMissedOnly &&
       (forMode === 'speak' ? missedSpeak : missedMain).length > 0;
@@ -415,7 +396,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
       settings,
       session.speakRound
     );
-    // A set save mid-round keeps a missed-only round on the missed cards.
     const missed = missedQueuesFor(
       session.study,
       settings,
@@ -481,7 +461,6 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
     );
     setMissedOnly(useMissed);
     const nextStudy: FlashcardStudyState = { ...study, round: queue.round };
-    // Speak's round is written only once it moves, so a set without Speak keeps today's state.
     if (speakLanguage && speakQueue.round !== (study.speakRound ?? 1)) {
       nextStudy.speakRound = speakQueue.round;
     }

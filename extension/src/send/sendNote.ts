@@ -1,12 +1,9 @@
-// What the teacher reads after a Send: the server's own refusal when it gave one, else a plain reason.
-
 import type { ApiFailure } from '../spartboardApi';
 import type { SendReply } from './messages';
 
 export interface SendNote {
   ok: boolean;
   text: string;
-  /** Which inbox "Open in SpartBoard" opens; absent when there's nothing to open. */
   open?: 'import' | 'schoology';
 }
 
@@ -37,16 +34,11 @@ export type SendNoteInput =
       kind: 'reply';
       reply: unknown;
       selectionOnly?: boolean;
-      /** The Platform reader that couldn't read the page; true for Schoology's quiz reader. */
       fellBack?:
         boolean | 'edpuzzle' | 'quizlet' | 'google-forms' | 'schoology-rubric';
-      /** A Schoology rubric or discussion prompt went as one. */
       schoology?: 'rubric' | 'discussion';
-      /** An Edpuzzle lesson went as a lesson; `skipped` questions had no SpartBoard kind. */
       lesson?: { skipped: number };
-      /** A Quizlet set went as cards; how many. */
       cards?: number;
-      /** A Google Form went as a form; how many questions. */
       questions?: number;
     };
 

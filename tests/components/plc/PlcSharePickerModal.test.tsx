@@ -1,27 +1,3 @@
-/**
- * Render / interaction test for PlcSharePickerModal (Wave 0 — W0-T4).
- *
- * PlcSharePickerModal is the generic personal-library picker shown from the PLC
- * Quiz Library / Video Activities tabs. It renders a title/subtitle/prompt, a
- * search box, and one row per item with a Share button. The caller's async
- * `onPick(itemId)` runs the share write; while it is pending the modal guards
- * reentry and disables the close button. Empty `items` shows an empty-state
- * instead of the search box.
- *
- * The Modal primitive renders to the DOM (portal) in jsdom, so we render the
- * modal directly. react-i18next is mocked so `t` returns its defaultValue.
- *
- * Coverage:
- *   (1) renders title/subtitle/prompt and one row per item with metaLine
- *   (2) the search input filters rows by title; "No matches." shows when nothing
- *       matches
- *   (3) empty items[] renders the emptyMessage empty-state instead of the search
- *   (4) clicking a row's Share button invokes onPick(itemId)
- *   (5) an item with alreadyShared:true renders the "Already shared" pill and a
- *       disabled Share button
- *   (6) busy reentry guard: while onPick is pending, the close button is disabled
- */
-
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -31,20 +7,12 @@ import {
   type PlcSharePickerItem,
 } from '@/components/plc/PlcSharePickerModal';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: { defaultValue?: string }): string =>
       o?.defaultValue ?? _k,
   }),
 }));
-
-// ---------------------------------------------------------------------------
-// Fixtures / helpers
-// ---------------------------------------------------------------------------
 
 const ITEMS: PlcSharePickerItem[] = [
   {
@@ -78,7 +46,6 @@ const renderModal = (opts: RenderOpts = {}) => {
   return { onPick, onClose };
 };
 
-/** A promise whose resolution is controlled by the test. */
 const deferred = () => {
   let resolve!: () => void;
   const promise = new Promise<void>((res) => {
@@ -86,10 +53,6 @@ const deferred = () => {
   });
   return { promise, resolve };
 };
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('PlcSharePickerModal', () => {
   beforeEach(() => {
@@ -119,12 +82,10 @@ describe('PlcSharePickerModal', () => {
 
     const search = screen.getByPlaceholderText('Search…');
 
-    // Filter to the matching row only.
     await user.type(search, 'geometry');
     expect(screen.getByText('Geometry Basics')).toBeInTheDocument();
     expect(screen.queryByText('Fractions Quiz')).not.toBeInTheDocument();
 
-    // Now type a query that matches nothing.
     await user.clear(search);
     await user.type(search, 'zzz no such quiz');
     expect(screen.queryByText('Geometry Basics')).not.toBeInTheDocument();
@@ -174,7 +135,6 @@ describe('PlcSharePickerModal', () => {
       within(sharedRow).getByRole('button', { name: /Share/i })
     ).toBeDisabled();
 
-    // The non-shared row's Share button remains enabled.
     const openRow = screen
       .getByText('Geometry Basics')
       .closest('div.rounded-xl') as HTMLElement;
@@ -199,10 +159,8 @@ describe('PlcSharePickerModal', () => {
       within(fractionsRow).getByRole('button', { name: /Share/i })
     );
 
-    // onPick is still pending — close button must be disabled.
     await waitFor(() => expect(closeBtn).toBeDisabled());
 
-    // Resolve the pending share; the guard releases and close re-enables.
     gate.resolve();
     await waitFor(() => expect(closeBtn).toBeEnabled());
   });

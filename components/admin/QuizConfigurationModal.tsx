@@ -1,4 +1,3 @@
-// Admin config for the Quiz widget: the raise-hand gate plus the languages panel.
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -44,16 +43,11 @@ interface QuizConfigurationModalProps {
   onSave: (
     updates: Partial<FeaturePermission>
   ) => void | boolean | Promise<void | boolean>;
-  /** Graduated feature switches for the Features tab. */
   features?: React.ReactNode;
-  /** Graduated language switches, shown above the languages list. */
   languageFeatures?: React.ReactNode;
-  /** Unsaved edits in either set of switches. */
   featuresDirty?: boolean;
 }
 
-// Spread the stored config so sibling keys (notably `dockDefaults`, which
-// AuthContext reads as an access gate) survive a save from this modal.
 const normalizeConfig = (raw: unknown): QuizGlobalConfig => {
   const config = raw as QuizGlobalConfig | undefined;
   return { ...config, buildingDefaults: config?.buildingDefaults ?? {} };
@@ -89,8 +83,6 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
     setConfig(normalizeConfig(permission.config));
   }
 
-  // useAdminBuildings() can hand back a legacy long-form id, so read and write
-  // buildingDefaults under the canonical id like every other building reader.
   const canonicalId = selectedBuildingId
     ? canonicalBuildingId(selectedBuildingId)
     : '';
@@ -119,10 +111,8 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
     JSON.stringify(config) !==
     JSON.stringify(normalizeConfig(permission.config));
   const isDirty = configDirty || languagesDirty || featuresDirty;
-  // The Languages tab owns its own Save; the footer saves there only for switch edits.
   const showFooterSave = tab !== 'languages' || featuresDirty;
 
-  // Same discard prompt the generic admin config modal path uses.
   const requestClose = async () => {
     if (isDirty) {
       const confirmed = await showConfirm(
@@ -155,7 +145,6 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
         return;
       }
       addToast(t('quizAdmin.saved', 'Quiz configuration saved.'), 'success');
-      // Closing would drop an unsaved languages draft.
       if (!languagesDirty) onClose();
     } catch (err) {
       console.error('Failed to save quiz config:', err);

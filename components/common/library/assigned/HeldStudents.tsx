@@ -20,30 +20,22 @@ import {
 import { Popover } from '@/components/common/Popover';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
-/** Where an edit or removal of a held student's time is written. */
 export interface HeldStudentEditTarget {
   teacherUid: string;
   assignmentId: string;
   hold: PassHold | null | undefined;
   dueAt?: number | null;
-  /** The run's docs when it is not a quiz. */
   docs?: PassDocs;
-  /** What the run is called in the Remove confirm; defaults to quiz. */
   noun?: string;
 }
 
-/** Hairline rows of held students and their times, each with a ⋯ menu to edit or remove the time when `edit` is given. */
 export const HeldStudentsList: React.FC<{
   students: readonly HeldStudent[];
   names: ReadonlyMap<string, StudentName> | null;
-  /** Font size; the Assigned row passes a container-scaled one. */
   fontSize?: string;
-  /** Lines the time up under the row's status column. */
   rowColumns?: boolean;
   edit?: HeldStudentEditTarget | null;
-  /** Edit and Remove owned by a host, so the edit dialog outlives a popover. */
   editor?: HeldEditor | null;
-  /** Reports a failed write, as the caller shows errors. */
   onError?: (message: string) => void;
 }> = ({
   students,
@@ -153,12 +145,10 @@ export const HeldStudentsList: React.FC<{
   );
 };
 
-/** The count on an Assigned row that opens a quick view of who is scheduled and when. */
 export const HeldPopover: React.FC<{
   students: readonly HeldStudent[];
   names: ReadonlyMap<string, StudentName> | null;
   anchor?: TourAnchorAttrs;
-  /** Gives each row Edit and Remove, where the row has no class list to hold them. */
   edit?: HeldStudentEditTarget | null;
   onError?: (message: string) => void;
 }> = ({ students, names, anchor, edit, onError }) => {
@@ -188,7 +178,6 @@ export const HeldPopover: React.FC<{
               students={students}
               names={names}
               fontSize="13px"
-              // The quick view closes so the edit dialog and the confirm sit on top.
               editor={
                 editor && {
                   ...editor,
@@ -210,7 +199,6 @@ export const HeldPopover: React.FC<{
   );
 };
 
-/** The Assigned row's scheduled-for-later count, resolving names itself. */
 export const AssignedHeldStudents: React.FC<{
   run: HeldRun;
   students: readonly HeldStudent[];
@@ -230,9 +218,7 @@ export const AssignedHeldStudents: React.FC<{
   );
 };
 
-/** Shown after a Close leaves students scheduled for later: who they are and when. */
 export const HeldStudentsDialog: React.FC<{
-  /** "Period 3", or null when every class closed at once. */
   classLabel: string | null;
   students: readonly HeldStudent[];
   names: ReadonlyMap<string, StudentName> | null;
@@ -272,7 +258,6 @@ export const HeldStudentsDialog: React.FC<{
   </Modal>
 );
 
-/** The Close notice outside the monitor, resolving names itself. */
 export const AssignedHeldDialog: React.FC<{
   run: HeldRun;
   classLabel: string | null;

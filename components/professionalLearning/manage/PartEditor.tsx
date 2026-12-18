@@ -39,7 +39,6 @@ interface Props {
   onRemove: () => void;
 }
 
-/** One Part of a module: what it is, its content and its requirement (L7, L8). */
 export const PartEditor: React.FC<Props> = ({
   part,
   index,

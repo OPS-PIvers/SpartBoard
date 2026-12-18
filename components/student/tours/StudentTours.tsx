@@ -8,13 +8,11 @@ import {
 
 const StudentTourLayer = lazy(() => import('./StudentTourLayer'));
 
-/** Live tours on student pages, for signed-in students once Live tours for students is Public. */
 export const StudentTours: React.FC = () => {
   const identity = useStudentTourIdentity();
   return identity ? <OpenForStudents identity={identity} /> : null;
 };
 
-// The flag is read only once a student is signed in.
 const OpenForStudents: React.FC<{ identity: StudentTourIdentity }> = ({
   identity,
 }) => {

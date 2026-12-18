@@ -1,20 +1,3 @@
-/**
- * useActivityWallLibrary — per-user Activity Wall library.
- *
- * Streams reusable Activity Wall activity definitions from
- * `/users/{userId}/activity_wall_activities/{activityId}` and exposes
- * upsert/delete operations. Activities used to live inline on the
- * Activity Wall widget's `config.activities` array, but that meant
- * removing the widget destroyed the activities. This hook is the new
- * source of truth so activities survive widget removal and stay in
- * sync across multiple open Activity Wall widgets via `onSnapshot`.
- *
- * Submissions are NOT stored here — they continue to live in
- * `activity_wall_sessions/{teacherUid}_{activityId}/submissions/*`. The
- * `id` of a library entry matches the `activityId` portion of the
- * session id, so existing sessions keep matching after migration.
- */
-
 import { withoutClaudeReview } from '@/utils/claudeReview';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -49,16 +32,9 @@ export interface UseActivityWallLibraryResult {
   activities: ActivityWallLibraryEntry[];
   loading: boolean;
   error: string | null;
-  /**
-   * Upsert an activity. Caller controls the `id` (stable across edits so
-   * existing `activity_wall_sessions/{teacherUid}_{id}` continue to
-   * match) and the `createdAt`/`updatedAt` timestamps.
-   */
   saveActivity: (entry: ActivityWallLibraryEntry) => Promise<void>;
   deleteActivity: (activityId: string) => Promise<void>;
-  /** Close the wall, delete every post, then reopen it if it was open. */
   clearActivityPosts: (activityId: string) => Promise<void>;
-  /** Writes the manual library order. */
   reorderActivities: (orderedIds: string[]) => Promise<void>;
 }
 
@@ -110,16 +86,12 @@ export const useActivityWallLibrary = (
   const saveActivity = useCallback(
     async (entry: ActivityWallLibraryEntry) => {
       if (!userId) throw new Error('Not signed in');
-      // Spread the full entry so all optional fields (including classIds,
-      // rosterIds, and any future additions) are persisted. Strip `classId`
-      // when empty so Firestore never stores a blank legacy class id.
       const { classId, ...rest } = withoutClaudeReview(entry);
       const payload: ActivityWallLibraryEntry = {
         ...rest,
         ...(classId ? { classId } : {}),
       };
       await setDoc(doc(db, 'users', userId, COLLECTION, entry.id), payload);
-      // Per-class walls copy the wall's settings; a failed copy leaves the wall itself saved.
       if (isSandboxed(entry.id)) return;
       await mirrorClassWalls(userId, payload).catch((err: unknown) => {
         console.error(
@@ -140,7 +112,6 @@ export const useActivityWallLibrary = (
       if (!userId) throw new Error('Not signed in');
       const sessionId = activityWallSessionId(userId, activityId);
       const sessionRef = doc(db, 'activity_wall_sessions', sessionId);
-      // Close first so no post lands between clearing and finishing.
       let closed = false;
       let wasAccepting = true;
       try {
@@ -159,7 +130,6 @@ export const useActivityWallLibrary = (
           : Promise.resolve();
       try {
         await clearWallSubmissions(sessionId);
-        // Each class's own wall loses its posts too.
         const assigned = await fetchWallAssignments(userId, activityId).catch(
           (err: unknown) => {
             console.error(
@@ -211,7 +181,6 @@ export const useActivityWallLibrary = (
   const reorderActivities = useCallback(
     async (orderedIds: string[]) => {
       if (!userId) throw new Error('Not signed in');
-      // No updatedAt bump: reordering is a display choice, not an edit.
       const batch = writeBatch(db);
       orderedIds.forEach((activityId, index) => {
         batch.update(doc(db, 'users', userId, COLLECTION, activityId), {

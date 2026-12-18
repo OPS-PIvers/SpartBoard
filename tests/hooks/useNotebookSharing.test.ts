@@ -1,21 +1,7 @@
-/**
- * Regression tests for useNotebookSharing.
- *
- * Verifies that `objectLinks` (object-to-page hyperlinks authored by the
- * original teacher) survive the share → import roundtrip. Earlier versions
- * dropped the field from both the `SharedNotebook` payload and the imported
- * `NotebookItem`, so a teacher who imported a shared notebook lost every
- * page-link hotspot the author had set up.
- */
-
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import type { NotebookItem, NotebookObjectLink } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('firebase/firestore', () => {
   const docs = new Map<string, unknown>();
@@ -61,9 +47,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(() => ({ user: { uid: 'importer-uid' } })),
 }));
 
-// `uploadFile` round-trips the same bytes (matching real Storage behavior).
-// We return a fake download URL derived from the path so the test can assert
-// the import wrote new URLs without caring about the bytes themselves.
 vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({
     uploadFile: vi.fn((path: string) =>
@@ -73,15 +56,11 @@ vi.mock('@/hooks/useStorage', () => ({
   }),
 }));
 
-// Stub `window.location.origin` so `shareNotebook`'s returned URL is
-// deterministic on jsdom.
 Object.defineProperty(window, 'location', {
   value: { origin: 'https://spartboard.test' },
   writable: true,
 });
 
-// `fetch` is hit once per page/asset URL during import. Return a tiny
-// well-typed blob — bytes don't matter for this test.
 const fetchMock = vi.fn(() =>
   Promise.resolve({
     ok: true,
@@ -93,10 +72,6 @@ const fetchMock = vi.fn(() =>
 );
 vi.stubGlobal('fetch', fetchMock);
 
-// ---------------------------------------------------------------------------
-// Imports after mocks are hoisted
-// ---------------------------------------------------------------------------
-
 import * as firestore from 'firebase/firestore';
 import { useNotebookSharing } from '@/hooks/useNotebookSharing';
 
@@ -105,10 +80,6 @@ const firestoreHelpers = (
     __testHelpers: { docs: Map<string, unknown>; reset: () => void };
   }
 ).__testHelpers;
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const OBJECT_LINKS: NotebookObjectLink[] = [
   {
@@ -154,10 +125,6 @@ const NOTEBOOK_WITH_LINKS: NotebookItem = {
   objectLinks: OBJECT_LINKS,
 };
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 beforeEach(() => {
   firestoreHelpers.reset();
   fetchMock.mockClear();
@@ -198,7 +165,6 @@ describe('useNotebookSharing — objectLinks roundtrip', () => {
 
     expect(imported).toBeDefined();
     expect(imported?.objectLinks).toEqual(OBJECT_LINKS);
-    // Page count is preserved → sourcePage/targetPage indices stay in range.
     expect(imported?.pageUrls).toHaveLength(
       NOTEBOOK_WITH_LINKS.pageUrls.length
     );

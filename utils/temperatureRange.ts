@@ -1,4 +1,3 @@
-/** One admin temperature range, as Weather and Recess Gear store it. */
 export interface TemperatureBand {
   min: number;
   max: number;
@@ -13,14 +12,12 @@ const distance = (range: TemperatureBand, temp: number): number => {
   return 0;
 };
 
-// "above" and "below" exclude their bound, so "below 32" and "32 to 50" never both match 32°.
 const isExact = (range: TemperatureBand, temp: number): boolean => {
   if (range.type === 'above') return temp > range.min;
   if (range.type === 'below') return temp < range.max;
   return temp >= range.min && temp <= range.max;
 };
 
-/** Ranges are typed in whole degrees, so a reading in the gap between two (24.3° between "below 24" and "25 to 43") takes the closer one. */
 export function matchTemperatureRanges<T extends TemperatureBand>(
   ranges: readonly T[],
   temp: number

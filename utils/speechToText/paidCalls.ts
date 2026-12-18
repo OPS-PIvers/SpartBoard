@@ -26,7 +26,6 @@ const FALLBACKS: readonly PaidDictationFallback[] = [
   'error',
 ];
 
-/** Anything that is not text or a known fallback counts as an error (D10). */
 export function readPaidResponse(raw: unknown): PaidDictationResponse {
   if (typeof raw !== 'object' || raw === null) return { fallback: 'error' };
   const data = raw as { text?: unknown; fallback?: unknown };
@@ -51,7 +50,6 @@ export const callTidyDictation: TidyDictationCall = async (request) => {
   return readPaidResponse((await call(request)).data);
 };
 
-// Once the server says no, this page stops asking (D10).
 let transcribeOff = false;
 let tidyOff = false;
 
@@ -64,13 +62,11 @@ export const markTidyUpOff = (): void => {
   tidyOff = true;
 };
 
-/** Test hook: forget refusals from earlier on this page. */
 export function resetPaidDictationState(): void {
   transcribeOff = false;
   tidyOff = false;
 }
 
-/** Rejects when `promise` takes longer than `ms`. */
 export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('timeout')), ms);

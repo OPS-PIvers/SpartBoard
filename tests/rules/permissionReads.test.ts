@@ -1,6 +1,3 @@
-// feature_permissions / global_permissions hold betaUsers emails: admin-only; others read the stripped mirrors.
-// Requires the emulator; run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

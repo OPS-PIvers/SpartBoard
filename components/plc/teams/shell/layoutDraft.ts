@@ -1,5 +1,3 @@
-// Draft state for the team layout editor (T2, T5): rows the lead reorders and switches, then a stored layout.
-
 import type {
   PlcGroupType,
   PlcTeamLayout,
@@ -20,7 +18,6 @@ import {
   teamTypeHubPage,
 } from '@/config/teamTypePresets';
 
-/** One editor row; a row can switch two cards together. */
 export interface CardRow {
   key: string;
   ids: readonly TeamCardId[];
@@ -55,7 +52,6 @@ export function heroRefKey(ref: TeamHeroRef): string {
   }
 }
 
-/** Rows on in layout order, then the type's other rows off; cards outside the rows stay as saved. */
 export function cardRows(
   groupType: PlcGroupType,
   cards: readonly TeamCardId[]
@@ -81,7 +77,6 @@ export function cardRows(
   ];
 }
 
-/** Saved cards no editor row covers (other than the hero), kept after the rows. */
 function uncoveredCards(
   groupType: PlcGroupType,
   cards: readonly TeamCardId[]
@@ -107,14 +102,12 @@ export function draftFromLayout(
   };
 }
 
-/** Pages the lead can land on: every page that is on. */
 export function landingOptions(
   pages: readonly TeamPageSetting[]
 ): TeamPageId[] {
   return pages.filter((p) => p.enabled).map((p) => p.id);
 }
 
-/** A row that shows updates needs the Updates page on. */
 export function cardBlocked(
   ids: readonly TeamCardId[],
   pages: readonly TeamPageSetting[]

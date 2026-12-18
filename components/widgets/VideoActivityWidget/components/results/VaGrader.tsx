@@ -1,4 +1,3 @@
-// Video Activity grades short answers in Quiz's own grader; each step names the question's place in the video.
 import React, { useMemo, useState } from 'react';
 import type {
   VideoActivityQuestion,
@@ -23,12 +22,10 @@ export const VaGrader: React.FC<{
     VideoActivitySession,
     'id' | 'assignmentName' | 'activityTitle'
   >;
-  /** Every question in the activity's order, so steps keep their real numbers. */
   questions: readonly VideoActivityQuestion[];
   responses: readonly VideoActivityResponse[];
   nameFor: (r: VideoActivityResponse) => string;
   teacherUid: string;
-  /** Opens on this short-answer question. */
   initialQuestionId?: string;
   onClose: () => void;
 }> = ({

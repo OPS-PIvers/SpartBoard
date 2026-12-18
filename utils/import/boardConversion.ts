@@ -1,4 +1,3 @@
-// Board from an imported page (docs/plans/IMPORT.md D11): AI picks a board template, the shared layout engine places it.
 import type { WidgetType } from '@/types';
 import {
   allowedWidgetTypes,
@@ -18,7 +17,6 @@ export interface BoardPlan {
   truncated: boolean;
 }
 
-/** Runs the Board Conversion and places it for the teacher's screen; throws when nothing usable came back. */
 export async function planBoardFromImport(
   input: ConversionInput,
   options: {

@@ -44,7 +44,6 @@ export type GradebookClassStatePatch = Partial<
   >
 >;
 
-/** Everything the gradebook reads and writes for one class; Firestore here, fixtures in the dev harness. */
 export interface GradebookSource {
   status: 'loading' | 'ready' | 'error';
   rows: GradeIndexRow[];
@@ -64,7 +63,6 @@ export interface GradebookSource {
 
 export { newColumnConfig } from '@/utils/gradebook/gradebookCore';
 
-/** Firestore reads and writes for one gradebook class (D9, D10, D16, D18). */
 export function useGradebookSource(
   uid: string | null,
   rosterId: string | null,
@@ -152,7 +150,6 @@ export function useGradebookSource(
     periods,
     saveMarks: async (saves, batchId) => {
       if (!uid) return;
-      // A history create reads its mark with getAfter, so each mark and its history share a batch.
       for (let i = 0; i < saves.length; i += GRADEBOOK_MARK_BATCH) {
         const batch = writeBatch(db);
         for (const s of saves.slice(i, i + GRADEBOOK_MARK_BATCH)) {

@@ -1,8 +1,3 @@
-/**
- * Trust boundary for a translation sidecar (plan §3.3). The file lives in the
- * teacher's Drive, so it can be hand-edited, truncated or written by an older
- * build: coerce it into a `QuizTranslation` rather than casting.
- */
 import type { QuestionTranslation, QuizTranslation, Rubric } from '@/types';
 
 const str = (v: unknown, fallback = ''): string =>

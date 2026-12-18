@@ -316,7 +316,6 @@ describe('ResponseFormatSection', () => {
     expect(limit.value).toBe('300');
     expect(limit.readOnly).toBe(true);
     expect(screen.getByText(/Capped at 300s for audio\./)).toBeTruthy();
-    // Nothing was written until the teacher accepted the new ceiling.
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Set to 300s' }));
     expect(onChange).toHaveBeenCalledWith({

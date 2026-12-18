@@ -1,4 +1,3 @@
-// Previews an admin graduated to Features, so the Playground's Previews menu lists what the Previews tab lists.
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 

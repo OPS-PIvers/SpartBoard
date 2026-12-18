@@ -13,7 +13,6 @@ export const INK_COLORS = [
 
 export const HIGHLIGHTER_COLOR = 'rgba(250, 204, 21, 0.4)';
 
-// Stroke widths as a share of the camera frame's shorter side, so ink scales with the paper.
 const TOOL_WIDTH: Record<InkTool, number> = {
   pen: 0.008,
   highlighter: 0.04,
@@ -33,7 +32,6 @@ export const strokeStyleFor = (
   width: TOOL_WIDTH[tool],
 });
 
-/** What the ink sits on: the feed box, the camera frame and the current view. */
 export interface InkFrame {
   feed: Size;
   source: Size;
@@ -52,7 +50,6 @@ const coverOf = (f: InkFrame) => {
   return Math.max(box.width / f.source.width, box.height / f.source.height);
 };
 
-/** Feed pixel to the 0-1 camera-frame space strokes are stored in, so ink stays on the paper through zoom, turns and resizes. */
 export function feedToInk(x: number, y: number, f: InkFrame) {
   const c = coverOf(f);
   const a = (-f.view.rotation * Math.PI) / 180;
@@ -66,7 +63,6 @@ export function feedToInk(x: number, y: number, f: InkFrame) {
   };
 }
 
-/** Camera-frame point (0-1) back to feed pixels under the current view. */
 export function inkToFeed(p: { x: number; y: number }, f: InkFrame) {
   const c = coverOf(f);
   const a = (f.view.rotation * Math.PI) / 180;
@@ -84,7 +80,6 @@ export function inkToFeed(p: { x: number; y: number }, f: InkFrame) {
   };
 }
 
-/** Paints strokes stored in camera-frame space onto a context already mapped to feed pixels. */
 export function paintInk(
   ctx: CanvasRenderingContext2D,
   strokes: readonly PathObject[],

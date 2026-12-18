@@ -15,10 +15,6 @@ const dateColorField = displayGroup.fields.find(
   (f) => f.key === 'dateColor'
 ) as CustomField<string>;
 
-// dateColor's Custom render (schema-gap: accentColorNullable): falls back to
-// the widget's current themeColor, dynamically, and re-clears to undefined
-// via the "Match time" swatch — matching the legacy panel's behavior exactly
-// (Widget.tsx: `dateColor ?? themeColor`).
 describe('clock dateColor Custom field', () => {
   it('falls back to the current themeColor, not a fixed swatch', () => {
     const updateConfig = vi.fn();
@@ -34,8 +30,6 @@ describe('clock dateColor Custom field', () => {
       screen.getByRole('radiogroup', { name: 'dateColor' })
     ).toBeInTheDocument();
     expect(screen.getByLabelText('dateColor hex value')).toHaveValue('#3b82f6');
-    // The test `t` stub resolves an unknown leaf to itself, so the "match"
-    // swatch's accessible name is the raw leaf key here, not real EN copy.
     screen.getByRole('radio', { name: 'matchTime' }).click();
     expect(updateConfig).toHaveBeenCalledWith({ dateColor: undefined });
   });
@@ -68,9 +62,6 @@ describe('clock dateColor Custom field', () => {
     expect(updateConfig).toHaveBeenCalledWith({ dateColor: '#ad2122' });
   });
 
-  // Custom.render receives { id, labelId, describedBy } (field-kit contract,
-  // see CustomRenderCtx in schema/types.ts); the root must point back at
-  // FieldRenderer's own label rather than computing a second, duplicate name.
   it('wires its root to the FieldRenderer-generated id/labelId instead of a duplicate aria-label', () => {
     render(
       <FieldRenderer

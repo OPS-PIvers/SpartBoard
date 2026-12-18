@@ -1,4 +1,3 @@
-// Guards plan-deploy.sh: per-branch hosting sites and the shared-backend guard.
 import { describe, it, expect } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -241,7 +240,6 @@ describe('plan-deploy.sh', () => {
     expect(
       plan('main', ['storage.rules'], { codebase: 'default' }).deploy_only
     ).toBe('functions:default,storage');
-    // Changes the diff already needs still deploy alongside it.
     expect(
       plan('dev-paul', ['functions/src/linkPreview.ts'], {
         codebase: 'default',
@@ -251,7 +249,6 @@ describe('plan-deploy.sh', () => {
       plan('dev-paul', ['functions/src/index.ts'], { codebase: 'default' })
         .deploy_only
     ).toBe('functions');
-    // A full-backend dispatch already deploys every codebase.
     expect(
       plan('dev-paul', [], { codebase: 'default', full: true }).deploy_only
     ).toBe('functions,firestore:indexes,storage');

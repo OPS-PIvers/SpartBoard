@@ -1,8 +1,3 @@
-/**
- * Coverage for `useRubrics`: save/delete round-trip, share payload shape,
- * import stripping share metadata + minting a new id, and signed-out no-op.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';

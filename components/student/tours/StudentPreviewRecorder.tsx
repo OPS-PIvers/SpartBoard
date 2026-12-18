@@ -13,15 +13,12 @@ import { StudentHelpButton } from './StudentHelpButton';
 
 type Phase = 'idle' | 'recording' | 'sending' | 'sent' | 'lost';
 
-// The admin tab answers at once; no answer means it closed or moved on.
 const RECEIPT_TIMEOUT_MS = 5000;
 
-/** View as student: records a tour of this page and hands it to the admin's own tab, which saves it. */
 export const StudentPreviewRecorder: React.FC = () => {
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
 
-  // Record shows only once the admin's own tab answers that it takes student recordings.
   useEffect(() => {
     const admin = adminTabOf();
     if (!admin) return;

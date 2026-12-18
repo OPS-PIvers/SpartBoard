@@ -35,8 +35,6 @@ describe('mockCanvasGetContext', () => {
     const getContext = mockCanvasGetContext();
     const ctx = getContext('2d');
     expect(ctx).not.toBeNull();
-    // Spot-check the calls DrawingWidget's selection chrome makes. The stub is
-    // a plain record of vi.fn()s, so read it through an index signature.
     const fields = ctx as unknown as Record<string, unknown>;
     for (const method of [
       'beginPath',
@@ -67,7 +65,6 @@ describe('clipboardWriteTextInitScript', () => {
       return Promise.resolve();
     });
 
-    // Ensure a clipboard object exists so the primary branch runs.
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: () => Promise.resolve() },

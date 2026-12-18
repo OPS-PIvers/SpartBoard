@@ -1,12 +1,3 @@
-// Firestore security-rules regression for the optional `behavior` field on
-// `/synced_quizzes/{groupId}` and `/synced_video_activities/{groupId}`.
-//
-// Task 1 added `behavior?` to the TypeScript types; this task (Task 2) gates
-// whether the rules actually permit writes that carry that field.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -19,10 +10,6 @@ import {
 import { setDoc, updateDoc, doc, deleteField } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
 const PROJECT_ID = 'spartboard-synced-content-behavior';
 const GROUP_ID = 'g1';
 const U1 = 'u1';
@@ -33,7 +20,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Every synced group writer is district staff (security #12); a cleared emulator needs the member docs again.
 const reseedStaff = () =>
   testEnv.withSecurityRulesDisabled((ctx) =>
     seedDistrictStaff(ctx.firestore(), [U1_EMAIL])
@@ -48,16 +34,11 @@ const asU1 = () =>
     })
     .firestore();
 
-// A valid behavior map that matches the BehaviorSettings shape from Task 1.
 const BEHAVIOR = {
   sessionMode: 'teacher',
   sessionOptions: {},
   attemptLimit: 1,
 };
-
-// ---------------------------------------------------------------------------
-// Seed helpers
-// ---------------------------------------------------------------------------
 
 const baseQuizDoc = (overrides: Record<string, unknown> = {}) => ({
   id: GROUP_ID,
@@ -84,10 +65,6 @@ const baseVADoc = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// ---------------------------------------------------------------------------
-// Lifecycle
-// ---------------------------------------------------------------------------
-
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
@@ -107,7 +84,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed both docs so update tests have a base document to work against.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await seedDistrictStaff(ctx.firestore(), [U1_EMAIL]);
     await setDoc(
@@ -120,10 +96,6 @@ beforeEach(async () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// synced_quizzes — behavior field
-// ---------------------------------------------------------------------------
 
 describe('synced_quizzes — behavior field on update', () => {
   it('participant can publish a content update that includes a behavior map', async () => {
@@ -167,7 +139,6 @@ describe('synced_quizzes — behavior field on update', () => {
 
 describe('synced_quizzes — behavior field on create', () => {
   beforeEach(async () => {
-    // Clear for create tests; no pre-seeded doc needed.
     await testEnv.clearFirestore();
     await reseedStaff();
   });
@@ -190,10 +161,6 @@ describe('synced_quizzes — behavior field on create', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// synced_video_activities — behavior field
-// ---------------------------------------------------------------------------
 
 describe('synced_video_activities — behavior field on update', () => {
   it('participant can publish a VA content update that includes a behavior map', async () => {
@@ -262,10 +229,6 @@ describe('synced_video_activities — behavior field on create', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// synced_video_activities — clip and notes
-// ---------------------------------------------------------------------------
 
 const CLIP = { start: 10, end: 90 };
 const NOTES = [{ id: 'n1', timestamp: 20, text: 'Watch this' }];

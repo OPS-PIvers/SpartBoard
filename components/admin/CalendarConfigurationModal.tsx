@@ -67,14 +67,7 @@ export const CalendarConfigurationModal: React.FC<
 > = ({ isOpen, onClose }) => {
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
-  // Path B: calendar sync needs the `calendar.readonly` scope, acquired on
-  // demand (not at login). Probe SILENTLY on open to reflect already-granted
-  // admins as connected; "Sync All Now" / "Reconnect" request consent
-  // interactively (a user gesture) and seed the token for the background
-  // AdminCalendarFetcher.
   const { user, ensureGoogleScope } = useAuth();
-  // null = probe not yet resolved (hide the reconnect CTA to avoid a one-frame
-  // flash on open for already-connected admins); true/false once it resolves.
   const [isCalendarConnected, setIsCalendarConnected] = useState<
     boolean | null
   >(null);
@@ -107,7 +100,6 @@ export const CalendarConfigurationModal: React.FC<
       }
     } catch (err) {
       console.error('Failed to fetch calendar config:', err);
-      // Never offer defaults after a failed read: Save would overwrite the real doc.
       setLoadFailed(true);
     } finally {
       setLoading(false);
@@ -121,9 +113,6 @@ export const CalendarConfigurationModal: React.FC<
     }
   }, [isOpen, fetchConfig]);
 
-  // Silent calendar-scope probe while the modal is open. NON-interactive — no
-  // popup from this effect. Already-granted admins flip to connected; others
-  // stay disconnected and use the gesture-driven sync/reconnect buttons.
   useEffect(() => {
     if (!isOpen) {
       // Reset on close so a reopen never shows a stale "connected" status
@@ -135,9 +124,6 @@ export const CalendarConfigurationModal: React.FC<
     let cancelled = false;
     void (async () => {
       const token = await ensureGoogleScope('calendar.readonly');
-      // Reflect the actual probe result (false on a silent miss / revoked
-      // token), not just successes — otherwise a failed probe leaves a stale
-      // connected state.
       if (!cancelled) setIsCalendarConnected(!!token);
     })();
     return () => {
@@ -175,11 +161,6 @@ export const CalendarConfigurationModal: React.FC<
   };
 
   const handleSyncAll = async () => {
-    // Acquire the calendar.readonly scope on demand (Path B). This is the
-    // gesture that SEEDS consent for never-granted admins — interactive, so a
-    // consent popup is allowed; silent (no popup) for already-granted admins.
-    // Once granted, the persisted token also unblocks the background
-    // AdminCalendarFetcher. Null → user declined / no access.
     const token = await ensureGoogleScope('calendar.readonly', {
       interactive: true,
     });
@@ -196,7 +177,6 @@ export const CalendarConfigurationModal: React.FC<
       const timeMin = new Date(now.setHours(0, 0, 0, 0)).toISOString();
       const timeMax = new Date(now.setDate(now.getDate() + 30)).toISOString();
 
-      // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
       const nextBuildingDefaults = canonicalizeBuildingKeyedRecord(
         config.buildingDefaults ?? {}
       );
@@ -204,7 +184,6 @@ export const CalendarConfigurationModal: React.FC<
       for (const building of BUILDINGS) {
         const canonicalId = canonicalBuildingId(building.id);
         const bConfig = nextBuildingDefaults[canonicalId];
-        // Never this admin's own calendar: it would be read with their account.
         const ids = (bConfig?.googleCalendarIds ?? []).filter((id) =>
           isSyncableCalendarId(id, user?.email)
         );
@@ -254,7 +233,6 @@ export const CalendarConfigurationModal: React.FC<
     }
   };
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -283,7 +261,6 @@ export const CalendarConfigurationModal: React.FC<
   };
 
   const addBlockedDate = () => {
-    // Local date, not UTC (matches CalendarWidget.isBlocked, which reads this list).
     const today = getLocalIsoDate();
     if (!config.blockedDates.includes(today)) {
       updateGlobal({ blockedDates: [...config.blockedDates, today] });
@@ -481,13 +458,6 @@ export const CalendarConfigurationModal: React.FC<
                       'syncAll'
                     )}
                     onClick={handleSyncAll}
-                    // Disabled until the silent probe resolves to a REAL
-                    // connection (true). While the probe is pending (null) or
-                    // the admin hasn't granted the scope (false), clicking
-                    // would fire an interactive ensureGoogleScope and pop an
-                    // unexpected OAuth dialog. Disconnected admins use the
-                    // "Reconnect Google" button (gated on === false) to grant
-                    // consent first; that flips this to enabled.
                     disabled={syncing || isCalendarConnected !== true}
                     type="button"
                     textCase="sentence"

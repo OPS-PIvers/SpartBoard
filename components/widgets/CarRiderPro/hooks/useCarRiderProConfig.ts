@@ -16,7 +16,6 @@ export const useCarRiderProConfig = () => {
             config?: CarRiderProGlobalConfig;
             url?: string;
           };
-          // Prefer config.url (new shape); fall back to top-level url (legacy shape)
           const resolved = data.config?.url ?? data.url ?? '';
           setUrl(resolved);
         } else {

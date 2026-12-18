@@ -1,4 +1,3 @@
-// Review step for a test with versions: structure only, wording is fixed later in the editors (QUIZ_IMPORT_VERSIONS V17).
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -45,7 +44,6 @@ const KIND_LABEL: Record<PlanGroupKind, string> = {
   duplicate: 'One shuffled quiz',
 };
 
-// One URL per picture for the life of the read; a crop is a few KB, and revoking breaks remounts.
 const previewUrls = new WeakMap<Blob, string>();
 const previewUrl = (blob: Blob): string | undefined => {
   let url = previewUrls.get(blob);
@@ -83,7 +81,6 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
 
   const pairing = planPairing(set, plan);
   const mismatch = countMismatchFlag(pairing);
-  // Flags only; the rubrics themselves are built again when the import saves (V16).
   const flagsByUnit = new Map(
     planImportedRubrics(
       rubricSourceFor(set, plan),

@@ -27,8 +27,6 @@ import type {
   GuidedLearningQuestion,
 } from '@/types';
 
-// Mirror the Quiz test's sentinel pattern so we can assert deleteField()
-// landed in the right column without a real Firestore SDK in scope.
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 
 vi.mock('firebase/firestore', () => ({
@@ -57,9 +55,6 @@ vi.mock('./useSessionViewCount', () => ({
   invalidateSessionViewCount: vi.fn(),
 }));
 
-// `isAnswerCorrect` is re-exported by the assignments module from
-// useGuidedLearningSession; the test imports the real implementation
-// (the question-type branches are pure functions of the answer key).
 vi.mock('./useGuidedLearningSession', async () => {
   const actual = await vi.importActual<
     typeof import('@/hooks/useGuidedLearningSession')
@@ -80,8 +75,6 @@ const mockWriteBatch = writeBatch as Mock;
 const mockGetDocs = getDocs as Mock;
 const mockGetDoc = getDoc as Mock;
 
-// Tiny test-data factory: a 2-step MC set so the publish math is easy
-// to assert (two questions, both 1 point, total = 2 → percentage easy).
 function mcStep(
   id: string,
   correct: string,
@@ -126,9 +119,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
     mockCollection.mockImplementation((_db: unknown, ...segs: string[]) =>
       segs.join('/')
     );
-    // The assignments-list listener fires once during render with an
-    // empty snapshot so the hook reaches "loaded" state without us
-    // having to set up dashboard data.
     mockOnSnapshot.mockImplementation(
       (_q: unknown, onNext: (snap: { docs: [] }) => void) => {
         onNext({ docs: [] });
@@ -159,7 +149,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
       await result.current.unpublishAssignmentScores(ASSIGNMENT_ID);
     });
 
-    // Assignment + session, then the responses that still hold the key.
     expect(batchCommit).toHaveBeenCalledTimes(2);
     expect(batchUpdate).toHaveBeenCalledWith(refKeyed, {
       revealedAnswers: DELETE_FIELD_SENTINEL,
@@ -257,8 +246,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
             ],
           }),
         },
-        // Student who joined but never answered — both gradable steps
-        // count toward the denominator so the score is 0%.
         {
           ref: refBlank,
           data: () => ({
@@ -286,7 +273,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
 
     expect(batchCommit).toHaveBeenCalledTimes(1);
 
-    // Session patch should NOT carry revealedAnswers on 'score-only'.
     const sessionCall = batchUpdate.mock.calls.find(
       ([ref]) =>
         typeof ref === 'string' && ref.startsWith('guided_learning_sessions/')
@@ -401,7 +387,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
         interactionType: 'question',
         question: sorting,
       },
-      // Info hotspot (no question) — must NOT appear in revealedAnswers.
       {
         id: 's3-info',
         xPct: 0,
@@ -484,18 +469,14 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
       batchUpdate.mock.calls.find(([r]) => r === ref)?.[1] as
         { revealedAnswers: unknown } | undefined;
     const key = { s0: 'a', s1: 'A → 1\nB → 2', s2: 'x → y → z' };
-    // Every submitted response gets the key; the student view applies overrides, as Quiz does.
     for (const ref of [refDone, refExpired, refHidden, refLower])
       expect(patchFor(ref)?.revealedAnswers).toEqual(key);
-    // Not submitted: no write at all.
     expect(patchFor(refWorking)).toBeUndefined();
-    // The teacher-only assignment doc keeps a copy for students who submit later.
     const assignmentCall = batchUpdate.mock.calls.find(
       ([ref]) =>
         typeof ref === 'string' &&
         ref.startsWith(`users/${TEACHER_UID}/guided_learning_assignments/`)
     );
-    // Only responses started before this publish may get the key on a later turn-in.
     expect(assignmentCall?.[1]).toMatchObject({
       revealedAnswers: key,
       lateRevealIds: ['r-working'],
@@ -541,7 +522,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
             score: 100,
             answers: [
               { stepId: 's-keep', answer: 'a', isCorrect: true },
-              // Step that was removed from the canonical set after submission.
               { stepId: 's-deleted', answer: 'whatever', isCorrect: true },
             ],
           }),
@@ -567,16 +547,11 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
         .answers
     ).toEqual([
       expect.objectContaining({ stepId: 's-keep', isCorrect: true }),
-      // Stale step's correctness must be cleared (null) so the response
-      // doesn't carry a claim the canonical set no longer supports.
       expect.objectContaining({ stepId: 's-deleted', isCorrect: null }),
     ]);
   });
 
   it('surfaces a structured "partial publish" error if a chunk batch fails', async () => {
-    // 500 responses → first batch holds 398, second chunk holds 102.
-    // Force the second commit to reject and assert the error message
-    // calls out how many were graded so the teacher knows to re-run.
     const set = mcSet([mcStep('s0', 'a', ['a', 'b'])]);
     const responseDocs = Array.from({ length: 500 }, (_, i) => ({
       ref: { id: `r${i}` },
@@ -588,8 +563,6 @@ describe('useGuidedLearningAssignments — publish / unpublish', () => {
         answers: [{ stepId: 's0', answer: 'a', isCorrect: null }],
       }),
     }));
-    // The publish read pages with limit(500): a first full 500-doc page is
-    // followed by a second (empty) page that terminates the cursor loop.
     mockGetDocs
       .mockResolvedValueOnce({ docs: responseDocs })
       .mockResolvedValueOnce({ docs: [] });

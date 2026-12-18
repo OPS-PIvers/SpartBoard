@@ -1,4 +1,3 @@
-// MCP tool definitions for the Claude connector (plan: "Tools", PR 1).
 import { applyCardPictures, registerPictureTools } from './pictureUploads';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -135,7 +134,6 @@ function fullSet(set: FlashcardSet) {
     definition_language: set.definitionLanguage,
     shared_publicly: Boolean(set.publicShareId),
     ...(set.speak ? { speak: set.speak } : {}),
-    // References are for the student player; Claude only needs each card's status.
     cards: set.cards.map(({ speak, ...card }) =>
       speak
         ? {
@@ -178,7 +176,6 @@ const speakInput = z
     "Speak study mode: students say each term aloud. Only for Spanish, German or English terms and accounts that have Speak; omitted keeps the set's settings."
   );
 
-/** Tool output for Speak: cards the teacher must check in SpartBoard before students are judged on them. */
 const speakSummary = (speak: SpeakSaveResult) =>
   speak.counts
     ? {
@@ -290,7 +287,6 @@ async function saveFlashcardEdit(
   try {
     const synced = await rewriteOpenCheckSessions(ctx.db, ctx.uid, normalized);
     checksUpdated = synced.updated;
-    // Capped wait: the marker stays set for anything unfinished, so the next save retries it.
     const rescores = synced.cardsChanged.map((assignmentId) =>
       handleRescoreFlashcardCheck(
         ctx.db,
@@ -488,7 +484,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         let parentId = deepest;
         let created: FolderRow | null = null;
         for (const [i, folderName] of toCreate.entries()) {
-          // Mirrors createFolder in hooks/useFolderTree.ts: order = max(siblings) + 1.
           const orders = rows
             .filter((r) => r.parentId === parentId)
             .map((r) => r.order);
@@ -841,7 +836,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         }
         await reserveWrite(ctx);
         const data = rev.get('data') as Omit<FlashcardSet, 'id'>;
-        // Sharing state is live, not content: keep the current share link.
         const restored: FlashcardSet = {
           ...data,
           id: itemId,
@@ -872,10 +866,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerSketchTools(server, ctx);
 }
 
-/** Listed only when Mini App results are on; get_mini_app_spec stays listed and serves the basic spec. */
 const RESULTS_ONLY_TOOLS = ['get_mini_app_results_summary'] as const;
 
-/** Tools left out of a teacher's tools/list; each handler still checks access itself. */
 export async function hiddenToolsFor(
   ctx: ToolContext
 ): Promise<ReadonlySet<string>> {

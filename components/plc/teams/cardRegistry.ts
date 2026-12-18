@@ -1,5 +1,3 @@
-// Landing card registry (T2, T18, T24, T26, T34): slices register a card with one line each.
-
 import {
   DistributionCard,
   GoalsCard,
@@ -16,7 +14,6 @@ import NextTaskCard from './mentoring/NextTaskCard';
 import SubmissionStatusCard from './mentoring/SubmissionStatusCard';
 import type { TeamCardRegistry } from './types';
 
-/** Landing cards; `Component: null` renders the neutral placeholder. */
 export const TEAM_CARD_REGISTRY: TeamCardRegistry = {
   hero: { Component: null, span: 'full' },
   goals: { Component: GoalsCard, span: 'third' },

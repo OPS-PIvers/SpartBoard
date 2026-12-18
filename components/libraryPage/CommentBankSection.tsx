@@ -1,4 +1,3 @@
-// Library page > Comment bank: a teacher's reusable grading comments (docs/plans/COMMENT_BANK.md C4).
 import React, { useState } from 'react';
 import {
   ArrowDown,
@@ -59,7 +58,6 @@ const LIBRARY_GROUP_ANCHORS: CommentBankGroupTools['anchors'] = {
   remove: tourAttr('library-page.bank-field-group-delete'),
 };
 
-/** `source` replaces the live bank, for the dev page. */
 export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
   source,
 }) => {

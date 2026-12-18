@@ -1,8 +1,3 @@
-/**
- * Per-attempt bank-draw helpers shared by assign time (session
- * `totalQuestions`) and the student app (which draw to serve).
- */
-
 import type { QuizSessionBankSlot } from '@/types';
 import {
   drawServedQuestionIds,
@@ -10,7 +5,6 @@ import {
   type RandomIndex,
 } from '@/utils/questionBanks';
 
-/** Fixed (non-pool) count plus Σ slot.count — what one attempt serves. */
 export function sessionTotalQuestions(
   questionIds: readonly string[],
   slots: readonly QuizSessionBankSlot[]
@@ -22,11 +16,9 @@ export function sessionTotalQuestions(
 
 export interface ChosenDraw {
   ids: string[];
-  /** True when `ids` came from the persisted response rather than a fresh roll. */
   persisted: boolean;
 }
 
-/** Reuse a persisted draw when it is still legal for the session; otherwise roll once. */
 export function chooseServedDraw(
   existing: readonly string[] | undefined,
   publicQuestionIds: readonly string[],

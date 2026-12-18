@@ -34,7 +34,6 @@ const RecordIcon: React.FC<{ size?: number; className?: string }> = ({
   />
 );
 
-/** The Help menu on /subs: this portal's live tours, and Record a tour for admins. */
 export const SubsHelpMenu: React.FC<SubsHelpMenuProps> = ({
   id,
   tours,

@@ -80,7 +80,6 @@ describe('catch-up in the playback reducer (TOURS_10X.md P2, P3)', () => {
     s = reducePlayback(s, { type: 'next', url: HOME });
     s = reducePlayback(s, { type: 'next', url: HOME });
     s = reducePlayback(s, { type: 'page', url: 'https://a.example/class/4' });
-    // Step e led to the class page; c and d were passed over.
     expect(s.index).toBe(5);
     expect(s.status).toBe('seeking');
     expect(s.skipped).toEqual(['c', 'd']);
@@ -89,7 +88,6 @@ describe('catch-up in the playback reducer (TOURS_10X.md P2, P3)', () => {
   it('a skipped step visited with Back is no longer skipped', () => {
     let s = startPlayback(tour, HOME, 0);
     s = reducePlayback(s, { type: 'ahead', index: 2, url: HOME });
-    // Back returns to the nearest skipped step first (P3).
     s = reducePlayback(s, { type: 'back', url: HOME });
     expect(s.index).toBe(1);
     expect(s.skipped).toEqual(['a']);
@@ -178,7 +176,6 @@ const started = (): ParsedStart => ({
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-/** Starts the tour on its page with step 1 lit, as a learner finds it. */
 async function playing() {
   const h = fakeHost();
   const c = createPlaybackController(h.host);
@@ -231,7 +228,6 @@ describe('catch-up in the playback controller', () => {
         weak: false,
         url: '',
       });
-      // Every fallback timer that was set, stale or current, now fires.
       for (const fire of h.timers.splice(0)) fire();
       await settle();
       await c.isPlaying(7);
@@ -241,7 +237,6 @@ describe('catch-up in the playback controller', () => {
         status: 'shown',
         current: landed + 1,
       });
-      // Each step's tip is drawn in one unbroken run: it never comes back after another step's.
       const runs = h
         .renders()
         .map((r) => r.current)
@@ -300,7 +295,6 @@ describe('catch-up in the playback controller', () => {
   });
 
   it('never double-advances when the step’s own action and an early report for it race', async () => {
-    // The early report arrives first: the late own action is from an older seek.
     const first = await playing();
     const t1 = first.token();
     await first.c.frameReport(7, 0, {
@@ -312,7 +306,6 @@ describe('catch-up in the playback controller', () => {
     await first.c.frameReport(7, 0, { type: 'wt:acted', token: t1 });
     expect(first.h.state()?.index).toBe(1);
 
-    // The own action arrives first: the early report, sent under the next seek, is behind the tour.
     const second = await playing();
     await second.c.frameReport(7, 0, {
       type: 'wt:acted',
@@ -426,7 +419,6 @@ describe('catch-up in the playback controller', () => {
     expect(h.state()).toMatchObject({ index: 3, conditionSkipped: ['c'] });
     expect(h.state()?.skipped ?? []).toEqual([]);
     expect(h.renders().some((r) => r.status === 'fallback')).toBe(false);
-    // An ordinary step folds into the chip sooner.
     expect(h.waits.at(-1)).toBe(FALLBACK_MS);
   });
 

@@ -56,25 +56,19 @@ export interface UseQuestionBanksResult {
   banks: QuestionBankMetadata[];
   loading: boolean;
   error: string | null;
-  /** Drive save + metadata upsert; republishes to the synced doc and PLC headers when shared. */
   saveBank: (
     bank: QuestionBankData,
     existingDriveFileId?: string,
-    /** Where a brand-new bank lands; ignored once the bank exists. */
     placement?: { folderId: string }
   ) => Promise<QuestionBankMetadata>;
   loadBankData: (driveFileId: string) => Promise<QuestionBankData>;
-  /** Removes the Drive file, metadata, every PLC header and the synced doc. */
   deleteBank: (meta: QuestionBankMetadata) => Promise<void>;
-  /** Private fork: new id + Drive file, never inherits `sync`. */
   duplicateBank: (meta: QuestionBankMetadata) => Promise<QuestionBankMetadata>;
   reorderBanks: (orderedIds: string[]) => Promise<void>;
-  /** Files a bank in a Quiz library folder (null = the top level). */
   moveBankToLibraryFolder: (
     bankId: string,
     folderId: string | null
   ) => Promise<void>;
-  /** Resolves with the bank's updated metadata. */
   shareBankWithPlc: (
     meta: QuestionBankMetadata,
     plcId: string
@@ -83,7 +77,6 @@ export interface UseQuestionBanksResult {
     meta: QuestionBankMetadata,
     plcId: string
   ) => Promise<void>;
-  /** Copies `questions` (fresh ids, re-keyed stimuli) into an existing or new bank. */
   appendQuestionsToBank: (
     target: { bankId: string } | { newTitle: string },
     questions: QuizQuestion[],
@@ -100,7 +93,6 @@ function syncedBankRef(groupId: string) {
   return doc(db, SYNCED_BANKS_COLLECTION, groupId);
 }
 
-/** Id reservation the rules require in the same batch as a synced bank's create or delete. */
 export function syncedBankOwnerRef(groupId: string) {
   return doc(db, SYNCED_BANK_OWNERS_COLLECTION, groupId);
 }
@@ -189,7 +181,6 @@ export const useQuestionBanks = (
     []
   );
 
-  /** Owner-only republish: read the current version, write version + 1 (or 1 when missing). */
   const publishSynced = useCallback(
     async (
       uid: string,

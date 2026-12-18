@@ -60,17 +60,6 @@ import type { RedactMode, RedactRect } from '../utils/redactImage';
 import { focusRing } from '@/components/common/lightChrome';
 import { tourAttr } from '@/config/tourAnchors';
 
-/**
- * Clamp a video trim against the player's loaded metadata. The editor already
- * enforces `0 <= start < end <= duration`, but a stale doc / manual edit could
- * carry out-of-range values; clamping keeps seeking sane. When the duration
- * isn't known yet (`NaN`/0 — e.g. before metadata loads, or in jsdom), the
- * raw trim values are trusted since there's nothing valid to clamp against.
- *
- * A corrupted doc could also carry a non-finite `start`/`end` (`NaN`/`undefined`
- * from a type mismatch). Assigning `NaN` to `video.currentTime` throws in most
- * browsers, so both ends are sanitized to a finite fallback first.
- */
 function clampTrimStart(
   trim: GuidedLearningVideoTrim,
   duration: number
@@ -94,7 +83,6 @@ function clampTrimEnd(trim: GuidedLearningVideoTrim, duration: number): number {
 
 type RenderedTransform = StageGeometry['renderedTransform'];
 
-/** A Watch demo glide or Try hint; points are image-%, `from` null = frame centre. */
 export interface StageCursorCue {
   key: string;
   from: PctPoint | null;
@@ -103,42 +91,24 @@ export interface StageCursorCue {
   onDone?: () => void;
 }
 
-/** Smallest Try hit target for a step with no drawn region, in px. */
 const MIN_PIN_HIT_PX = 44;
-/** How long a Try miss marker stays on screen. */
 export const MISS_MARKER_MS = 1200;
-/** Player-only additions; the Studio renders with the frozen props alone. */
 export interface GuidedLearningStageRuntimeProps {
-  /** The sequenced step in structured/guided mode, kept while its overlay is dismissed. Defaults to activeStepId. */
   currentStepId?: string | null;
-  /** Renders the v2 "Reset view" button and handles it. */
   onResetZoom?: () => void;
-  /** Player v2 calm motion at this learner speed; absent keeps today's timings. */
   motionSpeed?: number;
   cursor?: StageCursorCue | null;
-  /** Try mode: a stage click outside any callout, tested against the current step. */
   onTargetClick?: (hit: boolean, at: PctPoint) => void;
-  /** Each increase shakes the callout once (a Try misclick). */
   misclickCount?: number;
-  /** Player v2: dialogs take focus and hand it back, and the image alt names the step. */
   accessibleOverlays?: boolean;
-  /** Player v2: YouTube steps load through the IFrame API so their end is heard. */
   youtubeEndEvents?: boolean;
-  /** Answer keys by step id, behind each question's Reveal answer button. */
   revealKeys?: ReadonlyMap<string, QuestionAnswerKey>;
-  /** Player v2: 44px hit boxes, small Try targets hit within 44px, and a static miss marker. */
   touchTargets?: boolean;
-  /** Player v2: each question opens on its saved answer, which can be changed. */
   priorAnswers?: ReadonlyMap<string, string | string[]>;
-  /** Player v2: a shimmer while the slide loads, Retry on error, and a ±2 preload window. */
   slideLoading?: boolean;
-  /** Player v2: pauses the step's audio or video while the player is held. */
   mediaPaused?: boolean;
-  /** Player v2: the step's audio or video failed to load or play. */
   onMediaError?: () => void;
-  /** Studio: outline a callout box whose text does not fit at the floor size. */
   showCalloutFit?: boolean;
-  /** Studio Blur tool: the areas it will hide, drawn on the picture under markers and callouts. */
   redactPreview?: { rects: readonly RedactRect[]; mode: RedactMode };
 }
 
@@ -178,15 +148,8 @@ const StageBody: React.FC<
   redactPreview,
 }) => {
   const { t } = useTranslation();
-  // Hotspot pulse style — 'consistent' (default) preserves the legacy ping
-  // ring; 'reminder' adds a periodic wiggle on the marker itself; 'off'
-  // disables both. All variants degrade to no-animation under
-  // prefers-reduced-motion via the motion-reduce:* utilities.
   const pulseMode: 'consistent' | 'reminder' | 'off' =
     set.hotspotPulse ?? 'consistent';
-  // Image-to-image transition style. 'none' = instant swap (legacy);
-  // 'slide' = new image slides in from the right while previous exits left;
-  // 'fade' = cross-dissolve. Reduces to 'none' under prefers-reduced-motion.
   const transitionMode: 'none' | 'slide' | 'fade' =
     set.imageTransition ?? 'none';
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
@@ -215,11 +178,9 @@ const StageBody: React.FC<
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const videoElRef = useRef<HTMLVideoElement>(null);
-  // The mounted media element as state, so pointer maths never reads a ref during render.
   const [mediaEl, setMediaEl] = useState<
     HTMLImageElement | HTMLVideoElement | null
   >(null);
-  // Bumps on every media swap so onGeometry re-fires with the new element.
   const [mediaVersion, setMediaVersion] = useState(0);
   const attachImg = useCallback((el: HTMLImageElement | null) => {
     imgRef.current = el;
@@ -235,8 +196,6 @@ const StageBody: React.FC<
   const [imgOffset, setImgOffset] = useState<ImageOffset | null>(null);
 
   const measureImg = useCallback(() => {
-    // Whichever media element is mounted for the current slide — <img> for
-    // image slides, <video> for video slides.
     const media = imgRef.current ?? videoElRef.current;
     if (!media || !containerRef.current) {
       setImgOffset(null);
@@ -256,7 +215,6 @@ const StageBody: React.FC<
     setImgOffset(toImageOffset(footprint, rect.width, rect.height));
   }, []);
 
-  // Observe container size for overlay positioning
   useEffect(() => {
     if (!containerRef.current) return;
     const ro = new ResizeObserver((entries) => {
@@ -283,17 +241,10 @@ const StageBody: React.FC<
     [set.imageUrls]
   );
   const currentImageUrl = slideUrls[currentImageIndex] ?? slideUrls[0];
-  // Per-slide media kind — 'video' slides (uploaded MP4/WebM or screen
-  // recordings) render in a muted looping <video>; missing entries are
-  // images (legacy sets/sessions have no imageKinds field at all).
   const slideKind: 'image' | 'video' =
     set.imageKinds?.[currentImageIndex] ?? 'image';
-  // Optional playback-range trim for the current video slide — the <video>
-  // seeks to `start` on load and loops back when it reaches `end`. Missing
-  // entries (and legacy sets/sessions) play the full file.
   const slideTrim = set.videoTrims?.[currentImageIndex] ?? null;
 
-  // v2 slide load state, reset whenever the slide's URL changes.
   const [slideLoad, setSlideLoad] = useState<{
     url: string | undefined;
     status: 'loading' | 'loaded' | 'error';
@@ -317,12 +268,6 @@ const StageBody: React.FC<
       attempt: prev.attempt + 1,
     }));
 
-  // Image-transition bookkeeping — when `currentImageIndex` changes and a
-  // transition is enabled, we briefly render the previous image as an
-  // exiting layer alongside the current one. The "adjust state during
-  // render" pattern detects the change without an effect; the
-  // cleanup effect below drops the previous layer once its animation
-  // has finished.
   const transitionsActive = transitionMode !== 'none' && !prefersReducedMotion;
   const [prevImageIndex, setPrevImageIndex] = useState<number | null>(null);
   const [trackedImageIndex, setTrackedImageIndex] = useState(currentImageIndex);
@@ -337,21 +282,14 @@ const StageBody: React.FC<
     const id = setTimeout(() => setPrevImageIndex(null), slideMs);
     return () => clearTimeout(id);
   }, [prevImageIndex, slideMs]);
-  // Skip the exit layer when the previous slide was a video — an <img>
-  // can't render a video URL, so the transition falls back to an instant
-  // swap for that case.
   const previousImageUrl =
     prevImageIndex !== null &&
     (set.imageKinds?.[prevImageIndex] ?? 'image') !== 'video'
       ? (slideUrls[prevImageIndex] ?? null)
       : null;
 
-  // Re-measure whenever the slide changes — the <img> src is mutated in
-  // place, so cached images can swap without firing onLoad.
   useEffect(() => {
-    // DOM measurement after commit; it cannot be computed during render.
     measureImg();
-    // A cached image can swap in without a load event.
     const img = imgRef.current;
     if (slideLoading && img?.complete && img.naturalWidth > 0) {
       setSlideLoad((prev) =>
@@ -374,7 +312,6 @@ const StageBody: React.FC<
 
   const activeStepInContainer = toContainerStep(activeStep);
 
-  // Derive pan-zoom active state from current step (no effect needed)
   const panZoomTargetStep = mode === 'explore' ? activeStep : currentStep;
   const panZoomActive =
     panZoomTargetStep?.interactionType === 'pan-zoom' ||
@@ -382,7 +319,6 @@ const StageBody: React.FC<
       ? panZoomTargetStep.id
       : null;
 
-  // v2: the preload window around the current slide; null marks a slide already shown.
   const preloadedRef = useRef<Map<string, HTMLImageElement | null>>(new Map());
   const decodedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -412,7 +348,6 @@ const StageBody: React.FC<
     const next = decode !== null ? urls[decode] : undefined;
     if (next && !decodedRef.current.has(next)) {
       decodedRef.current.add(next);
-      // Decode the next slide so the swap paints immediately.
       void load(next)
         .decode?.()
         .catch(() => undefined);
@@ -421,14 +356,10 @@ const StageBody: React.FC<
 
   useEffect(() => {
     if (slideLoading) return;
-    // Warm the browser cache for image slides so step navigation doesn't
-    // flash. Video slides are intentionally skipped — preloading every MP4
-    // up front would burn bandwidth; the <video> element streams on demand.
     slideUrls.forEach((url, i) => {
       if ((set.imageKinds?.[i] ?? 'image') === 'video') return;
       const image = new Image();
       image.src = url;
-      // Decode ahead of time so a slide swap paints immediately.
       void image.decode?.().catch(() => undefined);
     });
   }, [slideLoading, slideUrls, set.imageKinds]);
@@ -447,11 +378,9 @@ const StageBody: React.FC<
     return () => mediaQuery.removeEventListener('change', onChange);
   }, []);
 
-  // Single source of truth for the transform the pan-zoom layer renders.
   const renderedTransform = ((): RenderedTransform => {
     const identity = { scale: 1, tx: 0, ty: 0 };
     if (containerSize.w === 0) return identity;
-    // Legacy sets (schemaVersion absent/1): per-step zoom reset, now animated.
     const scale = schemaV2
       ? zoomScale
       : panZoomActive
@@ -474,7 +403,6 @@ const StageBody: React.FC<
     return { scale, tx, ty };
   })();
 
-  // Calm motion: callouts wait for the camera to settle on the new transform.
   const transformKey = `${renderedTransform.scale}|${renderedTransform.tx}|${renderedTransform.ty}`;
   const [settledKey, setSettledKey] = useState(transformKey);
   const waitsForCamera = calmMotion && zoomMs > 0;
@@ -484,13 +412,10 @@ const StageBody: React.FC<
   const cameraMoving = waitsForCamera && settledKey !== transformKey;
   useEffect(() => {
     if (!cameraMoving) return;
-    // transitionend is the normal signal; this covers a transition that never fires.
     const id = setTimeout(() => setSettledKey(transformKey), zoomMs + 80);
     return () => clearTimeout(id);
   }, [cameraMoving, transformKey, zoomMs]);
 
-  // Map container-% coords through the rendered transform so overlays always
-  // anchor where the hotspot is actually painted.
   const toRenderedCoords = (coords: { xPct: number; yPct: number }) => {
     const { scale, tx, ty } = renderedTransform;
     if (scale <= 1) return coords;
@@ -517,7 +442,6 @@ const StageBody: React.FC<
           getMediaRect: () => mediaEl?.getBoundingClientRect() ?? null,
         })
       : null;
-  // Primitive signature so onGeometry fires on layout changes, not every render.
   const geometryKey = geometry
     ? [
         containerSize.w,
@@ -539,7 +463,6 @@ const StageBody: React.FC<
     if (geometryKey) emitGeometry();
   }, [geometryKey]);
 
-  // Calculate pan-zoom transform
   const getPanZoomStyle = (): React.CSSProperties => {
     if (containerSize.w === 0) return {};
     const transition =
@@ -549,7 +472,6 @@ const StageBody: React.FC<
           ? `transform ${zoomMs}ms ${ZOOM_EASE}`
           : 'transform 0.6s ease-in-out';
     const { scale, tx, ty } = renderedTransform;
-    // Identity keeps transition + transform so zoom-out animates instead of snapping.
     if (scale <= 1) {
       return {
         transform: 'scale(1) translate(0px, 0px)',
@@ -564,7 +486,6 @@ const StageBody: React.FC<
     };
   };
 
-  // Drawn region of the active step, in painted container px.
   const activeRegion =
     activeStep?.region && geometry ? geometry.regionFor(activeStep) : null;
   const pinnedCallout =
@@ -580,7 +501,6 @@ const StageBody: React.FC<
           containerSize
         )
       : undefined;
-  // What a callout must keep clear: the region, else the lit circle, else the pin.
   const calloutTarget = (spotlightPx?: number): PxRect | undefined => {
     if (!activeStep || !geometry) return undefined;
     if (activeRegion) return regionRect(activeRegion);
@@ -597,7 +517,6 @@ const StageBody: React.FC<
     return regionRect(geometry.regionFor(activeStep));
   };
 
-  // Try misclick: a short shake on the callout, via the Web Animations API.
   useEffect(() => {
     if (misclickCount === 0 || prefersReducedMotion) return;
     const root = containerRef.current;
@@ -614,13 +533,11 @@ const StageBody: React.FC<
     });
   }, [misclickCount, prefersReducedMotion]);
 
-  // Try success pulse at the click point, in container px.
   const [pulse, setPulse] = useState<{
     x: number;
     y: number;
     n: number;
   } | null>(null);
-  // Try miss marker at the click point; static, so it also shows under reduced motion.
   const [miss, setMiss] = useState<{ x: number; y: number; n: number } | null>(
     null
   );
@@ -651,7 +568,6 @@ const StageBody: React.FC<
             h: Math.max(region.h, MIN_PIN_HIT_PX),
           }
         : region;
-    // v2: a small target also counts anywhere in a 44px box around its centre.
     const hit =
       pointInRegion(px, hitRegion) ||
       (touchTargets &&
@@ -667,7 +583,6 @@ const StageBody: React.FC<
     onTargetClick(hit, at);
   };
 
-  // Popover, question, audio and video overlays are dialogs named by the step.
   const dialogRef = useRef<HTMLDivElement>(null);
   const dialogTitleId = useId();
   const dialogTitle = (
@@ -687,7 +602,6 @@ const StageBody: React.FC<
     if (!accessibleOverlays || !activeStepId || cameraMoving) return;
     focusVisibleDialog();
   }, [accessibleOverlays, activeStepId, cameraMoving]);
-  // Closing or finishing an overlay hands focus back to the stage, if it was inside.
   const returnFocus = () => {
     const root = containerRef.current;
     const focused = document.activeElement;
@@ -710,7 +624,6 @@ const StageBody: React.FC<
     onAdvance();
   };
 
-  // Studio inline editing replaces the active callout's label and text.
   const calloutEditor =
     activeStep &&
     editingStepId === activeStep.id &&
@@ -752,8 +665,6 @@ const StageBody: React.FC<
       (type !== 'spotlight' && type !== 'pan-zoom-spotlight')
     )
       return null;
-    // v2 sets: spotlightRadius is image-relative — convert to container-%
-    // and scale by the rendered zoom so the circle tracks what's visible.
     const spotlightStep = schemaV2
       ? {
           ...activeStepRendered,
@@ -766,7 +677,6 @@ const StageBody: React.FC<
             ) * renderedTransform.scale,
         }
       : activeStepRendered;
-    // Keep callouts outside the lit circle so they never cover the target.
     const px =
       (Math.min(containerSize.w, containerSize.h) *
         (spotlightStep.spotlightRadius ?? 25)) /
@@ -774,14 +684,12 @@ const StageBody: React.FC<
     const hasCallout =
       !!activeStep.showOverlay && activeStep.showOverlay !== 'none';
     return {
-      // The callout already titles itself with the label, and would cover this copy.
       step: hasCallout ? { ...spotlightStep, label: undefined } : spotlightStep,
       px,
       hasCallout,
     };
   };
 
-  // Calm motion keeps one dim up across back-to-back spotlights; it first appears once the camera settles.
   const spot = calmMotion ? spotlightView() : null;
   const [dimUp, setDimUp] = useState(false);
   if (!spot && dimUp) setDimUp(false);
@@ -840,7 +748,6 @@ const StageBody: React.FC<
     }
 
     if (type === 'question') {
-      // Find original step for answer key (teacher mode only)
       const origStep = teacherMode
         ? set.steps.find((s) => s.id === activeStep.id)
         : null;
@@ -944,7 +851,6 @@ const StageBody: React.FC<
               containerHeight={containerSize.h}
               region={activeRegion ?? undefined}
               editor={lit.hasCallout ? undefined : calloutEditor}
-              // Calm motion draws the dim outside the per-step layer so it never blinks between steps.
               part={calmMotion ? 'label' : 'all'}
             />
             {renderOverlay(lit.px)}
@@ -1021,15 +927,8 @@ const StageBody: React.FC<
               }
             }}
             onTimeUpdate={(e) => {
-              // Loop within the trimmed playback range. The native
-              // `loop` attribute still covers the untrimmed case (and
-              // acts as a fallback if `end` is at/after the file end).
               if (!slideTrim) return;
               const el = e.currentTarget;
-              // Clamp the trim against the loaded metadata — a stale doc,
-              // manual edit, or future UI bug could carry out-of-range
-              // values that would otherwise wedge seeking. No-op on a
-              // degenerate range so native `loop` takes over.
               const start = clampTrimStart(slideTrim, el.duration);
               const end = clampTrimEnd(slideTrim, el.duration);
               if (end <= start) return;
@@ -1189,38 +1088,18 @@ const StageBody: React.FC<
         {steps.map((step, idx) => {
           if (step.imageIndex !== currentImageIndex) return null;
           const isActive = activeStepId === step.id;
-          // Per-step "Always hidden" — never render the marker. The
-          // legacy `hideStepNumber` flag is read as a fallback so old
-          // sets keep working without migration.
           const alwaysHidden = Boolean(
             step.hotspotAlwaysHidden ?? step.hideStepNumber
           );
           if (alwaysHidden) return null;
-          // Auto-hide-while-live: the active step's marker disappears
-          // in any mode so it doesn't sit on top of the
-          // popover/tooltip/spotlight content it just opened. Other
-          // pins on the same image stay visible so explore-mode users
-          // can still click them. The interaction overlay (tooltip
-          // arrow, spotlight focus, popover position) is still
-          // anchored to the pin's coordinates even with the marker
-          // hidden, so users keep their visual anchor.
           if (isActive) return null;
-          // Structured/guided only render the *current* step's pin
-          // (other steps are sequenced through Prev/Next, not clickable
-          // out of order). Since the current step is also the active
-          // one in those modes, this branch effectively renders no
-          // pin during a live structured/guided step — the user sees
-          // only the interaction overlay. Explore mode renders every
-          // non-active pin on the image.
           const isCurrentStructured =
             mode !== 'explore' && step.id === currentStep?.id;
-          // A cursor glide stands in for the pin until the step is shown.
           const showPin =
             mode === 'explore' || (isCurrentStructured && !cursor);
           if (!showPin) return null;
 
           const position = toContainerCoords(step.xPct, step.yPct, imgOffset);
-          // Don't place pins until the image footprint is measured.
           if (!position) return null;
 
           return (
@@ -1237,10 +1116,6 @@ const StageBody: React.FC<
                 {...tourAttr('gl-player.hotspot')}
                 onClick={() => onPinClick(step.id)}
                 className={`group relative flex items-center justify-center rounded-full border-2 border-white transition-all shadow-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/90 bg-white/25 hover:bg-white/35 ${
-                  // 'reminder' wiggle is applied to the button itself
-                  // (not a ring child) so it actually moves the marker.
-                  // 'consistent' uses the inline ping ring below.
-                  // 'off' adds nothing.
                   pulseMode === 'reminder'
                     ? 'animate-gl-pulse-reminder motion-reduce:animate-none'
                     : ''
@@ -1478,7 +1353,6 @@ const StageBody: React.FC<
 };
 
 type StageAllProps = GuidedLearningStageProps & GuidedLearningStageRuntimeProps;
-// An explicit compare keeps React off its simple-memo path, which leaves useEffectEvent stale.
 const sameStageProps = (a: StageAllProps, b: StageAllProps) => {
   const keys = Object.keys(a) as (keyof StageAllProps)[];
   return (
@@ -1487,5 +1361,4 @@ const sameStageProps = (a: StageAllProps, b: StageAllProps) => {
   );
 };
 
-/** Memoised so a Studio render that leaves the stage props alone skips the stage. */
 export const GuidedLearningStage = React.memo(StageBody, sameStageProps);

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Merges Vitest JSON reports from `--shard` runs into one report checkTestCounts.mjs can read.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 

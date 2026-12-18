@@ -1,6 +1,3 @@
-// Rules tests: `countedChoices` (which answers count in a choose-N section) is teacher-written only.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -154,7 +151,6 @@ describe('countedChoices writes', () => {
     await assertSucceeds(
       updateDoc(doc(asAdmin(), RESPONSE_PATH), { score: 80 })
     );
-    // These denials also come from the 1000-expression limit, not only the new exclusion; the test pins that an admin cannot write the pick.
     await assertFails(
       updateDoc(doc(asAdmin(), RESPONSE_PATH), { countedChoices: choices })
     );

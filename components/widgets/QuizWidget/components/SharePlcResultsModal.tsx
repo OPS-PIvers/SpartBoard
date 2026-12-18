@@ -1,13 +1,3 @@
-/**
- * SharePlcResultsModal — retroactively pool an existing assignment's results
- * with a PLC (docs/plans/shipped/PLC_ASSESSMENT_DATA.md D12).
- *
- * Step 1 picks the PLC (skipped when the teacher belongs to exactly one).
- * Step 2 picks the pool: the PLC's live quiz assessments ranked by source
- * quiz, then exact title, plus a "Create new pool" option keyed on the
- * assignment's own sync group (or quiz id).
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Plus, Users2, X } from 'lucide-react';
@@ -21,13 +11,11 @@ import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SharePlcResultsModalProps {
-  /** PLCs the teacher belongs to; the caller only opens this with ≥ 1. */
   plcs: Plc[];
   assignment: {
     id: string;
     quizId: string;
     quizTitle: string;
-    /** The assignment's own synced group; seeds the "Create new pool" key. */
     syncGroupId?: string;
   };
   onConfirm: (plc: Plc, poolSyncGroupId: string) => Promise<void>;
@@ -67,7 +55,6 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
   );
 
   const newPoolKey = assignment.syncGroupId ?? assignment.quizId;
-  // A pool that already exists under the new-pool key is the same choice.
   const existingForNewKey = ranked.find((a) => a.syncGroupId === newPoolKey);
 
   const resolvedPoolKey =

@@ -2,14 +2,10 @@ import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface LibraryRowSubtitleProps {
-  /** The count chip, e.g. "10 Qs" or "17 cards". */
   countLabel: string;
-  /** Usually "Updated <date>"; a status line can stand in for it. */
   status: React.ReactNode;
-  /** Epoch ms of the newest assignment; 0 or absent hides it. */
   lastAssignedAt?: number;
   lastAssignedLabel?: string;
-  /** ADR 0018 L4: one plain link to the newest assignment's page, in the Assigned tab's words. */
   assignedLink?: {
     label: string;
     onClick: () => void;
@@ -17,7 +13,6 @@ interface LibraryRowSubtitleProps {
   };
 }
 
-/** Library row subtitle: count chip · updated · last assigned (wide rows only). */
 export const LibraryRowSubtitle: React.FC<LibraryRowSubtitleProps> = ({
   countLabel,
   status,

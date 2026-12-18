@@ -1,8 +1,3 @@
-// Schoology LTI 1.3 — push scores into gradebook columns SpartBoard creates
-// (docs/plans/shipped/SCHOOLOGY_TOOL_COLUMNS.md D4–D7, D12–D13). Network, Firestore and
-// secrets come in through `ToolColumnDeps`, so the callables in
-// toolColumnEndpoints.ts stay thin and this logic is testable on its own.
-
 import type { NrpsMember } from './nrps';
 import { deriveRole } from './jwt';
 import {
@@ -25,12 +20,10 @@ import {
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
 
-/** How long a create claim blocks a second create; covers four 15 s calls plus redirects. */
 export const CREATE_LEASE_MS = 180_000;
 const SCORE_CONCURRENCY = 8;
 export const MISSING_COMMENT = 'Missing';
 
-/** Benign skip reasons; the client counts these apart from failures. */
 export const SKIP = {
   NOT_IN_SECTION: 'not in Schoology section',
   PIN: 'pin student',
@@ -44,19 +37,15 @@ export const SKIP = {
 
 export interface ToolColumnRecord {
   lineitemUrl: string;
-  /** Schoology's REST id for the column (the line item URL's last segment). */
   columnId: string | null;
   scoreMaximum: number;
   categoryId: string | null;
-  /** `ltiStudentUid(sub)` → fingerprint of the last value written. */
   lastPushed: Record<string, string>;
-  /** Set once a linked section's shared column has been published there. */
   published?: boolean;
 }
 
 export interface ColumnStore {
   get(contextId: string): Promise<ToolColumnRecord | null>;
-  /** Claim the right to create; 'exists' returns the record a parallel call finished. */
   claimCreate(
     contextId: string,
     now: number
@@ -79,7 +68,6 @@ export interface ColumnStore {
   setPref(contextId: string, categoryId: string): Promise<void>;
 }
 
-/** REST calls, already bound to the API credentials. Null when REST isn't configured. */
 export interface RestOps {
   listGradingCategories(sectionId: string): Promise<GradingCategory[]>;
   createGradingCategories(
@@ -145,11 +133,8 @@ export interface ToolColumnDeps {
   }): Promise<{ ok: boolean; status: number; isRedirect: boolean }>;
   nrpsMembers(membershipUrl: string, token: string): Promise<NrpsMember[]>;
   subUid(sub: string): string;
-  /** `ltiStudentUid(sub)` → the ClassLink uid a student was bridged to. */
   bridgeUids(subUids: string[]): Promise<Map<string, string>>;
-  /** Lowercased email → SpartBoard uid for a ClassLink class. */
   oneRosterUids(classlinkClassId: string): Promise<Map<string, string>>;
-  /** Lowercased email → SpartBoard uid for an admin test class (mock ClassLink). */
   testClassUids(testClassId: string): Promise<Map<string, string>>;
   rest: RestOps | null;
   store: ColumnStore;
@@ -167,7 +152,6 @@ export interface PushResult {
   status?: number;
   reason?: string;
   missing?: boolean;
-  /** Set when Missing fell back to a text comment because the flag couldn't be written. */
   missingComment?: boolean;
   isRedirect?: boolean;
 }
@@ -187,7 +171,6 @@ export interface SectionOutcome {
   title: string | null;
   status: SectionStatus;
   columnCreated: boolean;
-  /** The column exists but sits in no category, so Schoology hides it. */
   needsCategory: boolean;
   results: PushResult[];
 }
@@ -198,17 +181,12 @@ export interface PushSectionInput {
   label: string;
   maxPoints: number;
   grades: GradeEntry[];
-  /** An explicit "Push to Schoology" may create the column; Publish = Push may not. */
   create: boolean;
-  /** The category the teacher picked for a new column, or to repair one in no category. */
   categoryId: string | null;
-  /** Due date (YYYY-MM-DD) for a new column; null leaves Schoology's default. */
   dueDate?: string | null;
-  /** Column ids whose total this push already fixed; linked sections share one column. */
   fixedColumnIds?: Set<string>;
 }
 
-/** `spartboard:{kind}:{sessionId}`, the line item's resource id. */
 export const toolColumnResourceId = (kind: string, sessionId: string): string =>
   `spartboard:${kind}:${sessionId}`;
 
@@ -251,7 +229,6 @@ type ColumnResult =
     }
   | { kind: 'skip'; status: SectionStatus; reason: string };
 
-/** Publishes a linked section's shared column there (it starts hidden); true once done. */
 async function publishLinkedColumn(
   deps: ToolColumnDeps,
   contextId: string,
@@ -273,7 +250,6 @@ async function publishLinkedColumn(
   }
 }
 
-/** Find or create the section's column, keeping its total equal to `maxPoints`. */
 async function ensureColumn(
   deps: ToolColumnDeps,
   input: PushSectionInput,
@@ -288,7 +264,6 @@ async function ensureColumn(
       input.maxPoints
     );
     if (r !== 'not-found') {
-      // Records saved before linked columns were published get it on their next push.
       if (
         !existing.published &&
         (await publishLinkedColumn(deps, contextId, existing.lineitemUrl))
@@ -302,14 +277,12 @@ async function ensureColumn(
       }
       return { kind: 'ready', record: existing, created: false };
     }
-    // The teacher deleted the column in Schoology; an explicit push recreates it once.
     await deps.store.clear(contextId);
   }
   if (!input.create) {
     return { kind: 'skip', status: 'no-column', reason: SKIP.NO_COLUMN };
   }
 
-  // With REST configured a new column needs a real category, or Schoology hides it; a REST failure throws.
   let categoryId: string | null = null;
   if (deps.rest) {
     const categories = await deps.rest.listGradingCategories(contextId);
@@ -335,7 +308,6 @@ async function ensureColumn(
   }
   try {
     const { lineitemsUrl } = schoologySectionUrls(contextId);
-    // A crash after POST leaves an orphan column; find it by resource id first.
     const [found] = await deps.listLineItems(lineitemsUrl, token, {
       resourceId: input.resourceId,
     });
@@ -405,7 +377,6 @@ async function ensureColumn(
   }
 }
 
-/** Repair a column left in category 0 (its categories were deleted later). */
 async function checkCategory(
   deps: ToolColumnDeps,
   contextId: string,
@@ -419,7 +390,6 @@ async function checkCategory(
     current = await deps.rest.getColumnCategory(contextId, record.columnId);
   } catch (err) {
     console.warn('[toolColumns] column category read failed:', safeErr(err));
-    // A column never given a category stays flagged until a read proves otherwise.
     return record.categoryId === null;
   }
   if (current !== '0') return false;
@@ -444,7 +414,6 @@ async function checkCategory(
 
 const sameTotal = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
 
-/** Schoology rescales scores onto the gradebook's own Out of; true once a wrong one is fixed and read back. */
 async function fixGradebookTotal(
   deps: ToolColumnDeps,
   contextId: string,
@@ -490,7 +459,6 @@ interface MatchedEntry {
   fingerprint: string;
 }
 
-/** Map the section's learners onto SpartBoard response uids (D7). */
 async function matchMembers(
   deps: ToolColumnDeps,
   section: TargetSection,
@@ -538,12 +506,10 @@ const fingerprintOf = (entry: GradeEntry, maxPoints: number): string | null => {
   return `s:${Math.max(0, Math.min(maxPoints, entry.pointsEarned))}`;
 };
 
-/** A score the gradebook API wrote carries `|g`; a bare `s:` one went as a rounded LTI score. */
 const GRADEBOOK_MARK = '|g';
 const gradebookMark = (entry: GradeEntry, fingerprint: string): string =>
   entry.missing === true ? fingerprint : fingerprint + GRADEBOOK_MARK;
 
-/** Push one section: ensure its column, then write only the cells that changed (D12). */
 export async function pushSection(
   deps: ToolColumnDeps,
   input: PushSectionInput
@@ -575,7 +541,6 @@ export async function pushSection(
       input.categoryId,
       input.maxPoints
     ));
-  // Schoology's REST column edits (category, due date, publish) can reset the total, so set it last.
   try {
     await deps.updateLineItemMaximum(
       record.lineitemUrl,
@@ -619,7 +584,6 @@ export async function pushSection(
     if (!totalFixed && last === gradebookMark(entry, fingerprint)) {
       return skip(SKIP.UNCHANGED);
     }
-    // Sent before as an LTI score, which Schoology rounded; rewrite it once as exact points.
     if (!totalFixed && last === fingerprint) {
       unchanged.push(matched);
       return skip(SKIP.UNCHANGED);
@@ -648,7 +612,6 @@ export async function pushSection(
       missing: true,
       missingComment: true,
     };
-    // 'mc' differs from 'm', so a later push retries the real flag.
     if (r.ok) pushed[m.subUid] = 'mc';
   };
 
@@ -721,7 +684,6 @@ interface SectionView {
   cells: Map<string, ColumnGrade>;
 }
 
-/** One REST read of the section's enrollments and this column's cells, or null without REST. */
 async function readSection(
   deps: ToolColumnDeps,
   contextId: string,
@@ -756,7 +718,6 @@ const enrollmentFor = (
   return uid ? view.enrollmentByUid.get(uid) : undefined;
 };
 
-/** Whether a cell holds what an LTI score left (30, 30.1 or 70 for 30/43) rather than a teacher's own grade. */
 const fromLtiScore = (
   grade: number,
   exact: number,
@@ -772,7 +733,6 @@ const fromLtiScore = (
 
 const GRADE_BATCH = 50;
 
-/** Write exact points through the gradebook API (LTI scores land as a whole percent); returns LTI fallbacks. */
 async function restScores(
   deps: ToolColumnDeps,
   contextId: string,
@@ -873,7 +833,6 @@ async function restScores(
   return fallback;
 }
 
-/** Set Schoology's Missing flag through REST; returns the entries that need the comment fallback. */
 async function markMissing(
   deps: ToolColumnDeps,
   contextId: string,
@@ -895,7 +854,6 @@ async function markMissing(
       continue;
     }
     const cell = cells.get(enrollmentId);
-    // The teacher's own flag or hand-entered grade wins over Missing; a score SpartBoard wrote doesn't.
     const ours =
       cell?.grade !== null &&
       (record.lastPushed[m.subUid] ?? '').replace(GRADEBOOK_MARK, '') ===
@@ -961,11 +919,9 @@ const REASON_RANK: Record<string, number> = {
 const rank = (r: PushResult): number => {
   if (r.ok) return 100;
   if (r.reason && r.reason in REASON_RANK) return REASON_RANK[r.reason];
-  // A real failure outranks every benign skip so it's reported for retry.
   return 50;
 };
 
-/** One result per entry across every section; each student belongs to one section. */
 export function mergeSectionResults(
   grades: GradeEntry[],
   outcomes: SectionOutcome[]
@@ -991,7 +947,6 @@ export interface CategoryProposal {
   weight: number;
 }
 
-/** Validate a teacher's categories: 1–10 named rows, whole weights, totalling 100. */
 export function validateCategoryProposal(
   raw: unknown
 ): CategoryProposal[] | null {

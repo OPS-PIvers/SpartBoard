@@ -1,4 +1,3 @@
-// The Agenda and pinned links above a Class page's tabs (docs/plans/COURSE_AND_AGENDA.md D11, D12, D22).
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
@@ -11,7 +10,6 @@ import {
 
 const slidesId = (fileId: string) => encodeURIComponent(fileId);
 
-/** D8: the deck opens on its first slide, today's. */
 const agendaEmbedUrl = (fileId: string): string =>
   `https://docs.google.com/presentation/d/${slidesId(fileId)}/preview`;
 
@@ -28,11 +26,9 @@ const linkHost = (url: string): string => {
 
 interface ClassPageAgendaProps {
   view: ClassPageView;
-  /** Fixture decks on the dev harness, which can't reach Google. */
   embedUrlFor?: (fileId: string) => string;
 }
 
-/** Renders nothing when the class has no Agenda and no links. */
 export const ClassPageAgenda: React.FC<ClassPageAgendaProps> = ({
   view,
   embedUrlFor = agendaEmbedUrl,

@@ -1,8 +1,3 @@
-/**
- * useSpotifyLibrary cache + refresh behavior. The cache is module-level
- * (intentional — multiple Music widgets on one dashboard share one fetch),
- * so we reset it between tests via the exported __resetCacheForTests helper.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import {
@@ -121,13 +116,6 @@ describe('useSpotifyLibrary', () => {
   });
 
   it('settles isLoading=false on every concurrently-mounted instance sharing one in-flight fetch', async () => {
-    // Two Music-widget sub-components (e.g. PersonalSpotifyAdaptiveLayout's
-    // recents list + playlists list) both call useSpotifyLibrary() on the
-    // same render pass while the module-level cache is still empty. The
-    // second ("follower") instance piggybacks on the first's in-flight
-    // fetch rather than issuing a duplicate one — but each instance owns
-    // its OWN isLoading state, and the follower's must still settle to
-    // false once the shared fetch resolves.
     const first = renderHook(() => useSpotifyLibrary());
     const second = renderHook(() => useSpotifyLibrary());
 
@@ -138,22 +126,16 @@ describe('useSpotifyLibrary', () => {
       expect(first.result.current.isLoading).toBe(false);
     });
 
-    // The leader settles correctly; the follower must too — it must not be
-    // stuck at isLoading=true forever just because it never created its own
-    // `inflight` promise.
     await waitFor(() => {
       expect(second.result.current.isLoading).toBe(false);
     });
 
     expect(second.result.current.playlists).toHaveLength(1);
     expect(second.result.current.recents).toHaveLength(1);
-    // Only one network round trip for both instances.
     expect(mockFetchPlaylists).toHaveBeenCalledTimes(1);
     expect(mockFetchRecents).toHaveBeenCalledTimes(1);
   });
 
-  // Same concurrent-mount setup as above, but the shared fetch rejects — the follower's
-  // try/catch/finally must surface `error` and clear `isLoading`, not just the leader's.
   it('settles error and isLoading=false on follower instances when the shared fetch fails', async () => {
     mockFetchPlaylists.mockRejectedValue(
       new SpotifyScopeError('insufficient scope')
@@ -171,7 +153,6 @@ describe('useSpotifyLibrary', () => {
   });
 
   it('refetches after TTL expiry (cache-reset proxy)', async () => {
-    // First mount — populates the cache.
     const first = renderHook(() => useSpotifyLibrary());
     await waitFor(() => expect(first.result.current.isLoading).toBe(false));
     expect(mockFetchPlaylists).toHaveBeenCalledTimes(1);
@@ -180,10 +161,8 @@ describe('useSpotifyLibrary', () => {
     mockFetchPlaylists.mockClear();
     mockFetchRecents.mockClear();
 
-    // Simulate TTL expiry by resetting the module-level cache.
     __resetCacheForTests();
 
-    // Re-mount the hook — cache miss should trigger a new fetch.
     const second = renderHook(() => useSpotifyLibrary());
 
     expect(second.result.current.isLoading).toBe(true);

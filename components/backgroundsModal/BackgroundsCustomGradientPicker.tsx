@@ -43,12 +43,6 @@ export const BackgroundsCustomGradientPicker: React.FC<
   const [color2, setColor2] = useState('#8b5cf6');
   const [angle, setAngle] = useState('135deg');
 
-  // Sync from active custom gradient using the "adjusting state while rendering"
-  // pattern (https://react.dev/reference/react/useState#storing-information-from-previous-renders)
-  // recommended in CLAUDE.md for prop-derived state resets — cheaper than a
-  // useEffect round-trip and avoids the post-commit flicker. The `setState`
-  // calls below are React-safe in this pattern; we defer the `logError`
-  // side effect with `queueMicrotask` so render itself stays pure.
   const activeCustomValue =
     activeBackground && isCustomBackground(activeBackground)
       ? activeBackground.slice('custom:'.length)
@@ -64,9 +58,6 @@ export const BackgroundsCustomGradientPicker: React.FC<
       setColor1(m[2]);
       setColor2(m[3]);
     } else if (activeCustomValue.startsWith('linear-gradient(')) {
-      // Defer past the render phase so we don't introduce an
-      // observable side effect during render. The error is informational —
-      // the picker stays on its previous values either way.
       const unparseable = activeCustomValue;
       queueMicrotask(() => {
         logError(

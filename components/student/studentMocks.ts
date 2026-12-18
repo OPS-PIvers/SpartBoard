@@ -1,8 +1,6 @@
-// No-op auth and dashboard values for surfaces that render widgets without the teacher providers.
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 
-// --- MOCK AUTH ---
 export const mockAuth: AuthContextType = {
   user: null,
   googleAccessToken: null,
@@ -18,12 +16,8 @@ export const mockAuth: AuthContextType = {
   canAccessWidget: () => true, // Allow everything in student view
   canAccessFeature: () => true,
   userTier: 'free',
-  // Students are never org members and never external (the real isExternalUser
-  // predicate excludes student roles outright).
   hasOrg: false,
   isExternalUser: false,
-  // Student view doesn't render assignment-creation UI; the default keeps
-  // any consumers that read this returning the safe pre-feature default.
   getAssignmentMode: () => 'submissions',
   canAccessQuizMediaResponse: () => false,
   signInWithGoogle: async () => {
@@ -128,12 +122,6 @@ export const mockAuth: AuthContextType = {
   },
 };
 
-// --- MOCK DASHBOARD ---
-// NOTE: Widgets in student view are read-only. The mock dashboard context
-// returns no-op functions for critical operations like updateWidget, which
-// is called by widgets for state management. This means widgets that attempt
-// to update their configuration will silently fail.
-// See studentViewConfig.ts for widget compatibility details.
 export const mockDashboard: DashboardContextValue = {
   driveService: null,
   collectionsApi: {
@@ -275,7 +263,6 @@ export const mockDashboard: DashboardContextValue = {
   setSelectedWidgetId: () => {
     // No-op
   },
-  // Widget grouping mocks
   groupWidgets: () => {
     // No-op
   },
@@ -297,7 +284,6 @@ export const mockDashboard: DashboardContextValue = {
   clearAllStickers: () => {
     // No-op
   },
-  // Collection sharing system mocks
   shareCollection: () => Promise.resolve(''),
   shareLinkedCollection: () => Promise.resolve(''),
   countLinkedBoardRemovals: () => 0,
@@ -320,7 +306,6 @@ export const mockDashboard: DashboardContextValue = {
   clearPendingSharedCollection: () => {
     // No-op
   },
-  // Sharing system mocks
   shareDashboard: async () => {
     return Promise.reject(new Error('Sharing not implemented in student view'));
   },
@@ -374,7 +359,6 @@ export const mockDashboard: DashboardContextValue = {
   clearPendingQuizReveal: () => {
     // No-op
   },
-  // Roster mocks
   rosters: [],
   viewerRosterId: null,
   addRoster: () => {
@@ -397,7 +381,6 @@ export const mockDashboard: DashboardContextValue = {
   appendRosterGroups: async () => {
     // No-op — student view never writes rosters
   },
-  // Annotation (app-level overlay) — not applicable in student view
   annotationActive: false,
   annotationState: {
     objects: [],

@@ -1,4 +1,3 @@
-// The family link switch and the public family page on fixtures at /family-link-dev (dev and auth-bypass builds only).
 import React, { useState } from 'react';
 import type { Course, FamilyPage } from '@/utils/course/contract';
 import type { DeckSharingDrive } from '@/utils/course/deckSharing';

@@ -1,12 +1,3 @@
-/**
- * AppearanceSection — the board's look: typography, window transparency &
- * corners, and brand colors. All per-board (writes to the active dashboard's
- * GlobalStyle via the shared editor), hence the "This board" scope chip.
- *
- * Dock-specific styling lives in DockSection so every dock control sits in one
- * place; this section is everything else visual.
- */
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckSquare, ChevronRight, Palette, RotateCcw } from 'lucide-react';

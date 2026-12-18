@@ -1,9 +1,3 @@
-/**
- * PlcAssessmentDetail renders the pooled view from a fixture aggregate:
- * quiz-order questions with a most-missed toggle, % correct bars, the score chart, "Not scored yet" when nothing is published,
- * no per-teacher breakdown, and the alignment note.
- */
-
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

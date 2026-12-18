@@ -109,7 +109,6 @@ describe('SettingsDrawer chrome', () => {
     fireEvent.click(filter());
     fireEvent.click(dialog());
     expect(onAncestorClick).not.toHaveBeenCalled();
-    // DraggableWindow's useClickOutside deselects on pointerdown unless this marker is present.
     expect(dialog()).toHaveAttribute('data-click-outside-ignore', 'true');
   });
 

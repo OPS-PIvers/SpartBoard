@@ -1,5 +1,3 @@
-// Who pinned the landing hero: written on pin, kept on re-pin, dropped on Follow default.
-
 import type { TeamHero, TeamHeroRef } from '@/types';
 
 export type TeamHeroPinner = NonNullable<TeamHero['pinnedBy']>;
@@ -14,7 +12,6 @@ export function heroPinner(
 export const sameHeroRef = (a: TeamHeroRef, b: TeamHeroRef): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** A pinned hero; re-pinning the same item keeps whoever pinned it first. */
 export function pinnedHero(
   ref: TeamHeroRef,
   pinner: TeamHeroPinner | undefined,

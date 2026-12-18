@@ -6,7 +6,6 @@ const at = (minutes: number): string =>
 
 const TYPICAL = ['Music', 'Art', 'PE', 'Library', 'Media Lab'];
 
-// Daily recurring items show on any date, so the fixtures don't depend on the rotation calendar.
 export const specialistScheduleFixtures = defineFixtures<'specialist-schedule'>(
   {
     empty: { config: { cycleDays: [], recurringItems: [] } },

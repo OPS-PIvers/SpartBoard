@@ -1,4 +1,3 @@
-// Format row button: names the selected layers and keeps them in My components.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { PackagePlus } from 'lucide-react';

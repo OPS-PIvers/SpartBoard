@@ -1,27 +1,8 @@
-// Unit tests for the `expireActivityWallShares` nightly-style sweep.
-//
-// Regression coverage for the bug: `ActivityWallShareModal` flips
-// `publiclyShared: true` onto `activity_wall_sessions/{sessionId}` when a
-// gallery link is created, but nothing ever flipped it back to `false` when
-// the corresponding `shared_activity_walls` share expired or was revoked.
-// Since firestore.rules gates the `submissions` subcollection read (and the
-// Storage photo read) on that flag alone — not on the share doc's
-// `revoked`/`expiresAt` — a caller who already knows `sessionId` could keep
-// reading every submission/photo forever after the teacher's link "expired".
-//
-// Two layers, mirroring `gcPlcOrphans.test.ts`:
-//   1. PURE DECISION HELPER — `isLapsedShare`.
-//   2. SWEEP — `runExpireActivityWallShares` against a stub Firestore that
-//      emulates the Admin SDK surface used (where/limit/get, doc().update()).
-
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  // The sweep paginates with admin.firestore.FieldPath.documentId(); expose
-  // it as the '__name__' sentinel so the stub CollectionRef.orderBy gets a
-  // stable value (mirrors gcPlcOrphans.test.ts's stub).
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
   }),
@@ -71,29 +52,11 @@ describe('isLapsedShare', () => {
   });
 });
 
-// ===========================================================================
-// Sweep against a stub Firestore
-// ===========================================================================
-
 interface StubShareDoc {
   id: string;
   data: Record<string, unknown>;
 }
 
-/**
- * In-memory Firestore mirroring the Admin SDK surface
- * `runExpireActivityWallShares` uses:
- *   db.collection('shared_activity_walls').where(f, op, v)
- *     .orderBy(field).limit(n).startAfter(docSnap).get()
- *   db.collection('activity_wall_sessions').doc(id).update(data)
- * Only the where clauses this sweep issues are supported (le/eq on
- * expiresAt/revoked/sessionId) — enough to faithfully exercise the sweep
- * without pulling in the Firestore emulator. `orderBy`/`startAfter` mirror
- * `gcPlcOrphans.test.ts`'s stub: sort by the ordered field(s) (falling back to
- * doc id for the '__name__' sentinel) and slice past the cursor doc's
- * ordering-field values — this is what actually exercises cross-page
- * pagination in the regression test below.
- */
 function makeStubDb(seed: {
   shares?: StubShareDoc[];
   sessions?: Record<string, Record<string, unknown>>;
@@ -121,7 +84,6 @@ function makeStubDb(seed: {
     return field === '__name__' ? doc.id : doc.data[field];
   }
 
-  /** Lexicographic compare; undefined sorts first (treated as "smallest"). */
   function compareValues(a: unknown, b: unknown): number {
     if (a === b) return 0;
     if (a === undefined) return -1;
@@ -192,7 +154,6 @@ function makeStubDb(seed: {
     };
   }
 
-  // Runs a transaction against the live stub; `beforeRead` lets a test mutate state mid-sweep.
   const hooks: { beforeTxRead?: () => void } = {};
   const db = {
     runTransaction: async <T>(
@@ -295,8 +256,6 @@ describe('runExpireActivityWallShares', () => {
   });
 
   it('does NOT relock a session that still has a live (permanent) share', async () => {
-    // Re-share scenario: one expired link + one permanent link still active
-    // for the SAME session — publiclyShared must stay true.
     const { db, sessions } = makeStubDb({
       shares: [
         {
@@ -327,7 +286,6 @@ describe('runExpireActivityWallShares', () => {
       ],
       sessions: { 'sess-1': { publiclyShared: true } },
     });
-    // The teacher creates a fresh live share after the lapsed scan, before the relock transaction reads.
     hooks.beforeTxRead = () => {
       shares.push({
         id: 'share-2',
@@ -419,22 +377,8 @@ describe('runExpireActivityWallShares', () => {
   });
 });
 
-// ===========================================================================
-// Pagination regression — a lapsed share past the first page must still be
-// found and its session relocked. Before the fix, both `shared_activity_walls`
-// lookups (expired-by-date, revoked) were a single un-paginated `.limit()`
-// page, so once more than one page of lapsed shares accumulated (share docs
-// are never deleted), the same top page (by document-ID order) was
-// reprocessed every run and a session whose only lapsed share sorted past the
-// cap was NEVER relocked, forever — the exact bug `gcPlcOrphans` was already
-// fixed for.
-// ===========================================================================
-
 describe('runExpireActivityWallShares — pagination past the first page', () => {
   it('relocks a session whose only lapsed (expired) share sorts past LAPSED_SHARE_PAGE_SIZE', async () => {
-    // Zero-padded ids sort lexicographically in doc-id order, matching the
-    // production orderBy(expiresAt).orderBy(FieldPath.documentId()) cursor
-    // (all filler shares share the same expiresAt, so id is the tiebreaker).
     const total = LAPSED_SHARE_PAGE_SIZE + 5;
     const filler: StubShareDoc[] = Array.from(
       { length: total - 1 },
@@ -443,7 +387,6 @@ describe('runExpireActivityWallShares — pagination past the first page', () =>
         data: { sessionId: `filler-session-${i}`, expiresAt: NOW - DAY },
       })
     );
-    // The target share/session sorts last (past the first page).
     const target: StubShareDoc = {
       id: 'share-zzz-target',
       data: { sessionId: 'target-session', expiresAt: NOW - DAY },
@@ -463,8 +406,6 @@ describe('runExpireActivityWallShares — pagination past the first page', () =>
     const result = await runExpireActivityWallShares(db, NOW);
 
     expect(result.lapsedShares).toBe(total);
-    // The regression: every session must be relocked, including the one
-    // whose only lapsed share sorted past the first page.
     expect(liveSessions['target-session'].publiclyShared).toBe(false);
     expect(result.sessionsRelocked).toBe(total);
   });

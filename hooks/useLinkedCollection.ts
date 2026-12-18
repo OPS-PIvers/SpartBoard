@@ -1,5 +1,3 @@
-// `/linked_collections/{linkId}`: name, board list and members of a Synced / View-Only collection share.
-
 import { useCallback, useMemo } from 'react';
 import {
   doc,
@@ -21,13 +19,11 @@ import type {
 } from '@/types';
 
 export const LINKED_COLLECTIONS_PATH = 'linked_collections';
-/** Mirrors the rules caps on `/linked_collections`. */
 export const LINKED_COLLECTION_MAX_BOARDS = 200;
 export const LINKED_COLLECTION_MAX_SECTIONS = 200;
 export const LINKED_COLLECTION_MAX_PARTICIPANTS = 50;
 
 export interface CreateLinkedCollectionInput {
-  /** Chosen up front so the board shares can be stamped with it before the link exists. */
   linkId?: string;
   hostUid: string;
   hostName: string | null;
@@ -39,7 +35,6 @@ export interface CreateLinkedCollectionInput {
   sections?: LinkedCollectionSection[];
 }
 
-/** Fields a Synced collaborator (or the host) may change. */
 export type LinkedCollectionPatch = Partial<
   Pick<
     LinkedCollection,
@@ -52,7 +47,6 @@ type Listener = (
   meta?: { fromCache: boolean }
 ) => void;
 
-// In-memory store for auth-bypass (dev / E2E) mode, like useSharedCollection's.
 class MockLinkedCollectionStore {
   private links = new Map<string, LinkedCollection>();
   private listeners = new Map<string, Set<Listener>>();
@@ -60,7 +54,6 @@ class MockLinkedCollectionStore {
   get(linkId: string): LinkedCollection | null {
     const cached = this.links.get(linkId);
     if (cached) return cached;
-    // Hydrate from sessionStorage so a link survives navigating to /share/collection/{id} (E2E).
     try {
       const raw = sessionStorage.getItem(`mock_linked_collection_${linkId}`);
       if (raw) {
@@ -105,7 +98,6 @@ const withoutUndefined = <T extends object>(value: T): T =>
     Object.entries(value).filter(([, v]) => v !== undefined)
   ) as T;
 
-/** Throws when a list would break the rules caps, so the write fails with a clear message. */
 const assertWithinCaps = (patch: LinkedCollectionPatch): void => {
   if (patch.boards && patch.boards.length > LINKED_COLLECTION_MAX_BOARDS) {
     throw new Error(
@@ -132,7 +124,6 @@ const fromSnapshot = (
   data ? ({ ...data, linkId } as LinkedCollection) : null;
 
 export const useLinkedCollection = () => {
-  /** Host: write a new link doc and return its id. */
   const createLinkedCollection = useCallback(
     async (input: CreateLinkedCollectionInput): Promise<string> => {
       assertWithinCaps(input);
@@ -165,7 +156,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** One-shot read for the import landing; `null` when the link is gone. */
   const loadLinkedCollection = useCallback(
     async (linkId: string): Promise<LinkedCollection | null> => {
       if (isAuthBypass) return mockStore.get(linkId);
@@ -175,7 +165,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** Live view of one link; the callback gets `null` once the doc is deleted. */
   const subscribeLinkedCollection = useCallback(
     (linkId: string, cb: Listener): (() => void) => {
       if (isAuthBypass) return mockStore.subscribe(linkId, cb);
@@ -193,7 +182,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** Host or Synced collaborator: change the name, look or board list. */
   const updateLinkedCollection = useCallback(
     async (
       linkId: string,
@@ -219,7 +207,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** Read-modify-write of the board / section lists, so two members adding at once don't drop each other's change. */
   const editLinkedCollection = useCallback(
     async (
       linkId: string,
@@ -259,7 +246,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** Recipient: add themselves with the role the link's mode grants. */
   const joinLinkedCollection = useCallback(
     async (
       link: Pick<LinkedCollection, 'linkId' | 'mode'>,
@@ -290,7 +276,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** Recipient: remove themselves. */
   const leaveLinkedCollection = useCallback(
     async (linkId: string, uid: string): Promise<void> => {
       if (isAuthBypass) {
@@ -306,7 +291,6 @@ export const useLinkedCollection = () => {
     []
   );
 
-  /** Host: Stop sharing. Members keep their boards as their own copies. */
   const endLinkedCollection = useCallback(
     async (linkId: string, uid: string): Promise<void> => {
       const update = { ended: true, updatedAt: Date.now(), updatedBy: uid };

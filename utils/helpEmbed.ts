@@ -4,7 +4,6 @@ import type { HelpEmbedType } from '@/types/helpCenter';
 export const HELP_IFRAME_SANDBOX =
   'allow-scripts allow-forms allow-popups allow-same-origin';
 
-// https-only guard for admin-entered embed URLs.
 export const isAllowedHelpUrl = (url: string): boolean => {
   try {
     return new URL(url).protocol === 'https:';
@@ -18,7 +17,6 @@ export const isAllowedHelpUrl = (url: string): boolean => {
 const isHost = (host: string, domain: string): boolean =>
   host === domain || host.endsWith(`.${domain}`);
 
-// Infers the display kind for an embed URL; unrecognized URLs are 'other'.
 export const inferHelpEmbedType = (url: string): HelpEmbedType => {
   const trimmed = url.trim();
   let host: string;
@@ -52,5 +50,4 @@ export const helpIframeSandbox = (embedType: HelpEmbedType | null): string =>
     ? 'allow-scripts allow-forms allow-popups'
     : HELP_IFRAME_SANDBOX;
 
-// Delegates to the shared converter; callers compare the result to the input to decide whether to render an iframe or an open-in-new-tab card.
 export const toHelpEmbedSrc = (url: string): string => convertToEmbedUrl(url);

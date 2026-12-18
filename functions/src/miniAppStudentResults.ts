@@ -1,4 +1,3 @@
-// Shows or hides one ended v2 Mini App assignment's results to some students, apart from the class.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -131,13 +130,11 @@ export async function handleSetMiniAppStudentResults(
         skipped += 1;
         continue;
       }
-      // Students look for their own copy only once the session says one exists.
       if (session.studentResultsShown !== true) {
         await sessionRef.update({ studentResultsShown: true });
         session.studentResultsShown = true;
       }
       await overrideRef.set({ ...result, expiresAt: input.expiresAt });
-      // A student shown after being hidden gets the class copy back for when this ends.
       if (classLevel && isHiddenOverride(sub.data()?.resultsOverride)) {
         const classCopy = await resultForSubmission(
           sub,
@@ -157,7 +154,6 @@ export async function handleSetMiniAppStudentResults(
         },
       });
     } else if (input.action === 'hide') {
-      // Hide first, so a failure never leaves a copy readable.
       await subRef.update({
         resultsOverride: { mode: 'hidden', publishedAt: nowMs },
       });

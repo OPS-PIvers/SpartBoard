@@ -1,4 +1,3 @@
-// Firestore writes for `periodAccess` rows by FieldPath, since row keys are raw class ids.
 import {
   deleteField,
   FieldPath,
@@ -8,7 +7,6 @@ import {
 import type { PeriodAccess } from '@/types';
 import type { PeriodAccessWindowEdits } from '@/utils/assignAvailability';
 
-/** FieldPath writes for `periodAccess` rows (null deletes) and window edits; keys may hold dots. */
 export const periodAccessWrites = (
   rows: Record<string, PeriodAccess | null> | undefined,
   edits?: PeriodAccessWindowEdits
@@ -25,7 +23,6 @@ export const periodAccessWrites = (
   ),
 ];
 
-/** One batch update combining a plain patch with FieldPath writes. */
 export const batchUpdateWithPaths = (
   batch: WriteBatch,
   ref: DocumentReference,

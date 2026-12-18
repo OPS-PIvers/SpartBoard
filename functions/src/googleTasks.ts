@@ -1,4 +1,3 @@
-// Google Tasks sync for team action items (docs/plans/shipped/GOOGLE_TASKS_ACTION_ITEMS.md).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
@@ -37,9 +36,7 @@ const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
 const API_TIMEOUT_MS = 10_000;
 const CLAIM_WAIT_STEPS = 5;
 const CLAIM_WAIT_MS = 1_000;
-// A claim this old belongs to an instance that died between create and insert.
 const STALE_CLAIM_MS = 60_000;
-// Overlap on the pull window so a task edited during the previous pull is not missed.
 const PULL_OVERLAP_MS = 10 * 60 * 1000;
 const SECRETS = [
   GOOGLE_OAUTH_CLIENT_ID,
@@ -99,7 +96,6 @@ function parseState(data: unknown): TasksState {
   };
 }
 
-// A 403 is also how Google reports rate limits and a disabled API; only a scope 403 disconnects.
 function isScopeError(data: unknown): boolean {
   const text = JSON.stringify(data ?? '');
   return (
@@ -146,7 +142,6 @@ function taskBody(payload: TaskPayload): Record<string, unknown> {
     notes: payload.notes,
     due: payload.due,
     status: payload.status,
-    // Clearing `completed` is what reopens a task in Google.
     ...(payload.status === 'needsAction' ? { completed: null } : {}),
   };
 }
@@ -159,7 +154,6 @@ async function disconnect(uid: string, reason: DisconnectReason) {
   logger.info('[googleTasks] disconnected', { uid, reason });
 }
 
-/** Opens a push session for a connected, flag-granted user, or returns null. */
 async function openSession(uid: string): Promise<Session | null> {
   const snap = await stateRef(uid).get();
   const state = parseState(snap.data());
@@ -210,7 +204,6 @@ async function ensureList(session: Session): Promise<string> {
   return session.state.listId ?? createList(session);
 }
 
-/** Inserts into the SpartBoard list, recreating it once if the user deleted it (D8). */
 async function insertTask(
   session: Session,
   payload: TaskPayload
@@ -274,7 +267,6 @@ async function pushUpsert(
     itemId: item.id,
   };
 
-  // Claim the map doc first so two concurrent fires can't both insert a task.
   const claim = async (): Promise<boolean> => {
     try {
       await ref.create({ ...base, pending: true, claimedAt: Date.now() });
@@ -341,7 +333,6 @@ async function pushUpsert(
     await ref.update({ lastPushedHash: hash, lastKnownDone: item.done });
   } catch (err) {
     if (!(err instanceof TasksNotFound)) throw err;
-    // The task (or its list) was deleted in Google; put it back.
     if (existing.listId === session.state.listId) {
       const lists = await tasksRequest<{ items?: { id: string }[] }>(
         session.token,
@@ -370,7 +361,6 @@ async function pushDelete(session: Session, mapId: string): Promise<void> {
   const ref = mapCol(session.uid).doc(mapId);
   const snap = await ref.get();
   if (!snap.exists) return;
-  // A pending claim is mid-insert; wait for its task so it isn't orphaned in Google.
   const data = (snap.data() as MapDoc).taskId
     ? (snap.data() as MapDoc)
     : ((await readMapAfterClaim(ref)) ?? {});
@@ -398,7 +388,6 @@ const projectOrigin = () =>
       ).projectId
   );
 
-/** Applies one parent's action-item diff to each affected assignee's Google Tasks. */
 export async function syncParentWrite(args: {
   plcId: string;
   source: TaskSource;
@@ -432,7 +421,6 @@ export async function syncParentWrite(args: {
   const origin = projectOrigin();
 
   for (const [uid, userOps] of byUid) {
-    // D10: leaving a team stops syncing; existing tasks stay where they are.
     if (!isActivePlcMember(plc, uid)) continue;
     try {
       const session = await openSession(uid);
@@ -494,7 +482,6 @@ export const syncGoogleTasksOnDocWrite = onDocumentWritten(
   }
 );
 
-/** D4: pushes the user's open items across every team they are an active member of. */
 async function backfill(session: Session): Promise<void> {
   const origin = projectOrigin();
   const plcs = await db()
@@ -546,7 +533,6 @@ async function syncedCount(uid: string): Promise<number> {
   return agg.data().count;
 }
 
-/** Turns the caller's Google Tasks sync on (with backfill) or off (D1, D4, D10). */
 export const setGoogleTasksSyncV1 = onCall(
   { secrets: SECRETS, timeoutSeconds: 300 },
   async (req) => {
@@ -619,7 +605,6 @@ export const setGoogleTasksSyncV1 = onCall(
   }
 );
 
-/** The caller's own connection state for the settings toggle; never anyone else's (D11). */
 export const getGoogleTasksSyncStatusV1 = onCall(async (req) => {
   await assertViewAsAllowed(req, { read: true });
   const { uid } = requireUser(req);
@@ -641,7 +626,6 @@ export interface PulledChange {
   done: boolean;
 }
 
-/** D6/D7: done/open changes made in Google since the last pull; the client applies them. */
 export const pullGoogleTasksStatusV1 = onCall(
   { secrets: SECRETS },
   async (req): Promise<{ changes: PulledChange[] }> => {
@@ -712,7 +696,6 @@ export const pullGoogleTasksStatusV1 = onCall(
         });
       }
     }
-    // D10: items on teams the user has left stop syncing.
     const plcIds = [...new Set(changes.map((c) => c.plcId))];
     const plcs = await Promise.all(
       plcIds.map((id) => db().doc(`plcs/${id}`).get())
@@ -721,7 +704,6 @@ export const pullGoogleTasksStatusV1 = onCall(
       plcs.filter((p) => isActivePlcMember(p.data(), uid)).map((p) => p.id)
     );
     const live = changes.filter((c) => activeIds.has(c.plcId));
-    // Hold the cursor at the oldest unapplied change; the client's write clears it via the push.
     const cursor = live.reduce(
       (min, c) => Math.min(min, updatedByTaskId.get(c.taskId) ?? min),
       startedAt

@@ -1,4 +1,3 @@
-// Fills Speak voice readings after a save, in small parallel batches, so Save never waits on them.
 import { useSyncExternalStore } from 'react';
 import type { FlashcardCard, FlashcardCardSpeak, FlashcardSet } from '@/types';
 import { speakLanguageOf } from '@/config/pronunciationGroups';
@@ -18,7 +17,6 @@ export interface VoiceFillProgress {
   total: number;
 }
 
-/** Writes `merge` of the set's latest saved copy; `final` is the job's last write. */
 export type VoiceFillWrite = (
   merge: (latest: FlashcardSet) => FlashcardSet,
   final: boolean
@@ -38,18 +36,15 @@ interface Job {
 }
 
 const jobs = new Map<string, Job>();
-// Finished readings stay for the session, so a save from an editor opened mid-fill keeps them.
 const results = new Map<string, Map<string, FlashcardCardSpeak>>();
 const listeners = new Set<() => void>();
 const progress = new Map<string, VoiceFillProgress>();
 
 let snapshot: ReadonlyMap<string, VoiceFillProgress> = new Map();
-// The UTC day the server refused for the daily voice limit; fills wait for the next day.
 let exhaustedDay: string | null = null;
 
 const utcDay = (): string => new Date().toISOString().slice(0, 10);
 
-// Only the server's daily limit counts; a Cloud Run 429 also arrives as resource-exhausted.
 const isDailyVoiceLimit = (err: unknown): boolean => {
   const details =
     typeof err === 'object' && err !== null
@@ -74,7 +69,6 @@ const subscribe = (listener: () => void): (() => void) => {
 
 const getSnapshot = () => snapshot;
 
-/** Progress per set id for sets whose voices are still filling. */
 export const useVoiceFillProgress = (): ReadonlyMap<
   string,
   VoiceFillProgress
@@ -87,7 +81,6 @@ const overrideKey = (speak: FlashcardCardSpeak): string =>
     )
   );
 
-// What a voice reading was computed for: the term, its accents and the teacher's IPA.
 const fillKey = (speak: FlashcardCardSpeak): string =>
   JSON.stringify([
     speak.term,
@@ -95,7 +88,6 @@ const fillKey = (speak: FlashcardCardSpeak): string =>
     overrideKey(speak),
   ]);
 
-/** The card's saved references are waiting on voice readings. */
 export const cardWaitsOnVoices = (card: FlashcardCard): boolean => {
   const speak = speakForTerm(card);
   return (
@@ -107,7 +99,6 @@ export const cardWaitsOnVoices = (card: FlashcardCard): boolean => {
   );
 };
 
-/** Puts finished voice readings onto cards still waiting for exactly those readings. */
 export function applyVoiceResults<T extends Pick<FlashcardSet, 'id' | 'cards'>>(
   set: T
 ): T {
@@ -147,7 +138,6 @@ const scheduleWrite = (
   return job.writing;
 };
 
-// Each answer variant is read by every voice, so a card counts once per variant.
 const variantCount = (card: FlashcardCard): number => {
   const speak = speakForTerm(card);
   const espeak = speak?.refs.filter((ref) => ref.source !== 'voice').length;
@@ -201,14 +191,12 @@ async function runWorker(setId: string, job: Job): Promise<void> {
       results.set(setId, found);
       for (const card of batch) {
         const speak = out.cards[card.id];
-        // A reading for a term edited since it was sent is dropped; the newer one is queued.
         if (speak && job.keys.get(card.id) === sent.get(card.id)) {
           found.set(card.id, speak);
         }
       }
       void scheduleWrite(setId, job);
     } catch (err) {
-      // Those cards stay pending; the next save or edit opening tries again.
       if (isDailyVoiceLimit(err)) {
         exhaustedDay = utcDay();
         job.queue = [];
@@ -226,7 +214,6 @@ async function finish(setId: string, job: Job): Promise<void> {
   job.running--;
   if (job.running > 0 || job.queue.length > 0) return;
   await scheduleWrite(setId, job, true);
-  // A save during the last write can add cards to this job.
   if (jobs.get(setId) !== job || job.running > 0 || job.queue.length > 0)
     return;
   jobs.delete(setId);
@@ -234,7 +221,6 @@ async function finish(setId: string, job: Job): Promise<void> {
   notify();
 }
 
-/** Starts (or extends) the background voice fill for a just-saved set's waiting cards. */
 export function startVoiceFill(
   set: Pick<FlashcardSet, 'id' | 'cards' | 'termLanguage'>,
   write: VoiceFillWrite,
@@ -283,7 +269,6 @@ export function startVoiceFill(
   }
 }
 
-/** Test reset. */
 export function resetVoiceFillForTests(): void {
   jobs.clear();
   results.clear();

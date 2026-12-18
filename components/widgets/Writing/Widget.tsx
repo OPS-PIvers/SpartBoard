@@ -13,7 +13,6 @@ import { WritingMonitor } from './components/monitor/WritingMonitor';
 import { WritingResults } from './components/results/WritingResults';
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 
-/** ADR 0018 (`assignment-page`): the monitor and the results are one page with a Students / Results switch. */
 const usePageViews = (
   widget: WidgetData,
   sessionId: string,
@@ -101,7 +100,6 @@ export const WritingWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     config.view === 'results' ? config.resultsSessionId : undefined;
   const { user } = useAuth();
   const { updateWidget } = useDashboard();
-  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
   const fromLibraryPage = use(AssignmentPageIntentContext) != null;
   const sessions = useWritingAssignmentSessions(
     fromLibraryPage ? user?.uid : undefined

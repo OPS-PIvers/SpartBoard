@@ -1,5 +1,3 @@
-// Shares an Activity Wall: the student link, or a read-only public gallery behind an /r/<code> short link.
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
@@ -37,15 +35,10 @@ interface ActivityWallShareModalProps {
   entry: ActivityWallLibraryEntry | null;
   sessionId: string | null;
   teacherUid: string | null;
-  /** Teacher's email, stamped on the minted short link for admin attribution. */
   teacherEmail?: string | null;
-  /** The single link students post and view the wall at. */
   studentUrl: string;
-  /** Latest public gallery link, when one was already created. */
   existingGalleryUrl?: string;
-  /** Drops a join-QR sticker on the board; omitted when the board is read-only. */
   onAddQr?: () => void;
-  /** Called with the minted short-link code so the widget can offer "Open gallery". */
   onShareCreated?: (code: string) => void;
 }
 
@@ -54,7 +47,6 @@ const TABS: { id: ShareTab; label: string }[] = [
   { id: 'gallery', label: 'Public gallery' },
 ];
 
-/** Mints a `/r/<code>` short link; returns null when rules or the network deny it. */
 const mintGalleryShortLink = async (
   destination: string,
   uid: string,
@@ -215,14 +207,12 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
         createdAt: Date.now(),
       };
 
-      // A tour's sandbox shows a link without sharing anything.
       if (isSandboxed(entry.id)) {
         const fake = buildGalleryLink(window.location.origin, shareId);
         setLongUrl(fake);
         setCreatedUrl(fake);
         return;
       }
-      // Share doc first, so the hourly relock sweep never sees an unlocked session with no live share.
       await setDoc(doc(db, 'shared_activity_walls', shareId), {
         ...sharedDoc,
         ...(await sessionDistrictStamp()),
@@ -253,7 +243,6 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
 
       const primary = code ? buildShortLinkUrl(origin, code) : gallery;
       setCreatedUrl(primary);
-      // A blocked copy leaves the link selectable below.
       if (await copyText(primary)) setCopiedKey('created');
     } catch (err) {
       console.error('[ActivityWallShareModal] Failed to create share:', err);

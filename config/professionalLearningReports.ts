@@ -1,7 +1,5 @@
-// Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): the report callables' answers and their sheet rows.
 import { MANDATORY_TOPICS } from '@/config/professionalLearningModules';
 
-/** A mandatory topic's name, as the catalog shows it. */
 export const topicLabel = (id: string): string =>
   MANDATORY_TOPICS.find((t) => t.id === id)?.label ?? id;
 
@@ -10,7 +8,6 @@ export interface StatusCounts {
   inProgress: number;
 }
 
-/** One scored Part's group results; hidden until minGroup people finish. */
 export interface PartResults {
   partId: string;
   title: string;
@@ -24,25 +21,20 @@ export interface PartResults {
 
 export interface ReportCounts {
   assigned: StatusCounts & { people: number; notStarted: number };
-  /** People who took it without an assignment: from the Catalog or a path. */
   others: StatusCounts;
 }
 
 export interface ModuleReport extends ReportCounts {
   minGroup: number;
-  /** People who have used every attempt on a capped Part (L15). */
   stuck: number;
   parts: PartResults[];
 }
 
 export interface PathReport extends ReportCounts {
-  /** By node id: people whose route reached its module, and those who finished it. */
   nodes: Record<string, { reached: number; finished: number }>;
-  /** People who took each line, keyed by pathLineKey. */
   lines: Record<string, number>;
 }
 
-/** A map line's key in PathReport.lines: Start has an empty from. */
 export const pathLineKey = (from: string | null, outlet: string | number) =>
   `${from ?? ''}|${outlet}`;
 
@@ -72,7 +64,6 @@ function parseCounts(d: Record<string, unknown>): ReportCounts {
   };
 }
 
-/** The module report callable's answer, with anything malformed read as zero. */
 export function parseModuleReport(data: unknown): ModuleReport {
   const d = rec(data);
   return {
@@ -102,7 +93,6 @@ export function parseModuleReport(data: unknown): ModuleReport {
   };
 }
 
-/** The path report callable's answer, with anything malformed read as zero. */
 export function parsePathReport(data: unknown): PathReport {
   const d = rec(data);
   const nodes: PathReport['nodes'] = {};
@@ -130,7 +120,6 @@ const statusRows = (r: ReportCounts): SheetCell[][] => [
   ['In progress without an assignment', r.others.inProgress],
 ];
 
-/** The report as sheet tabs: one summary, one row per question. */
 export function moduleReportSheet(
   title: string,
   report: ModuleReport
@@ -167,7 +156,6 @@ export function moduleReportSheet(
   ];
 }
 
-/** The path report as sheet tabs: a summary, each module on the map, and each route. */
 export function pathReportSheet(
   title: string,
   report: PathReport,
@@ -193,21 +181,17 @@ export function pathReportSheet(
   ];
 }
 
-/** The first school year with Professional Learning records; mirrors functions/src/plDistrictLogic.ts. */
 export const FIRST_SCHOOL_YEAR = 2026;
 const JULY_FIRST_OFFSET_MS = 5 * 3600_000;
 
-/** The school year (by its starting calendar year) a moment falls in; years start July 1. */
 export function schoolYearOf(ms: number): number {
   const d = new Date(ms - JULY_FIRST_OFFSET_MS);
   return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
 }
 
-/** "2026-27". */
 export const schoolYearLabel = (year: number) =>
   `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
 
-/** The school years a district report can show, newest first. */
 export function schoolYears(now: number): number[] {
   const out: number[] = [];
   for (let y = schoolYearOf(now); y >= FIRST_SCHOOL_YEAR; y -= 1) out.push(y);
@@ -241,18 +225,15 @@ export interface RequiredRow {
 
 export interface DistrictReport {
   schoolYear: number;
-  /** A building admin's report holds only their buildings' required training. */
   scope: 'district' | 'building';
   hours: { total: number; completions: number; people: number };
   byBuilding: HoursRow[];
   byPosition: HoursRow[];
   required: RequiredRow[];
-  /** How many staff still need each mandatory topic (L19); null on a building admin's report. */
   topics: TopicCounts | null;
 }
 
 export interface TopicCounts {
-  /** Staff who filled in a licensure profile. */
   profiles: number;
   minGroup: number;
   hidden: boolean;
@@ -290,7 +271,6 @@ const hoursRows = (v: unknown): HoursRow[] =>
     };
   });
 
-/** The district report callable's answer, with anything malformed read as zero. */
 export function parseDistrictReport(data: unknown): DistrictReport {
   const d = rec(data);
   const h = rec(d.hours);
@@ -334,7 +314,6 @@ function parseTopics(v: unknown): TopicCounts | null {
   };
 }
 
-/** The district report as sheet tabs; every row is a count, never a person. */
 export function districtReportSheet(report: DistrictReport): SheetTab[] {
   const title = (r: RequiredRow) =>
     r.title || (r.kind === 'path' ? 'Untitled path' : 'Untitled module');

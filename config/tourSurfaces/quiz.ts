@@ -80,7 +80,6 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.archive-delete': 'library-shell.archive-menu:quiz#row-1',
     },
   },
-  // Owns no anchors (the face lists the manager first): the In Progress tab, where a live row's primary action is Monitor.
   'quiz.in-progress': {
     label: 'Quiz In Progress tab',
     kind: 'panel',
@@ -95,7 +94,6 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.archive-menu:quiz#row-1',
     },
   },
-  // Review widget shares the Quiz folder; this hook file is the only Review-only file.
   'quiz.review-face': {
     label: 'Review widget library',
     kind: 'widget',
@@ -211,7 +209,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'quiz-editor.whiteboard-preview:quiz',
     files: [`${C}WhiteboardStartingPagePreviewModal.tsx`],
   },
-  // Opens from the editor and the library card menu, only for imported keyless questions, so it has no single opener.
   'quiz.answer-key-fill': {
     label: 'Fill answer key dialog',
     kind: 'shared',
@@ -223,7 +220,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'quiz-editor.bulk-save-bank:quiz',
     files: [`${C}SaveToBankModal.tsx`],
   },
-  // Also hosted by the Projects editor, so it has no single opener.
   'quiz.rubric-builder': {
     label: 'Rubric builder panel',
     kind: 'shared',
@@ -333,7 +329,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['library-item'],
     files: [`${C}PaperQuestionTextModal.tsx`],
   },
-  // Archive (Completed) tab: a row's primary action is Results.
   'quiz.results': {
     label: 'Quiz results',
     kind: 'panel',
@@ -481,7 +476,6 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.monitor': {
     label: 'Quiz live monitor',
     kind: 'panel',
-    // On the In Progress tab a live row's primary action is Monitor.
     opensWith: 'library-shell.archive-primary-action:quiz#row-1',
     parent: 'quiz.in-progress',
     needs: ['widget-on-stage', 'library-item', 'live-session'],

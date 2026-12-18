@@ -87,21 +87,10 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     [stations]
   );
 
-  // The selected class roster object (or null in custom-list mode). Exposed
-  // alongside `activeRoster` so the AbsentButton can read/write its absence
-  // list — the same Firestore field the Randomizer uses, so marks here flow
-  // there and vice-versa.
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const currentRoster =
     config.rosterMode === 'custom' ? null : widgetRoster.roster;
 
-  // Each entry pairs a stable identity (`id`) with the display `name`.
-  // `assignments` is keyed by `id` — class-roster students use their roster
-  // `id` so two students who share a display name (e.g. two "Emma Smith"s)
-  // get independent assignments instead of colliding on the same key.
-  // Custom-list mode has no backing student record, so the typed name is the
-  // only identity available there — two identical custom-list entries still
-  // collide, same pre-existing limitation as LunchCount's custom-list mode.
   const activeRoster = useMemo((): { id: string; name: string }[] => {
     if (config.rosterMode === 'custom') {
       return (config.customRoster ?? []).map((name) => ({ id: name, name }));
@@ -114,18 +103,11 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
         ? new Set(currentRoster.absent.studentIds)
         : new Set<string>();
 
-    // Pool: a saved class group narrows who this board is working with. Same
-    // preserve-on-exit semantics as an absence — assignments for students the
-    // pool hides stay in `config.assignments` and come back when it widens.
     const pool = rosterGroupsEnabled
       ? currentRoster.groups?.find((g) => g.id === config.rosterPoolGroupId)
       : undefined;
     const inPool = pool ? new Set(pool.studentIds) : null;
 
-    // Absent students drop out of the source list entirely — they don't appear
-    // in any station card or the unassigned bucket. Their stored assignment in
-    // `config.assignments` is preserved (keyed by roster id), so they snap
-    // back to the same station automatically once un-marked.
     return currentRoster.students
       .filter((s) => !absentIds.has(s.id) && (!inPool || inPool.has(s.id)))
       .map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}`.trim() }));
@@ -137,14 +119,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     rosterGroupsEnabled,
   ]);
 
-  // Group students by station id (for chip lists) plus an unassigned bucket.
-  // Falls back to a legacy name-keyed entry when no id-keyed one exists, so
-  // dashboards saved before assignments were id-keyed (and groups sent over
-  // from the Randomizer via nexus.ts in custom-roster mode, which are still
-  // name-keyed) still resolve correctly. Stale assignments (students no longer in roster)
-  // survive silently — we only render chips for roster members so
-  // missing-from-roster keys don't appear, but they remain in `assignments`
-  // until the next reset.
   const grouped = useMemo(() => {
     const byStation: Record<string, { id: string; name: string }[]> = {};
     for (const station of orderedStations) byStation[station.id] = [];
@@ -163,18 +137,11 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     return { byStation, unassigned };
   }, [orderedStations, activeRoster, assignments]);
 
-  // Opportunistically migrates legacy name-keyed entries to id-keyed ones for
-  // every roster student on every write — so persisted state converges to
-  // fully id-keyed over time no matter which action (drag, rotate, shuffle,
-  // reset) touched the map. Never drops a legacy value: it's copied to the id
-  // key first (unless an id-keyed value already takes precedence), then the
-  // legacy key is removed either way so it can't linger as a phantom entry
-  // that rotate/resetStation would otherwise carry forward independently.
   const coalesceLegacyKeys = useCallback(
     (raw: Record<string, string | null>): Record<string, string | null> => {
       const next = { ...raw };
       for (const student of activeRoster) {
-        if (student.id === student.name) continue; // custom-list mode: id IS the name
+        if (student.id === student.name) continue;
         if (!(student.name in next)) continue;
         if (!(student.id in next)) next[student.id] = next[student.name];
         delete next[student.name];
@@ -228,7 +195,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
         const stationId = overId.slice(STATION_DROP_PREFIX.length);
         const station = orderedStations.find((s) => s.id === stationId);
         if (!station) return;
-        // Capacity guard counts the chips the card shows, so absent or hidden students don't fill it.
         if (currentAssignment === stationId) return;
         if (
           station.maxStudents != null &&
@@ -261,7 +227,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
   );
 
   const handleResetAll = useCallback(() => {
-    // Merge onto the full map so absent students' stations survive (same bug class as #2640).
     persistAssignments({
       ...assignments,
       ...resetAllAssignments(activeRoster.map((s) => s.id)),
@@ -290,10 +255,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [orderedStations, assignments, persistAssignments, addToast]);
 
-  // Shuffle constraints (D15). Keep-apart comes straight off the roster and is
-  // honoured whether or not class groups are switched on — Shuffle has ignored
-  // `restrictedStudentIds` since it shipped. Keep-together is the class-group
-  // half, so it stays behind the gate.
   const shuffleConstraints = useMemo((): ShuffleConstraints => {
     if (!currentRoster) return {};
     const present = new Set(activeRoster.map((s) => s.id));
@@ -341,8 +302,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
       Math.random,
       shuffleConstraints
     );
-    // Merge onto the full map — shuffle only knows about today's present
-    // roster, so a plain replace would delete absent students' stations.
     persistAssignments({ ...assignments, ...result.assignments });
     if (result.overflowStudents.length > 0) {
       addToast(
@@ -371,12 +330,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     shuffleConstraints,
   ]);
 
-  // Watch rotationTrigger from a linked Timer — bumps to Date.now() invoke rotate.
-  // Mirrors `externalTrigger` in RandomWidget.tsx: assign the latest callback
-  // to a ref during render so the effect's body always sees the freshest
-  // closure without listing the callback as a dep (which would re-run the
-  // effect every render and risk firing the rotation more than once for the
-  // same trigger value).
   const lastTriggerRef = useRef(config.rotationTrigger ?? 0);
   const claimTrigger = useBoardTriggerClaim(widget.id);
   const handleRotateRef = useRef(handleRotate);
@@ -386,7 +339,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     const trigger = config.rotationTrigger ?? 0;
     if (trigger > lastTriggerRef.current) {
       lastTriggerRef.current = trigger;
-      // Every device with the board open sees the trigger; only the one that claims it rotates.
       void claimTrigger(trigger).then((won) => {
         if (won) handleRotateRef.current();
       });
@@ -399,7 +351,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
     }),
   };
 
-  // Empty state when the teacher hasn't configured any stations yet.
   if (orderedStations.length === 0) {
     return (
       <ScaledEmptyState
@@ -413,18 +364,12 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
   const cardColor = config.cardColor ?? '#f8fafc';
   const cardOpacity = config.cardOpacity ?? 0.4;
 
-  // Resolve typography from widget config + active dashboard global style. The
-  // shared TypographySettings primitive writes values like 'global', 'font-sans',
-  // etc.; getFontClass() returns a Tailwind class string ready to apply.
   const fontClassName = getFontClass(
     config.fontFamily ?? 'global',
     activeDashboard?.globalStyle?.fontFamily ?? 'sans'
   );
   const fontColor = config.fontColor;
 
-  // Adapt grid columns to station count. Capped at 3 so each card stays
-  // wide enough for the horizontal icon/title + chip-column split inside
-  // StationCard — beyond 9 stations we add rows rather than narrow columns.
   const cols = Math.min(
     3,
     Math.max(1, Math.ceil(Math.sqrt(orderedStations.length)))
@@ -446,7 +391,6 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
             style={{
               backgroundColor: hexToRgba(cardColor, cardOpacity),
               padding: 'min(8px, 2cqmin) min(12px, 2.5cqmin)',
-              // Keeps Reset all clear of the connection tab in the corner.
               paddingRight: showsConnectionTab ? 52 : undefined,
               gap: 'min(10px, 2cqmin)',
             }}

@@ -1,5 +1,3 @@
-// Pure grid model for the teacher gradebook (docs/plans/shipped/GRADEBOOK.md D18-D20).
-
 import { roundScore } from '@/utils/formatScore';
 import type { Student } from '@/types';
 import {
@@ -23,7 +21,6 @@ export interface GradebookColumn {
   title: string;
   dueAt: number | null;
   closeAt: number | null;
-  /** dueAt, then openAt, then createdAt (D18). */
   sortAt: number;
   max: number | null;
   config: GradebookColumnConfig | null;
@@ -37,7 +34,6 @@ export interface GradebookColumn {
 export type NameFormat = GradebookClassStateDoc['nameFormat'];
 export type CellFormat = 'percent' | 'points';
 
-/** Marks per write batch: each history entry's getAfter is a rules access, capped at 20 per batch. */
 export const GRADEBOOK_MARK_BATCH = 8;
 
 export const DEFAULT_GRADEBOOK_SORT: GradebookSort = {
@@ -58,7 +54,6 @@ function mostCommon(values: number[]): number | null {
   return best;
 }
 
-/** One column per session, oldest to newest (D19). */
 export function buildColumns(
   rows: readonly GradeIndexRow[],
   configs: ReadonlyMap<string, GradebookColumnConfig>,
@@ -121,7 +116,6 @@ export function buildColumns(
   );
 }
 
-/** Local calendar date, YYYY-MM-DD. */
 export function localDateKey(ms: number): string {
   const d = new Date(ms);
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -137,7 +131,6 @@ export function periodForDate(
   return periods.find((p) => p.start <= key && key <= p.end) ?? null;
 }
 
-/** A column belongs to a period by its sortAt date (D18); null means all periods. */
 export function columnInPeriod(
   column: Pick<GradebookColumn, 'sortAt'>,
   period: GradingPeriod | null
@@ -177,7 +170,6 @@ export interface SortLookups {
 const cmpName = (a: string, b: string): number =>
   a.localeCompare(b, undefined, { sensitivity: 'base' });
 
-/** D20: empty scores sort last whichever way the column sorts; names break ties. */
 export function sortStudents<T extends SortableStudent>(
   list: readonly T[],
   sort: GradebookSort,
@@ -235,7 +227,6 @@ export function sortStudents<T extends SortableStudent>(
 
 const trim = (n: number): string => String(roundScore(n));
 
-/** The cell's number: "85%" or "8.5/10" (D19). */
 export function formatScore(final: FinalScore, format: CellFormat): string {
   if (final.pct === null) return '';
   if (format === 'points' && final.points !== null && final.max !== null) {
@@ -292,7 +283,6 @@ const FLAG_CHIP: Record<GradebookFlagColor, { solid: string; auto: string }> = {
   },
 };
 
-/** Tailwind classes for a flag chip; auto flags are outlined (D15). */
 export function flagChipClasses(color: string, auto: boolean): string {
   const c = FLAG_CHIP[color as GradebookFlagColor] ?? FLAG_CHIP.slate;
   return auto ? `ring-[1.5px] ring-inset ${c.auto}` : c.solid;

@@ -1,4 +1,3 @@
-// Live view (D15): one student's piece in the Quiz Live view frame, with Nudge; only the session's teacher opens it.
 import React, {
   useContext,
   useEffect,
@@ -39,7 +38,6 @@ const minutes = (ms: number): string => `${Math.round(ms / 60_000)} min`;
 
 export const WritingLiveViewPanel: React.FC<{
   session: WritingAssignmentSession;
-  /** Students who can still write, in list order, for previous and next. */
   students: WritingMonitorRow[];
   studentKey: string;
   onSelect: (key: string) => void;
@@ -47,7 +45,6 @@ export const WritingLiveViewPanel: React.FC<{
 }> = ({ session, students, studentKey, onSelect, onClose }) => {
   const { addToast } = useDashboard();
   const now = useServerNow(1000);
-  // The Quiz Live view's admin settings apply here too.
   const auth = useContext(AuthContext);
   const alwaysNotify = useQuizLiveViewAlwaysNotify();
   const canNudge = auth?.canAccessFeature?.(LIVE_VIEW_NUDGE_FEATURE) === true;
@@ -81,7 +78,6 @@ export const WritingLiveViewPanel: React.FC<{
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  // The stamp makes this one student's page save every few seconds; clearing it on close stops that.
   useEffect(() => {
     if (!watching) return;
     stamp();
@@ -117,7 +113,6 @@ export const WritingLiveViewPanel: React.FC<{
   };
 
   const prev = index > 0 ? students[index - 1] : undefined;
-  // A student who turned in leaves the list; Next then starts from the top.
   const next = index < students.length - 1 ? students[index + 1] : undefined;
   const summary = response?.summary;
   const saved = savedAgo(student?.savedAt ?? null, now);

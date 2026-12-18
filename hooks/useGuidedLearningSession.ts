@@ -1,14 +1,3 @@
-/**
- * useGuidedLearningSession hook
- *
- * Manages guided learning session creation, student response collection,
- * and data export for the assignment ("Assign" link) flow.
- *
- * Sessions are stored at:
- *   /guided_learning_sessions/{sessionId}       (teacher writes, world reads)
- *   /guided_learning_sessions/{sessionId}/responses/{studentUid}
- */
-
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
@@ -52,9 +41,6 @@ import { useSandboxedGuidedLearningSession } from './useTourSandboxed';
 
 const GL_SESSIONS_COLLECTION = 'guided_learning_sessions';
 
-// ─── Public helpers ───────────────────────────────────────────────────────────
-
-/** Verify a stored answer against the teacher's answer key. */
 export function isAnswerCorrect(
   step: GuidedLearningStep,
   answer: string | string[]
@@ -68,10 +54,6 @@ export function isAnswerCorrect(
 
   if (q.type === 'matching') {
     if (!Array.isArray(answer) || !q.matchingPairs) return false;
-    // Require the submitted set to be exactly the correct set: every correct
-    // pair must be present AND no extra pairs may appear. Without the length
-    // guard a student who submits all correct pairs plus one wrong pair would
-    // be marked correct because `every` only checks the answer-key side.
     return (
       answer.length === q.matchingPairs.length &&
       q.matchingPairs.every((pair) =>
@@ -91,18 +73,8 @@ export function isAnswerCorrect(
   return false;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 export { toPublicStep };
 
-/**
- * Drop duplicate step ids, keeping the first occurrence. Same Drive-sync/
- * arrayUnion race documented at the top of this file for `set.steps` — a
- * session-creation caller that derives both a step count and a step list
- * from the same raw array must dedupe once up front so the two can never
- * drift out of sync. Mirrors `dedupeQuestionsById` (`utils/quizMaxPoints.ts`,
- * `utils/videoActivityGrading.ts`).
- */
 export function dedupeStepsById(
   steps: GuidedLearningStep[]
 ): GuidedLearningStep[] {
@@ -116,41 +88,15 @@ export function dedupeStepsById(
   return out;
 }
 
-// ─── Teacher-side hook ────────────────────────────────────────────────────────
-
 export interface UseGuidedLearningSessionTeacherResult {
   responses: GuidedLearningResponse[];
   responsesLoading: boolean;
-  /**
-   * Create a new session and return its URL.
-   *
-   * Post-unification, `rosterIds` is the canonical input — callers derive
-   * it from the shared `AssignClassPicker` selection. `classIds` and
-   * `periodNames` are the denormalised outputs the caller computes via
-   * `deriveSessionTargetsFromRosters(selectedRosters)`:
-   *
-   * - `classIds`: ClassLink `sourcedId`s drawn from the selected rosters'
-   *   `classlinkClassId` metadata. Drives the student SSO gate
-   *   (`passesStudentClassGateList` in firestore.rules). `classIds[0]` is also
-   *   mirrored onto the session's legacy `classId` field for older readers.
-   * - `periodNames`: roster names (de-duped) used for the student app's
-   *   post-PIN period picker.
-   * - `rosterIds`: written onto the session doc for reverse lookup and
-   *   future migration to a single-source-of-truth roster-only model.
-   *
-   * All three are optional and independent for backwards compatibility
-   * with callers that still target the legacy shapes directly.
-   */
   createSession: (
     set: GuidedLearningSet,
     classIds?: string[],
     periodNames?: string[],
     rosterIds?: string[],
-    /** Org-wide assignment mode frozen onto the session. Defaults to
-     *  `'submissions'`. */
     assignmentMode?: AssignmentMode,
-    /** Open/close/due window (epoch ms), spec §5 B3. Applies regardless of
-     *  targeting mode — every field is optional and independently mirrored. */
     assignmentWindow?: {
       openAt?: number;
       closeAt?: number;
@@ -158,10 +104,8 @@ export interface UseGuidedLearningSessionTeacherResult {
       dueAtByClassId?: Record<string, number>;
     },
     options?: { workKind?: WorkKind; audience?: AssignmentAudience },
-    /** Per-period gate; the steps and slides then move to `content/steps`. */
     periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
   ) => Promise<string>;
-  /** Load responses for a given session ID */
   subscribeToResponses: (sessionId: string) => () => void;
 }
 
@@ -190,9 +134,7 @@ export const useGuidedLearningSessionTeacher = (
       if (!teacherUid) throw new Error('Not authenticated');
 
       const sessionId = crypto.randomUUID();
-      // Dedupe so a duplicated step id can't inflate the session's step count.
       const publicSteps = dedupeStepsById(set.steps).map(toPublicStep);
-      // Mirror per-slide kinds and trims only when some slide needs them.
       const imageKinds = set.imageKinds?.some((k) => k === 'video')
         ? set.imageKinds.slice(0, set.imageUrls.length)
         : undefined;
@@ -206,11 +148,7 @@ export const useGuidedLearningSessionTeacher = (
         title: set.title,
         mode: set.mode,
         imageUrls: inContent ? [] : set.imageUrls,
-        // Mirror per-slide kinds so the student player renders video slides
-        // in a <video> element. Omitted for image-only sets.
         ...(imageKinds && !inContent ? { imageKinds } : {}),
-        // Mirror per-slide playback trims so video slides honor them in
-        // the student player. Omitted when no slide is trimmed.
         ...(videoTrims && !inContent ? { videoTrims } : {}),
         publicSteps: inContent ? [] : publicSteps,
         ...(inContent
@@ -222,18 +160,10 @@ export const useGuidedLearningSessionTeacher = (
           : {}),
         teacherUid,
         createdAt: Date.now(),
-        // Phase 5A: multi-class ClassLink targeting + post-PIN period
-        // picker support. `classIds` is authoritative; `classId` is
-        // transitionally mirrored to `classIds[0]` so pre-Phase-5A
-        // Firestore rules keep gating correctly.
         ...(classIds.length > 0 ? { classIds, classId: classIds[0] } : {}),
         ...(periodNames.length > 0 ? { periodNames } : {}),
         ...(rosterIds.length > 0 ? { rosterIds } : {}),
-        // Frozen at creation. Stored under `assignmentMode` (not `mode`) so
-        // it doesn't collide with the GL play-mode field above.
         assignmentMode,
-        // Open/close/due window (spec §5 B3) — only mirrored when set so
-        // legacy session docs stay free of new fields.
         ...(assignmentWindow?.openAt !== undefined
           ? { openAt: assignmentWindow.openAt }
           : {}),
@@ -249,11 +179,7 @@ export const useGuidedLearningSessionTeacher = (
           : {}),
         ...(options?.workKind ? { workKind: options.workKind } : {}),
         ...audienceSessionFields(options?.audience),
-        // Schema version — mirrored so the student player applies matching
-        // zoom/spotlight semantics. Absent on legacy sets/sessions.
         ...(set.schemaVersion ? { schemaVersion: set.schemaVersion } : {}),
-        // Display settings — only mirror when set differs from default so
-        // legacy session docs stay free of new fields.
         ...(set.hotspotPulse && set.hotspotPulse !== 'consistent'
           ? { hotspotPulse: set.hotspotPulse }
           : {}),
@@ -296,7 +222,6 @@ export const useGuidedLearningSessionTeacher = (
           content
         );
         const stamped = { ...session, ...(await sessionDistrictStamp()) };
-        // One batch: the content rule checks the session's teacher via getAfter.
         await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
           writeBatch(db)
             .set(sessionRef, stamped)
@@ -356,22 +281,16 @@ export const useGuidedLearningSessionTeacher = (
   });
 };
 
-// ─── Student-side hook ────────────────────────────────────────────────────────
-
 export interface UseGuidedLearningSessionStudentResult {
   session: GuidedLearningSession | null;
   loading: boolean;
   error: string | null;
-  /** Creates the response doc, or with `exists` updates only answers, pin and a set `completedAt`. */
   submitResponse: (
     response: GuidedLearningResponse,
     opts?: { exists?: boolean }
   ) => Promise<void>;
-  /** The period the student's seat names on a per-period session (empty otherwise). */
   periodKeys: string[];
-  /** True while a per-period session's steps are hidden or still loading. */
   contentPending: boolean;
-  /** Seats the student in one of their periods; false when none is targeted. */
   takeSeat: (
     classPeriod: string | null,
     claimClassIds: readonly string[]
@@ -380,7 +299,6 @@ export interface UseGuidedLearningSessionStudentResult {
 
 type RawStudentSession = GuidedLearningSession & { imageUrl?: string };
 
-/** Legacy single-image fallback and step index clamping for the player. */
 export function normalizeStudentSession(
   raw: RawStudentSession
 ): GuidedLearningSession {
@@ -414,11 +332,6 @@ export const useGuidedLearningSessionStudent = (
   const [periodKeys, setPeriodKeys] = useState<string[]>([]);
 
   useEffect(() => {
-    // Realtime listener so a teacher publish/unpublish flips the
-    // student-visible `scoreVisibility` + `revealedAnswers` in place
-    // without the student needing to refresh. The session doc is
-    // already small and world-readable, so a per-student listener is
-    // cheap.
     const unsub = onSnapshot(
       doc(db, GL_SESSIONS_COLLECTION, sessionId),
       (snap) => {
@@ -432,12 +345,6 @@ export const useGuidedLearningSessionStudent = (
         setLoading(false);
       },
       (err) => {
-        // Firestore's onSnapshot retries internally on recoverable
-        // failures, so a transient blip (WiFi drop, brief unavailable)
-        // doesn't justify ejecting the student onto a permanent
-        // ErrorScreen — especially if we already have data on hand.
-        // Only surface a hard error before the first successful
-        // snapshot; after that, swallow and let the listener self-heal.
         console.error('[useGuidedLearningSession] Snapshot error:', err);
         setRawSession((prev) => {
           if (prev === null) {
@@ -451,9 +358,6 @@ export const useGuidedLearningSessionStudent = (
     return unsub;
   }, [sessionId]);
 
-  // Per-period sessions keep their steps in content/steps, readable once the
-  // student's period is open. A denied read retries whenever the gate fields
-  // change, the student is seated, or a scheduled open arrives.
   const [content, setContent] = useState<GuidedLearningSessionContent | null>(
     null
   );
@@ -527,7 +431,6 @@ export const useGuidedLearningSessionStudent = (
       await setDoc(doc(db, GL_SESSIONS_COLLECTION, sessionId, 'seats', uid), {
         classId: key,
       });
-      // The rules gate on the seat's one period, so the client does too.
       setPeriodKeys([key]);
       setContentRetry((n) => n + 1);
       return true;
@@ -549,11 +452,9 @@ export const useGuidedLearningSessionStudent = (
         response.studentAnonymousId
       );
       if (!opts?.exists) {
-        // The create rule requires completedAt null; a turn-in follows as an update.
         await setDoc(ref, { ...response, completedAt: null });
         if (response.completedAt === null) return;
       }
-      // The student update rule allows only answers and completedAt to change; pin is fixed at join.
       await setDoc(
         ref,
         {

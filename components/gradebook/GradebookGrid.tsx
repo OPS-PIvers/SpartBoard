@@ -28,7 +28,6 @@ const isTyping = (el: EventTarget | null): boolean =>
   (el.isContentEditable ||
     ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
-/** The class grid (D19, D20, D23): frozen name and Overall columns, keyboard-driven cells. */
 export const GradebookGrid: React.FC = () => {
   const gb = useGradebook();
   const {
@@ -50,7 +49,6 @@ export const GradebookGrid: React.FC = () => {
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hoverCol, setHoverCol] = useState<string | null>(null);
 
-  // Open on the newest assignments (D19); re-run when the class changes.
   const scrolledFor = useRef<string | null>(null);
   useLayoutEffect(() => {
     const el = wrapRef.current;

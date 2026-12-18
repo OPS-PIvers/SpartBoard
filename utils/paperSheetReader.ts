@@ -1,12 +1,3 @@
-/**
- * Reads one scanned page of a paper answer sheet (plan §4).
- *
- * Pure: takes RGBA pixels, returns what was bubbled. Every position it samples
- * comes from `paperSheetLayout.ts` through an affine transform fitted to the
- * four printed registration marks, so print scale, scanner offset and a page
- * fed upside down are all corrected rather than trusted.
- */
-
 import type {
   PaperPageItem,
   PaperPageMap,
@@ -58,7 +49,6 @@ import {
   type ScoreDoubt,
 } from './paperScoreRow';
 
-/** RGBA pixels, the shape of a canvas `ImageData`. */
 export interface RasterPage {
   width: number;
   height: number;
@@ -77,45 +67,26 @@ export interface RectPx {
   h: number;
 }
 
-/** Every tunable in one place, so a field adjustment is a one-line change. */
 export const READER_THRESHOLDS = {
-  /** Fill ratio at or above which a bubble counts as a mark (a light check reads ~0.10). */
   mark: 0.1,
-  /** Fill ratio at or above which a bubble is at least a possible mark; below is noise. */
   faint: 0.06,
-  /** A runner-up at or above this share of the top bubble makes the row 'multiple'. */
   dominance: 0.6,
-  /** Fraction of the bubble radius sampled; keeps the printed ring out of the count. */
   bubbleSampleRadius: 0.65,
-  /** Fraction of each marker cell edge trimmed before sampling. */
   markerSampleInset: 0.25,
-  /** Fill ratio at or above which a marker cell reads as inked. */
   markerInked: 0.5,
-  /** Fraction of the page, from each corner, searched for a registration mark. */
   registrationSearchFraction: 0.16,
-  /** Registration blobs outside this multiple of the expected area are ignored. */
   registrationAreaTolerance: [0.3, 3] as const,
-  /** Mean fit error across the four marks past which the page is rejected. */
   maxRegistrationResidualMm: 1.5,
-  /** Spacing of sample points inside a rect, in millimetres. */
   sampleStepMm: 0.3,
-  /** Margin around the stimulus band kept out of the second Otsu pass (D4). */
   stimulusOtsuMarginMm: 6,
-  /** Handwriting darker than the paper by this much counts as ink, so light pencil is not lost to the Otsu cut (D22). */
   writtenInkContrast: 60,
-  /** Registration fit error allowed for when masking rule, grid and axis lines (`writtenBoxBandsMm`). */
   writtenFitMarginMm: 0.75,
-  /** Box edge kept out of the ink check, so the printed outline plus fit error never reads as writing. */
   writtenBoxInsetMm: 1.2,
-  /** Connected ink area at or above which a box holds writing; a short digit is about 2.5 mm². */
   writtenMinInkMm2: 1.5,
-  /** Margin added around a box before cropping, to cover fit error (D21). */
   writtenCropMarginMm: 2,
-  /** Resolution of the uploaded handwriting crop (D21). */
   writtenCropDpi: 150,
 };
 
-/** `px = [a b; d e] · mm + [c f]`. */
 export interface AffineMmToPx {
   a: number;
   b: number;
@@ -147,7 +118,6 @@ function solve3(m: number[][], v: number[]): number[] | null {
   return a.map((row, i) => row[3] / row[i]);
 }
 
-/** Least-squares affine fit; residual is the mean pixel error over the pairs. */
 export function fitAffine(
   pairs: readonly { mm: PointMm; px: PointPx }[]
 ): { transform: AffineMmToPx; residualPx: number } | null {
@@ -186,12 +156,10 @@ export function fitAffine(
   return { transform, residualPx: err / pairs.length };
 }
 
-/** Pixels per millimetre the transform implies, from its scale. */
 export function affineScalePxPerMm(t: AffineMmToPx): number {
   return Math.sqrt(Math.abs(t.a * t.e - t.b * t.d));
 }
 
-/** Luminance per pixel, the one input every threshold decision is taken from. */
 export function toGrayscale(page: RasterPage): Uint8Array {
   const n = page.width * page.height;
   const gray = new Uint8Array(n);
@@ -205,14 +173,6 @@ export function toGrayscale(page: RasterPage): Uint8Array {
   return gray;
 }
 
-/**
- * Otsu's threshold, so scanner exposure needs no tuning.
- *
- * `ignore` drops pixel boxes from the histogram without changing what is
- * thresholded: a teacher's artwork or a student's handwriting can then sit on
- * the page without dragging the cut that keeps grey choice letters out of the
- * bubbles (D4, D14).
- */
 export function otsuThreshold(
   gray: Uint8Array,
   width: number,
@@ -268,7 +228,6 @@ const thresholdGray = (gray: Uint8Array, threshold: number): Uint8Array => {
   return dark;
 };
 
-/** 1 = dark, at the page-wide Otsu cut. */
 export function binarize(page: RasterPage): Uint8Array {
   const gray = toGrayscale(page);
   return thresholdGray(gray, otsuThreshold(gray, page.width, page.height));
@@ -284,7 +243,6 @@ interface DarkBlob {
   maxY: number;
 }
 
-/** Connected dark blobs inside a window, 4-connected flood fill. */
 function blobsInWindow(
   dark: Uint8Array,
   width: number,
@@ -346,13 +304,6 @@ function blobsInWindow(
   return blobs;
 }
 
-/**
- * Find the four registration marks, in `REGISTRATION_MARK_CENTERS_MM` order.
- *
- * Each corner window is searched for the solid, roughly square blob nearest
- * the mark's expected position at the page's nominal scale. A scanner-lid
- * border or a stray staple fails the size or squareness test and is skipped.
- */
 export function findRegistrationMarks(
   dark: Uint8Array,
   width: number,
@@ -403,7 +354,6 @@ export function findRegistrationMarks(
 
 type MapMm = (p: PointMm) => PointPx;
 
-/** Fraction of sample points inside `rect` (optionally its inscribed disc) that are dark. */
 function fillRatio(
   dark: Uint8Array,
   width: number,
@@ -432,7 +382,6 @@ function fillRatio(
   return sampled ? inked / sampled : 0;
 }
 
-/** `STIMULUS_RECT_MM` grown by the D4 margin, in millimetres. */
 const stimulusOtsuBand = (): RectMm => {
   const m = READER_THRESHOLDS.stimulusOtsuMarginMm;
   return {
@@ -450,7 +399,6 @@ const shrink = (rect: RectMm, fraction: number): RectMm => ({
   h: rect.h * fraction,
 });
 
-/** Pixel bounding box of a millimetre rect under `map`, clamped to the page. */
 function pixelBounds(
   map: MapMm,
   rect: RectMm,
@@ -470,121 +418,81 @@ function pixelBounds(
   return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
 }
 
-/** Why a row produced no answer despite carrying ink (plan Q20). */
 export type RowDoubt = 'multiple' | 'unclear';
 
 export interface RowRead {
-  /** 0-based row on this page; on a map read, the position in the page's MC items. */
   indexOnPage: number;
-  /** Row index across the whole sheet; set on map reads (layoutVersion 2) only. */
   sheetRow?: number;
-  /** Marked choice index, or null when the row is blank or in doubt. */
   choice: number | null;
-  /** A choose all row: every choice marked, in order; `choice` stays null. */
   marked?: number[];
-  /** Present only when ink was seen but no single answer could be trusted. */
   doubt?: RowDoubt;
-  /** Fill ratio per choice, for review and threshold tuning. */
   fills: number[];
-  /** Where the row sits on the source page, for the review crop. */
   crop: RectPx;
 }
 
-/** One handwritten answer box on a map-read page (D21, D22). */
 export interface WrittenBoxRead {
   questionId: string;
   label: string;
-  /** 1-based page of the student's sheet. */
   page: number;
   boxMm: RectMm;
   state: 'ink' | 'blank';
-  /** Connected ink area found in the box, rule lines masked out. */
   inkMm2: number;
-  /** Axis-aligned bounds on the source page, for a quick thumbnail; the upload uses `cropWrittenBox`. */
   crop: RectPx;
-  /** Teacher score bubbles under the box; present when the map printed a row (QUIZ_PAPER_SCORE_BUBBLES.md D4, D5). */
   score?: ScoreRead;
 }
 
-/** A score row as read, before the question's points are known; over-max is judged at assembly. */
 export interface ScoreRead {
-  /** Bubbled score, or null when nothing was marked or the row is in doubt. */
   value: number | null;
   doubt?: ScoreDoubt;
-  /** Fill ratio per bubble, in `scoreBubbles` order. */
   fills: number[];
-  /** Where the row sits on the source page, for the review crop. */
   crop: RectPx;
 }
 
-/** One rubric category as read from a rubric page (QUIZ_PAPER_RUBRIC_PAGES.md D5). */
 export interface RubricCriterionRead {
   criterionId: string;
-  /** Bubbled level; null when the row is blank or in doubt. */
   levelId: string | null;
   doubt?: RowDoubt;
-  /** Fill ratio per printed bubble, left to right. */
   fills: number[];
-  /** The category's row, in the page's (landscape) millimetres, for an upright review crop. */
   rowMm: RectMm;
 }
 
-/** One rubric item on a map-read rubric page. */
 export interface RubricPageRead {
-  /** The page map's question id (version 0's). */
   questionId: string;
   label: string;
-  /** 1-based page of the student's sheet. */
   page: number;
   criteria: RubricCriterionRead[];
 }
 
 export interface PageRead {
   status: 'ok';
-  /** Printed landscape: `mmToPx` takes landscape millimetres (D2). */
   orientation?: 'landscape';
   marker: PaperMarkerPayload;
-  /** The page was scanned upside down; everything above already accounts for it. */
   rotated: boolean;
   rows: RowRead[];
-  /** Handwritten boxes; empty on arithmetic pages and on the key sheet (D16). */
   written: WrittenBoxRead[];
-  /** Rubric pages' categories; absent when the page printed none, and never read on the key sheet. */
   rubrics?: RubricPageRead[];
-  /** Page millimetres to source pixels, rotation included; `cropWrittenBox` takes it. */
   mmToPx: AffineMmToPx;
   registrationResidualMm: number;
   pxPerMm: number;
 }
 
 export interface PageReadFailure {
-  /** `needs-map`: the marker says the page was laid out by a page map the reader was not given (D15). `resource-page`: a printed resource, nothing to read. */
   status: 'no-registration' | 'no-marker' | 'needs-map' | 'resource-page';
 }
 
 export type PageReadResult = PageRead | PageReadFailure;
 
 export interface ReadPageOptions {
-  /** Questions in the whole test; fixes how many rows the last page carries. */
   questionCount: number;
   choiceCount: number;
-  /**
-   * Answer columns the batch was printed with; absent = 2. It comes from the
-   * batch rather than the quiz, because a teacher can add or remove sheet
-   * stimuli after a stack is already on desks (D2).
-   */
   columnsPerPage?: PaperGrid;
-  /** The batch's page maps (layoutVersion 2); a page whose marker carries the map flag is read from them. */
   pageMaps?: readonly PaperPageMap[];
 }
 
-/** Classify one row's fills into an answer, a blank, or a doubt. */
 export function classifyRow(fills: readonly number[]): {
   choice: number | null;
   doubt?: RowDoubt;
 } {
-  // Untouched bubbles read ~0, so a mark is judged against its row, not an
-  // absolute fill: pencil checks and Xs through a 1-bit scanner land at 0.1–0.4.
   const { mark, faint, dominance } = READER_THRESHOLDS;
   const sorted = [...fills].sort((a, b) => b - a);
   const top = sorted[0] ?? 0;
@@ -597,7 +505,6 @@ export function classifyRow(fills: readonly number[]): {
   return { choice: fills.indexOf(top) };
 }
 
-/** A choose all row: every clear mark counts; a faint mark puts the row in doubt. */
 export function classifyMultiRow(fills: readonly number[]): {
   choice: null;
   marked: number[];
@@ -606,18 +513,15 @@ export function classifyMultiRow(fills: readonly number[]): {
   const { mark, faint } = READER_THRESHOLDS;
   const top = Math.max(0, ...fills);
   if (top < faint) return { choice: null, marked: [] };
-  // Judged against the row's darkest mark, as `classifyRow` does.
   const marked = fills.flatMap((f, i) =>
     f >= mark && f >= top * 0.5 ? [i] : []
   );
-  // Any other ink, a light check or an erasure, goes to the teacher.
   const unsure = fills.some((f, i) => f >= faint && !marked.includes(i));
   return unsure || marked.length === 0
     ? { choice: null, marked, doubt: 'unclear' }
     : { choice: null, marked };
 }
 
-/** Rows on `page` (1-based) of a test with `questionCount` questions. */
 export function rowsOnPage(
   page: number,
   questionCount: number,
@@ -628,7 +532,6 @@ export function rowsOnPage(
   return Math.max(0, Math.min(perPage, questionCount - first));
 }
 
-/** The same page read upside down: `t` applied to the point turned 180° about the page centre. */
 function turnedAffine(t: AffineMmToPx): AffineMmToPx {
   return {
     a: -t.a,
@@ -640,7 +543,6 @@ function turnedAffine(t: AffineMmToPx): AffineMmToPx {
   };
 }
 
-/** A landscape page lying on the portrait scan: `t` applied to its point turned into portrait millimetres (`landscapeToPortraitMm`). */
 function landscapeAffine(t: AffineMmToPx, turn: 'cw' | 'ccw'): AffineMmToPx {
   return turn === 'cw'
     ? {
@@ -661,13 +563,11 @@ function landscapeAffine(t: AffineMmToPx, turn: 'cw' | 'ccw'): AffineMmToPx {
       };
 }
 
-/** The raster turned 90° clockwise, so a page delivered wider than tall reads like a portrait scan (D2). */
 export function turnRasterClockwise(page: RasterPage): RasterPage {
   const { width: w, height: h, data } = page;
   const out = new Uint8ClampedArray(data.length);
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      // Source (x, y) lands at (h - 1 - y, x) in a raster h wide.
       const o = (y * w + x) * 4;
       const t = (x * h + (h - 1 - y)) * 4;
       out[t] = data[o];
@@ -679,7 +579,6 @@ export function turnRasterClockwise(page: RasterPage): RasterPage {
   return { width: h, height: w, data: out };
 }
 
-/** A read of the turned raster, with its pixel positions put back on the raster as delivered (`h` = its height). */
 function unturnRead(read: PageRead, h: number): PageRead {
   const t = read.mmToPx;
   const back = (r: RectPx): RectPx => ({
@@ -700,7 +599,6 @@ function unturnRead(read: PageRead, h: number): PageRead {
   };
 }
 
-/** Mean grey of the paper, the pixels lighter than the Otsu cut; sampled sparsely. */
 function paperLevel(gray: Uint8Array, threshold: number): number {
   let sum = 0;
   let n = 0;
@@ -713,11 +611,6 @@ function paperLevel(gray: Uint8Array, threshold: number): number {
   return n ? sum / n : 255;
 }
 
-/**
- * Handwriting found in a box, in mm² (D22). Printed rule, grid and axis lines
- * and the box edge are masked; a sample counts only with an inked neighbour,
- * so scanner specks never add up to an answer.
- */
 function writtenInkMm2(
   gray: Uint8Array,
   width: number,
@@ -775,14 +668,12 @@ function writtenInkMm2(
   return count * step * step;
 }
 
-/** An upright grayscale crop: luminance, one byte per pixel. */
 export interface GrayCrop {
   width: number;
   height: number;
   data: Uint8Array;
 }
 
-/** Resample `rectMm` of the page through `mmToPx` into an upright grayscale image at `dpi`; off-page reads as white. */
 function warpToGray(
   page: RasterPage,
   mmToPx: AffineMmToPx,
@@ -818,11 +709,6 @@ function warpToGray(
   return { width, height, data };
 }
 
-/**
- * Cut a handwritten box out of the page through the registration transform,
- * so the crop is deskewed and upright whatever way the sheet was fed (D21).
- * Pure; the box grows by `writtenCropMarginMm` to cover fit error.
- */
 export function cropWrittenBox(
   page: RasterPage,
   mmToPx: AffineMmToPx,
@@ -842,7 +728,6 @@ export function cropWrittenBox(
   );
 }
 
-/** A white crop the size `cropWrittenBox` cuts for `boxMm`, standing in for a page that never arrived. */
 export function blankWrittenCrop(boxMm: RectMm): GrayCrop {
   const margin = READER_THRESHOLDS.writtenCropMarginMm;
   const scale = READER_THRESHOLDS.writtenCropDpi / 25.4;
@@ -851,7 +736,6 @@ export function blankWrittenCrop(boxMm: RectMm): GrayCrop {
   return { width, height, data: new Uint8Array(width * height).fill(255) };
 }
 
-/** The whole sheet page, deskewed and upright, at `PAPER_KEPT_PAGE_DPI`: pixel = mm × 150 / 25.4 (K5, K16). */
 export function straightenPage(
   page: RasterPage,
   mmToPx: AffineMmToPx,
@@ -875,8 +759,6 @@ export function readPaperPage(
   page: RasterPage,
   options: ReadPageOptions
 ): PageReadResult {
-  // D2: a copier that turns a landscape page upright delivers it wider than tall.
-  // A Letter page lying either way is 1.29 times as long one way; near-square rasters stay as given.
   if (page.width > page.height * 1.1) {
     const read = readUprightPage(turnRasterClockwise(page), options);
     return read.status === 'ok' ? unturnRead(read, page.height) : read;
@@ -916,9 +798,6 @@ function readUprightPage(
         READER_THRESHOLDS.markerInked
       );
     });
-  // Corner marks are symmetric, so an upside-down page fits the same transform
-  // and only the marker can say so: look for it where a 180° turn would put it.
-  // A landscape rubric page shares the corner marks; its marker sits top-right in landscape terms (D2).
   const hasLandscape = !!options.pageMaps?.some(
     (m) => m.orientation === 'landscape'
   );
@@ -954,7 +833,6 @@ function readUprightPage(
       )
     );
     if (!decoded) continue;
-    // The map says how the page printed; a marker found the other way is a misread.
     const printed = options.pageMaps?.find((m) => m.page === decoded.page);
     if (
       decoded.page !== RESOURCE_PAGE &&
@@ -974,14 +852,10 @@ function readUprightPage(
   const mmToPx = found.mmToPx;
   const map: MapMm = (p) => applyAffine(mmToPx, p);
 
-  // D14, D15: a map-printed page is read from its map; arithmetic would misread a flagged one.
   const pageMap = options.pageMaps?.find((m) => m.page === marker.page);
   if (marker.readByMap && !pageMap) return { status: 'needs-map' };
   const grid = pageMap ? pageMap.grid : columns;
 
-  // D4, D14. Stimulus artwork on the right half, or a page of handwriting,
-  // would drag the page-wide Otsu cut until grey choice letters read as marks;
-  // re-cut without them.
   const ignoreMm: RectMm[] = [];
   if (grid === 1 && !found.landscape) ignoreMm.push(stimulusOtsuBand());
   if (pageMap) {
@@ -1033,7 +907,6 @@ function readUprightPage(
     };
   };
 
-  // Points are not known here, so over-max waits for assembly.
   const readScore = (row: PaperScoreRow): ScoreRead => {
     const bubbles = scoreBubbles(row);
     const r = SCORE_BUBBLE_MM / 2;
@@ -1071,7 +944,6 @@ function readUprightPage(
     };
   };
 
-  // D5: one row read per category; the bubble is the MC bubble, so its thresholds carry over.
   const readCriterion = (
     criterion: PaperRubricCriterionItem
   ): RubricCriterionRead => {
@@ -1110,7 +982,6 @@ function readUprightPage(
       );
       rows.push({ ...row, sheetRow: item.sheetRow });
     });
-    // D16: the key sheet's boxes are shaded bands, never read or cropped.
     if (!marker.isKeySheet) {
       const inkCut = Math.max(
         bubbleCut,
@@ -1125,7 +996,6 @@ function readUprightPage(
           label: item.label,
           page: marker.page,
           boxMm: item.boxMm,
-          // A custom image box is never blank-checked: the printed image would read as ink anyway.
           state:
             item.style === 'image' ||
             inkMm2 >= READER_THRESHOLDS.writtenMinInkMm2

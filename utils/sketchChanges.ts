@@ -1,4 +1,3 @@
-// What an admin changed on an unpacked widget Frame, piece by piece, for Claude; functions/src/mcp/sketchChanges.gen.ts is a generated copy.
 import type {
   PieceStyle,
   Sketch,
@@ -6,10 +5,8 @@ import type {
   SketchPiece,
 } from '@/types/sketch';
 
-/** A baseline bigger than this is not kept, so a Sketch stays well under its document limit. */
 export const MAX_BASE_BYTES = 150_000;
 
-/** Most changes listed for one Frame; the rest are counted. */
 export const MAX_LISTED_CHANGES = 80;
 
 export interface ChangeRect {
@@ -22,16 +19,12 @@ export interface ChangeRect {
 export interface PieceChange {
   type: 'changed' | 'added' | 'removed';
   id: string;
-  /** What the Piece is, e.g. `Text "Hot lunch"`. */
   what: string;
-  /** Repo file the Piece was unpacked from, when known. */
   file?: string;
-  /** In the Frame's pixels: where it is now, or where it was for a removed Piece. */
   at: ChangeRect;
   details: string[];
 }
 
-/** Key-sorted JSON, so a reloaded Sketch fingerprints the same as the one Unpack made. */
 const canonical = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   if (v && typeof v === 'object') {
@@ -43,7 +36,6 @@ const canonical = (v: unknown): string => {
   return JSON.stringify(v);
 };
 
-/** A short hash of a Frame's Pieces, to tell whether anything changed since Unpack. */
 export function piecesFingerprint(pieces: readonly SketchPiece[]): string {
   const text = canonical(
     [...pieces].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -58,7 +50,6 @@ export function piecesFingerprint(pieces: readonly SketchPiece[]): string {
   return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
 }
 
-/** The Pieces as Unpack left them, without pictures; undefined when too large to keep. */
 export function unpackBase(
   pieces: readonly SketchPiece[]
 ): SketchPiece[] | undefined {
@@ -71,10 +62,8 @@ export function unpackBase(
   return utf8Bytes(JSON.stringify(base)) > MAX_BASE_BYTES ? undefined : base;
 }
 
-/** All baselines one Sketch keeps; later Frames past it lose theirs first. */
 export const MAX_TOTAL_BASE_BYTES = 200_000;
 
-/** UTF-8 size of a string, as Firestore counts it. */
 export function utf8Bytes(text: string): number {
   let n = 0;
   for (let i = 0; i < text.length; i++) {
@@ -89,7 +78,6 @@ export function utf8Bytes(text: string): number {
   return n;
 }
 
-/** Drops baselines past the Sketch-wide budget, or all of them, so a Sketch never grows past its limit for them. */
 export function capBases<T extends SketchFrame>(
   frames: readonly T[],
   keep = true
@@ -145,7 +133,6 @@ const show = (v: unknown) =>
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** Each Piece's children, to read a box by its words. */
 export type ChildMap = ReadonlyMap<string, readonly SketchPiece[]>;
 
 export const childMap = (pieces: readonly SketchPiece[]): ChildMap => {
@@ -155,7 +142,6 @@ export const childMap = (pieces: readonly SketchPiece[]): ChildMap => {
   return out;
 };
 
-/** The first words inside a box, so a chip or card reads as what it says. */
 const firstWords = (kids: ChildMap, id: string): string | null => {
   const queue = [id];
   for (let i = 0; i < queue.length && i < 200; i++) {
@@ -167,7 +153,6 @@ const firstWords = (kids: ChildMap, id: string): string | null => {
   return null;
 };
 
-/** A short name for a Piece: its own name, or its kind and what it shows. */
 export function describePiece(p: SketchPiece, kids?: ChildMap): string {
   if (kids && p.kind === 'box' && !p.picture && !p.name) {
     const words = firstWords(kids, p.id);
@@ -192,7 +177,6 @@ export function describePiece(p: SketchPiece, kids?: ChildMap): string {
   return p.name ? `${body} named ${quote(p.name, 40)}` : body;
 }
 
-/** Left and top border widths a parent's children sit inside. */
 const edge = (cls: string | undefined): { left: number; top: number } => {
   if (!cls) return { left: 0, top: 0 };
   let left = 0;
@@ -209,7 +193,6 @@ const edge = (cls: string | undefined): { left: number; top: number } => {
   return widthOnly ? { left: 1, top: 1 } : { left, top };
 };
 
-/** Each Piece's rect in its Frame's pixels, following its parents. */
 export function frameRects(
   pieces: readonly SketchPiece[]
 ): Map<string, ChangeRect> {
@@ -233,7 +216,6 @@ export function frameRects(
   return out;
 }
 
-/** Pieces whose order among siblings changed: those outside the longest run that kept its order. */
 const reordered = (
   base: readonly SketchPiece[],
   pieces: readonly SketchPiece[],
@@ -254,7 +236,6 @@ const reordered = (
   for (const [key, now] of groups(pieces)) {
     const oldRank = new Map((was.get(key) ?? []).map((p, i) => [p.id, i]));
     const seq = now.map((p) => oldRank.get(p.id) ?? -1);
-    // Longest increasing run of old ranks, read in the new order.
     const len = seq.map(() => 1);
     const prev = seq.map(() => -1);
     for (let i = 0; i < seq.length; i++)
@@ -339,7 +320,6 @@ const pieceDetails = (
     );
   }
   if (wasAt.x !== nowAt.x || wasAt.y !== nowAt.y) {
-    // A Piece carried along by its moved parent wasn't moved itself.
     const own =
       was.parentId !== now.parentId || was.x !== now.x || was.y !== now.y;
     if (own)
@@ -365,7 +345,6 @@ const pieceDetails = (
   return d;
 };
 
-/** Every Piece added, removed or changed since Unpack, top to bottom on the Frame. */
 export function pieceChanges(
   base: readonly SketchPiece[],
   pieces: readonly SketchPiece[]
@@ -374,7 +353,6 @@ export function pieceChanges(
   const now = new Map(pieces.map((p) => [p.id, p]));
   const wasAt = frameRects(base);
   const nowAt = frameRects(pieces);
-  // Only Pieces that stayed in the same parent can change order there.
   const stays = (id: string) =>
     was.has(id) &&
     now.has(id) &&
@@ -389,7 +367,6 @@ export function pieceChanges(
     const old = was.get(p.id);
     const at = nowAt.get(p.id) ?? { x: p.x, y: p.y, w: p.w, h: p.h };
     if (!old) {
-      // Only the top Piece of an added group is listed.
       if (p.parentId && now.has(p.parentId) && !was.has(p.parentId)) continue;
       out.push({
         type: 'added',
@@ -416,7 +393,6 @@ export function pieceChanges(
   }
   for (const p of base) {
     if (now.has(p.id)) continue;
-    // Only the top Piece of a removed group is listed.
     if (p.parentId && was.has(p.parentId) && !now.has(p.parentId)) continue;
     out.push({
       type: 'removed',
@@ -432,7 +408,6 @@ export function pieceChanges(
 
 const rectWords = (r: ChangeRect) => `x ${r.x}, y ${r.y}, ${r.w}×${r.h}`;
 
-/** One change as a line for Claude. */
 export function changeLine(c: PieceChange, n: number): string {
   const from = c.file ? ` from ${c.file}` : '';
   if (c.type === 'added')
@@ -442,13 +417,11 @@ export function changeLine(c: PieceChange, n: number): string {
   return `${n}. Changed ${c.what} [${c.id}]${from}, now at ${rectWords(c.at)}:\n${c.details.map((d) => `   - ${d}`).join('\n')}`;
 }
 
-/** What is known about a Frame's changes: a list, none, or no baseline to compare with. */
 export type FrameChangeState =
   | { kind: 'none' }
   | { kind: 'unknown' }
   | { kind: 'changes'; changes: PieceChange[] };
 
-/** Changes from the live widget on an unpacked widget Frame; null for any other Frame. */
 export function frameChangeState(
   sketch: Pick<Sketch, 'pieces'>,
   frame: SketchFrame
@@ -464,7 +437,6 @@ export function frameChangeState(
   return changes.length ? { kind: 'changes', changes } : { kind: 'none' };
 }
 
-/** A Frame's changes as text for Claude, or null when it isn't an unpacked widget. */
 export function frameChangesText(
   sketch: Pick<Sketch, 'pieces'>,
   frame: SketchFrame,

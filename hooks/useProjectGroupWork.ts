@@ -1,5 +1,3 @@
-/** A group's work links from `private/work` (D40), falling back to the legacy group-doc field. */
-
 import { useEffect, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -9,7 +7,6 @@ import { groupWorkRef } from '@/utils/projectRunWrites';
 
 export interface ProjectGroupWorkState {
   workLinks: ProjectWorkLink[];
-  /** Set only while `private/work` is missing; pass to `writeWorkLink`/`removeWorkLinkWrite`. */
   legacySeed: ProjectWorkLink[] | undefined;
   loading: boolean;
 }
@@ -50,7 +47,6 @@ export function useProjectGroupWork(
     );
   }, [groupId, runId]);
 
-  // A snapshot for another group is stale; treat it as still loading.
   const live = snapshot?.key === key ? snapshot : null;
   if (!key) return { workLinks: [], legacySeed: undefined, loading: false };
   if (!live) {

@@ -1,13 +1,10 @@
 import React from 'react';
 
-/** Mockup `.card`: half width on laptops, full width with `wide` and on phones. */
 export const AnalysisCard: React.FC<{
   title: string;
   wide?: boolean;
   aside?: React.ReactNode;
-  /** Move and hide buttons while the teacher customizes the cards. */
   controls?: React.ReactNode;
-  /** A hidden card, shown faded while customizing. */
   dimmed?: boolean;
   children: React.ReactNode;
 }> = ({ title, wide = false, aside, controls, dimmed = false, children }) => (

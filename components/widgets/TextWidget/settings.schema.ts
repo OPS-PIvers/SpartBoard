@@ -11,7 +11,6 @@ import { STICKY_NOTE_COLORS } from '@/config/colors';
 import { NOTE_COLOR_PRESETS } from '@/config/widgetAppearance';
 import { TemplateGrid } from './TemplateGrid';
 
-// Legacy flip panel keeps these on the formatting toolbar (D27).
 const inDrawer = (ctx: FieldCtx) => ctx.surface === 'drawer';
 const iconClass = 'w-3.5 h-3.5';
 
@@ -20,7 +19,6 @@ export default defineSettings<TextConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: templateApply
         {
           key: 'content',
           type: 'custom',

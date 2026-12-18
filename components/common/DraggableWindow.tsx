@@ -105,27 +105,16 @@ import {
 } from '@/components/connections/WidgetConnectionControls';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-// Widgets that cannot be snapshotted due to CORS/Technical limitations
 const SCREENSHOT_BLACKLIST: WidgetType[] = ['webcam', 'embed'];
 
-// Custom size picker grid dimensions
 const GRID_COLS = 10;
 const GRID_ROWS = 10;
 
-// Stable empty set returned by `occupiedCells` while the snap menu is closed
-// so the memo stays allocation-free and reference-stable on every render.
 const EMPTY_OCCUPIED_CELLS: ReadonlySet<string> = new Set();
 
 const INTERACTIVE_ELEMENTS_SELECTOR =
   'button, input, textarea, select, canvas, iframe, label, a, summary, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"], .cursor-pointer, [contenteditable="true"]';
 
-// Narrower selector for resize-handle pass-through. Excludes `.cursor-pointer`
-// because many widgets style edge-to-edge tiles/cards with that class, which
-// previously made it nearly impossible to grab corner handles at min widget
-// size. Resize handles take priority over generic clickable surfaces; they
-// only defer to genuine form/role-bearing elements. (canvas/iframe/
-// contentEditable are handled separately above the matches() check so the
-// resize handle takes priority over them.)
 const RESIZE_PASSTHROUGH_SELECTOR =
   'button, input, textarea, select, a, label, summary, [role="button"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"]';
 
@@ -136,36 +125,29 @@ const DRAG_BLOCKING_SELECTOR = `${INTERACTIVE_ELEMENTS_SELECTOR}, .resize-handle
 
 const TOUCH_GESTURE_BLOCKING_SELECTOR = `${DRAG_BLOCKING_SELECTOR}, ${SCROLLABLE_ELEMENTS_SELECTOR}`;
 
-// RGB components of brand-blue-light (#4356a0) for group indicator styling
 const GROUP_BRAND_RGB = '67, 86, 160';
 
 const DRAG_CLICK_THRESHOLD_PX = 25;
-const INVISIBLE_EDGE_PAD = 20; // px of invisible grab zone extending outside widget bounds
+const INVISIBLE_EDGE_PAD = 20;
 const PINNED_TOOLTIP_SESSION_KEY = 'spart_pinned_tip_shown';
 const PINNED_TOOLTIP_DURATION_MS = 3500;
-const INNER_EDGE_PAD = 16; // px of invisible drag zone inside widget bounds
-const INNER_EDGE_CORNER_INSET = 24; // px inset at corners to avoid resize handle overlap
-// Resize handles always win within this many px of the widget's outer edge in
-// the handle's direction, regardless of what's beneath. Prevents widgets that
-// place buttons / links flush to the corner (e.g. URL widget tiles) from
-// stealing the resize gesture via the elementsFromPoint pass-through check.
+const INNER_EDGE_PAD = 16;
+const INNER_EDGE_CORNER_INSET = 24;
 const RESIZE_PRIORITY_INSET = 16;
 
 interface DraggableWindowProps {
   widget: WidgetData;
   children: React.ReactNode;
   title: string;
-  style?: React.CSSProperties; // Added style prop
-  isSpotlighted?: boolean; // Added isSpotlighted prop
+  style?: React.CSSProperties;
+  isSpotlighted?: boolean;
   updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
   skipCloseConfirmation?: boolean;
   headerActions?: React.ReactNode;
   globalStyle: GlobalStyle;
-  /** Show alignment guides and snap to other widgets while moving or resizing. */
   alignmentGuides?: boolean;
 }
 
-// Handle box is 36px with the widget corner 24px in; the arc stays concentric with the frame corner.
 const RESIZE_ARC_CORNER = 24;
 const RESIZE_ARC_MIN_RADIUS = 12;
 const RESIZE_ARC_INSET = 3.5;
@@ -216,7 +198,6 @@ interface KeyboardActionDetail {
   shiftKey: boolean;
 }
 
-/** Rendered boxes of the other visible widgets, read once at gesture start. */
 const collectGuideRects = (
   widgets: readonly WidgetData[],
   selfId: string,
@@ -228,7 +209,6 @@ const collectGuideRects = (
     if (w.minimized || w.maximized) continue;
     const el = widgetRefRegistry.get(w.id);
     if (!el || el.offsetWidth === 0) continue;
-    // Inline px values are the exact world box; offset* would round them.
     const x = parseFloat(el.style.left);
     const y = parseFloat(el.style.top);
     const width = parseFloat(el.style.width);
@@ -239,7 +219,6 @@ const collectGuideRects = (
   return rects;
 };
 
-/** How close to the top edge the pointer brings down the maximized controls. */
 const MAX_BAR_REVEAL_PX = 56;
 const MAX_BAR_HIDE_MS = 800;
 
@@ -255,17 +234,13 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   alignmentGuides = false,
 }) => {
   const { t } = useTranslation();
-  // Interactive-resize floor comes from the widget's size envelope.
   const { w: effectiveMinW, h: effectiveMinH } = getWidgetMinSize(widget.type);
-  // Render-time floor applies only to types with an explicit floor, so narrow defaults like `traffic` are never lifted.
   const renderMinW = hasExplicitMinSize(widget.type)
     ? effectiveMinW
     : undefined;
   const renderMinH = hasExplicitMinSize(widget.type)
     ? effectiveMinH
     : undefined;
-  // Mount-stable actions surface — identities never change, so dep arrays
-  // listing them are trivially satisfied and never re-fire.
   const {
     updateWidget,
     removeWidget,
@@ -281,9 +256,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     setSelectedWidgetIds,
     recordWidgetSnapshot,
   } = useDashboardActions();
-  // Narrow primitive-returning subscriptions — foreign widget mutations
-  // (another widget's selection, z-order, config) bail out via Object.is
-  // instead of re-rendering every shell on the board.
   const isSelectedWidget = useDashboardCanvasSelector(
     (s) => s.selectedWidgetId === widget.id
   );
@@ -292,11 +264,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
   const zoom = useDashboardCanvasSelector((s) => s.zoom);
   const groupBuildMode = useDashboardCanvasSelector((s) => s.groupBuildMode);
-  // Event-handler-time canvas reads (no render subscription).
   const getCanvasState = useDashboardCanvasStateGetter();
 
   const closeWidget = React.useCallback(() => {
-    // Pin the undo to this board — the toast outlives a board switch.
     const boardId = getCanvasState().activeDashboard?.id;
     removeWidget(widget.id);
     addToast(t('widgetWindow.closedToast'), 'info', {
@@ -308,17 +278,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  // Z_INDEX.toolMenu already sits under every overlay; also hide it under a Modal's dimmed backdrop.
   const hasOpenModal = useHasOpenModal();
-  // Hide the floating action toolbar entirely on read-only dashboards
-  // (substitute view, view-only guest). None of its actions (gear/flip,
-  // close, duplicate, lock, pin, annotate, etc.) are valid for a read-only
-  // viewer. Per-widget-locked actions carry disabled={isLocked} individually.
   const showTools = isSelectedWidget && !hasOpenModal && !isActiveBoardReadOnly;
 
-  // Group visual state. Both selectors return booleans, so foreign
-  // selection/dashboard churn bails out; the O(n) widget scan runs inside
-  // the selector (per store notify), not in a render.
   const isInGroup = !!widget.groupId;
   const isGroupActive = useDashboardCanvasSelector(
     (s) =>
@@ -351,16 +313,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const customGridRef = useRef(customGrid);
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync (CLAUDE.md: "assign refs directly in render body"); react-hooks/refs v7 incorrectly cascades this as an error when any setState is called during render
   customGridRef.current = customGrid;
-  // Only subscribe to the dashboard while the snap menu is OPEN: the selector
-  // returns null (stable) when closed, so board mutations don't re-render the
-  // shell; open, it tracks dashboard changes exactly as before.
   const snapMenuDashboard = useDashboardCanvasSelector((s) =>
     showSnapMenu ? s.activeDashboard : null
   );
   const occupiedCells = useMemo(() => {
-    // Short-circuit before any per-widget work: snapMenuDashboard is a dep, so
-    // without this guard every widget mutation across the board would pay the
-    // O(n) grid-occupancy scan even with the snap menu closed.
     if (!snapMenuDashboard) return EMPTY_OCCUPIED_CELLS;
     const set = new Set<string>();
 
@@ -369,8 +325,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const safeHeight = Math.max(1, windowSize.height - PADDING * 2);
 
     for (const w of snapMenuDashboard.widgets) {
-      if (w.id === widget.id) continue; // ignore self
-      if (w.minimized || w.maximized) continue; // not visible on canvas
+      if (w.id === widget.id) continue;
+      if (w.minimized || w.maximized) continue;
 
       const nx = (w.x - PADDING) / safeWidth;
       const ny = (w.y - PADDING) / safeHeight;
@@ -401,7 +357,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     return set;
   }, [snapMenuDashboard, widget.id, windowSize]);
 
-  // Pre-cached zones for edge detection optimization
   const splitLayout = useMemo(
     () => SNAP_LAYOUTS.find((l) => l.id === 'split-half'),
     []
@@ -415,7 +370,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     [splitLayout]
   );
 
-  // Four Grid zones for corner snapping
   const gridLayout = useMemo(
     () => SNAP_LAYOUTS.find((l) => l.id === 'grid-2x2'),
     []
@@ -437,7 +391,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     [gridLayout]
   );
 
-  // Top half zone
   const verticalSplitLayout = useMemo(
     () => SNAP_LAYOUTS.find((l) => l.id === 'split-vertical'),
     []
@@ -447,7 +400,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     [verticalSplitLayout]
   );
 
-  // Adjusting state while rendering: close snap menu when the tool overlay is dismissed
   if (!showTools && showSnapMenu) {
     setShowSnapMenu(false);
     setSnapPreviewZone(null);
@@ -455,8 +407,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     snapPreviewZoneRef.current = null;
   }
 
-  // OPTIMIZATION: Transient drag state for direct DOM manipulation
-  // This allows us to update the DOM directly during drag/resize without triggering React re-renders for the whole tree
   const dragState = useRef<{
     x: number;
     y: number;
@@ -464,14 +414,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     h: number;
   } | null>(null);
 
-  // Maximized-state FAB kebab (replaces the pill toolbar while full-screen) and
-  // a mirror of the Dock's screen-recording status, kept in sync via window
-  // events so the kebab's record button reflects the one shared recorder.
   const [showMaxMenu, setShowMaxMenu] = useState(false);
   const maxMenuRef = useRef<HTMLDivElement>(null);
-  // Dismiss the maximized FAB menu on Escape or an outside click, mirroring the
-  // tool menu's behavior. The keydown listener is capture-phase so Escape
-  // closes the menu before the widget-level handler can minimize the widget.
   useEffect(() => {
     if (!showMaxMenu) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -481,8 +425,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // Let DraggableWindow's React handler blur the widget input first;
-        // the menu will remain open and the user can Escape again to close it.
         if (isEscapeFromWidgetInput(e)) return;
         e.stopPropagation();
         setShowMaxMenu(false);
@@ -506,7 +448,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       window.removeEventListener('spart-screen-record-state', onState);
   }, []);
 
-  // Annotation state
   const [isAnnotating, setIsAnnotating] = useState(false);
   const [annotationColor, setAnnotationColor] = useState(
     widget.annotation?.color ?? WIDGET_PALETTE[0]
@@ -514,7 +455,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const [annotationWidth, _setAnnotationWidth] = useState(
     widget.annotation?.width ?? 4
   );
-  // A widget that pins strokes to its own content takes over the Annotate tool.
   const [pageAnnotationHost, setPageAnnotationHost] =
     useState<PageAnnotationHost | null>(null);
   const pageAnnotationValue = useMemo(
@@ -529,9 +469,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
   const windowRef = useRef<HTMLDivElement>(null);
 
-  // Register this widget's DOM element in the shared registry for group
-  // operations. Also clear any transient override on unmount so a widget that
-  // disappears mid-drag/resize can't leave a stale entry in the override map.
   useEffect(() => {
     const el = windowRef.current;
     if (el) widgetRefRegistry.set(widget.id, el);
@@ -541,15 +478,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     };
   }, [widget.id]);
 
-  // Gesture listeners are attached to the pointer-capture target (see
-  // handleDragStart / handleResizeStart) so that DOM-node detachment GC's
-  // them on unmount. The capture target removal should also synthesize a
-  // pointercancel per the Pointer Events spec, which runs onPointerUp's
-  // teardown — but spec compliance is browser-dependent. As defense-in-depth,
-  // each gesture registers an unmount cleanup here so the global
-  // `is-dragging-widget` body class and any group-sibling overrides are
-  // guaranteed to clear if the host component is destroyed mid-gesture
-  // (Firestore-driven delete, dashboard switch, admin force-remove, etc.).
   const activeGestureCleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     return () => {
@@ -558,13 +486,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     };
   }, []);
 
-  // Subscribe to transient render-time override set by a group-drag/resize
-  // leader. When this widget is a sibling of an active gesture, the leader
-  // writes { x, y, w?, h? } here each frame and clears it explicitly on
-  // commit; the render path below reads override before widget.x/y so any
-  // React re-render during the gesture (e.g. bringToFront raising every
-  // group member's z on pointer-down) doesn't snap us back to the stale
-  // prop position.
   const overrideSubscribe = useCallback(
     (cb: () => void) => subscribeWidgetOverride(widget.id, cb),
     [widget.id]
@@ -585,7 +506,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const snapButtonRef = useRef<HTMLButtonElement>(null);
   const dragDistanceRef = useRef(0);
 
-  // Group drag/resize: store sibling initial positions and DOM refs
   const groupSiblingsRef = useRef<
     Array<{
       id: string;
@@ -596,25 +516,11 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       el: HTMLDivElement;
     }>
   >([]);
-  // Track drag delta for group sibling commit (works for both DOM and state-driven widgets)
   const groupDragDeltaRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  // True while a group gesture owns its own single undo entry.
   const groupDragActiveRef = useRef(false);
 
-  // Set to true by the Escape handler before calling setIsEditingTitle(false).
-  // Checked by saveTitle to short-circuit the Firestore write when Escape
-  // fires blur on a stale onBlur prop that still holds the typed (not-yet-
-  // reverted) tempTitle. The ref is read synchronously in the same event
-  // flush, so it is always up-to-date regardless of closure staleness.
   const isCancellingTitleRef = useRef(false);
 
-  // Set to true by saveTitle the first time it commits (from Enter or blur).
-  // Prevents the Enter-unmount double-commit race: pressing Enter calls
-  // saveTitle() directly, which commits and calls setIsEditingTitle(false).
-  // React then unmounts the input and the browser fires a synchronous blur,
-  // calling saveTitle() a second time via the onBlur handler. The ref blocks
-  // the duplicate write. Reset to false while the edit session is active
-  // (render body), per the CLAUDE.md synchronous-ref-flag rule.
   const hasCommittedTitleRef = useRef(false);
   if (isEditingTitle) {
     // eslint-disable-next-line react-hooks/refs -- intentional render-body ref reset for stale-flag prevention (CLAUDE.md pattern); false positive from react-hooks/refs v7
@@ -625,18 +531,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   }
 
   const saveTitle = useCallback(() => {
-    // Guard: if the user pressed Escape the Escape handler set this flag before
-    // triggering the unmount that fires this blur. Skip the Firestore write.
     if (isCancellingTitleRef.current) {
-      // The Escape handler already called setIsEditingTitle(false) before
-      // setting this flag, so there is nothing left to do but skip the write.
       isCancellingTitleRef.current = false;
       return;
     }
-    // Guard: prevent a second write if Enter already committed this edit. Enter
-    // calls saveTitle() directly, then the input unmounts (or blur fires), which
-    // would call saveTitle() again via onBlur — this ref ensures only the first
-    // call persists. The ref is reset in the render body while editing is active.
     if (hasCommittedTitleRef.current) {
       return;
     }
@@ -644,7 +542,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     if (tempTitle.trim()) {
       updateWidget(widget.id, { customTitle: tempTitle.trim() });
     } else {
-      // If empty, revert to default (remove custom title)
       updateWidget(widget.id, { customTitle: null });
       setTempTitle(title);
     }
@@ -654,16 +551,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const stateRef = useRef({ isEditingTitle, saveTitle });
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync for stale-closure prevention (CLAUDE.md pattern); false positive from react-hooks/refs v7
   stateRef.current = { isEditingTitle, saveTitle };
-
-  // Set to true by SettingsPanel's onClose, synchronously, before it calls
-  // updateWidget. DashboardView's global Escape handler always dispatches a
-  // widget-keyboard-action event (it can't see this component's local
-  // showConfirm state, so it must not skip the dispatch — see DashboardView.tsx).
-  // Without this ref, handleCustomKeyboard's Escape branch would read the
-  // still-stale `widget.flipped === true` prop (React hasn't re-rendered yet
-  // within the same synchronous keydown dispatch) and call updateWidget a
-  // second, redundant time. Reset every render — the ref only needs to
-  // survive the brief window between onClose firing and the next commit.
 
   const handleCloseTools = useCallback(() => {
     setSelectedWidgetId(null);
@@ -676,20 +563,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   useClickOutside(menuRef, handleCloseTools, [windowRef, snapMenuRef]);
   useClickOutside(snapMenuRef, () => setShowSnapMenu(false));
 
-  // Ref specifically for the inner content we want to capture
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // rAF-throttled pointer-move state for inner-edge strip hit-testing. We
-  // coalesce move events to once-per-frame and cache strip elements to avoid
-  // re-running querySelectorAll on every pointer event.
   const innerEdgePointerRef = useRef<{ x: number; y: number } | null>(null);
   const innerEdgeRafRef = useRef<number | null>(null);
   const innerEdgeStripsCacheRef = useRef<NodeListOf<HTMLElement> | null>(null);
 
-  // Auto-generate filename: "Classroom-[WidgetType]-[Date]"
-  // Use local ISO format YYYY-MM-DD (NOT toISOString(), which is UTC-based and
-  // shows tomorrow's date for the last few hours of a teacher's local day in
-  // every UTC-negative timezone — see utils/localDate.ts).
   const dateStr = getLocalIsoDate();
   const fileName = `Classroom-${widget.type.charAt(0).toUpperCase() + widget.type.slice(1)}-${dateStr}`;
 
@@ -715,12 +594,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
 
   const isMaximized = widget.maximized ?? false;
-  // Close the maximized FAB menu when the widget leaves the maximized state.
-  // Adjust state while rendering (see CLAUDE.md) rather than via an effect.
   const [prevIsMaximized, setPrevIsMaximized] = useState(isMaximized);
-  // The maximized controls hide off the top edge until the pointer comes near it.
   const [maxBarShown, setMaxBarShown] = useState(false);
-  // A running live tour keeps the bar out so its anchors stay clickable.
   const tourRunning = useTourRunning();
   const maxBarVisible = maxBarShown || tourRunning;
   if (isMaximized !== prevIsMaximized) {
@@ -754,16 +629,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       window.removeEventListener('pointerdown', onPointer);
     };
   }, [isMaximized]);
-  // View-only guests treat every widget as locked. The DashboardContext
-  // mutation guards already block writes — this just surfaces the locked
-  // state to all the existing UI affordances (drag, resize, gear, close).
   const isLocked = (widget.isLocked ?? false) || isActiveBoardReadOnly;
   const isPinned = widget.isPinned ?? false;
 
   const [pinnedHover, setPinnedHover] = useState(false);
-  // Adjust state while rendering to clear stale hover when the widget is
-  // unpinned — the blocker zones unmount without firing onPointerLeave, so
-  // re-pinning would otherwise leave the glyph stuck at full opacity.
   const [pinnedHoverWasPinned, setPinnedHoverWasPinned] = useState(isPinned);
   if (pinnedHoverWasPinned !== isPinned) {
     setPinnedHoverWasPinned(isPinned);
@@ -776,9 +645,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const pinnedTooltipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  // Per-mount fallback flag — used only when sessionStorage is unavailable
-  // (e.g. some private-browsing modes, SSR) so the tooltip is still capped at
-  // one show per mount instead of firing on every drag attempt.
   const pinnedTooltipShownThisMountRef = useRef(false);
 
   const maybeShowPinnedTooltip = useCallback(
@@ -791,7 +657,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           sessionStorage.setItem(PINNED_TOOLTIP_SESSION_KEY, 'true');
         }
       } catch {
-        // sessionStorage unavailable — fall back to a per-mount ref.
         alreadyShown = pinnedTooltipShownThisMountRef.current;
       }
       if (alreadyShown) return;
@@ -854,8 +719,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
 
   useEffect(() => {
-    // Invalidate cached strip nodes when they may be added/removed and cancel
-    // any pending hit-test if strips are no longer rendered.
     innerEdgeStripsCacheRef.current = null;
     if (!innerEdgeStripsActive && innerEdgeRafRef.current !== null) {
       cancelAnimationFrame(innerEdgeRafRef.current);
@@ -872,33 +735,16 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   }, []);
   const canScreenshot = !SCREENSHOT_BLACKLIST.includes(widget.type);
 
-  /**
-   * React events from a portal'd descendant (Modal, Dialog, etc.) bubble
-   * through the COMPONENT tree, not the DOM tree — even though the modal
-   * is rendered to `document.body`, its events still reach this widget's
-   * pointer handlers in the React tree. Without this guard, every click
-   * inside an open editor modal would trigger `bringToFront`, focus
-   * stealing, or worse on the host widget, making it look like the
-   * widget behind the modal was reacting to the user's modal clicks.
-   *
-   * We can't fix this at the modal layer by calling `stopPropagation` —
-   * that would also halt the underlying native DOM event, breaking
-   * window-level pointer listeners that legitimate drag handlers
-   * (e.g. the GL hotspot marker's `setPointerCapture` flow) rely on.
-   * Instead, ignore events whose target is inside a portal'd modal.
-   */
   const isFromPortaledOverlay = (e: React.PointerEvent): boolean => {
     const target =
       e.target instanceof Element
         ? e.target
         : ((e.target as Node).parentElement ?? null);
-    // Portalled dialogs and menus must not raise the host widget or start the long-press timer.
     return Boolean(target?.closest('[role="dialog"], [role="menu"]'));
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (isFromPortaledOverlay(e)) return;
-    // In group-building mode, toggle selection instead of normal behavior
     if (groupBuildMode) {
       e.stopPropagation();
       e.preventDefault();
@@ -909,11 +755,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       );
       return;
     }
-    // DO NOT stop propagation here, otherwise DashboardView misses 2-finger swipes
     bringToFront(widget.id);
-    // Explicitly focus the widget so it can receive keyboard events — but
-    // skip when the target is inside a contentEditable to avoid stealing
-    // focus mid-selection (which breaks cross-paragraph text highlighting).
     const targetEl =
       e.target instanceof Element ? e.target : (e.target as Node).parentElement;
     if (!targetEl?.closest('[contenteditable="true"]')) {
@@ -995,7 +837,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     [handleSnapToZone]
   );
 
-  // First click, tap or keypress of the day marks the widget used, for admin analytics.
   const stampUse = () => {
     const uid = auth.currentUser?.uid;
     const now = Date.now();
@@ -1011,40 +852,23 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     stampUse();
-    // Stop propagation if we're in an input to prevent global shortcuts
     const target = e.target as HTMLElement;
     const isInput =
       ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName || '') ||
       target?.isContentEditable;
 
-    // Keys from a portaled dialog bubble through the React tree but belong to that dialog.
     if (!(target instanceof Node && e.currentTarget.contains(target))) return;
 
     if (isInput) {
       if (e.key === 'Escape') {
-        // Must be called BEFORE blur(): blur() is synchronous, so the event would otherwise
-        // reach window after isTypingFieldActive() returns false → widget minimized.
-        // stopImmediatePropagation kills the native event at div#root so it never
-        // reaches document/window listeners. New modal Escape handlers that register on
-        // document should guard the widget-input case with isEscapeFromWidgetInput(e)
-        // for the path where a widget stops React propagation before we fire here.
         e.nativeEvent.stopImmediatePropagation();
-        e.stopPropagation(); // guards React synthetic tree against future ancestor onKeyDown
+        e.stopPropagation();
         target.blur();
       }
       return;
     }
 
-    // Keyboard Shortcuts for Focused Widget
     if (e.key === 'Escape' && !e.shiftKey && !e.altKey && !e.ctrlKey) {
-      // Locked widgets (per-widget lock OR read-only board): allow Esc to
-      // dismiss transient UI (annotation overlay, confirm dialog) but DO
-      // NOT mutate `widget.flipped` or `widget.minimized` — both would
-      // write through `updateWidget` and either render incorrectly for
-      // the locked viewer or sync back to the host's board.
-      // Exception: per-widget-locked (widget.isLocked only, not board-read-only)
-      // may close an already-open settings panel — otherwise the UI is stuck
-      // until the lock is removed or the page refreshes.
       if (isLocked) {
         if (showConfirm) {
           e.preventDefault();
@@ -1061,7 +885,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         }
         return;
       }
-      // NEW BEHAVIOR: Esc minimizes the widget (unless in sub-state like confirm or settings)
       e.preventDefault();
       e.stopPropagation();
       if (showConfirm) {
@@ -1077,7 +900,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     }
 
     if (e.key === 'Delete' && !e.shiftKey && !e.altKey && !e.ctrlKey) {
-      // NEW BEHAVIOR: Delete removes the widget (blocked for locked widgets)
       if (isLocked) return;
       e.preventDefault();
       e.stopPropagation();
@@ -1090,7 +912,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       return;
     }
 
-    // ALT Shortcuts
     if (e.altKey) {
       switch (e.key.toLowerCase()) {
         case 's': // Settings
@@ -1101,7 +922,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           handleCloseTools();
           break;
         case 'd': // Draw tool — isLocked (not isActiveBoardReadOnly) because
-          // annotation strokes are persisted to Firestore via onPathsChange
           if (isLocked) break;
           e.preventDefault();
           setIsAnnotating((prev) => !prev);
@@ -1119,7 +939,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         case 'p': // Pin/Unpin position
           if (isLocked) break;
           e.preventDefault();
-          e.stopPropagation(); // prevent DashboardView's global Alt+P handler from firing a second updateWidget
+          e.stopPropagation();
           if (!isPinned) setShowSnapMenu(false);
           updateWidget(widget.id, { isPinned: !isPinned });
           handleCloseTools();
@@ -1136,31 +956,20 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   };
 
   const handleDragStart = (e: React.PointerEvent) => {
-    // Same portal-events guard as `handlePointerDown` — see the comment
-    // there. The drag-surface is a React ancestor of any portal'd modal
-    // rendered from this widget, so React events bubble through it; without
-    // this check, dragging anywhere on an open editor modal would drag the
-    // host widget around in the dimmed background.
     if (isFromPortaledOverlay(e)) return;
     if (isMaximized) return;
     if (isLocked || isPinned) return;
 
-    // Don't drag if clicking interactive elements or resize handle
     const target = e.target as HTMLElement;
     const isInteractive = target.closest(DRAG_BLOCKING_SELECTOR);
     if (isInteractive) return;
 
-    // On touch/pen, also bail out if the target is inside a scrollable
-    // element so that native touch-scroll works within modals and panels.
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
       if (target.closest(SCROLLABLE_ELEMENTS_SELECTOR)) return;
     }
 
-    // Don't drag if annotating
     if (isAnnotating) return;
 
-    // Don't start a drag on a non-primary touch/pen pointer — if isPrimary is
-    // false another touch is already active, meaning this is a multi-touch gesture.
     if ((e.pointerType === 'touch' || e.pointerType === 'pen') && !e.isPrimary)
       return;
 
@@ -1170,20 +979,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       twoFingerLongPressTimer.current = null;
     }
 
-    // Close settings panel on drag start to prevent position desync
-    // (panel position is based on widget.x/y which don't update during DOM-level drag)
     if (widget.flipped) {
       markSettingsClosedByGesture(widget.id);
       updateWidget(widget.id, { flipped: false });
     }
 
-    // Prevent default browser behavior (like scroll or selection)
     e.preventDefault();
 
     setIsDragging(true);
-    // Initialize transient state. w/h seeded from the render-clamped size
-    // (see handleResizeStart) so a below-floor widget doesn't flash back to
-    // its raw stored size while the drag is in progress.
     dragState.current = {
       x: widget.x,
       y: widget.y,
@@ -1192,9 +995,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     };
     dragDistanceRef.current = 0;
 
-    // Collect group siblings for coordinated drag. Read the dashboard at
-    // event time via the getter — this shell no longer subscribes to it.
-    // A Ctrl+drag box selection moves together like a group, along with each member's own group.
     const boxIds = getBoxSelection();
     const isBoxDrag = boxIds.length > 1 && boxIds.includes(widget.id);
     const dashboardAtPointerDown = getCanvasState().activeDashboard;
@@ -1237,9 +1037,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       groupSiblingsRef.current = [];
     }
 
-    // A group drag mutates through per-frame leader updates plus one sibling
-    // batch at release. Snapshot once here and suppress the per-call records
-    // so a single Ctrl+Z restores the whole group.
     const isGroupDrag = groupSiblingsRef.current.length > 0;
     groupDragActiveRef.current = isGroupDrag;
     if (isGroupDrag) recordWidgetSnapshot();
@@ -1257,13 +1054,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const initialMouseX = e.clientX;
     const initialMouseY = e.clientY;
 
-    // Use pointer capture to ensure we get events even if pointer leaves the
-    // element. Listeners are attached to the capturing element (not window) so
-    // that an unmount mid-gesture detaches the DOM node and lets the listeners
-    // — along with their closures over dragState/groupSiblingsRef/etc. — get
-    // garbage-collected. Pointer capture redirects all subsequent
-    // pointermove/pointerup/pointercancel events to this element regardless of
-    // where the pointer goes, so window listeners are unnecessary.
     const targetElement = e.currentTarget as HTMLElement;
     try {
       targetElement.setPointerCapture(e.pointerId);
@@ -1273,9 +1063,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
     let dragAnimationFrame: number | null = null;
 
-    // Unmount-cleanup hook: clears DOM/module-level state that survives this
-    // component if the host is destroyed mid-gesture. Cleared in onPointerUp
-    // once the gesture completes normally.
     activeGestureCleanupRef.current = () => {
       if (dragAnimationFrame !== null) {
         cancelAnimationFrame(dragAnimationFrame);
@@ -1295,14 +1082,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     };
 
     const onPointerMove = (moveEvent: PointerEvent) => {
-      // Only process the same pointer that started the drag
       if (moveEvent.pointerId !== e.pointerId) return;
 
-      // Defensive: if the mouse button is no longer pressed, the pointerup we
-      // needed was missed (pointer capture silently dropped, event eaten by
-      // another element, etc.). Synthesize the teardown so the widget doesn't
-      // track the cursor every time it re-enters the drag-surface. Touch/pen
-      // don't expose `buttons` reliably and are covered by pointercancel.
       if (moveEvent.pointerType === 'mouse' && moveEvent.buttons === 0) {
         onPointerUp(moveEvent);
         return;
@@ -1313,8 +1094,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       }
 
       dragAnimationFrame = requestAnimationFrame(() => {
-        // If a second touch arrived mid-drag, freeze the widget and clear snap
-        // preview — wait for pointerup to commit/clean up normally.
         if (activeTouchCount.current > 1) {
           setSnapPreviewZone(null);
           snapPreviewZoneRef.current = null;
@@ -1327,9 +1106,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
             Math.pow(moveEvent.clientY - initialMouseY, 2)
         );
 
-        // Skip snap-to-edge detection for grouped widgets
         if (!hasGroup) {
-          // Edge Detection Threshold for Large Touch Panels
           const screenW = window.innerWidth;
           const screenH = window.innerHeight;
           const threshold = SNAP_LAYOUT_CONSTANTS.EDGE_THRESHOLD;
@@ -1365,17 +1142,11 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           }
         }
 
-        // Calculate movements relative to initial position, scaled by current zoom
         const deltaX = (moveEvent.clientX - initialMouseX) / zoom;
         const deltaY = (moveEvent.clientY - initialMouseY) / zoom;
 
-        // Clamp the leader to world bounds so widgets can't be dragged
-        // outside the area visible at ZOOM_MIN. Use resolvedW/resolvedH (not
-        // raw widget.w/widget.h) so a below-floor widget's world-bounds
-        // check matches the size it's actually rendered/dragged at.
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        // Alt (Option) moves freely, as in Slides.
         const guidesOn =
           !!guideOthers && !moveEvent.altKey && !snapPreviewZoneRef.current;
         const snapped = guidesOn
@@ -1409,7 +1180,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           );
         }
 
-        // OPTIMIZATION: If widget is not position-aware, update DOM directly and skip React render cycle
         if (!POSITION_AWARE_WIDGETS.has(widget.type) && windowRef.current) {
           windowRef.current.style.left = `${newX}px`;
           windowRef.current.style.top = `${newY}px`;
@@ -1423,12 +1193,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           updateWidget(widget.id, { x: newX, y: newY });
         }
 
-        // Move group siblings via direct DOM manipulation, each clamped to
-        // world bounds independently of the leader so a sibling near the edge
-        // doesn't drag the whole group off-camera. The DOM write is the
-        // fast path for re-render-free frames; the override write is the
-        // correctness path so siblings render at the right spot even when
-        // React re-renders mid-drag (bringToFront, server sync, etc.).
         if (groupSiblingsRef.current.length > 0) {
           groupDragDeltaRef.current = { x: deltaX, y: deltaY };
           const live = new Map([[widget.id, { x: newX, y: newY }]]);
@@ -1490,7 +1254,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         setSnapPreviewZone(null);
         snapPreviewZoneRef.current = null;
       } else {
-        // Commit final position if using direct DOM manipulation
         if (
           !POSITION_AWARE_WIDGETS.has(widget.type) &&
           dragState.current &&
@@ -1505,13 +1268,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         }
       }
 
-      // Commit group sibling positions via batch update — clamp each sibling
-      // to world bounds independently so a sibling near the edge stays inside
-      // even if the leader's delta would have pushed it past. Clear each
-      // sibling's transient override explicitly after the commit so the next
-      // render uses the freshly-committed widget.x/y (or, on a read-only
-      // board where updateWidgets no-ops, snaps back to the pre-drag prop
-      // value — a visible, "loud" failure instead of a stale override).
       if (groupSiblingsRef.current.length > 0) {
         const { x: deltaX, y: deltaY } = groupDragDeltaRef.current;
         const vw = window.innerWidth;
@@ -1539,16 +1295,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       }
       groupDragActiveRef.current = false;
 
-      // Gesture finished normally — disarm the unmount cleanup.
       activeGestureCleanupRef.current = null;
     };
 
-    // Defensive: if pointer capture is dropped mid-gesture (browser-specific:
-    // DOM mutations under the captured element, focus changes, OS interrupts,
-    // overlapping hit surfaces from a sibling widget), our pointerup listener
-    // on targetElement may never fire because subsequent pointer events stop
-    // routing here. Treat lost capture as the end of the gesture and run the
-    // same teardown as pointerup.
     const onLostPointerCapture = (lostEvent: PointerEvent) => {
       if (lostEvent.pointerId !== e.pointerId) return;
       onPointerUp(lostEvent);
@@ -1560,23 +1309,17 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     targetElement.addEventListener('lostpointercapture', onLostPointerCapture);
   };
 
-  /** Inner edge drag zones sit on top of widget content. Before starting a drag,
-   *  check whether an interactive element (button, input, contenteditable, etc.)
-   *  exists beneath the overlay. If so, pass the event through instead of dragging. */
   const handleInnerDragStart = (e: React.PointerEvent) => {
     const overlayEl = e.currentTarget as HTMLElement;
     const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
     for (const el of elementsAtPoint) {
       if (el === overlayEl) continue;
-      // Iframes and canvases (e.g. embed or drawing widgets) often fill the
-      // entire container — the drag handle must take priority over them.
       if (el instanceof HTMLIFrameElement || el instanceof HTMLCanvasElement)
         continue;
       if (
         el.matches?.(INTERACTIVE_ELEMENTS_SELECTOR) ||
         el.closest?.(INTERACTIVE_ELEMENTS_SELECTOR)
       ) {
-        // Let the click fall through to the interactive element beneath
         overlayEl.style.pointerEvents = 'none';
         requestAnimationFrame(() => {
           overlayEl.style.pointerEvents = '';
@@ -1594,13 +1337,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   ) => {
     if (isMaximized) return;
     if (isLocked || isPinned) return;
-    if (widget.groupId) return; // Grouped widgets use GroupBoundingBox for coordinated resize
+    if (widget.groupId) return;
 
-    // Check if an interactive element exists beneath this resize overlay.
-    // If so, let the event pass through to the interactive element instead of resizing.
-    // Skipped when the click is in the near-corner priority zone (overhang +
-    // RESIZE_PRIORITY_INSET inside on the relevant edges), so widgets that
-    // place buttons flush to the edge can't steal the resize gesture.
     const resizeEl = e.currentTarget as HTMLElement;
     const windowEl = windowRef.current;
     let inPriorityZone = false;
@@ -1624,9 +1362,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       const elementsAtPoint = document.elementsFromPoint(e.clientX, e.clientY);
       for (const el of elementsAtPoint) {
         if (el === resizeEl) continue;
-        // Iframes, canvases, and contentEditable elements (e.g. embed, drawing,
-        // or text widgets) often fill the entire container — the resize handle
-        // must take priority over them.
         if (el instanceof HTMLIFrameElement || el instanceof HTMLCanvasElement)
           continue;
         if (el instanceof HTMLElement && el.isContentEditable) continue;
@@ -1634,8 +1369,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           el.matches?.(RESIZE_PASSTHROUGH_SELECTOR) ||
           el.closest?.(RESIZE_PASSTHROUGH_SELECTOR)
         ) {
-          // Temporarily remove pointer-events so the browser dispatches
-          // the subsequent click to the interactive element beneath.
           resizeEl.style.pointerEvents = 'none';
           requestAnimationFrame(() => {
             resizeEl.style.pointerEvents = '';
@@ -1654,18 +1387,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       twoFingerLongPressTimer.current = null;
     }
 
-    // Close settings panel on resize start to prevent position desync
     if (widget.flipped) {
       markSettingsClosedByGesture(widget.id);
       updateWidget(widget.id, { flipped: false });
     }
 
     setIsResizing(true);
-    // Initialize transient state. Seed w/h from the render-clamped size
-    // (resolvedW/resolvedH), not raw widget.w/widget.h — for a widget stored
-    // below its explicit min-size floor, the box is already visually
-    // rendered at the clamped size, and seeding from the raw stored size
-    // would desync the resize math from what's on screen (dead handles).
     dragState.current = {
       x: widget.x,
       y: widget.y,
@@ -1680,11 +1407,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const startY = e.clientY;
     const startPosX = widget.x;
     const startPosY = widget.y;
-    // dragState.current.w/h are seeded from the render-clamped size above
-    // (not the raw stored widget.w/h), so a below-floor widget's floor/raw
-    // difference alone would make the final commit check below look like a
-    // real change even on a plain click with zero movement. Track whether
-    // any pointermove actually fired and require it before committing.
     let hasMoved = false;
 
     const resizeDashboard = alignmentGuides
@@ -1710,10 +1432,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           : null,
     };
 
-    // See handleDragStart for the rationale: pointer capture routes all
-    // subsequent pointer events to this element, and attaching listeners here
-    // (not on window) lets an unmount mid-resize clean up the closures via
-    // normal DOM-node garbage collection.
     const targetElement = e.currentTarget as HTMLElement;
     try {
       targetElement.setPointerCapture(e.pointerId);
@@ -1723,9 +1441,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
     let resizeAnimationFrame: number | null = null;
 
-    // Unmount-cleanup hook: clears global body class and pending RAF if the
-    // host component is destroyed mid-resize. Cleared in onPointerUp once the
-    // gesture completes normally.
     activeGestureCleanupRef.current = () => {
       if (resizeAnimationFrame !== null) {
         cancelAnimationFrame(resizeAnimationFrame);
@@ -1738,10 +1453,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const onPointerMove = (moveEvent: PointerEvent) => {
       if (moveEvent.pointerId !== e.pointerId) return;
 
-      // Defensive: see handleDragStart's onPointerMove. If the mouse button is
-      // no longer pressed, the pointerup we needed was missed; synthesize the
-      // teardown so the widget doesn't resize every time the cursor re-enters
-      // the resize handle.
       if (moveEvent.pointerType === 'mouse' && moveEvent.buttons === 0) {
         onPointerUp(moveEvent);
         return;
@@ -1801,21 +1512,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           }
         }
 
-        // Clamp the resize result inside world bounds: pin the top-left
-        // first, then clip the right/bottom edges if they'd overshoot. The
-        // 150/100 size floors are themselves capped by the available world
-        // space — on a pathologically tiny viewport (or a widget pinned to
-        // the world edge) the floor would otherwise re-expand the widget
-        // back outside the world rectangle.
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const clamped = clampWidgetToWorld(newX, newY, newW, newH, vw, vh);
-        // West/north resize past a world boundary: clampWidgetToWorld pulls
-        // newX/newY back inside, but the unmodified width/height would then
-        // push the *opposite* edge outward (e.g. dragging the west handle
-        // west past minX would silently move the east edge east). Shrink
-        // the dimension by the same amount the top-left was pulled so the
-        // anchored edge stays put.
         if (direction.includes('w')) newW -= clamped.x - newX;
         if (direction.includes('n')) newH -= clamped.y - newY;
         newX = clamped.x;
@@ -1843,7 +1542,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           );
         }
 
-        // OPTIMIZATION: If widget is not position-aware, update DOM directly and skip React render cycle
         if (!POSITION_AWARE_WIDGETS.has(widget.type) && windowRef.current) {
           windowRef.current.style.width = `${newW}px`;
           windowRef.current.style.height = `${newH}px`;
@@ -1892,10 +1590,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         // Ignore capture release errors
       }
 
-      // Commit final position/size if using direct DOM manipulation. Requires
-      // hasMoved — dragState.current.w/h are seeded from the render-clamped
-      // size, which alone would look like a change for a below-floor widget
-      // even on a plain click that never actually resized anything.
       if (
         !POSITION_AWARE_WIDGETS.has(widget.type) &&
         dragState.current &&
@@ -1913,13 +1607,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         });
       }
 
-      // Gesture finished normally — disarm the unmount cleanup.
       activeGestureCleanupRef.current = null;
     };
 
-    // Defensive: see handleDragStart for the rationale. If pointer capture is
-    // dropped mid-resize, run the same teardown as pointerup so the widget
-    // doesn't stay in a "follow the cursor" state after the user releases.
     const onLostPointerCapture = (lostEvent: PointerEvent) => {
       if (lostEvent.pointerId !== e.pointerId) return;
       onPointerUp(lostEvent);
@@ -1931,8 +1621,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     targetElement.addEventListener('lostpointercapture', onLostPointerCapture);
   };
 
-  // Force 100% opacity when spotlighted so it stands out against the dimming overlay
-  // This prevents the "dimmed text" issue reported by users.
   const resizeCornerRadiusPx = parseFloat(
     WINDOW_RADIUS_PX[globalStyle.windowBorderRadius] ?? WINDOW_RADIUS_PX['2xl']
   );
@@ -1944,21 +1632,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
   const handleWidgetClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    // In group-building mode, selection is handled by handlePointerDown — skip click logic
     if (groupBuildMode) return;
-    // Avoid triggering when clicking interactive elements
     const target = e.target as HTMLElement;
     const isInteractive = target.closest(INTERACTIVE_ELEMENTS_SELECTOR);
     if (isInteractive) return;
-    // Subtrees marked data-no-drag manage their own pointer interactions
-    // (e.g. SMART Notebook's PageEditor canvas — select/draw/erase). Bubbling
-    // clicks from those would otherwise flip the widget's floating toolbar
-    // on every pointerup inside the editor, which is visually distracting
-    // and easy to mistake for a UI bug. The widget still comes to front via
-    // handlePointerDown's bringToFront, just without toggling the toolbar.
     if (target.closest('[data-no-drag="true"]')) return;
 
-    // Only toggle tools if it wasn't a drag (less than the threshold movement)
     if (!isEditingTitle && dragDistanceRef.current < DRAG_CLICK_THRESHOLD_PX) {
       if (showTools) {
         handleCloseTools();
@@ -1969,14 +1648,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     dragDistanceRef.current = 0;
   };
 
-  // TOOL MENU POSITIONING
-  // useLayoutEffect runs synchronously after the DOM is mutated but before paint,
-  // guaranteeing offsetHeight/offsetWidth are final when we read them.
-  // position:fixed is required from the start so that offsetWidth is measured
-  // as shrink-to-fit content width. Without it the element is position:static
-  // inside document.body and offsetWidth equals the full viewport width, which
-  // makes the centering formula produce a wildly negative idealLeft value that
-  // gets clamped to the left margin on every first/re-selection.
   const [snapMenuStyle, setSnapMenuStyle] = useState<React.CSSProperties>({
     position: 'fixed',
     visibility: 'hidden',
@@ -1987,16 +1658,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     visibility: 'hidden',
   });
 
-  // Stable ref to the latest updatePosition fn — lets the board-pan listener
-  // always call the current version without being in its dependency array.
   const updatePositionRef = useRef<(() => void) | null>(null);
 
-  // Widget-local floating toolbar reservation (e.g. TextWidget's rich-text
-  // toolbar). When set, this tool menu flips to the opposite side of the
-  // widget so the two toolbars don't overlap. The reserved footprint
-  // (height + gap) is subtracted from that side's available space, and — if
-  // this tool menu is forced onto the same side — it is offset past that
-  // footprint so the two stack instead of overlapping.
   const toolbarReservationRef = useRef<{
     side: 'above' | 'below';
     height: number;
@@ -2031,14 +1694,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         const effectiveHeight = rect.height;
         const effectiveBottom = effectiveTop + effectiveHeight;
 
-        // Vertical: prefer above; flip below only when space above is tight AND
-        // there is room below. If neither side fits, pick whichever has more space
-        // and clamp to keep the toolbar on-screen.
-        // If the widget has reserved a side for its own floating toolbar
-        // (e.g. TextWidget's formatting toolbar), prefer the opposite side
-        // so the two don't overlap. The reserved footprint is subtracted from
-        // that side's available space, and — if this tool menu is forced onto
-        // the same side — it is offset past that footprint so the two stack.
         const reservation = toolbarReservationRef.current;
         const reservedAbove =
           reservation?.side === 'above'
@@ -2069,7 +1724,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           Math.min(rawTopPos, window.innerHeight - menuHeight - MARGIN)
         );
 
-        // Horizontal: center on widget, clamp so toolbar never overflows viewport
         const idealLeft = effectiveLeft + effectiveWidth / 2 - menuWidth / 2;
         const clampedLeft = Math.max(
           MARGIN,
@@ -2093,8 +1747,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         window.removeEventListener('resize', updatePosition);
       };
     } else {
-      // Keep position:fixed on reset so offsetWidth measures content width
-      // (not viewport width) the next time the toolbar opens.
       setMenuStyle({ position: 'fixed', visibility: 'hidden' });
     }
     return undefined;
@@ -2125,28 +1777,23 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         const menuHeight = menuEl.offsetHeight;
         const menuWidth = menuEl.offsetWidth;
 
-        // Ideal position: Centered below the button
-        const idealTop = buttonRect.bottom + 8; // 8px gap
+        const idealTop = buttonRect.bottom + 8;
         const idealLeft =
           buttonRect.left + buttonRect.width / 2 - menuWidth / 2;
 
-        // Vertical boundary checks
         const spaceBelow = window.innerHeight - buttonRect.bottom;
         const spaceAbove = buttonRect.top;
 
         let clampedTop = idealTop;
-        // If it doesn't fit below, and there's more room above, flip it above
         if (spaceBelow < menuHeight + MARGIN && spaceAbove > spaceBelow) {
           clampedTop = buttonRect.top - menuHeight - 8;
         }
 
-        // Clamp vertically to viewport
         clampedTop = Math.max(
           MARGIN,
           Math.min(clampedTop, window.innerHeight - menuHeight - MARGIN)
         );
 
-        // Clamp horizontally to viewport
         const clampedLeft = Math.max(
           MARGIN,
           Math.min(idealLeft, window.innerWidth - menuWidth - MARGIN)
@@ -2181,8 +1828,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     return () => window.removeEventListener('board-pan', handlePan);
   }, [showSnapMenu]);
 
-  // Reposition the tool menu on board pan without subscribing to panOffset in
-  // context (which would cause every widget to re-render on every pan frame).
   useEffect(() => {
     if (!showTools) return;
     const handlePan = () => updatePositionRef.current?.();
@@ -2190,9 +1835,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     return () => window.removeEventListener('board-pan', handlePan);
   }, [showTools]);
 
-  // Listen for widget-local toolbar reservations so this tool menu can flip
-  // to the opposite side of (not overlap) a widget's own floating toolbar
-  // (e.g. TextWidget). Only reservations for this widget's id are honored.
   useEffect(() => {
     const widgetId = widget.id;
     const handleReservation = (e: Event) => {
@@ -2242,33 +1884,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       if (widgetId !== widget.id || shiftKey) return;
 
       if (key === 'Escape') {
-        // Intentional structural divergence from handleKeyDown's Escape block:
-        // handleKeyDown uses an outer `if (isLocked) { ... return }` guard that
-        // groups all locked-widget cases together. Here the same logic is expressed
-        // as inline per-branch guards (`&& !isActiveBoardReadOnly`, `else if (!isLocked)`)
-        // because handleCustomKeyboard has no preventDefault/stopPropagation to call.
-        // If you add a new Escape branch here, mirror it in handleKeyDown and vice-versa.
         if (showConfirm) {
           setShowConfirm(false);
         } else if (!consumeSettingsJustClosed(widget.id)) {
-          // Wrapped (rather than an early empty `else if` branch) so a new
-          // sub-case added below is mechanically guarded by the ref check —
-          // SettingsPanel's own Escape handler already closed the panel in
-          // this same keydown dispatch (see the ref's declaration comment)
-          // when justClosedSettingsRef.current is true, so nothing here
-          // should run in that case. A plain `&&` on just the widget.flipped
-          // branch would instead fall through to the minimize branch, which
-          // is worse than the original redundant write this ref prevents.
           if (widget.flipped && !isActiveBoardReadOnly) {
-            // Allow closing an already-open settings panel for per-widget-locked
-            // widgets; isActiveBoardReadOnly blocks all writes on shared boards.
             updateWidget(widget.id, { flipped: false });
           } else if (isAnnotating) {
             setIsAnnotating(false);
           } else if (!isLocked) {
-            // A minimized widget renders at opacity 0, so an Escape the
-            // teacher didn't mean as "put this away" looks like the widget
-            // vanished. Say where it went and offer one click back.
             updateWidget(widget.id, { minimized: true, flipped: false });
             addToast(t('widgetWindow.minimizedToast'), 'info', {
               label: t('widgetWindow.undo'),
@@ -2324,16 +1947,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const longPressMoved = useRef(0);
   const activeTouchCount = useRef(0);
 
-  // Guards the two long-press setTimeouts below: if the widget is removed
-  // (Firestore-driven delete, dashboard switch, admin force-remove) while a
-  // touch is still held down, onPointerUp never runs — the host node has
-  // already detached — so nothing clears the pending timer. Without this
-  // flag the stale callback later fires takeScreenshot()/setIsAnnotating()
-  // and closes tools (setSelectedWidgetId(null)) against whatever the app
-  // is doing by the time it fires. This ref is only ever written here (by
-  // the unmount effect) and only ever read in the timer callbacks below, so
-  // it doesn't need the activeGestureCleanupRef-style indirection those
-  // gestures use.
   const isUnmountedRef = useRef(false);
   useEffect(() => {
     return () => {
@@ -2342,10 +1955,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   }, []);
 
   const handleWidgetPointerDown = (e: React.PointerEvent) => {
-    // Same portal-events guard as `handlePointerDown` — see the comment
-    // there. A modal click bubbling through the React tree should not
-    // start the long-press screenshot timer or the 2-finger annotation
-    // gesture on the widget that hosts the modal.
     if (isFromPortaledOverlay(e)) return;
     stampUse();
     if (e.pointerType !== 'mouse') {
@@ -2354,11 +1963,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       const target = e.target as HTMLElement;
       if (target.closest(TOUCH_GESTURE_BLOCKING_SELECTOR)) return;
 
-      // 2-Finger Long-Press (~600ms) → Toggle annotation draw mode
       if (activeTouchCount.current === 2) {
-        // Cancel any pending 1-finger long press since we now have 2 fingers
         clearLongPressTimer();
-        // Start a 2-finger long press timer
         twoFingerLongPressTimer.current = setTimeout(() => {
           twoFingerLongPressTimer.current = null;
           if (isUnmountedRef.current) return;
@@ -2369,7 +1975,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         }, 600);
       }
 
-      // 1-Finger Long-Press (Screenshot)
       if (activeTouchCount.current === 1) {
         longPressStartPos.current = { x: e.clientX, y: e.clientY };
         longPressMoved.current = 0;
@@ -2406,20 +2011,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   const handleWidgetPointerUp = () => {
     activeTouchCount.current = Math.max(0, activeTouchCount.current - 1);
     clearLongPressTimer();
-    // Cancel 2-finger long press if either finger lifts before threshold
     if (activeTouchCount.current < 2 && twoFingerLongPressTimer.current) {
       clearTimeout(twoFingerLongPressTimer.current);
       twoFingerLongPressTimer.current = null;
     }
   };
 
-  // Fallback to widget state if not dragging/resizing or if position-aware.
-  // dragState is a performance ref updated in pointer handlers; reading it
-  // during render to derive position is the intended pattern (direct DOM
-  // manipulation path). The react-hooks/refs disable comments in this block
-  // silence false positives that cascade from the "adjust state while
-  // rendering" latch above — the original code was exempt before that latch
-  // was added because the React Compiler's analysis took a different path.
   /* eslint-disable react-hooks/refs */
   const shouldUseDragState =
     (isDragging || isResizing) &&
@@ -2534,8 +2131,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           style={{
             position: 'absolute',
             top: 6,
-            // Offset to the right of the group indicator dot when the widget
-            // is in a group, so both indicators are visible side-by-side.
             left: isInGroup ? 22 : 6,
             opacity: pinnedHover ? 1 : 0.4,
             transition: 'opacity 150ms ease-out',
@@ -2810,7 +2405,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 onClearAll={() => {
                   if (pageAnnotationHost) {
                     pageAnnotationHost.clearAll();
-                    // Window strokes drawn before the page host took over aren't shown, so clear them too.
                     if (widget.annotation?.paths?.length) {
                       updateWidget(widget.id, {
                         annotation: { ...widget.annotation, paths: [] },
@@ -3095,7 +2689,6 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       {/* Maximized top bar: restore + a kebab with the actions still useful
           full-screen. It slides down near the top edge so content stays full-bleed. */}
       {isMaximized && !maxBarVisible && !showMaxMenu && (
-        // Tappable handle: touches on full-bleed content (iframes) never reach the window listener.
         <button // no-tour-anchor: hover handle that only appears on a maximized widget
           type="button"
           aria-label={t('widgetWindow.showControls')}
@@ -3307,13 +2900,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                     if (e.key === 'Enter' && !isImeComposing(e)) saveTitle();
                     if (e.key === 'Escape') {
                       setTempTitle(widget.customTitle ?? title);
-                      // Set the cancellation flag BEFORE calling setIsEditingTitle —
-                      // the state update unmounts the input, which fires onBlur on
-                      // the stale saveTitle (still holding the typed tempTitle).
-                      // The flag is read synchronously in saveTitle to skip the write.
                       isCancellingTitleRef.current = true;
                       setIsEditingTitle(false);
-                      // data-widget-portal="" on the input is the reliable guard; stopImmediatePropagation is defence-in-depth for non-modal window listeners.
                       e.nativeEvent.stopImmediatePropagation();
                     }
                     e.stopPropagation();

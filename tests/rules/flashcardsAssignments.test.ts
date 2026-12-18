@@ -1,6 +1,3 @@
-// Firestore security-rules regression for Flashcards PR 3 (sessions + progress).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -291,8 +288,6 @@ describe('flashcard_sessions', () => {
         )
       )
     );
-    // The Ended channel adds orderBy + limit; both need a matching doc in the
-    // result set, because an empty result never reaches the rule at all.
     await seed(
       'flashcard_sessions/session-2',
       session({
@@ -363,8 +358,6 @@ describe('flashcard_sessions', () => {
   });
 
   it('keeps a roster-targeted session off the open collection', async () => {
-    // classIds is empty when a teacher targets a roster or group; those
-    // students arrive through their student_assignments pointer.
     await seed(SESSION_PATH, session({ classIds: [], classId: '' }));
     const outsiderDb = asStudent(OUTSIDER_UID, ['class-z']);
     await assertFails(getDoc(doc(outsiderDb, SESSION_PATH)));
@@ -704,7 +697,6 @@ describe('flashcard_sessions progress', () => {
   it('lets a submitted student raise their results tab-away count and lock, never lower or unlock', async () => {
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
-    // Before submitting, the guard fields are not the student's to write.
     await seed(progressPath, progress());
     await assertFails(
       updateDoc(doc(studentDb, progressPath), { resultsTabWarnings: 1 })
@@ -747,7 +739,6 @@ describe('flashcard_sessions progress', () => {
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
     const ref = doc(studentDb, progressPath);
     const now = Date.now();
-    // A future number is refused; a previous client's stamp from a day back lands.
     await assertFails(
       setDoc(ref, progress({ attemptStartedAt: now + 5 * 60_000 }))
     );
@@ -775,7 +766,6 @@ describe('flashcard_sessions progress', () => {
       setDoc(ref, { attemptStartedAt: deleteField() }, { merge: true })
     );
     await assertFails(setDoc(ref, { attemptStartedAt: now }, { merge: true }));
-    // A previous client's ms start near the server's time still lands once.
     await seed(progressPath, progress());
     await assertSucceeds(
       setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
@@ -793,7 +783,6 @@ describe('flashcard_sessions progress', () => {
     await assertFails(setDoc(ref, { handRaisedAt: 'up' }, { merge: true }));
     await assertFails(setDoc(ref, { completedAttempts: 0 }, { merge: true }));
     await assertFails(setDoc(ref, { forcedSubmit: 'time' }, { merge: true }));
-    // The teacher may lower the hand and nothing else.
     await assertSucceeds(
       updateDoc(doc(studentDb, progressPath), { handRaisedAt: now })
     );
@@ -829,7 +818,6 @@ describe('flashcard_sessions progress', () => {
       setDoc(ref, { checkLog: answer, lastActiveAt: 2 }, { merge: true })
     );
     await assertSucceeds(getDoc(ref));
-    // A teacher's Unlock clears the start; answers wait for a fresh stamp.
     await seed(progressPath, progress({ checkLog: answer }));
     await assertFails(setDoc(ref, { lastActiveAt: 3 }, { merge: true }));
     await assertSucceeds(
@@ -839,7 +827,6 @@ describe('flashcard_sessions progress', () => {
         { merge: true }
       )
     );
-    // A previous client never stamps an unlimited-time student, so their pointer lets answers through.
     const pointerPath = `student_assignments/${STUDENT_UID}/items/session-1`;
     const pointer = (timeMultiplier: number | string) => ({
       kind: 'flashcards',
@@ -859,7 +846,6 @@ describe('flashcard_sessions progress', () => {
     await assertSucceeds(
       setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
     );
-    // Without a time limit, answers need no start.
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     await seed(progressPath, progress());
     await assertSucceeds(
@@ -879,21 +865,17 @@ describe('flashcard_sessions progress', () => {
       outcome: 'returned',
     };
     const open2 = { leftAt: 300, attempt: 0 };
-    // A first write may start the log with one exit, never more.
     await assertFails(
       setDoc(ref, progress({ tabExits: [open1, { leftAt: 150, attempt: 0 }] }))
     );
     await assertFails(setDoc(ref, progress({ tabExits: [{ leftAt: 'x' }] })));
     await assertFails(setDoc(ref, progress({ tabExits: { 0: open1 } })));
     await assertSucceeds(setDoc(ref, progress({ tabExits: [open1] })));
-    // Other progress still saves beside the log.
     await assertSucceeds(setDoc(ref, { studyMs: 5 }, { merge: true }));
-    // The pop-out tab closes the open exit, on a write of its own.
     await assertSucceeds(updateDoc(ref, { tabExits: [closed1] }));
     await assertSucceeds(
       setDoc(ref, { tabExits: [closed1, open2] }, { merge: true })
     );
-    // Earlier entries never change and the log never shrinks.
     await assertFails(
       setDoc(
         ref,
@@ -927,10 +909,8 @@ describe('flashcard_sessions progress', () => {
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
     const ref = doc(studentDb, progressPath);
-    // No pointer subset: a subset can't be invented, but clearing is fine.
     await assertFails(setDoc(ref, progress({ cardSubset: ['card-1'] })));
     await assertSucceeds(setDoc(ref, progress({ cardSubset: null })));
-    // Another teacher's pointer can't supply the subset.
     await seed(`student_assignments/${STUDENT_UID}/items/session-1`, {
       kind: 'quiz',
       sessionId: 'session-1',
@@ -954,7 +934,6 @@ describe('flashcard_sessions progress', () => {
     await assertSucceeds(
       setDoc(ref, { cardSubset: ['card-1', 'card-2'] }, { merge: true })
     );
-    // Later writes carry it through unchanged.
     await assertSucceeds(setDoc(ref, { studyMs: 5 }, { merge: true }));
   });
 

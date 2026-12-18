@@ -4,8 +4,6 @@ import { buildAssignmentRosterRows } from '@/utils/buildAssignmentRosterRows';
 import type { AssignmentPseudonymMaps } from '@/hooks/useAssignmentPseudonyms';
 import type { ClassRoster, Student } from '@/types';
 
-// Minimal stub matching how the app's translation calls are shaped here:
-// t(key, { defaultValue, ...interpolations }).
 const t = ((_key: string, opts?: Record<string, unknown>) => {
   const defaultValue = (opts?.defaultValue as string) ?? '';
   return defaultValue.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => {
@@ -140,8 +138,6 @@ describe('buildAssignmentRosterRows', () => {
     const sso = makeStudent({ id: 's1', classLinkSourcedId: 'SID-1' });
     const roster = makeRoster({ students: [sso] });
     const pseudonyms = emptyMaps();
-    // Deliberately populate ONLY the assignmentPseudonym-keyed maps to prove
-    // the mini-app branch doesn't fall back to the studentUid ones.
     pseudonyms.targetRefKeyByAssignmentPseudonym.set(
       'pseudo-1',
       'classlink:SID-1'

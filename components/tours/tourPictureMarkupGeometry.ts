@@ -1,10 +1,7 @@
-// Shared sizes for markup over step pictures, used by the read-only layer and the editor.
-/** Line width, number size and arrowhead as fractions of the picture's longer side. */
 export const MARKUP_STROKE = 0.005;
 export const MARKUP_BADGE = 0.022;
 export const MARKUP_HEAD = 0.025;
 
-/** An arrowhead's three corners, pointing from (x1, y1) to (x2, y2), in picture pixels. */
 export function arrowHead(
   x1: number,
   y1: number,

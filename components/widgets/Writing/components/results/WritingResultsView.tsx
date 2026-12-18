@@ -1,4 +1,3 @@
-// The Writing results face, laid out like Quiz's: summary, distribution, a Students drill-down and the grader in the footer.
 import { Spinner } from '@/components/common/Spinner';
 import React, { useMemo, useState } from 'react';
 import {
@@ -59,19 +58,14 @@ export interface WritingResultsViewProps {
   error: boolean;
   onBack: () => void;
   onGrade: (studentUid: string) => void;
-  /** Export to Sheets; absent in harness pages. */
   sheet?: ResultsSheetExport;
   canExport?: boolean;
-  /** The assignment page's Students / Results switch; replaces the Results pill. */
   pageViews?: React.ReactNode;
-  /** Per-student Show / Hide / Follow class; the controls render only when provided. */
   resultsActions?: StudentResultsActions;
-  /** Return or Return for revision from a student's menu. */
   onReturn?: (studentUid: string, revise: boolean) => Promise<void>;
   addToast?: (message: string, type?: Toast['type']) => void;
 }
 
-// Writing has no answer key: a student sees their score, or their score and your feedback.
 const WRITING_RESULTS_LEVELS: ShowResultsLevel[] = [
   { id: 'score-only', title: 'Score only' },
   { id: 'score-and-responses', title: 'Score & Feedback' },
@@ -100,7 +94,6 @@ const checkboxStyle = {
 } as const;
 const noToast = (): void => undefined;
 
-/** The bulk bar's view of a Writing row: submitted work counts as finished. */
 const bulkResponse = (r: WritingResultRow): QuizResponse => ({
   studentUid: r.studentUid,
   joinedAt: r.response?.startedAt ?? 0,
@@ -131,7 +124,6 @@ const collator = new Intl.Collator(undefined, {
 });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The returned score as a whole percent, or null when there is none to count. */
 const percentOf = (row: WritingResultRow): number | null => {
   const g = row.response?.grade;
   if (!g || g.excused || typeof g.pointsAwarded !== 'number') return null;
@@ -181,7 +173,6 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
     gradable.find((r) => r.state === 'turned-in') ??
     gradable[0];
 
-  // Numbered in roster order, so "Student 3" is the same student on every screen.
   const masked = useMemo(
     () => new Map(rows.map((r, i) => [r.studentUid, `Student ${i + 1}`])),
     [rows]

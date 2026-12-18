@@ -34,7 +34,6 @@ interface StudioCanvasProps {
   tools: CanvasTools;
   setId: string;
   preset: DevicePreset;
-  /** Deletes a step with the Studio's undo toast (callout toolbar). */
   onDeleteStep?: (id: string) => void;
 }
 
@@ -44,7 +43,6 @@ const TOOL_ICONS: Record<DrawShape, typeof Square> = {
   polygon: Hexagon,
 };
 
-/** The Studio canvas: the real stage at the preset's true size, with the edit layer on top. */
 export const StudioCanvas: React.FC<StudioCanvasProps> = ({
   state,
   tools,
@@ -250,7 +248,6 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
       ref={attachRoot}
       data-gl-studio-canvas=""
       data-editing-step={editingStepId ?? undefined}
-      // Focusable so Enter, arrows and Tab can place, nudge and cycle steps.
       tabIndex={0}
       role="application"
       aria-label={t('glStudio.canvasLabel')}

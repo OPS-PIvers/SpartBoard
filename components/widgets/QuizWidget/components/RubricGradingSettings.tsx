@@ -1,4 +1,3 @@
-// Gear menu on the rubric grading panel: the teacher's saved grading preferences.
 import React, { useRef, useState } from 'react';
 import { Settings } from 'lucide-react';
 import type { RubricLevelOrder } from '@/types';

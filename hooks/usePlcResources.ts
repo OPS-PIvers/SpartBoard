@@ -17,18 +17,8 @@ import { PlcResource, PlcResourceKind, PlcResourceScope } from '@/types';
 import { logError } from '@/utils/logError';
 
 const PLC_RESOURCES_COLLECTION = 'plc_resources';
-// Cap on the admin-mode whole-collection listen. The member-mode queries are
-// already scoped (scope=='all' / plcIds array-contains), but the admin
-// curation list reads ALL /plc_resources, so bound it to avoid streaming an
-// unbounded collection. `orderBy('createdAt','desc')` keeps the truncation
-// deterministic (the newest N) and matches the existing newest-first sort;
-// 500 is comfortably above the real-world resource count for a single
-// district.
 const ADMIN_RESOURCES_LIMIT = 500;
 
-// ---------------------------------------------------------------------------
-// Input type for creating a resource (server-stamped fields omitted)
-// ---------------------------------------------------------------------------
 export interface CreatePlcResourceInput {
   kind: PlcResourceKind;
   title: string;
@@ -38,9 +28,6 @@ export interface CreatePlcResourceInput {
   plcIds: string[];
 }
 
-// ---------------------------------------------------------------------------
-// Admin mode result
-// ---------------------------------------------------------------------------
 interface UsePlcResourcesAdminResult {
   resources: PlcResource[];
   loading: boolean;
@@ -53,18 +40,12 @@ interface UsePlcResourcesAdminResult {
   deleteResource: (id: string) => Promise<void>;
 }
 
-// ---------------------------------------------------------------------------
-// PLC member mode result
-// ---------------------------------------------------------------------------
 interface UsePlcResourcesMemberResult {
   resources: PlcResource[];
   loading: boolean;
   error: Error | null;
 }
 
-// ---------------------------------------------------------------------------
-// Overloads
-// ---------------------------------------------------------------------------
 export function usePlcResources(opts: {
   asAdmin: true;
 }): UsePlcResourcesAdminResult;
@@ -75,9 +56,6 @@ export function usePlcResources(
   opts: { asAdmin: true } | { plcId: string | null }
 ): UsePlcResourcesAdminResult | UsePlcResourcesMemberResult;
 
-// ---------------------------------------------------------------------------
-// Implementation
-// ---------------------------------------------------------------------------
 export function usePlcResources(
   opts: { asAdmin: true } | { plcId: string | null }
 ): UsePlcResourcesAdminResult | UsePlcResourcesMemberResult {
@@ -90,7 +68,6 @@ export function usePlcResources(
   const [adminLoading, setAdminLoading] = useState(true);
   const [adminError, setAdminError] = useState<Error | null>(null);
 
-  // PLC-mode: two parallel queries, merged + de-duped
   const [allScopeResources, setAllScopeResources] = useState<PlcResource[]>([]);
   const [selectedScopeResources, setSelectedScopeResources] = useState<
     PlcResource[]
@@ -99,7 +76,6 @@ export function usePlcResources(
   const [selectedScopeLoading, setSelectedScopeLoading] = useState(true);
   const [plcError, setPlcError] = useState<Error | null>(null);
 
-  // Reset on plcId change (adjust-state-while-rendering pattern)
   const [prevPlcId, setPrevPlcId] = useState(plcId);
   if (!asAdmin && plcId !== prevPlcId) {
     setPrevPlcId(plcId);
@@ -110,7 +86,6 @@ export function usePlcResources(
     setPlcError(null);
   }
 
-  // Admin mode: listen to ALL /plc_resources
   useEffect(() => {
     if (!asAdmin) return;
     if (!user || isAuthBypass) {
@@ -120,9 +95,6 @@ export function usePlcResources(
       }, 0);
       return () => clearTimeout(t);
     }
-    // Bound the whole-collection admin listen with a newest-first
-    // `orderBy('createdAt') + limit`. Single-field order needs only the
-    // automatic index, so no composite index is required.
     const q = query(
       collection(db, PLC_RESOURCES_COLLECTION),
       orderBy('createdAt', 'desc'),
@@ -150,7 +122,6 @@ export function usePlcResources(
     return () => unsub();
   }, [asAdmin, user]);
 
-  // PLC mode: query 1 — scope === 'all'
   useEffect(() => {
     if (asAdmin) return;
     if (!plcId || !user || isAuthBypass) {
@@ -174,8 +145,6 @@ export function usePlcResources(
         });
         setAllScopeResources(list);
         setAllScopeLoading(false);
-        // Clear any prior error on a recovered snapshot (mirrors the admin
-        // path) so a transient failure doesn't stick after recovery.
         setPlcError(null);
       },
       (err) => {
@@ -187,7 +156,6 @@ export function usePlcResources(
     return () => unsub();
   }, [asAdmin, plcId, user]);
 
-  // PLC mode: query 2 — plcIds array-contains plcId
   useEffect(() => {
     if (asAdmin) return;
     if (!plcId || !user || isAuthBypass) {
@@ -211,8 +179,6 @@ export function usePlcResources(
         });
         setSelectedScopeResources(list);
         setSelectedScopeLoading(false);
-        // Clear any prior error on a recovered snapshot (mirrors the admin
-        // path) so a transient failure doesn't stick after recovery.
         setPlcError(null);
       },
       (err) => {
@@ -224,7 +190,6 @@ export function usePlcResources(
     return () => unsub();
   }, [asAdmin, plcId, user]);
 
-  // De-duped merge for PLC mode
   const mergedPlcResources = useMemo<PlcResource[]>(() => {
     if (asAdmin) return [];
     const map = new Map<string, PlcResource>();
@@ -235,9 +200,6 @@ export function usePlcResources(
     return list;
   }, [asAdmin, allScopeResources, selectedScopeResources]);
 
-  // ---------------------------------------------------------------------------
-  // Admin mutators
-  // ---------------------------------------------------------------------------
   const createResource = useCallback(
     async (input: CreatePlcResourceInput): Promise<string> => {
       if (!user) throw new Error('Not signed in');
@@ -276,7 +238,6 @@ export function usePlcResources(
       if (patch.refId !== undefined) fields.refId = patch.refId;
       if (patch.scope !== undefined) {
         fields.scope = patch.scope;
-        // When switching to 'all', clear plcIds
         if (patch.scope === 'all') fields.plcIds = [];
       }
       if (patch.plcIds !== undefined) fields.plcIds = patch.plcIds;
@@ -293,9 +254,6 @@ export function usePlcResources(
     [user]
   );
 
-  // ---------------------------------------------------------------------------
-  // Return the appropriate shape
-  // ---------------------------------------------------------------------------
   const adminResult = useMemo<UsePlcResourcesAdminResult>(
     () => ({
       resources: adminResources,
@@ -327,9 +285,6 @@ export function usePlcResources(
   return asAdmin ? adminResult : memberResult;
 }
 
-// ---------------------------------------------------------------------------
-// Parser
-// ---------------------------------------------------------------------------
 function parseResource(
   id: string,
   data: Record<string, unknown>

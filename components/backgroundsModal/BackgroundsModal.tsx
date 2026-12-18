@@ -29,12 +29,6 @@ interface BackgroundsModalProps {
   onClose: () => void;
 }
 
-/**
- * Synthesize a minimal BackgroundItem for IDs not found in allItems
- * (uploads, custom colors/gradients). Pure function — lifted outside the
- * component so it can be referenced in useMemo deps without triggering
- * exhaustive-deps warnings.
- */
 function resolveBackgroundItem(
   byId: Map<string, BackgroundItem>,
   id: string,
@@ -86,7 +80,6 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
   const [type, setType] = useState<BackgroundType>('all');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  // Flatten all background sources into BackgroundItem[]
   const allItems = useMemo<BackgroundItem[]>(() => {
     const fromPresets: BackgroundItem[] = presets.map((p) => ({
       id: p.id,
@@ -127,7 +120,6 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
     return [...set].sort();
   }, [allItems]);
 
-  // Pre-filter by rail section
   const sectionItems = useMemo<BackgroundItem[]>(() => {
     const byId = new Map(allItems.map((i) => [i.id, i]));
     switch (section.kind) {
@@ -152,7 +144,6 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
     }
   }, [section, allItems, favoriteBackgrounds, recentBackgrounds, t]);
 
-  // Available type chips depend on the section
   const availableTypes = useMemo<BackgroundType[]>(() => {
     const types = new Set<BackgroundType>();
     for (const i of sectionItems) types.add(i.type);
@@ -175,8 +166,6 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
 
   const handleSelect = (id: string) => {
     setBackground(id);
-    // Record the user's pick as a recent. Fire-and-forget — a failed write
-    // shouldn't block the visual state change the user already saw.
     recordRecentBackground(id).catch((err) => {
       logError('BackgroundsModal.handleSelect.recordRecent', err);
     });

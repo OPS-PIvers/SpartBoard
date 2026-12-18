@@ -56,7 +56,6 @@ describe('withVerifiedClassesRetry', () => {
 
   it('refreshes the list once and retries a refused class-targeted write', async () => {
     call.mockResolvedValue({ data: { count: 2, classlinkAt: 1 } });
-    // A refresh stamped moments ago must not stop the forced one.
     await refreshVerifiedClassesIfStale('u', T);
     const write = vi
       .fn<() => Promise<string>>()

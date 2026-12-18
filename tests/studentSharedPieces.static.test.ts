@@ -3,11 +3,9 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, resolve, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a student page rebuilds sign-in, the class gate or the locked screen instead of the shared pieces.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOTS = ['components', 'hooks', 'context', 'utils'];
 
-// Each entry is the one place that may call it, with the reason.
 const ALLOWED: Record<string, string> = {
   'hooks/useStudentAuthBootstrap.ts': 'the shared student sign-in',
   'hooks/useGuestFirebaseUser.ts': 'live guest sign-in for Activity Wall',
@@ -39,7 +37,6 @@ describe('student sign-in goes through useStudentAuthBootstrap', () => {
   });
 });
 
-// Student apps that gate by class; each reads the gate from usePeriodGate.
 const GATED_APPS = [
   'components/quiz/QuizStudentApp.tsx',
   'components/videoActivity/VideoActivityStudentApp.tsx',

@@ -26,8 +26,6 @@ type Doc = Record<string, unknown> & {
 const stamp = (seconds: number) => ({ seconds, nanoseconds: 0 });
 
 describe('useQuizSessionStudent: the dictated marker', () => {
-  // The server's copy of the response doc. Transactions read and write it;
-  // the listener cache only changes when a test calls `deliver()`.
   let server: Doc;
   let clock = 10;
   let responseCallback: ((snap: unknown) => void) | null = null;

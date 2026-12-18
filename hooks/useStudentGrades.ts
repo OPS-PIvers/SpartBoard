@@ -10,7 +10,6 @@ import {
 import type { StudentGradesData } from '@/utils/gradebook/studentGrades';
 import type { GlobalFeaturePermission } from '@/types';
 
-/** Students pass a student-page gate only once it is Public with no buildings (D38); a missing doc is off. */
 export function isStudentFeatureOpen(
   permission: Partial<GlobalFeaturePermission> | undefined
 ): boolean {
@@ -35,7 +34,6 @@ export function useStudentFeatureOpen(
         () => setEnabled(false)
       );
     } catch {
-      // A gate that can't be read stays off; it never breaks the page.
       return undefined;
     }
   }, [featureId]);
@@ -61,7 +59,6 @@ interface Snapshot {
   state: StudentGradesState;
 }
 
-/** D37: the student's own server-written projection for one class. */
 export function useStudentGrades(
   studentUid: string | null,
   classId: string | null,

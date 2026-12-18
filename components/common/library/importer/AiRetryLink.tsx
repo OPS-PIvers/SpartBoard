@@ -10,7 +10,6 @@ interface AiRetryLinkProps {
   className?: string;
 }
 
-/** Redoes a plain read with AI once the teacher confirms it counts toward their limit. */
 export const AiRetryLink: React.FC<AiRetryLinkProps> = ({
   onRetry,
   disabled,

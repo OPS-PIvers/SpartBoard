@@ -59,8 +59,6 @@ describe('RubricScoringPanel evidence counts', () => {
         onJumpToTagged={onJump}
       />
     );
-    // The accessible name opens with the visible text (WCAG 2.5.3), so a
-    // voice-control user saying what they can see matches the button.
     const link = screen.getByRole('button', {
       name: '2 highlights as evidence for Thesis',
     });

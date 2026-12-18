@@ -52,7 +52,6 @@ describe('useWebTourRecorder', () => {
     );
     act(() => result.current.connect());
     expect(connect).toHaveBeenCalledWith('ext-id', { name: RECORDER_PORT });
-    // The page says which clues it reviews before attaching.
     expect(port.posted[0]).toEqual({
       type: 'recorder/hello',
       setId: 't1',
@@ -97,7 +96,6 @@ describe('useWebTourRecorder', () => {
     });
     await waitFor(() => expect(onStep).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 0));
-    // Not acknowledged, so the extension keeps it and re-sends on the next attach.
     expect(port.posted).toHaveLength(2);
   });
 
@@ -190,7 +188,6 @@ describe('useWebTourRecorder', () => {
     );
     expect(onRepicked).toHaveBeenCalledTimes(1);
     expect(onStep).not.toHaveBeenCalled();
-    // Already attached: a second Fix on site posts straight away.
     act(() => result.current.repick('b'));
     expect(port.posted.at(-1)).toEqual({
       type: 'recorder/repick',

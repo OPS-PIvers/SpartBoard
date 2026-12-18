@@ -1,4 +1,3 @@
-// An assignment widget mounted on the Library page, asked to open one assignment's page.
 import {
   createContext,
   use,
@@ -10,20 +9,15 @@ import {
 
 export interface AssignmentPageIntent {
   assignmentId: string;
-  /** Open on Results instead of Students (P2: every class is closed). */
   results: boolean;
-  /** The widget is showing the assignment's page. */
   onShown: () => void;
-  /** The teacher left the page from inside the widget. */
   onLeft: () => void;
-  /** The widget can't open this assignment's page. */
   onMissing: () => void;
 }
 
 export const AssignmentPageIntentContext =
   createContext<AssignmentPageIntent | null>(null);
 
-/** Opens the Library page's assignment with the widget's own handler, then reports when the teacher leaves it. */
 export function useAssignmentPageIntent<A extends { id: string }>({
   assignments,
   loading,
@@ -32,9 +26,7 @@ export function useAssignmentPageIntent<A extends { id: string }>({
 }: {
   assignments: readonly A[];
   loading: boolean;
-  /** The widget's own way in; false means it couldn't open. */
   open: (assignment: A, results: boolean) => unknown;
-  /** The widget shows an assignment's monitor or results now. */
   onPage: boolean;
 }): void {
   const intent = use(AssignmentPageIntentContext);

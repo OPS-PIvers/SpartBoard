@@ -12,7 +12,6 @@ const titleOrUndefined = (title?: string) => {
   return trimmed ? { customTitle: trimmed.slice(0, 120) } : {};
 };
 
-/** An Embed of a page, slide deck or document; the widget rewrites provider links at render, keeping a linked slide (D12). */
 export function buildEmbedReference(
   url: string,
   title?: string
@@ -31,7 +30,6 @@ export function buildEmbedReference(
   };
 }
 
-/** The Links widget fallback when a site refuses framing and the teacher still wants it on the board. */
 export function buildLinkReference(
   url: string,
   title?: string
@@ -60,7 +58,6 @@ export function buildLinkReference(
   };
 }
 
-/** A photo on the board as a full-image sticker sized to the photo's shape (D13). */
 export function buildPhotoSticker(
   imageUrl: string,
   dims: { width: number; height: number } | null

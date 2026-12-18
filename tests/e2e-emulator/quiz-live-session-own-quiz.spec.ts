@@ -6,7 +6,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Checking answers on another quiz must not drive the live session's answer reveals (AB-328).
 const LIVE = 'Fractions review';
 const OTHER = 'Decimals review';
 const DOCS =
@@ -31,7 +30,6 @@ const createReviewQuiz = async (
   withFreeResponse = false
 ): Promise<void> => {
   const editor = page.getByRole('dialog');
-  // The library can finish loading after the menu opens, which closes it; reopen until the editor is up.
   await expect(async () => {
     if (await editor.isVisible()) return;
     const items = page.getByRole('menuitem');
@@ -55,7 +53,6 @@ const createReviewQuiz = async (
     .getByRole('radio', { name: `Option ${correct} is correct` })
     .check();
   if (withFreeResponse) {
-    // The second "Add" adds learning targets.
     await editor
       .getByRole('button', { name: 'Add', exact: true })
       .first()
@@ -70,7 +67,6 @@ const createReviewQuiz = async (
       .fill('Explain how you know.');
   }
   await expect(editor.getByText('Saved', { exact: true })).toBeVisible();
-  // The toast comes with the first autosave and lasts 3s, so check it before closing.
   await expectToast(page, 'Quiz created!');
   await expect(editor.getByText(/Not ready to use yet/)).toHaveCount(0);
   await editor.getByRole('button', { name: 'Close' }).last().click();
@@ -117,7 +113,6 @@ const revealedIds = async (code: string): Promise<string[]> =>
     (await sessionForCode(code)).fields.revealedAnswers?.mapValue.fields ?? {}
   ).sort();
 
-// The phase move a teacher-paced Review makes on its own when everyone has answered, sent to the emulator with rules bypassed.
 const moveToReview = async (sessionId: string): Promise<void> => {
   const res = await fetch(
     `${DOCS}/quiz_sessions/${sessionId}?updateMask.fieldPaths=questionPhase`,
@@ -132,7 +127,6 @@ const moveToReview = async (sessionId: string): Promise<void> => {
   expect(res.ok).toBe(true);
 };
 
-// A student's answer, written straight to the emulator with rules bypassed.
 const writeResponse = async (
   sessionId: string,
   questionId: string,
@@ -168,7 +162,6 @@ const writeResponse = async (
   expect(res.ok).toBe(true);
 };
 
-// A session write that changes nothing the scoreboard reads.
 const touchSession = async (sessionId: string, n: number): Promise<void> => {
   const res = await fetch(
     `${DOCS}/quiz_sessions/${sessionId}?updateMask.fieldPaths=e2eTouch`,
@@ -195,7 +188,6 @@ test.beforeEach(async ({ page }) => {
   await openBoard(page);
 });
 
-// A free-response question is left out of a Review, so the session runs on a trimmed frozen copy with its own quiz id.
 const runLiveReview = async (
   page: Page,
   withFreeResponse: boolean
@@ -286,7 +278,6 @@ const revealedValue = async (code: string, id: string): Promise<string> => {
   );
 };
 
-// A session on a frozen copy must reveal the answer key as edited mid-session (AB-345).
 test('a live review on a trimmed copy reveals an answer key edited mid-session', async ({
   page,
 }) => {
@@ -346,7 +337,6 @@ test('a live review on a trimmed copy reveals its own question while another qui
   await runLiveReview(page, true);
 });
 
-// A session update inside the sync's wait must not cancel the pending Scoreboard write (AB-343).
 test('a live review with scoreboard sync on shows its scores on a Scoreboard', async ({
   page,
 }) => {
@@ -387,7 +377,6 @@ test('a live review with scoreboard sync on shows its scores on a Scoreboard', a
 
   await test.step('a student answers while the session keeps updating', async () => {
     await writeResponse(sessionId, questionId, '4');
-    // The sync waits up to 2s after an answer; these land inside that wait.
     for (let n = 1; n <= 4; n++) {
       await page.waitForTimeout(400);
       await touchSession(sessionId, n);

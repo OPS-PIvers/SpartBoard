@@ -1,6 +1,3 @@
-// Rules for note blocks and meetingAt (TEAMS_REDESIGN T13, T14, T24) and the team meeting-note template (T12).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

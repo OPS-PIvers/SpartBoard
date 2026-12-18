@@ -51,7 +51,6 @@ describe('BloomsTaxonomyConfigurationModal', () => {
       />
     );
 
-    // If the lookup missed (raw-id bug), every category would fall back to the default (checked).
     expect(
       screen.getAllByRole('checkbox', { name: /Action Verbs/ })[0]
     ).not.toBeChecked();

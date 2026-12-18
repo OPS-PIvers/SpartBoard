@@ -42,7 +42,6 @@ import {
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
-/** One student's answers, built by the same drilldown the Quiz results use. */
 const StudentAnswers: React.FC<{
   result: CaseloadWorkResult;
   row: CaseloadWorkRow;
@@ -107,7 +106,6 @@ const small = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** The progress line under a name, counted the way the kind's own monitor counts it. */
 const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
   const text = caseloadProgressText(row.progress);
   if (!text) return null;
@@ -165,13 +163,11 @@ const RowBadges: React.FC<{
   return null;
 };
 
-/** Results and live progress for one piece of work, only for the caller's students (S3, S6). */
 export const CaseloadWorkView: React.FC<{
   source: CaseloadSource;
   input: CaseloadWorkInput;
   students: CaseloadStudent[];
   classlinkClassId: string;
-  /** Show this one student's row, without the status counts. */
   only?: string;
 }> = (props) => {
   const { source, input, students, only } = props;

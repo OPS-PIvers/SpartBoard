@@ -1,4 +1,3 @@
-// Worst-case legitimate PIN joins keep about 50 expressions spare under the 1,000-expression rules limit. Requires the Firestore emulator.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -64,7 +63,6 @@ const bigSession = (code: string) => ({
     ids('class').map((c, i) => [c, periodNames[i]])
   ),
   allowAnonymousJoin: true,
-  // Timed and self-paced, so the join's clock check runs too.
   sessionMode: 'student',
   timeLimitMinutes: 30,
 });
@@ -101,7 +99,6 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, `quiz_sessions/${QUIZ}`), bigSession('PJBA'));
     await setDoc(doc(db, `video_activity_sessions/${VA}`), bigSession('PJBB'));
-    // Every PIN is retired by other teachers' rosters, so each retirement lookup loads a doc and runs hasAny.
     for (let i = 0; i < RUNS; i++) {
       for (const per of ['period_1', 'period_one']) {
         await setDoc(

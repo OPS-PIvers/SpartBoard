@@ -15,7 +15,6 @@ interface WeekFixture {
   days: { date: string; menu_items?: unknown[] }[];
 }
 
-// Stores a Nutrislice week the way scripts/sync-lunch-menus.mjs writes it: items keyed by date.
 const mockStoredMenu = (week: WeekFixture | null) => {
   (getDoc as Mock).mockResolvedValue({
     exists: () => week !== null,
@@ -265,10 +264,6 @@ describe('useNutrislice', () => {
   });
 
   it('re-fetches when cached menu is in legacy string shape', async () => {
-    // Simulate a config saved before this change: hotLunch/bentoBox are
-    // strings instead of LunchMenuItem objects. Even though it was synced
-    // today, the widget should detect the legacy shape and re-fetch so it
-    // can populate sides + images.
     const legacyConfig = {
       ...mockConfig,
       lastSyncDate: new Date().toISOString(),
@@ -289,11 +284,6 @@ describe('useNutrislice', () => {
   });
 
   it('does not loop when fetch fails on a legacy-shape config', async () => {
-    // P1 regression guard: a legacy cachedMenu plus a failing proxy used to
-    // pin hasLegacyShape=true forever, since the catch block didn't replace
-    // the menu. Each render would re-fire fetchNutrislice. Now the catch
-    // installs a non-legacy stub so the migration check flips to false after
-    // the first attempt.
     const legacyConfig = {
       ...mockConfig,
       cachedMenu: {
@@ -318,8 +308,6 @@ describe('useNutrislice', () => {
       expect(mockProxy).toHaveBeenCalledTimes(1);
     });
 
-    // Give React several ticks to re-render and re-evaluate the migration
-    // effect. With the bug present, this would queue many more calls.
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(mockProxy).toHaveBeenCalledTimes(1);
@@ -437,7 +425,6 @@ describe('useNutrislice', () => {
   });
 
   it('does not duplicate a bento-only item as the hot lunch entree', async () => {
-    // No Entree/Main section anywhere; the only food item is the bento item.
     const bentoOnlyData = {
       days: [
         {
@@ -473,10 +460,6 @@ describe('useNutrislice', () => {
   });
 
   it('does not duplicate the item as hotLunch when a section name matches both the entree and alt-meal patterns (e.g. "Alt Entree")', async () => {
-    // A section literally named "Alt Entree" satisfies both the entree
-    // section check (contains "entree") and the alt-meal check (contains
-    // "alt"), so the same index was picked as both entreeIndex and
-    // bentoIndex before the section-match path also excluded bentoIndex.
     const altEntreeData = {
       days: [
         {
@@ -512,8 +495,6 @@ describe('useNutrislice', () => {
   });
 
   it('does not promote a second alt-meal item to hotLunch when the alt section holds more than one item', async () => {
-    // The collision re-derivation skips bentoIndex, so with two items in the
-    // alt section the second one would otherwise become the hot lunch.
     const twoItemAltSectionData = {
       days: [
         {
@@ -554,10 +535,6 @@ describe('useNutrislice', () => {
   });
 
   it('does not duplicate the item as hotLunch when an entree-section item name itself matches the bento name pattern', async () => {
-    // The only item that day sits in an "Entrees" section (so entreeIndex
-    // is set via the section match) but its own name contains "bento", and
-    // no alt-meal section title was ever observed, so bentoIndexByName also
-    // resolves to the same index.
     const soleEntreeNamedBentoData = {
       days: [
         {

@@ -1,5 +1,3 @@
-// PR4 round-2: the FIB publish gate, and the projection that honours it.
-
 import { describe, it, expect } from 'vitest';
 import type { QuestionTranslation, QuizQuestion } from '@/types';
 import { countFibBlanks, fibTranslationIssue } from './quizFibTranslation';

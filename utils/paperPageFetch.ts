@@ -1,4 +1,3 @@
-// Kept scan pages for Results print (docs/plans/shipped/QUIZ_PAPER_KEPT_PAGES.md §3.2, K8, K19).
 import type {
   ArtifactArchiveEntry,
   QuizResponse,
@@ -7,21 +6,17 @@ import type {
 import { paperCropSource } from './paperCropFetch';
 import { keptPageArtifact, type GetPaperPageCall } from './paperWritten';
 
-/** One kept page a print asks for. */
 export interface KeptPageRef {
   responseKey: string;
-  /** Printed page number, as in the artifact id `pg_{scanId}_{page}`. */
   page: number;
   artifact: ResponseArtifact;
   archive?: ArtifactArchiveEntry;
 }
 
-/** Scan id inside a kept page's artifact id. */
 export function keptPageScanId(artifactId: string): string | null {
   return /^pg_([A-Za-z0-9-]{1,64})_\d{1,2}$/.exec(artifactId)?.[1] ?? null;
 }
 
-/** The scans a response's written paper answers came from. */
 function answerScanIds(response: Pick<QuizResponse, 'answers'>): Set<string> {
   const out = new Set<string>();
   for (const a of response.answers ?? []) {
@@ -30,7 +25,6 @@ function answerScanIds(response: Pick<QuizResponse, 'answers'>): Set<string> {
   return out;
 }
 
-/** The kept pages to load for these printed page numbers: only pages in `paperPages`, and only the answers' own scan. */
 export function keptPageRefs(
   response: Pick<QuizResponse, 'paperPages' | 'answers' | 'artifactArchive'>,
   responseKey: string,
@@ -42,7 +36,6 @@ export function keptPageRefs(
   for (const page of pages) {
     const artifact = keptPageArtifact(response, page);
     if (!artifact) continue;
-    // A page from another scan than the graded answers would show different work.
     if (scans.size > 0) {
       const scan = keptPageScanId(artifact.id);
       if (!scan || scans.size > 1 || !scans.has(scan)) continue;
@@ -58,7 +51,6 @@ export function keptPageRefs(
   return out;
 }
 
-/** Loads one kept page as a Blob; null whenever it can't, so one page never fails the print. */
 export type KeptPageLoader = (
   sessionId: string,
   ref: KeptPageRef
@@ -66,9 +58,7 @@ export type KeptPageLoader = (
 
 export interface KeptPageLoaderDeps {
   callPage: GetPaperPageCall;
-  /** Owner-authenticated Drive read of an archived page. */
   fetchDriveBlob?: (driveFileId: string) => Promise<Blob>;
-  /** Told about each page that could not load; never shown to the teacher. */
   onFailure?: (ref: KeptPageRef, err: unknown) => void;
 }
 
@@ -79,10 +69,8 @@ function base64Blob(data: string, type: string): Blob {
   return new Blob([bytes], { type });
 }
 
-/** Chromium prints a WebP or PNG page as full-colour Flate (about 1.2 MB a page); JPEG passes through at about 0.3 MB. */
 export const PRINT_PAGE_JPEG_QUALITY = 0.85;
 
-/** Same-size JPEG of a kept page for printing, so marks still line up; the original when it can't encode. */
 export async function printReadyPage(blob: Blob): Promise<Blob> {
   if (blob.type === 'image/jpeg') return blob;
   if (typeof createImageBitmap !== 'function') return blob;
@@ -111,7 +99,6 @@ export async function printReadyPage(blob: Blob): Promise<Blob> {
   }
 }
 
-/** Drive first once archived, else `getPaperPageV1`; a refusal (a teammate, the flag off) is a missing page. */
 export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
   return async (sessionId, ref) => {
     const source = paperCropSource(ref.artifact, ref.archive);
@@ -140,10 +127,8 @@ export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
   };
 }
 
-/** How long one Drive page may take, download included, before it counts as missing. */
 export const DRIVE_PAGE_TIMEOUT_MS = 60_000;
 
-/** A Drive reader that hands back object URLs, turned into one that hands back Blobs; the whole read is time-limited. */
 export function driveBlobReader(
   resolveDriveFile: (driveFileId: string) => Promise<string>
 ): (driveFileId: string) => Promise<Blob> {
@@ -173,10 +158,8 @@ export function driveBlobReader(
   };
 }
 
-/** Parallel page loads, so a class set does not flood the callable. */
 export const KEPT_PAGE_FETCH_LIMIT = 4;
 
-/** Loads every ref with bounded concurrency, reporting each as it lands; stops early when `cancelled` turns true. */
 export async function fetchKeptPages(
   sessionId: string,
   refs: readonly KeptPageRef[],

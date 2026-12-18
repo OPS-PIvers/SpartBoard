@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { ALERT_CLEAR_MS } from './noiseTarget';
 
-/** True once the room has stayed over target for `delayMs`, until it is back under for a moment. */
 export const useTooLoudAlert = (
   isOver: boolean,
   delayMs: number,

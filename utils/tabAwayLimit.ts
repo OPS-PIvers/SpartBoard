@@ -1,10 +1,3 @@
-/**
- * Tab-away limit (docs/plans/shipped/TAB_AWAY_TIMER.md §2.3-2.4). A session carries
- * `tabAwayLimitSeconds` only when the teacher had the tab-away-timer flag at
- * assign time; without it the student sees today's plain warning.
- * Precedence: per-student override > session value > default.
- */
-
 export const TAB_AWAY_LIMIT_MIN_SECONDS = 5;
 export const TAB_AWAY_LIMIT_MAX_SECONDS = 300;
 export const DEFAULT_TAB_AWAY_LIMIT_SECONDS = 30;
@@ -20,11 +13,9 @@ export function clampTabAwaySeconds(seconds: number): number {
 
 export interface TabAwayRule {
   limitMs: number;
-  /** True: submit at the limit (countdown). False: count up, log over-limit. */
   autoSubmit: boolean;
 }
 
-/** Null when the session predates the flag, so the tracker keeps today's behavior. */
 export function getEffectiveTabAwayRule(
   session: { tabAwayLimitSeconds?: number; tabAwayAutoSubmit?: boolean },
   overrideLimit?: number | 'off'
@@ -41,7 +32,6 @@ export function getEffectiveTabAwayRule(
   return { limitMs: sessionMs, autoSubmit: session.tabAwayAutoSubmit === true };
 }
 
-/** Session fields stamped at assign time when the teacher has the flag. */
 export function tabAwaySessionFields(
   flagOn: boolean,
   options: { tabAwayLimitSeconds?: number; tabAwayAutoSubmit?: boolean }
@@ -55,7 +45,6 @@ export function tabAwaySessionFields(
   };
 }
 
-/** "0:07", "1:12", "14:02". */
 export function formatAwayDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(total / 60);

@@ -205,7 +205,6 @@ describe('buildImportedTodosNote', () => {
       },
     ]);
 
-    // Running the import twice and merging must not duplicate.
     const merged = mergeActionItems(result.actionItems, result.actionItems);
     expect(merged).toHaveLength(1);
   });

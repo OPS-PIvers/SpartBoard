@@ -1,17 +1,3 @@
-/**
- * Shared YouTube IFrame API singleton.
- *
- * Extracted from MusicWidget so both MusicWidget and VideoActivityWidget share
- * the same API loader and type declarations without double-loading the script.
- *
- * MusicWidget re-exports from here for backward compatibility.
- */
-
-// ---------------------------------------------------------------------------
-// YouTube IFrame API singleton loader
-// Prevents collision when multiple widgets are mounted simultaneously.
-// ---------------------------------------------------------------------------
-
 const ytPendingCallbacks: (() => void)[] = [];
 
 const ytErrorCallbacks: (() => void)[] = [];
@@ -26,7 +12,6 @@ export const loadYouTubeApi = (
     callback();
     return;
   }
-  // The failed script tag stays in <head>, so later callers would otherwise wait forever.
   if (ytLoadFailed) {
     onError?.();
     return;
@@ -52,7 +37,6 @@ export const loadYouTubeApi = (
 
 const foreignPending = new WeakMap<Window, (() => void)[]>();
 
-/** Loads the API into another window (a Present popup), so its players talk to that window. */
 export const loadYouTubeApiIn = (win: Window, callback: () => void): void => {
   if (win === window) {
     loadYouTubeApi(callback);
@@ -78,7 +62,6 @@ export const loadYouTubeApiIn = (win: Window, callback: () => void): void => {
   win.document.head.appendChild(tag);
 };
 
-/** Extracts the 11-character video ID from any YouTube URL format. */
 export const extractYouTubeId = (url: string): string | null => {
   const m = url.match(
     /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([A-Za-z0-9_-]{11})/
@@ -86,7 +69,6 @@ export const extractYouTubeId = (url: string): string | null => {
   return m ? m[1] : null;
 };
 
-/** Embed URL for an ambient board background (muted, no controls). */
 export const buildBackgroundVideoSrc = (
   videoId: string,
   origin: string,
@@ -103,7 +85,6 @@ export const buildBackgroundVideoSrc = (
     enablejsapi: '1',
     origin,
   });
-  // YouTube's playlist loop reloads the video, which restarts quality at 720p or lower.
   if (playlistLoop) {
     params.set('loop', '1');
     params.set('playlist', videoId);
@@ -111,10 +92,8 @@ export const buildBackgroundVideoSrc = (
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 };
 
-/** Player width, in screen pixels, that YouTube always serves 1080p to. */
 export const BACKGROUND_VIDEO_MIN_PIXELS = 1920;
 
-/** Sizes a 16:9 cover frame, enlarging small screens so YouTube picks 1080p, then scaling it back down. */
 export const getBackgroundVideoFrame = (
   viewportWidth: number,
   viewportHeight: number,
@@ -129,7 +108,6 @@ export const getBackgroundVideoFrame = (
   return { width, height: (width * 9) / 16, scale };
 };
 
-/** Returns the Spotify embed URL, or null if the URL is not a valid https Spotify URL. */
 export const buildSpotifyEmbedUrl = (url: string): string | null => {
   try {
     const parsed = new URL(url);
@@ -148,11 +126,6 @@ export const buildSpotifyEmbedUrl = (url: string): string | null => {
   }
 };
 
-// ---------------------------------------------------------------------------
-// Extended YouTube player interface
-// Covers all methods used by both MusicWidget and VideoActivityWidget.
-// ---------------------------------------------------------------------------
-
 export interface YTPlayer {
   playVideo: () => void;
   pauseVideo: () => void;
@@ -160,12 +133,10 @@ export interface YTPlayer {
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
-  /** Returns a YT.PlayerState constant (see YT_PLAYER_STATE below). */
   getPlayerState: () => number;
   destroy: () => void;
 }
 
-/** YouTube IFrame API player state constants. */
 export const YT_PLAYER_STATE = {
   UNSTARTED: -1,
   ENDED: 0,
@@ -174,10 +145,6 @@ export const YT_PLAYER_STATE = {
   BUFFERING: 3,
   CUED: 5,
 } as const;
-
-// ---------------------------------------------------------------------------
-// Global type declarations for YouTube IFrame API
-// ---------------------------------------------------------------------------
 
 declare global {
   interface Window {

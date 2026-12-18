@@ -6,16 +6,12 @@ import type {
   SpeakPreset,
 } from '@/types';
 
-// Flashcards Speak sound groups, tolerance pairs and presets (docs/multilingual-pronunciation-engine.md §4.2-4.3).
-
-/** A target token heard as a spoken token; `final` applies only at the last position. */
 export interface PronunciationPair {
   target: string;
   spoken: string;
   final?: true;
 }
 
-/** Labels live in `flashcards.speak.groups.<id>`; `stress` has no pairs and is judged per §4.1. */
 export interface PronunciationGroup {
   id: string;
   pairs: readonly PronunciationPair[];
@@ -31,7 +27,6 @@ export const SPEAK_DIALECTS: Readonly<
   en: ['en-US'],
 };
 
-/** F4: dialects a new set accepts by default. */
 export const DEFAULT_SPEAK_DIALECTS: Readonly<
   Record<SpeakLanguage, readonly SpeakDialect[]>
 > = SPEAK_DIALECTS;
@@ -124,7 +119,6 @@ export const PRONUNCIATION_GROUPS: Readonly<
   ],
 };
 
-/** Always correct, never shown, missed or forgiven (§4.2). S11 may add pairs only with Paul's yes. */
 export const RECOGNIZER_TOLERANCE: Readonly<
   Record<SpeakLanguage, readonly PronunciationPair[]>
 > = {
@@ -144,7 +138,6 @@ export const SPEAK_PRESET_IDS: readonly SpeakPresetId[] = [
   'advanced',
 ];
 
-/** Groups each preset forgives; every other group of the language is required (§4.3). */
 const PRESET_FORGIVE: Readonly<
   Record<Exclude<SpeakPresetId, 'advanced'>, ReadonlySet<string>>
 > = {
@@ -178,7 +171,6 @@ export const presetForgiveIds = (
   preset: Exclude<SpeakPresetId, 'advanced'>
 ): ReadonlySet<string> => PRESET_FORGIVE[preset];
 
-/** A preset's Strict switch and an explicit setting for every group of the language. */
 export function speakPresetSettings(
   language: SpeakLanguage,
   preset: SpeakPresetId
@@ -201,7 +193,6 @@ export const speakGroupIds = (language: SpeakLanguage): string[] =>
 export const isSpeakLanguage = (value: string): value is SpeakLanguage =>
   (SPEAK_LANGUAGES as readonly string[]).includes(value);
 
-/** F2: Speak is offered when the primary subtag of `termLanguage` is es, de or en. */
 export function speakLanguageOf(
   termLanguage: string | null | undefined
 ): SpeakLanguage | null {

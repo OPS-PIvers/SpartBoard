@@ -1,4 +1,3 @@
-// Source folders and private filing for items the teacher doesn't own (LIBRARY_FOLDERS D21-D24).
 import { useCallback, useMemo } from 'react';
 import type { LibraryFolder } from '@/types';
 import {
@@ -18,9 +17,7 @@ import {
 export interface SourceFoldersOptions {
   userId: string | undefined;
   widget: PlacementWidget;
-  /** False = no source folders and no placements. */
   enabled: boolean;
-  /** Source keys of every item the teacher can see but doesn't own. */
   sourceKeys: readonly string[];
   ownFolders: LibraryFolder[];
 }
@@ -31,15 +28,10 @@ export interface PlacedItem {
 }
 
 export interface SourceFolders {
-  /** Own folders plus a pinned folder per source that has items. */
   folders: LibraryFolder[];
-  /** The teacher's folder for a source item, else its source folder. */
   folderIdOf: (sourceKey: string) => string;
-  /** The chip label for a source item filed in one of the teacher's folders. */
   placedChip: (sourceKey: string) => string | null;
-  /** Files a source item; null or its source folder returns it there. */
   move: (sourceKey: string, folderId: string | null) => Promise<void>;
-  /** Source items filed in the teacher's folders, for the folder delete dialog. */
   placed: PlacedItem[];
 }
 
@@ -114,7 +106,6 @@ export function useSourceFolders({
     return out;
   }, [sourceKeys, filedFolderOf]);
 
-  // No cleanup of orphaned placements: a partial source list would delete live filings.
   return useMemo(
     () => ({ folders, folderIdOf, placedChip, move, placed }),
     [folders, folderIdOf, placedChip, move, placed]

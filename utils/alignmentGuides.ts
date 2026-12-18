@@ -1,5 +1,3 @@
-// Slides/Canva-style alignment guides for widget drag and resize, in world coordinates.
-
 export interface GuideRect {
   x: number;
   y: number;
@@ -7,7 +5,6 @@ export interface GuideRect {
   h: number;
 }
 
-/** A guide line: `axis: 'x'` is a vertical line at `pos`, spanning `from`..`to` on y. */
 export interface AlignLine {
   axis: 'x' | 'y';
   pos: number;
@@ -15,7 +12,6 @@ export interface AlignLine {
   to: number;
 }
 
-/** An equal-gap marker: `axis: 'x'` spans `from`..`to` on x at height `at`. */
 export interface SpacingMark {
   axis: 'x' | 'y';
   from: number;
@@ -30,7 +26,6 @@ export interface Guides {
 
 export const EMPTY_GUIDES: Guides = { lines: [], spacing: [] };
 
-/** Snap distance in screen pixels; divide by zoom for world units. */
 export const GUIDE_SNAP_PX = 6;
 
 const EPS = 0.5;
@@ -48,13 +43,11 @@ const stops = (r: GuideRect, a: Axis) => [
   end(r, a),
 ];
 
-/** True when the two rects overlap on the axis perpendicular to `a` (same row for x, same column for y). */
 const sharesBand = (p: GuideRect, q: GuideRect, a: Axis) => {
   const o = other(a);
   return start(p, o) < end(q, o) && start(q, o) < end(p, o);
 };
 
-/** Nearest neighbour before / after `r` along `a` among rects sharing its band; none when one overlaps `r`. */
 const neighbours = (r: GuideRect, others: GuideRect[], a: Axis) => {
   let before: GuideRect | null = null;
   let after: GuideRect | null = null;
@@ -71,7 +64,6 @@ const neighbours = (r: GuideRect, others: GuideRect[], a: Axis) => {
   return { before, after };
 };
 
-/** Start positions along `a` that would make `r` evenly spaced with its neighbours. */
 const spacingTargets = (r: GuideRect, others: GuideRect[], a: Axis) => {
   const targets: number[] = [];
   const { before, after } = neighbours(r, others, a);
@@ -92,7 +84,6 @@ const spacingTargets = (r: GuideRect, others: GuideRect[], a: Axis) => {
   return targets;
 };
 
-/** Offset that brings the closest of `moving` onto the closest of `targets`, or null when none is within `threshold`. */
 const bestOffset = (
   moving: number[],
   targets: number[],
@@ -112,7 +103,6 @@ const bestOffset = (
   return best;
 };
 
-/** Snaps a moving rect's position to other widgets' edges, centres and equal gaps. */
 export const snapMove = (
   r: GuideRect,
   others: GuideRect[],
@@ -134,7 +124,6 @@ export const snapMove = (
   return { x: r.x + offset('x'), y: r.y + offset('y') };
 };
 
-/** Snaps one moving edge coordinate to other widgets' edges and centres. */
 export const snapEdge = (
   edge: number,
   axis: Axis,
@@ -148,7 +137,6 @@ export const snapEdge = (
     threshold
   ) ?? 0);
 
-/** Which edge a resize moves on each axis; null leaves that axis without guides. */
 export interface ResizeEdges {
   x: 'start' | 'end' | null;
   y: 'start' | 'end' | null;
@@ -214,7 +202,6 @@ const spacingMarks = (r: GuideRect, others: GuideRect[], a: Axis) => {
   return marks;
 };
 
-/** Guide lines and equal-gap markers for `r` at its final (already snapped) position; `edges` limits them to a resize's moving edges. */
 export const computeGuides = (
   r: GuideRect,
   others: GuideRect[],

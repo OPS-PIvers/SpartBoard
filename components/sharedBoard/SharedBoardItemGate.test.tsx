@@ -53,7 +53,6 @@ const foreign: SharedBoardItemState<{ note: string }> = {
   },
 };
 
-/** Stands in for the teacher widget: shows its config and navigates through updateWidget. */
 const OwnWidget: React.FC<{ widget: WidgetData; local?: SharedBoardLocal }> = ({
   widget: w,
   local,

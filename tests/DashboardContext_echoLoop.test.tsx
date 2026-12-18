@@ -1,9 +1,3 @@
-/**
- * Regression test: the snapshot merge adopts our own save echo with Firestore's
- * key order; change detection must be key-stable or the board saves forever.
- * Mocks mirror DashboardContext_hiddenFlushBaseline.test.tsx.
- */
-
 import React, { useEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -11,13 +5,6 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext_merge.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — a fresh object per render would churn the `user`
-// dependency on the dashboards-subscription effect and reset `loading` to
-// true on every commit, trapping the flush effect's `!loading` gate.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -43,10 +30,6 @@ let capturedSnapshotCb: SnapshotCb | null = null;
 
 const mockSaveDashboard = vi.fn().mockResolvedValue(Date.now());
 
-// Stable singleton objects — a fresh object (or fresh vi.fn() inside one) per
-// render churns the mount effect's `subscribeToDashboards`/`saveDashboard`
-// deps, re-triggering `setLoading(true)` on every commit and permanently
-// trapping any effect gated on `!loading` (the hidden/teardown flush).
 const firestoreMock = {
   saveDashboard: mockSaveDashboard,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -141,10 +124,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -219,14 +198,6 @@ async function pushSnapshot(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-// Firestore returns a document with its own key order.
 const reorder = <T extends object>(o: T): T =>
   Object.fromEntries(
     Object.keys(o)

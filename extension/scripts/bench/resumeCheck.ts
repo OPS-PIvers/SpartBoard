@@ -1,5 +1,3 @@
-// Resume through the real extension: fixes step 2 after playing up to it, then asks for step 3 and shows the run carrying on in the same page without reloading it.
-// Usage: node scripts/build.ts --bench && node scripts/bench/resumeCheck.ts
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,7 +44,6 @@ await editor.evaluate(
   ([id, msg]) => {
     const w = window as unknown as { got: unknown[] };
     w.got = [];
-    // The editor holds its recorder link open during a check, so a fix from the site can land.
     const rec = chrome.runtime.connect(id, { name: 'web-tour-recorder' });
     rec.onMessage.addListener((m: unknown) => {
       w.got.push(m);
@@ -64,7 +61,6 @@ await editor.evaluate(
       setId: 'set-play',
       title: 'Create an assignment',
     });
-    // Fix on site for step 2: the bar waits for the run that plays up to it.
     rec.postMessage({
       type: 'recorder/fix',
       setId: 'set-play',
@@ -109,7 +105,6 @@ const site = await opened;
 await site.waitForURL(PAGE, { timeout: 10000 });
 await site.waitForTimeout(Number(process.env.WAIT_MS ?? 3000));
 await site.screenshot({ path: path.join(OUT, 'resume-1-arrived.png') });
-// The bar sits in a closed shadow root, so Pick the control is pressed by position.
 {
   const [x, y] = (process.env.PICK_XY ?? '772,724').split(',').map(Number);
   await site.mouse.click(x, y);
@@ -122,7 +117,6 @@ await site.screenshot({ path: path.join(OUT, 'resume-1-arrived.png') });
     await site.mouse.click(item.x + item.width / 2, item.y + item.height / 2);
   await site.waitForTimeout(2500);
 }
-// The pick was a real click on step 2, so the form is open and the site is ready for step 3.
 await site.evaluate(() => {
   (window as unknown as { stillHere: boolean }).stillHere = true;
 });
@@ -146,7 +140,6 @@ await editor.evaluate(
       void chrome.runtime.sendMessage<unknown, unknown>(id, {
         type: 'web-tour/check',
         startUrl: url,
-        // Resume: start at step 3, where the editor knows the site to be.
         stepIndex: 2,
         runId: 'run-2',
         tour: {

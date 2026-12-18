@@ -32,8 +32,6 @@ import {
   useShortLinks,
 } from './useShortLinks';
 
-// firebase/firestore is fully mocked; the pure validation helpers in
-// utils/shortLinkValidation are used for real (they have their own suite).
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => 'collection-ref'),
   deleteDoc: vi.fn(),
@@ -77,26 +75,12 @@ const adminUser = {
   isAdmin: true,
 };
 
-// Tests that pin `Date.now` register their spy here so it is torn down even if
-// an assertion throws mid-test. A leaked `Date.now` spy would otherwise return
-// a frozen timestamp for every subsequent test in the file. (We restore only
-// this spy rather than calling `vi.restoreAllMocks()`, which would also wipe
-// the inline implementations the `vi.mock('firebase/firestore')` factory sets
-// on `doc`/`collection`/etc.)
 let nowSpy: MockInstance<typeof Date.now> | undefined;
 afterEach(() => {
   nowSpy?.mockRestore();
   nowSpy = undefined;
 });
 
-/**
- * Drive `createShortLinkAtomic` (which runs the real transaction body) by
- * controlling whether the doc "exists" for each successive attempt.
- * `takenAttempts` counts how many leading attempts should collide before the
- * write succeeds. Returns the shared `set` spy so callers can assert that the
- * successful attempt actually wrote the link (guards against a regression that
- * drops `transaction.set(ref, link)` — the transaction would still not throw).
- */
 const configureTransaction = (takenAttempts: number): Mock => {
   let call = 0;
   const set = vi.fn();
@@ -170,7 +154,6 @@ describe('useCreateShortLink', () => {
     mockUseAuth.mockReturnValue(adminUser);
     const { result } = renderHook(() => useCreateShortLink());
 
-    // "admin" is a RESERVED_SLUG in shortLinkValidation.
     const res = await result.current.createShortLink({
       destination: 'https://example.com',
       slug: 'admin',
@@ -183,7 +166,7 @@ describe('useCreateShortLink', () => {
 
   it('reports a taken custom slug', async () => {
     mockUseAuth.mockReturnValue(adminUser);
-    configureTransaction(1); // the single custom-slug attempt collides
+    configureTransaction(1);
     const { result } = renderHook(() => useCreateShortLink());
 
     const res = await result.current.createShortLink({
@@ -224,7 +207,6 @@ describe('useCreateShortLink', () => {
     if (res.ok) {
       expect(res.link).toEqual<ShortLink>(expectedLink);
     }
-    // The write must actually happen — not just "the transaction didn't throw".
     expect(set).toHaveBeenCalledTimes(1);
     expect(set).toHaveBeenCalledWith(
       { __ref: 'short_links/my-lesson' },
@@ -249,7 +231,7 @@ describe('useCreateShortLink', () => {
 
   it('retries random-code generation past collisions until one is free', async () => {
     mockUseAuth.mockReturnValue(adminUser);
-    const set = configureTransaction(2); // first two random codes collide, third wins
+    const set = configureTransaction(2);
     const { result } = renderHook(() => useCreateShortLink());
 
     const res = await result.current.createShortLink({
@@ -258,14 +240,13 @@ describe('useCreateShortLink', () => {
 
     expect(res.ok).toBe(true);
     expect(mockRunTransaction).toHaveBeenCalledTimes(3);
-    // Only the winning (non-colliding) attempt writes.
     expect(set).toHaveBeenCalledTimes(1);
     if (res.ok) expect(res.link.code).toHaveLength(8);
   });
 
   it('gives up after exhausting the retry budget', async () => {
     mockUseAuth.mockReturnValue(adminUser);
-    const set = configureTransaction(99); // every attempt collides
+    const set = configureTransaction(99);
     const { result } = renderHook(() => useCreateShortLink());
 
     const res = await result.current.createShortLink({
@@ -279,7 +260,6 @@ describe('useCreateShortLink', () => {
     expect(mockRunTransaction).toHaveBeenCalledTimes(
       MAX_CODE_GENERATION_RETRIES
     );
-    // A collision must never write.
     expect(set).not.toHaveBeenCalled();
   });
 

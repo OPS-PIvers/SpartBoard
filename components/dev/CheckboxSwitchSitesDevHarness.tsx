@@ -1,4 +1,3 @@
-// DEV-only: the sites moved onto Checkbox, Toggle and ToggleRow, on one page at /checkbox-switch-sites-dev.
 import React, { useState } from 'react';
 import { ReadAloudControls } from '@/components/quiz/readAloud/ReadAloudToolbar';
 import type { QuizReadAloudController } from '@/components/quiz/readAloud/useQuizReadAloud';

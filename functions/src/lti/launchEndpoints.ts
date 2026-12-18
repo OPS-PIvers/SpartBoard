@@ -1,13 +1,3 @@
-// Schoology LTI 1.3 — the live launch endpoints.
-//
-//   ltiLogin    (onRequest GET/POST)  /lti/login   — OIDC third-party login init
-//   ltiLaunch   (onRequest POST)      /lti/launch  — OIDC callback: validate id_token → launch code
-//   ltiExchange (onCall)                            — SPA trades the launch code for context (+ a
-//                                                     studentRole custom token for Learner launches)
-//
-// The OIDC state/nonce live in Firestore (stores.ts); a partitioned cookie binds them to the login browser.
-// region is set explicitly (separate-file functions run before index.ts setGlobalOptions).
-
 import { onRequest, onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from '../firebaseAdmin';
@@ -65,9 +55,6 @@ const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
   'STUDENT_PSEUDONYM_HMAC_SECRET'
 );
 
-// Secrets are keyed by NAME, so re-defining here (the canonical defs live in
-// classroomAddonAuth.ts) binds the same values. Needed by the ClassLink identity
-// bridge below.
 const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
 const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
 const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
@@ -86,7 +73,6 @@ function mergedParams(req: {
   return out;
 }
 
-// ── ltiLogin ────────────────────────────────────────────────────────────────
 export const ltiLogin = onRequest(
   { region: 'us-central1', memory: '256MiB' },
   async (req, res) => {
@@ -95,7 +81,6 @@ export const ltiLogin = onRequest(
       const cfg = await getLtiPlatformConfig(db);
       const p = mergedParams(req);
 
-      // Verbose for Spike-0 — especially lti_storage_target (cookieless decision).
       console.log('[ltiLogin] inbound', {
         iss: p.iss,
         client_id: p.client_id,
@@ -159,7 +144,6 @@ export const ltiLogin = onRequest(
   }
 );
 
-// ── ltiLaunch ─────────────────────────────────────────────────────────────────
 export const ltiLaunch = onRequest(
   { region: 'us-central1', memory: '256MiB' },
   async (req, res) => {
@@ -208,7 +192,6 @@ export const ltiLaunch = onRequest(
         return;
       }
 
-      // The browser presenting this launch must be the one that started its login.
       const binding = checkBinding(stateRecord.bindingHash, req.get('cookie'));
       console.log('[ltiLaunch] browser binding', {
         binding,
@@ -256,9 +239,6 @@ export const ltiLaunch = onRequest(
         hasAgs: !!claims.ags,
         hasNrps: !!claims.nrps,
         hasDeepLinking: !!claims.deepLinking,
-        // PII-free presence flags only (never log the values) — confirms
-        // whether the platform is releasing the name/email claims that the
-        // NRPS membership payload should also carry.
         hasName: !!claims.name,
         hasEmail: !!claims.email,
       });
@@ -277,7 +257,6 @@ export const ltiLaunch = onRequest(
         custom: claims.custom,
         email: claims.email,
         name: claims.name,
-        // Bound only when this browser proved its cookie, so cookie-less browsers keep working.
         bindingHash: binding === 'ok' ? stateRecord.bindingHash : null,
       });
 
@@ -287,14 +266,11 @@ export const ltiLaunch = onRequest(
       if (target.deeplink) {
         url.searchParams.set('mode', 'deeplink');
       } else if (claims.role === 'student' && claims.custom) {
-        // Surface the quiz/VA identity from the content item's custom claim so the
-        // runner can SSO-auto-join (the quiz code is a join code, not a secret).
         const custom = claims.custom;
         const kind =
           typeof custom['kind'] === 'string' ? custom['kind'] : 'quiz';
         url.searchParams.set('kind', kind);
         if (kind === 'va' && typeof custom['session_id'] === 'string') {
-          // A signed link must not send students into a session another teacher recreated at the id.
           const signer = launchTeacherUid(custom);
           if (
             signer &&
@@ -320,7 +296,6 @@ export const ltiLaunch = onRequest(
             launchTeacherUid(custom),
             claims.contextId
           );
-          // Without a provable owner the student could land in another teacher's session.
           if (!teacher) {
             res
               .status(409)
@@ -341,7 +316,6 @@ export const ltiLaunch = onRequest(
   }
 );
 
-/** The session a student launch targets, from the deep-link's custom claim. */
 function launchTargetSession(
   custom: Record<string, unknown> | null | undefined,
   contextId: string | null
@@ -363,7 +337,6 @@ function launchTargetSession(
     : null;
 }
 
-/** The deep-linking teacher's uid from the signed custom claim, or null on older links. */
 function launchTeacherUid(
   custom: Record<string, unknown> | null | undefined
 ): string | null {
@@ -371,7 +344,6 @@ function launchTeacherUid(
   return typeof uid === 'string' && uid ? uid : null;
 }
 
-/** A signed-in teacher whose address matches the instructor launch gets the section on their verified class list. */
 async function recordTeacherSection(
   db: admin.firestore.Firestore,
   auth: { uid: string; token: unknown } | undefined,
@@ -382,7 +354,6 @@ async function recordTeacherSection(
     email?: string | null;
   }
 ): Promise<void> {
-  // Only the deep-link picker creates class-targeted sessions; other teacher launches aren't signed in.
   if (
     launch.role !== 'teacher' ||
     launch.messageType !== MESSAGE_TYPE_DEEP_LINKING ||
@@ -401,7 +372,6 @@ async function recordTeacherSection(
           ? 'email-mismatch'
           : null;
   if (skip || !auth) {
-    // PII-free, so the rules release can size how often a teacher section goes unrecorded.
     console.warn('[ltiExchange] teacher section not recorded:', skip);
     return;
   }
@@ -417,7 +387,6 @@ async function recordTeacherSection(
   }
 }
 
-/** A bound code needs its browser cookie (sent via the /lti/exchange rewrite), except as below. */
 export function launchBindingAllows(
   launch: StoredLaunch,
   districtTeacherEmail: string | null,
@@ -425,7 +394,6 @@ export function launchBindingAllows(
 ): boolean {
   if (!launch.bindingHash) return true;
   if (checkBinding(launch.bindingHash, cookieHeader) === 'ok') return true;
-  // The picker's top-level fallback loses the partitioned cookie; the signed-in teacher's ID token stands in.
   if (
     launch.role !== 'teacher' ||
     launch.messageType !== MESSAGE_TYPE_DEEP_LINKING
@@ -436,7 +404,6 @@ export function launchBindingAllows(
   return !launchEmail || launchEmail === districtTeacherEmail;
 }
 
-// ── ltiExchange ───────────────────────────────────────────────────────────────
 export const ltiExchange = onCall(
   {
     region: 'us-central1',
@@ -458,7 +425,6 @@ export const ltiExchange = onCall(
     }
 
     const db = admin.firestore();
-    // Resolved before the consume because the predicate is sync; only a district teacher may stand in for the cookie.
     const callerEmail = request.auth
       ? staffEmailFromToken(request.auth.token)
       : null;
@@ -468,7 +434,6 @@ export const ltiExchange = onCall(
       (await isDistrictTeacher(request.auth.token))
         ? callerEmail
         : null;
-    // Checked inside the consume, so a refused caller leaves the real launcher's code intact.
     const launch = await consumeLaunchCode(db, code, (l) =>
       launchBindingAllows(
         l,
@@ -489,7 +454,6 @@ export const ltiExchange = onCall(
       );
     }
 
-    // Safe, PII-light context for the SPA to render.
     const context = {
       role: launch.role,
       messageType: launch.messageType,
@@ -500,22 +464,15 @@ export const ltiExchange = onCall(
       deploymentId: launch.deploymentId,
       name: launch.name,
       email: launch.email,
-      // deep_linking_settings (return URL + opaque data) for the picker; custom
-      // params (quiz identity) for diagnostics.
       deepLinking: launch.deepLinking ?? null,
       custom: launch.custom ?? null,
     };
 
-    // Teacher launches don't get a studentRole token. Grading happens from the
-    // SpartBoard dashboard Results view (gated on session ownership), so an
-    // instructor resource-link launch needs no server-issued push credential —
-    // it just returns the validated context for the diagnostic card.
     if (launch.role !== 'student') {
       await recordTeacherSection(db, request.auth, launch);
       return { ...context, studentRole: false };
     }
 
-    // Learner launch: mint a studentRole custom token (mirrors classroomAddonLoginV1).
     const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
     if (!hmacSecret) {
       throw new HttpsError('internal', 'Server not configured.');
@@ -531,13 +488,6 @@ export const ltiExchange = onCall(
       ? [`schoology:${launch.contextId}`]
       : [];
 
-    // ClassLink identity bridge. When the section is linked and the launch email
-    // matches a OneRoster roster entry, the student launches under the SAME uid
-    // their ClassLink SSO mints — which is what M17's per-student pointer docs
-    // (`student_assignments/{uid}/items/{id}`) are keyed by, so targeting and
-    // overrides finally reach Schoology-launched students. A miss is normal and
-    // silent: they keep the sub-derived pseudonym and take the assignment as
-    // before, just without per-student overrides.
     const bridged = await resolveClasslinkIdentity(db, {
       contextId: launch.contextId,
       email: launch.email,
@@ -549,7 +499,6 @@ export const ltiExchange = onCall(
         clientSecret: CLASSLINK_CLIENT_SECRET.value(),
       },
     });
-    // A student who started this session before the section was linked keeps that response.
     const uid = bridged
       ? await chooseLaunchUid(db, {
           subUid,
@@ -557,10 +506,6 @@ export const ltiExchange = onCall(
           target: launchTargetSession(launch.custom, launch.contextId),
         })
       : subUid;
-    // Carry BOTH ids when bridged: the ClassLink class id so /my-assignments
-    // class-channel discovery and the rules class-gate see this student as a
-    // roster member, and `schoology:<contextId>` so any session targeted only by
-    // section still overlaps — a bridge must never NARROW what a student reaches.
     const classIds = bridged
       ? [bridged.classlinkClassId, ...sectionClassIds]
       : sectionClassIds;
@@ -578,26 +523,17 @@ export const ltiExchange = onCall(
       throw new HttpsError('internal', 'Failed to mint auth token.');
     }
 
-    // Persist the PII-free grade-sync key from THIS launch's AGS endpoint, keyed by
-    // pseudonym uid → { sub, lineitem }. Per-student resolution is what makes
-    // linked/merged sections post correctly (each section's lineitem differs).
     if (launch.resourceLinkId && launch.ags) {
       try {
         const gradeLinkRef = db.doc(
           `lti_grade_links/${uid}/resources/${launch.resourceLinkId}`
         );
-        // Preserve a previously-captured contextId: some Schoology deployments
-        // omit the context claim on relaunches (privacy config). Overwriting a
-        // stored contextId with null would break AGS grade-push routing for that
-        // student — the same preservation pattern applied to contextTitle in
-        // nrpsStore.ts.
         const existingGradeLink = await gradeLinkRef.get();
         const gradeLinkData = existingGradeLink.data();
         const storedContextId: string | null =
           gradeLinkData && typeof gradeLinkData.contextId === 'string'
             ? gradeLinkData.contextId
             : null;
-        // Bind the link to the session owner; never overwrite an existing owner.
         const target = launchTargetSession(launch.custom, launch.contextId);
         const owner =
           typeof gradeLinkData?.teacherUid === 'string' || !target
@@ -625,17 +561,10 @@ export const ltiExchange = onCall(
       }
     }
 
-    // Persist the PII-free launch context onto the session the student is
-    // joining: the NRPS membership endpoint (on-read name resolution), the
-    // Schoology section title (class filter), and the resource link (grade
-    // push). No name/email is stored. Best effort: a failure here must never
-    // block the student from taking the assignment.
     const membershipUrl =
       (launch.nrps as NrpsEndpoint | null)?.contextMembershipsUrl ?? null;
     const contextId = launch.contextId;
     if (contextId) {
-      // Shared (kind-agnostic) launch context; the discriminated id field is
-      // supplied per-branch below so an illegal kind/id pairing can't be built.
       const common = {
         contextId,
         contextTitle: launch.contextTitle,

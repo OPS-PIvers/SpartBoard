@@ -1,5 +1,3 @@
-/** Collapsed-row chip summary for a `StudentOverride` (M17 spec §5 B2, Decision 16). */
-
 import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type { TFunction } from 'i18next';
 import type { StudentOverride } from '@/types';
@@ -11,7 +9,6 @@ export const summarizeOverride = (
   opts: {
     totalQuestions?: number;
     subsetOf?: 'questions' | 'cards';
-    /** Class defaults: 3 reads as one wrong answer removed, as in the assign step. */
     answerChoicesAsRule?: boolean;
   } = {}
 ): string[] => {

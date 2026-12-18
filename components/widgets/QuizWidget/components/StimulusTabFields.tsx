@@ -1,4 +1,3 @@
-// Tab name and picture placement for one stimulus (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M12–M13).
 import { TextField } from '@/components/common/TextField';
 import React, { useContext } from 'react';
 import type { QuizStimulus, QuizStimulusPlacement } from '@/types';

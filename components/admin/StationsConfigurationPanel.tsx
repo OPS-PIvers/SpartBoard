@@ -18,21 +18,12 @@ interface StationsConfigurationPanelProps {
   onChange: (newConfig: StationsGlobalConfig) => void;
 }
 
-/**
- * Admin building-default panel for the Stations widget. Exposes the four
- * appearance fields the widget actually consumes (font family, text colour,
- * card surface colour, card opacity). `fontFamily` is stored in the shared
- * `TypographySettings` value space (`FONTS` ids like `'font-sans'`), so the
- * value seeded into a new widget instance matches what the teacher's own
- * Appearance tab would write — keeping the in-widget font selector in sync.
- */
 export const StationsConfigurationPanel: React.FC<
   StationsConfigurationPanelProps
 > = ({ config, onChange }) => {
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -88,9 +79,6 @@ export const StationsConfigurationPanel: React.FC<
             onChange={(next) => {
               const selected = next;
               handleUpdateBuilding({
-                // 'global' is the sentinel for "inherit the dashboard font" —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}

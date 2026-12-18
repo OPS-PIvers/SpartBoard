@@ -1,10 +1,3 @@
-/**
- * Regression test: a member doc's buildingIds can still carry a legacy
- * long-form ID (e.g. `orono-high-school`) predating the Organization admin
- * panel. UsersView must canonicalize before joining against the canonical
- * BuildingRecord list, so the building badge renders, the building filter
- * includes the member, and a scoped building_admin can see/manage them.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { UsersView } from '@/components/admin/Organization/views/UsersView';
@@ -73,8 +66,6 @@ describe('UsersView — legacy buildingId canonicalization', () => {
         actorBuildingIds={['high']}
       />
     );
-    // "Orono High School" also appears as a <select> option, so scope to the
-    // building badge specifically (a <span>, not an <option>).
     const badges = screen
       .getAllByText('Orono High School')
       .filter((el) => el.tagName !== 'OPTION');
@@ -90,8 +81,6 @@ describe('UsersView — legacy buildingId canonicalization', () => {
         actorBuildingIds={['high']}
       />
     );
-    // In-scope rows render at full opacity and their checkbox is enabled;
-    // an out-of-scope row is dimmed (opacity-60) with a disabled checkbox.
     const checkbox = screen.getByRole('checkbox', {
       name: /select legacy teacher/i,
     });

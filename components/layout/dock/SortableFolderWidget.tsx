@@ -18,7 +18,6 @@ interface SortableFolderWidgetProps {
   onLongPress: () => void;
 }
 
-// Sortable Widget Icon within Folder
 export const SortableFolderWidget = React.memo(
   ({
     type,

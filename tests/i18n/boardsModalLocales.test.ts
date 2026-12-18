@@ -1,29 +1,9 @@
-/**
- * Regression test for the boardsModal colorPicker locale bug.
- *
- * The CollectionColorPicker component uses boardsModal.colorPicker.* keys.
- * A prior refactor replaced the old inline-prompt approach (colorPrompt /
- * colorInvalid) with a proper color-picker UI (colorPicker.*), but only
- * updated the EN locale. DE, ES, and FR still carried the stale keys and
- * were missing the replacement keys that the component actually calls
- * t('boardsModal.colorPicker.*') on.
- *
- * Additionally, boardsModal.select, boardsModal.deselect,
- * boardsModal.colorSaveFailed, boardsModal.collectionMoved, and
- * boardsModal.collectionMoveFailed were added to EN as part of the same
- * feature work but never propagated to the non-English locales.
- *
- * This test loads each locale JSON directly (not via i18next) so it will
- * catch key-presence issues even before the i18next runtime resolves them.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-/** All boardsModal keys the current codebase references via t(). */
 const REQUIRED_BOARDS_MODAL_KEYS = [
   'select',
   'deselect',
@@ -32,7 +12,6 @@ const REQUIRED_BOARDS_MODAL_KEYS = [
   'collectionMoveFailed',
 ] as const;
 
-/** The old inline-prompt keys that were replaced by colorPicker.*  */
 const OBSOLETE_BOARDS_MODAL_KEYS = [
   'colorPrompt',
   'colorInvalid',
@@ -41,7 +20,6 @@ const OBSOLETE_BOARDS_MODAL_KEYS = [
 
 type LocaleFile = typeof en;
 
-// Verify EN itself is the reference baseline
 describe('EN locale — boardsModal baseline', () => {
   it('has all required boardsModal keys', () => {
     for (const key of REQUIRED_BOARDS_MODAL_KEYS) {

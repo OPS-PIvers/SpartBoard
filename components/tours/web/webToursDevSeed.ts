@@ -4,7 +4,6 @@ import type { TourRun } from '@/components/tours/tourRuns';
 import type { TourCounts } from './useTourCounts';
 import type { FreshArticle } from './freshserviceArticles';
 
-/** Web tours page data the dummy backend can't reach, set by the `/web-tours-dev` harness. */
 export interface WebToursDevSeed {
   tours: GuidedLearningSet[];
   published: Record<string, PublishedTour | null>;
@@ -19,7 +18,6 @@ declare global {
   }
 }
 
-/** Dev builds only; always null in production. */
 export const webToursDevSeed = (): WebToursDevSeed | null =>
   import.meta.env.DEV && typeof window !== 'undefined'
     ? (window.__webToursDevSeed ?? null)

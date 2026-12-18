@@ -1,10 +1,8 @@
-// The Students screen's remembered view: sort, score display and level tags.
 export type StudentSort = 'score' | 'lastName';
 export type ScoreDisplay = 'percent' | 'points';
 export interface StudentView {
   sort: StudentSort;
   display: ScoreDisplay;
-  /** Show each student's "Level 1" / "Level 2" tag; off by default. */
   levels: boolean;
 }
 

@@ -1,4 +1,3 @@
-// Video Activity editor panes on the Quiz editor layout (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 2).
 import { AiActionButton } from '@/components/common/AiActionButton';
 import { Button } from '@/components/common/Button';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
@@ -84,7 +83,6 @@ const VA_TYPE_LABELS: Partial<Record<QuizQuestionType, string>> = {
 
 const VA_ACCENT = LIBRARY_HEADER_ACCENTS['video-activity'];
 
-/** One timeline stop, question or note, in time order. */
 type Stop =
   | { kind: 'question'; item: VideoActivityQuestion }
   | { kind: 'note'; item: VideoActivityNote };
@@ -97,8 +95,6 @@ const stopsInOrder = (
     ...questions.map((item): Stop => ({ kind: 'question', item })),
     ...notes.map((item): Stop => ({ kind: 'note', item })),
   ].sort((a, b) => a.item.timestamp - b.item.timestamp);
-
-// ─── Context pane ────────────────────────────────────────────────────────────
 
 const contextPanePropsEqual = (
   prev: ContextPaneProps,
@@ -151,7 +147,6 @@ export const VideoActivityQuizContextPane = React.memo(
       questionsRef.current = questions;
       notesRef.current = notes;
     });
-    // A marker opens its question or note and moves the video there.
     const handleSelect = useCallback(
       (id: string) => {
         setSelectedId(id);
@@ -172,7 +167,6 @@ export const VideoActivityQuizContextPane = React.memo(
       [questions]
     );
 
-    // Without a video, "Add" puts the stop at 0:00.
     const toolbar = (seconds: number | null) => (
       <>
         {questions.length > 1 && (
@@ -314,8 +308,6 @@ export const VideoActivityQuizContextPane = React.memo(
   contextPanePropsEqual
 );
 
-// ─── Detail pane ─────────────────────────────────────────────────────────────
-
 const detailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.timelineRef === next.timelineRef &&
   prev.state.selectedId === next.state.selectedId &&
@@ -329,7 +321,6 @@ const detailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
 const iconButtonClass =
   'touch-target-expand relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors';
 
-/** Previous, jump and next across every question and note, in time order. */
 const StopNavRow: React.FC<{
   stops: readonly Stop[];
   currentId: string;
@@ -389,7 +380,6 @@ const StopNavRow: React.FC<{
   );
 };
 
-/** "Time in video" with "Use current time", for a question or a note. */
 const TimeInVideoField: React.FC<{
   id: string;
   seconds: number;
@@ -459,7 +449,6 @@ export const VideoActivityQuizDetailPane = React.memo(
     const [pickerOpen, setPickerOpen] = useState(false);
     const promptRef = useRef<HTMLTextAreaElement>(null);
     const promptTextRef = useRef(selectedQuestion?.text);
-    // The formatted prompt box has no textarea, so fall back to the saved text.
     const readPrompt = useCallback(
       () => promptRef.current?.value ?? promptTextRef.current,
       []
@@ -490,7 +479,6 @@ export const VideoActivityQuizDetailPane = React.memo(
       const target = stops.find((x) => x.item.id === stopId);
       if (target) timelineRef.current?.seekTo(target.item.timestamp);
     };
-    // After a delete, open the stop beside the one removed.
     const neighborOf = (stopId: string) => {
       const at = stops.findIndex((x) => x.item.id === stopId);
       return stops[at + 1] ?? stops[at - 1];
@@ -589,7 +577,6 @@ export const VideoActivityQuizDetailPane = React.memo(
       const va = quizUpdatesToVa(updates);
       if (va) updateQuestion(id, va);
     };
-    // Skips seconds other questions already use, as Add does.
     const setTime = (seconds: number) => {
       const used = new Set(
         questions.filter((x) => x.id !== id).map((x) => x.timestamp)

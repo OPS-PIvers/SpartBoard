@@ -1,6 +1,5 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
-// The Assigned tab's filter select, in the app's closed look.
 
 const FIELD_CLASS =
   'w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:border-brand-blue-primary focus-visible:outline-hidden';
@@ -21,7 +20,6 @@ const fieldTone = (on: boolean) =>
     ? 'border-brand-blue-primary bg-brand-blue-lighter font-bold text-brand-blue-primary hover:bg-brand-blue-lighter'
     : 'border-slate-300';
 
-/** A filter select in the app's own closed look, matching the Library filters. */
 export const FilterSelect: React.FC<
   React.SelectHTMLAttributes<HTMLSelectElement> & {
     active: boolean;

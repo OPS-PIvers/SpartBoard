@@ -43,7 +43,6 @@ vi.mock('@/components/layout/dock/ToolDockItem', () => ({
   ),
 }));
 
-// Fires the real onRename(folder.id) callback, like the popover's Rename button.
 vi.mock('@/components/layout/dock/FolderItem', () => ({
   FolderItem: ({
     folder,
@@ -166,7 +165,6 @@ import type { DockFolder } from '@/types';
 type MockDockItem =
   { type: 'tool'; toolType: string } | { type: 'folder'; folder: DockFolder };
 
-/** Wire up all required hook mocks; `dockItems` is the only thing this test varies. */
 function setupMocks(dockItems: MockDockItem[]) {
   vi.mocked(useDashboard).mockReturnValue({
     addWidget: vi.fn(),
@@ -271,17 +269,14 @@ describe('Dock — renaming a folder that disappears mid-edit', () => {
     const { rerender } = render(<Dock />);
     expandDock();
 
-    // Open the rename modal, sets Dock's internal renamingFolderId state.
     fireEvent.click(screen.getByTestId('folder-item'));
     expect(screen.getByTestId('rename-folder-modal')).toHaveTextContent(
       'My Folder'
     );
 
-    // Folder vanishes from dockItems (e.g. deleted from another tab) while open.
     setupMocks([]);
     expect(() => rerender(<Dock />)).not.toThrow();
 
-    // Nothing left to rename, so the modal closes instead of crashing.
     expect(screen.queryByTestId('rename-folder-modal')).not.toBeInTheDocument();
   });
 });

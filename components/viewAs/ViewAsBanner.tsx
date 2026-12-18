@@ -1,4 +1,3 @@
-// Persistent View as banner (docs/plans/shipped/ADMIN_VIEW_AS.md D9, D10).
 import React, {
   useEffect,
   useMemo,
@@ -43,7 +42,6 @@ const toMillis = (value: unknown): number => {
   return 0;
 };
 
-/** D10: newest of the member doc's lastActive and the newest board's updatedAt. */
 function useTargetLastActive(
   uid: string,
   email: string,
@@ -109,7 +107,6 @@ export const ViewAsBanner: React.FC = () => {
   );
   const pending = useMemo(() => diffViewAsBoards(workingCopy), [workingCopy]);
 
-  // Adjust-during-render: show the View-only notice once, when the first write is blocked.
   if (tab.blockedNotice !== seenNotice) {
     setSeenNotice(tab.blockedNotice);
     setNoticeVisible(tab.blockedNotice > 0);

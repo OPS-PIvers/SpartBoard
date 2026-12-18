@@ -1,4 +1,3 @@
-// The question as one student was given it: their random numbers attached for grading and display.
 import {
   servedLevelOf,
   withModificationLevel,
@@ -18,19 +17,15 @@ import {
   type CalcVariable,
 } from '@/utils/quizCalculated';
 
-/** Per-student overrides from the assignment doc; only "modified questions" matters here, read by uid as the server grades it. */
 export interface ModifiedSource {
   overridesByStudentUid?: Record<
     string,
     { modifiedQuestions?: boolean; modificationLevel?: 1 | 2 }
   > | null;
-  /** Only a student-paced session shows the modified prompt. */
   sessionMode?: string;
-  /** The assignment uses the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
 }
 
-/** The Modified version the teacher gave this student of each question; 0 for the original. */
 export function modificationLevelForResponse(
   response: Pick<QuizResponse, 'studentUid' | 'modificationLevel'>,
   source: ModifiedSource | null | undefined
@@ -78,7 +73,6 @@ export function questionForResponse<
   );
 }
 
-/** A student's public question with their own numbers written into its prompt; other questions unchanged. */
 export function fillCalcPublicQuestion<
   Q extends {
     id: string;
@@ -120,7 +114,6 @@ export function fillCalcPublicQuestion<
   };
 }
 
-/** A published key with each random-number answer swapped for an earlier attempt's own, or dropped. */
 export function withAttemptCalcAnswers(
   revealed: Record<string, string> | undefined,
   questions: { id: string; calcVariables?: CalcVariable[] }[] | undefined,
@@ -136,7 +129,6 @@ export function withAttemptCalcAnswers(
   return out;
 }
 
-/** A random-number question as one sample student sees it: numbers in the prompt, its own answer as the key. */
 export function sampleCalcQuestion<
   Q extends {
     id: string;

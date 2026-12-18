@@ -79,7 +79,6 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   );
 };
 
-/** The rebuilt Seating Chart, behind the seating-chart-v2 preview. */
 export const SeatingChartV2: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {

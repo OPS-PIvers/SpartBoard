@@ -80,7 +80,6 @@ describe('avoid recent partners', () => {
       student('C'),
       student('D'),
     ];
-    // Last time A sat with C and B with D, so the only repeat-free split puts A with B.
     const history = [
       round('c', [
         ['A', 'C'],

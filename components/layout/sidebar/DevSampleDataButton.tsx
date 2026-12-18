@@ -20,7 +20,6 @@ import {
 
 type Action = SampleJob;
 
-/** Dev-only sample classes, assignments and student work, shared by the Gradebook and Analysis pages. */
 function useSampleData() {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
@@ -80,7 +79,6 @@ function useSampleData() {
   };
 }
 
-/** Dev site, admins only: adds or removes the sample data. `page` fits a page toolbar; `footer` fits the sidebar footer. */
 export const DevSampleDataButton: React.FC<{
   variant?: 'footer' | 'page';
 }> = ({ variant = 'footer' }) => {
@@ -88,7 +86,6 @@ export const DevSampleDataButton: React.FC<{
   const { available, busy, run, runner } = useSampleData();
   const [confirming, setConfirming] = useState(false);
 
-  // The runner stays mounted while a job runs, even if `available` blinks during an auth refresh.
   if (!available && !runner) return null;
 
   const label =
@@ -119,7 +116,6 @@ export const DevSampleDataButton: React.FC<{
     if (action) run(action);
   };
 
-  // The runner keeps one place in the tree, so switching views never restarts a job.
   const body =
     variant === 'page' ? (
       // no-tour-anchor: dev-site only tool

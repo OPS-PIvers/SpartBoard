@@ -10,7 +10,6 @@ const isDialogLayer = (el: Element): el is HTMLElement =>
   (el.dataset.tourDialogLift !== undefined ||
     getComputedStyle(el).zIndex === String(Z_INDEX.dialog));
 
-// The visible panel: an inner dialog, else the last child (backdrop buttons and close icons come first).
 const panelOf = (el: HTMLElement): Element =>
   el.querySelector('[role="dialog"]') ?? el.lastElementChild ?? el;
 
@@ -28,7 +27,6 @@ const sameBoxes = (a: Box[], b: Box[]) =>
       r.x === b[i].x && r.y === b[i].y && r.w === b[i].w && r.h === b[i].h
   );
 
-/** While a tour runs, app dialogs drop under its callout (above its dim) and their panels become obstacles for the tip. */
 export function useDialogLift(active: boolean): Box[] {
   const [boxes, setBoxes] = useState<Box[]>([]);
   useEffect(() => {
@@ -61,7 +59,6 @@ export function useDialogLift(active: boolean): Box[] {
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(scan);
     };
-    // Panels zoom in, so measure again once they settle.
     const changed = () => {
       queue();
       window.clearTimeout(settle);

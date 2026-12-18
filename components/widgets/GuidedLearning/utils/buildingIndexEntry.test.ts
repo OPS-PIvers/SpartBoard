@@ -3,7 +3,6 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { buildBuildingIndexEntry } from './buildingIndexEntry';
 
-// Same cases the server mirror runs (functions/src/glBuildingIndex.ts), so the fallback and the index agree.
 interface IndexCase {
   name: string;
   id: string;

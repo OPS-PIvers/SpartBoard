@@ -162,7 +162,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// Building sets sit in the pinned building folder, so open it when a test needs them.
 const renderManager = (isAdmin = true, extras: Extras = {}) => {
   const result = renderLibrary(isAdmin, extras);
   if (!extras.sets) {

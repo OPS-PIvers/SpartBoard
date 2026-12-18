@@ -22,14 +22,12 @@ import { Spinner } from '@/components/common/Spinner';
 interface OpenPartControlProps {
   session: QuizSession;
   responses: QuizResponse[];
-  /** Class periods on the session; a menu picks one when there are several. */
   periodNames: string[];
   disabled?: boolean;
   disabledTitle?: string;
   onError: (err: unknown) => void;
 }
 
-/** "Open Part N" on a self-paced quiz with a Stop (QUIZ_IMPORT_VERSIONS.md V22). */
 export const OpenPartControl: React.FC<OpenPartControlProps> = ({
   session,
   responses,

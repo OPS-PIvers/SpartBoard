@@ -1,4 +1,3 @@
-// Admin card for `admin_settings/import_send_block_list` (plan D16) and the reader problem log (D18).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
@@ -112,7 +111,6 @@ export const ImportBlockListPanel: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Null saves no list, so the district follows the built-in defaults again.
   const persist = async (next: readonly string[] | null) => {
     setSaving(true);
     setError(null);

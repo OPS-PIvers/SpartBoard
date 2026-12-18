@@ -1,5 +1,3 @@
-// Presentational Data, Decision and agenda blocks for a meeting note (TEAMS_REDESIGN T13, T14, T24).
-
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Link2, Scale, Trash2, X } from 'lucide-react';
@@ -19,7 +17,6 @@ export interface SelectGroup {
   options: { value: string; label: string }[];
 }
 
-/** A native select that reads as a quiet text link. */
 export const QuietSelect: React.FC<{
   label: string;
   value: string;
@@ -66,7 +63,6 @@ export interface DataBlockViewProps {
   totalStudents: number;
   questions: ItemAnalysisQuestion[];
   onOpenData?: () => void;
-  /** Editors: switch the assessment. */
   picker?: React.ReactNode;
   onRemove?: () => void;
   anchorKey?: string;
@@ -157,13 +153,11 @@ export const DataBlockView: React.FC<DataBlockViewProps> = ({
 
 export interface DecisionBlockViewProps {
   text: string;
-  /** Decided date, or the open label. */
   dateLabel: string;
   linkLabel?: string | null;
   linkDetail?: string | null;
   onOpenLink?: () => void;
   revisitLabel?: string | null;
-  /** Editors only. */
   edit?: {
     onText: (text: string) => void;
     statusAction: { label: string; run: () => void };
@@ -334,7 +328,6 @@ export const DecisionBlockView: React.FC<DecisionBlockViewProps> = ({
   );
 };
 
-/** One agenda item row: text, and who added it. */
 export const AgendaRow: React.FC<{
   text: string;
   who: string;

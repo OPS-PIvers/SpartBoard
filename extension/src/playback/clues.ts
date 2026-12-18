@@ -1,15 +1,12 @@
-// Clues read the same way when recording a click and when scoring candidates in playback.
 import type { WebTourStableAttrs } from '@/types';
 import {
   scrubCapturedText,
   toHrefPattern,
 } from '@/components/tours/web/studentData';
 
-// Ids and classes with digits or long hex runs are per-record or per-build, never stable.
 export const UNSTABLE = /\d{2,}|[0-9a-f]{6,}|^css-|^sc-|^jsx-/i;
 
 const HEADING = 'h1,h2,h3,h4,h5,h6,[role="heading"],legend,caption';
-// Containers whose own label names the group a control sits in, like a menu or dialog.
 const LABELLED_GROUPS = new Set([
   'dialog',
   'alertdialog',
@@ -40,7 +37,6 @@ export const headingsUnder = (node: ParentNode): Element[] => [
   ...node.querySelectorAll(HEADING),
 ];
 
-/** The closest heading before the control, or the label of the menu, dialog or group around it; scrubbed. `headingsIn` lets a search over many controls share each ancestor's heading list. */
 export function nearestHeading(
   el: Element,
   headingsIn: (node: Element) => Element[] = headingsUnder
@@ -70,7 +66,6 @@ const stableToken = (v: string | null): string => {
   return s && s.length <= 80 && !UNSTABLE.test(s) ? s : '';
 };
 
-/** Stable attributes on the control, scrubbed; a per-record id or name is left out. */
 export function stableAttrsOf(el: Element): WebTourStableAttrs {
   const out: WebTourStableAttrs = {};
   const testId = stableToken(

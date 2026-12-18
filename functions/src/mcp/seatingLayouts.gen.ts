@@ -35,19 +35,15 @@ export interface RoomSize {
 }
 
 export const MAX_ROOM: RoomSize = { w: 2400, h: 1800 };
-/** Snap step for moves and resizes, in room units. */
 export const ROOM_GRID = 10;
 
 export type FurnitureType = FurnitureItem['type'];
 
 export interface FurnitureSpec extends RoomSize {
-  /** Students it holds; 0 for pieces nobody sits at. */
   seats: number;
-  /** Name shown on the piece when nobody sits there. */
   label: string;
 }
 
-/** Every kind of piece: its default size in room units (a desk is 100 x 80), seats and label. */
 export const FURNITURE: Record<FurnitureType, FurnitureSpec> = {
   desk: { w: 100, h: 80, seats: 1, label: '' },
   'table-rect': { w: 180, h: 90, seats: 4, label: '' },
@@ -90,11 +86,8 @@ export const MAX_LAYOUT_SEATS = 60;
 
 export interface RoomLayoutRequest {
   layout: RoomLayoutId;
-  /** Students to seat; tables seat four each. */
   seats: number;
-  /** Desk columns for rows and pairs. */
   columns?: number;
-  /** Add a teacher desk at the front. */
   teacherDesk?: boolean;
 }
 
@@ -102,7 +95,6 @@ const DESK = FURNITURE_SIZES.desk;
 const TABLE = FURNITURE_SIZES['table-rect'];
 const TEACHER = FURNITURE_SIZES['teacher-desk'];
 const MARGIN = 60;
-/** Space kept clear at the front for the board and the teacher desk. */
 const FRONT = 150;
 
 const piece = (
@@ -121,7 +113,6 @@ const piece = (
   rotation,
 });
 
-/** Lays out groups of `cols` x `rows` cells, centred, returning the room they need. */
 const grid = (
   count: number,
   perRow: number,
@@ -138,7 +129,6 @@ const grid = (
   for (let i = 0; i < count; i++) {
     const r = Math.floor(i / perRow);
     const c = i % perRow;
-    // A short last row is centred under the others.
     const inRow = r === rows - 1 ? count - r * perRow : perRow;
     const rowOffset = ((usedCols - inRow) * (cell.w + gapX)) / 2;
     items.push(
@@ -151,7 +141,6 @@ const grid = (
 const horseshoe = (
   seats: number
 ): { items: FurnitureItem[]; w: number; h: number } => {
-  // Desks along the back and both sides, open toward the front.
   const side = Math.max(1, Math.round(seats / 3));
   const back = Math.max(1, seats - side * 2);
   const gap = 10;
@@ -163,7 +152,6 @@ const horseshoe = (
     items.push(
       piece('desk', (w - backW) / 2 + i * (DESK.w + gap), h - DESK.h, DESK)
     );
-  // Side desks are turned to face the middle; their box is drawn before rotation.
   for (let i = 0; i < side; i++) {
     const cy = i * (DESK.w + gap) + DESK.w / 2;
     const leftCx = DESK.h / 2;
@@ -174,7 +162,6 @@ const horseshoe = (
   return { items, w, h };
 };
 
-/** Builds a whole room from a layout name and a seat count. */
 export function buildRoomLayout(req: RoomLayoutRequest): {
   furniture: FurnitureItem[];
   room: RoomSize;

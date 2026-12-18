@@ -51,7 +51,6 @@ describe('isBetaUser', () => {
   });
 
   it('denies a null/undefined email even when betaUsers carries a blank entry', () => {
-    // A blank betaUsers entry must not match a caller with no email.
     expect(isBetaUser([''], null)).toBe(false);
     expect(isBetaUser([''], undefined)).toBe(false);
   });

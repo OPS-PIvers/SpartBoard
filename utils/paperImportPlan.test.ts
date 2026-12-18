@@ -515,7 +515,6 @@ describe('key sheet', () => {
 });
 
 describe('page-map batches (layoutVersion 2)', () => {
-  // The printed map, not the live quiz, decides row order: q2 printed first.
   const v2: PaperBatch = {
     ...batch,
     layoutVersion: 2,

@@ -19,7 +19,6 @@ vi.mock('./RecordingSession', () => ({
 
 const recording = { frames: [new Blob(['a'])], redactions: [[]], steps: [] };
 
-// A student tab two openers below this window.
 const studentTab = () => {
   const posted: unknown[] = [];
   const tab = {

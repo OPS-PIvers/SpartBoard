@@ -305,7 +305,6 @@ describe('widgetHelpers', () => {
       expect(snapshot[0].type).toBe('text');
       expect(snapshot[0].config).toEqual({ content: 'hello' });
 
-      // Ensure config is deeply cloned
       expect(snapshot[0].config).not.toBe(widgets[0].config);
     });
 

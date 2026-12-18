@@ -66,7 +66,6 @@ const OpenDialog: React.FC<{
   );
 };
 
-/** S16: on a student's row in a Caseload quiz, opens that quiz's questions to change for this student. */
 export const ModifyQuestionsButton: React.FC<{
   student: CaseloadStudent;
   teacherUid: string;

@@ -1,5 +1,3 @@
-// Program Hub `nextTask` card (T34): a mentor's or mentee's tasks and where each stands.
-
 import { pairTaskStatus } from '@/utils/mentoring';
 import { YourTasksView } from './ProgramHubCards';
 import type { TeamCardProps } from '@/components/plc/teams/types';

@@ -1,18 +1,13 @@
-// Which versions print the same picture: crops compared pixel by pixel after trimming (QUIZ_IMPORT_VERSIONS V4).
-
 import type { FigureBox } from './pdfFigures';
 import type { SharedFigure } from './types';
 
-/** RGBA pixels, row-major, four bytes a pixel. */
 export interface Pixels {
   width: number;
   height: number;
   data: Uint8ClampedArray | Uint8Array;
 }
 
-/** A channel at or above this, with the other two, reads as paper. */
 export const PAPER_THRESHOLD = 245;
-/** Per-channel difference two renders of one picture can show from anti-aliasing. */
 export const PIXEL_TOLERANCE = 8;
 
 const isPaper = (data: Pixels['data'], i: number): boolean =>
@@ -21,7 +16,6 @@ const isPaper = (data: Pixels['data'], i: number): boolean =>
     data[i + 1] >= PAPER_THRESHOLD &&
     data[i + 2] >= PAPER_THRESHOLD);
 
-/** The pixels with every all-paper edge row and column cut off; null when nothing is printed. */
 export function trimPaper(p: Pixels): Pixels | null {
   const rowBlank = (y: number): boolean => {
     for (let x = 0; x < p.width; x++)
@@ -53,7 +47,6 @@ export function trimPaper(p: Pixels): Pixels | null {
   return { width, height, data };
 }
 
-/** True when both crops print the same picture once their margins are trimmed. */
 export function pixelsIdentical(
   a: Pixels,
   b: Pixels,
@@ -70,15 +63,12 @@ export function pixelsIdentical(
 }
 
 export interface FigureEntry {
-  /** The version's own image id. */
   id: string;
   version: number;
-  /** Same source crop means the same picture with no pixels to compare. */
   sourceKey?: string;
   pixels?: Pixels | null;
 }
 
-/** Each figure identical to one in an earlier version, mapped to that figure's id. */
 export function linkIdenticalFigures(
   entries: readonly FigureEntry[],
   tolerance = PIXEL_TOLERANCE
@@ -109,7 +99,6 @@ const overlap = (a: FigureBox, b: FigureBox): number => {
   return inter / (a.width * a.height + b.width * b.height - inter);
 };
 
-/** The printed caption pass 1 read for the figure in this box, when one lines up. */
 export function figureCaption(
   box: FigureBox,
   figures: readonly SharedFigure[]

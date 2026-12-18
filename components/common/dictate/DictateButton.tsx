@@ -11,9 +11,7 @@ import { Spinner } from '@/components/common/Spinner';
 
 export interface DictateButtonProps {
   controller: DictationController;
-  /** `compact` is the icon-only mic for a fill-in-the-blank box. */
   size?: 'full' | 'compact';
-  /** Light surface, as in self-paced quizzes and Writing. */
   light?: boolean;
   disabled?: boolean;
 }
@@ -52,10 +50,8 @@ function errorMessage(code: DictationErrorCode, t: TFunction): string {
   }
 }
 
-// Keeps the caret in the text box when the button is clicked.
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
-/** The student's Dictate control (D4): hidden where the browser can't listen (D6). */
 export const DictateButton: React.FC<DictateButtonProps> = ({
   controller,
   size = 'full',

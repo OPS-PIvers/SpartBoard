@@ -7,7 +7,6 @@ import {
   type StimulusAnnotation,
 } from '@/utils/stimulusAnnotations';
 
-/** CSS highlight names; colors live in index.css. */
 export const highlightName = (color: string) => `sb-hl-${color}`;
 export const NOTE_HIGHLIGHT = 'sb-hl-note';
 
@@ -18,13 +17,11 @@ const supported = () =>
   'highlights' in CSS &&
   typeof Highlight !== 'undefined';
 
-/** A live Range for one highlight, or null when its passage or page is not on screen. */
 export function rangeForAnnotation(a: StimulusAnnotation): Range | null {
   const root = findAnnotateRoot(document, a.stimulusId, a.part);
   return root ? rangeFromOffsets(root, a.start, a.end) : null;
 }
 
-/** Paints highlights with the CSS Custom Highlight API, so passage and PDF text are never rewritten. */
 export function useStimulusHighlightPainter(
   list: readonly StimulusAnnotation[],
   enabled: boolean

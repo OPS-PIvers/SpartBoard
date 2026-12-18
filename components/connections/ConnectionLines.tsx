@@ -5,7 +5,6 @@ import { liveSteps } from '@/utils/connectionEngine';
 
 const center = (w: WidgetData) => ({ x: w.x + w.w / 2, y: w.y + w.h / 2 });
 
-/** Thin lines between the widgets of the Connection whose badge is hovered, in step order. */
 export const ConnectionLines: React.FC<{ dashboard: Dashboard }> = ({
   dashboard,
 }) => {

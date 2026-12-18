@@ -1,4 +1,3 @@
-// Draws a copied Frame or Piece with its changes from the live widget: a list under it, or numbered callouts beside it.
 import type { ChangeRect, PieceChange } from '@/utils/sketchChanges';
 import {
   drawnBounds,
@@ -8,7 +7,6 @@ import {
 
 export type ChangeImageStyle = 'list' | 'callouts';
 
-/** A change and where its Piece sits in the copied element, in the element's own pixels. */
 export interface PlacedChange {
   n: number;
   change: PieceChange;
@@ -27,11 +25,9 @@ const GAP = 12;
 const LINE = 18;
 const TITLE = 20;
 
-/** The change's headline, e.g. `Changed Text "Hot lunch"`. */
 export const changeTitle = (c: PieceChange): string =>
   `${c.type === 'added' ? 'Added' : c.type === 'removed' ? 'Removed' : 'Changed'} ${c.what}`;
 
-/** Lines under the headline: every detail, plus where an added or removed Piece is. */
 export const changeBody = (c: PieceChange): string[] => [
   ...c.details,
   ...(c.type === 'changed'
@@ -42,7 +38,6 @@ export const changeBody = (c: PieceChange): string[] => [
   `id ${c.id}`,
 ];
 
-/** Splits text into lines no wider than `width`, breaking long words too. */
 export function wrapText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -81,7 +76,6 @@ interface Block {
 const titleFont = (s: number) => `600 ${14 * s}px ${FONT}`;
 const bodyFont = (s: number) => `400 ${13 * s}px ${FONT}`;
 
-/** Lays out one change's text in a box `width` wide (scaled pixels). */
 function block(
   ctx: CanvasRenderingContext2D,
   item: PlacedChange,
@@ -121,7 +115,6 @@ const badge = (
   ctx.textBaseline = 'alphabetic';
 };
 
-/** Draws a change's text box at x, y; `bordered` outlines it in red for a callout. */
 function drawBlock(
   ctx: CanvasRenderingContext2D,
   b: Block,
@@ -155,7 +148,6 @@ function drawBlock(
   }
 }
 
-/** Outlines a changed Piece on the image; a removed one is dashed. */
 function markTarget(
   ctx: CanvasRenderingContext2D,
   r: ChangeRect,
@@ -198,13 +190,11 @@ function arrow(
   ctx.fill();
 }
 
-/** The point on a rect's edge nearest to p. */
 const nearestEdge = (r: ChangeRect, p: { x: number; y: number }) => ({
   x: Math.min(Math.max(p.x, r.x), r.x + r.w),
   y: Math.min(Math.max(p.y, r.y), r.y + r.h),
 });
 
-/** Stacks boxes down one side, each as near its target's height as it can sit without overlap. */
 export function stackBoxes(
   wanted: readonly { y: number; h: number }[],
   top: number,
@@ -223,7 +213,6 @@ export function stackBoxes(
   return out;
 }
 
-/** The copied element as a PNG with its changes drawn in. */
 export async function renderChangeImage(
   element: HTMLElement,
   items: readonly PlacedChange[],
@@ -233,7 +222,6 @@ export async function renderChangeImage(
   const b = drawnBounds(element, options);
   const blob = await renderElementImage(element, options);
   const img = await createImageBitmap(blob);
-  // The picture's pixels per element pixel.
   const s = img.width / Math.max(1, b.right - b.left);
   const toImg = (r: ChangeRect): ChangeRect => ({
     x: (r.x - b.left) * s,
@@ -310,7 +298,6 @@ export async function renderChangeImage(
       });
     };
   }
-  // Browsers refuse canvases much past this on a side, so a long list draws smaller.
   const k = Math.min(1, MAX_SIDE / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * k);
@@ -330,7 +317,6 @@ export async function renderChangeImage(
   return out;
 }
 
-/** Where each change's Piece sits in `element`, read from the page, else from its Frame position less `origin`. */
 export function placeChanges(
   element: HTMLElement,
   changes: readonly PieceChange[],
@@ -362,7 +348,6 @@ export function placeChanges(
         },
       };
     }
-    // A removed Piece is placed where it was inside the copied layer back then.
     const o = change.type === 'removed' ? baseOrigin : origin;
     return {
       n: i + 1,

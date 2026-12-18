@@ -4,7 +4,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const noop = vi.fn();
 
-// Mock the hooks the modal depends on
 vi.mock('@/hooks/useBackgrounds', () => ({
   useBackgrounds: () => ({
     presets: [
@@ -56,7 +55,6 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-// Mock Google Drive hooks used by BackgroundsUploadsPanel
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({
     uploadBackgroundToDrive: vi.fn(),

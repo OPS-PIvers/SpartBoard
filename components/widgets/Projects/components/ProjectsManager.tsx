@@ -1,12 +1,3 @@
-/**
- * ProjectsManager — the widget body: Library / In Progress / Archive.
- *
- * R1 replaces the pick-a-project dropdown on the back face with the same
- * `LibraryShell` chrome Quiz, Video Activity and Guided Learning use, so a
- * freshly-placed Projects widget opens on something to act on rather than an
- * empty board.
- */
-
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Archive as ArchiveIcon,
@@ -89,8 +80,6 @@ const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
 ];
 
-/* Module-scope so `useLibraryView` keeps stable option identities across
-   renders (same reason as the other managers). */
 const LIBRARY_SEARCH_FIELDS = (p: ProjectDefinition): string[] => [
   p.title,
   p.description ?? '',
@@ -131,7 +120,6 @@ const LIBRARY_SORT_COMPARATORS = {
 const GET_ID = (p: ProjectDefinition): string => p.id;
 const PROJECT_NOUN = ['project', 'projects'] as const;
 
-/** A run plus its library project; either side can be absent in the archive. */
 interface RunEntry {
   run: ProjectRun | undefined;
   project: ProjectDefinition | undefined;
@@ -147,13 +135,11 @@ type ProjectsManagerProps =
   | {
       widget: WidgetData;
       libraryPage?: undefined;
-      /** Switches the widget to the board view for this project. */
       onOpenBoard: (projectId: string) => void;
       onSetupGroups: (projectId: string) => void;
       onGrade: (projectId: string) => void;
     }
   | {
-      /** On the Library page: library only, no board actions, the editor opens as a page. */
       libraryPage: LibraryPageHost<ProjectsConfig, ProjectsLibrarySources>;
       widget?: undefined;
       onOpenBoard?: undefined;
@@ -227,7 +213,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
   const [bulkBusy, setBulkBusy] = useState(false);
   const selection = useLibrarySelection();
 
-  // Selection is a Library-tab affordance; leaving the tab drops it.
   const [prevTab, setPrevTab] = useState(tab);
   if (prevTab !== tab) {
     setPrevTab(tab);
@@ -276,7 +261,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     [projectById, runs]
   );
 
-  /** One card per project that is closed, archived, or both — never two. */
   const archiveEntries = useMemo<RunEntry[]>(() => {
     const seen = new Set<string>();
     const entries: RunEntry[] = [];
@@ -361,8 +345,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     [reorder, reorderDragActive, view]
   );
 
-  /* ─── Writes ──────────────────────────────────────────────────────────── */
-
   const handleCreate = async (): Promise<void> => {
     const now = Date.now();
     const next: ProjectDefinition = {
@@ -381,8 +363,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
     }
   };
 
-  // D12/D13 — the run carries a snapshot so students never read the library,
-  // which makes pushing an edit onto a launched run part of saving it.
   const handleSaveProject = useCallback(
     async (next: ProjectDefinition): Promise<void> => {
       try {
@@ -447,8 +427,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       setBulkBusy(false);
     }
   };
-
-  /* ─── Cards ───────────────────────────────────────────────────────────── */
 
   const classNamesFor = useCallback(
     (run: ProjectRun): string => {
@@ -673,8 +651,6 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
       />
     );
   };
-
-  /* ─── Shell ───────────────────────────────────────────────────────────── */
 
   const editingProject = editingId ? projectById.get(editingId) : undefined;
   const renderEditor = (

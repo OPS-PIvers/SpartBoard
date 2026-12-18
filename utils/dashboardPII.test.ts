@@ -90,13 +90,9 @@ describe('dashboardPII', () => {
         flipped: false,
         config: {
           mode: 'shuffle',
-          // Jigsaw/manual-edit name lists — same "raw student name" shape as
-          // firstNames/lastNames/remainingStudents above, just added later.
           lockedNames: ['Alice Smith'],
           unassignedNames: ['Bob Jones'],
           doneNames: ['Carol Lee'],
-          // Jigsaw mode groups — RandomGroup[] whose `names` arrays are raw
-          // student names, same PII shape as the flat lists above.
           jigsawHomeGroups: [{ id: 'g1', names: ['Alice Smith'] }],
           jigsawExpertGroups: [{ id: 'g2', names: ['Bob Jones'] }],
         },
@@ -112,9 +108,6 @@ describe('dashboardPII', () => {
         flipped: false,
         config: {
           stations: [],
-          // Custom-list mode: keys are the raw student names typed into the
-          // roster, not roster ids — see Stations/Widget.tsx "custom-list
-          // mode: id IS the name".
           assignments: { 'Dana White': 'station-1' },
           rosterMode: 'custom',
           customRoster: ['Dana White'],
@@ -146,8 +139,6 @@ describe('dashboardPII', () => {
         flipped: false,
         config: {
           stations: [],
-          // Class-roster mode: keys are opaque roster student ids, not PII —
-          // this field must NOT be scrubbed/extracted.
           assignments: { 'roster-student-id-123': 'station-1' },
           rosterMode: 'class',
         },
@@ -159,7 +150,7 @@ describe('dashboardPII', () => {
     it('returns an identical dashboard if there are no PII fields', () => {
       const scrubbed = scrubDashboardPII(mockDashboardNoPii);
       expect(scrubbed).toEqual(mockDashboardNoPii);
-      expect(scrubbed).not.toBe(mockDashboardNoPii); // Ensure deep copy
+      expect(scrubbed).not.toBe(mockDashboardNoPii);
     });
 
     it('removes PII fields from widget configs', () => {
@@ -243,10 +234,7 @@ describe('dashboardPII', () => {
           assignments: { 'Eve Adams': 'hot' },
         },
       });
-      // widget-3 has no PII, so it should be omitted
       expect(supplement['widget-3']).toBeUndefined();
-      // widget-7 is class-roster mode — its assignments are non-PII ids, so
-      // it must never appear in the Drive-only supplement.
       expect(supplement['widget-7']).toBeUndefined();
     });
   });
@@ -255,7 +243,7 @@ describe('dashboardPII', () => {
     it('returns an identical dashboard if the supplement is empty', () => {
       const merged = mergeDashboardPII(mockDashboardNoPii, {});
       expect(merged).toEqual(mockDashboardNoPii);
-      expect(merged).not.toBe(mockDashboardNoPii); // Ensure deep copy
+      expect(merged).not.toBe(mockDashboardNoPii);
     });
 
     it('merges PII fields back into widget configs', () => {

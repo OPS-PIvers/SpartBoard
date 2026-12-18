@@ -25,15 +25,12 @@ const Step: React.FC<{ n: number; children: React.ReactNode }> = ({
 interface SchoolProfileCardProps {
   state: Exclude<SchoolProfileState, 'ok'>;
   titleId: string;
-  /** The page had passed before, so the student is coming back to it. */
   returning?: boolean;
-  /** Several assignments are waiting, as on the assignments page. */
   many?: boolean;
   onRecheck?: () => void;
   children?: React.ReactNode;
 }
 
-/** How to open Focus mode work in Chrome with a school account, styled like the sign-in card. */
 export const SchoolProfileCard: React.FC<SchoolProfileCardProps> = ({
   state,
   titleId,

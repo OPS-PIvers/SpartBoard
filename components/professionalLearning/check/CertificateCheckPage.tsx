@@ -29,9 +29,7 @@ const codeFromPath = (): string => {
   }
 };
 
-/** The public certificate check page (L24): confirms a certificate is genuine and shows its printed fields only. */
 export const CertificateCheckPage: React.FC<{
-  /** A dev harness passes sample data. */
   read?: (code: string) => Promise<CheckedCertificate | null>;
 }> = ({ read = readCertificate }) => {
   const [typed, setTyped] = useState(codeFromPath);

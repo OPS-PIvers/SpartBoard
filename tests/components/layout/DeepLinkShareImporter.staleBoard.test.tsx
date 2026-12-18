@@ -1,7 +1,3 @@
-/**
- * DeepLinkShareImporter — post-import widget surfacing must use the board as it is when the import resolves.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   render,

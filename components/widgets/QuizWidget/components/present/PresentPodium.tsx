@@ -5,7 +5,6 @@ import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 interface PresentPodiumProps {
   entries: QuizLeaderboardEntry[];
-  /** Standings at the previous review, for gains and rank moves. */
   previous?: QuizLeaderboardEntry[];
   showNames: boolean;
   unit: 'pts' | '%';
@@ -36,7 +35,6 @@ const MEDALS = [
   },
 ] as const;
 
-// Podium order on screen: 2nd, 1st, 3rd; rises 3rd, 2nd, 1st.
 const STEP_ORDER = [1, 0, 2];
 const RISE_DELAY_MS = [550, 250, 0];
 
@@ -111,7 +109,6 @@ const Move: React.FC<{ move: number; fontSize: string }> = ({
     </span>
   );
 
-/** Review's game board ranking: a rising top-3 podium and the rest as a list. */
 export const PresentPodium: React.FC<PresentPodiumProps> = ({
   entries,
   previous,

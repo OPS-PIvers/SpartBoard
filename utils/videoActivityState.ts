@@ -1,5 +1,3 @@
-// Video Activity session and response states, derived from the fields already stored (no new fields).
-
 import type {
   VideoActivityPublicQuestion,
   VideoActivityResponse,
@@ -11,14 +9,11 @@ import {
   type RunState,
 } from '@/utils/sessionLifecycle';
 
-/** Firestore sentinels, passed in so this module stays free of the SDK. */
 export interface FieldOps {
   arrayUnion: (...values: string[]) => unknown;
   arrayRemove: (...values: string[]) => unknown;
   increment: (n: number) => unknown;
 }
-
-// ─── Board pacing (teacher-paced runs) ────────────────────────────────────────
 
 export type VaLiveState =
   | { phase: 'lobby' }
@@ -26,7 +21,6 @@ export type VaLiveState =
   | {
       phase: 'question';
       questionId: string;
-      /** False only when a question id is stored with a closed phase. */
       open: boolean;
       resultsShown: boolean;
       answerRevealed: boolean;
@@ -34,7 +28,6 @@ export type VaLiveState =
     }
   | { phase: 'ended' };
 
-/** A status other than waiting or ended reads as running, as the board and student screens always have. */
 export function deriveVaLiveState(
   session: Pick<VideoActivitySession, 'status' | 'live'>
 ): VaLiveState {
@@ -52,7 +45,6 @@ export function deriveVaLiveState(
   };
 }
 
-/** The question open for answers on the board, or null. */
 export function openLiveQuestionId(state: VaLiveState): string | null {
   return state.phase === 'question' && state.open ? state.questionId : null;
 }
@@ -66,7 +58,6 @@ export type VaLiveEvent =
   | { type: 'skip'; questionIds: string[]; playheadSeconds: number }
   | { type: 'end'; playheadSeconds: number };
 
-/** The next pacing state, or `state` itself when the event isn't allowed from it. */
 export function liveTransition(
   state: VaLiveState,
   event: VaLiveEvent
@@ -108,7 +99,6 @@ export function liveTransition(
   }
 }
 
-/** The session write for a pacing event, or null when there is nothing to write. */
 export function livePacingPatch(
   event: VaLiveEvent,
   now: number,
@@ -176,12 +166,9 @@ export function livePacingPatch(
   }
 }
 
-// ─── Whole session ────────────────────────────────────────────────────────────
-
 export type VaSessionState =
   { mode: 'self-paced'; run: RunState } | { mode: 'live'; pacing: VaLiveState };
 
-/** Self-paced runs need the assignment status to tell Pause from End; null for a status VA never writes. */
 export function deriveVaSessionState(
   session: Pick<VideoActivitySession, 'status' | 'live' | 'sessionMode'>,
   assignmentStatus?: unknown
@@ -196,8 +183,6 @@ export function deriveVaSessionState(
   return run ? { mode: 'self-paced', run } : null;
 }
 
-// ─── Student response ─────────────────────────────────────────────────────────
-
 type ResponseLifecycleFields = Pick<
   VideoActivityResponse,
   'completedAt' | 'unlocked' | 'completedAttempts'
@@ -207,7 +192,6 @@ export type VaResponseState =
   | { kind: 'in-progress'; resumed: boolean }
   | { kind: 'completed'; completedAt: number };
 
-/** Rules require `completedAt` on create, so it is a number or null on every stored response. */
 export function isVaResponseCompleted(
   response: Pick<VideoActivityResponse, 'completedAt'>
 ): boolean {
@@ -227,13 +211,11 @@ export type VaResponseEvent =
   | { type: 'complete'; now: number }
   | {
       type: 'rejoin';
-      /** Completions recorded on the cross-launch ledger. */
       ledgerCompleted: number;
       attemptLimit: number | null;
     }
   | { type: 'unlock' };
 
-/** What a rejoin does to an existing response: resume an unlocked attempt, start a fresh one, refuse, or nothing. */
 export type VaRejoinOutcome = 'resume-unlocked' | 'reset' | 'at-cap' | 'none';
 
 export function rejoinOutcome(
@@ -243,7 +225,6 @@ export function rejoinOutcome(
 ): VaRejoinOutcome {
   if (existing.completedAt == null) return 'none';
   if (existing.unlocked) return 'resume-unlocked';
-  // A legacy completion counts as one attempt even when the counter reads 0.
   const completed = Math.max(
     existing.completedAttempts ?? 0,
     ledgerCompleted,
@@ -254,7 +235,6 @@ export function rejoinOutcome(
     : 'reset';
 }
 
-/** The next response state, or `state` itself when the event isn't allowed from it. */
 export function responseTransition(
   state: VaResponseState,
   event: VaResponseEvent,
@@ -283,7 +263,6 @@ export function responseTransition(
   }
 }
 
-/** The response fields a completion writes, or null when it is already complete. */
 export function completionPatch(
   existing: ResponseLifecycleFields,
   now: number,
@@ -293,12 +272,10 @@ export function completionPatch(
   return {
     completedAt: now,
     completedAttempts: ops.increment(1),
-    // Only when the doc carries the flag, so writes land during a rules deploy gap.
     ...(existing.unlocked ? { unlocked: false } : {}),
   };
 }
 
-/** The response fields a teacher unlock writes: reopen the attempt and refund it. */
 export function unlockPatch(
   existing: ResponseLifecycleFields,
   now: number
@@ -312,13 +289,9 @@ export function unlockPatch(
   };
 }
 
-// ─── Self-paced student player (local UI state) ───────────────────────────────
-
 export interface SelfPacedPlayerState {
   activeQuestion: VideoActivityPublicQuestion | null;
-  /** Bumped to remount the question overlay after a shut period refuses it. */
   overlayNonce: number;
-  /** finishing and finished show the completion screen; retry offers Finish activity. */
   finish: 'watching' | 'finishing' | 'finished' | 'retry';
   seekRequest: { time: number; nonce: number } | null;
 }
@@ -365,13 +338,11 @@ export function selfPacedPlayerReducer(
         ? { ...state, finish: 'finished' }
         : state;
     case 'completeFailed':
-      // A failed write wins even over an overlapping success, as the two flags it replaces did.
       return state.finish === 'finishing' || state.finish === 'finished'
         ? { ...state, finish: 'retry' }
         : state;
   }
 }
 
-/** The video reached its end and the completion screen shows (the old `videoEnded` flag). */
 export const selfPacedVideoEnded = (state: SelfPacedPlayerState): boolean =>
   state.finish === 'finishing' || state.finish === 'finished';

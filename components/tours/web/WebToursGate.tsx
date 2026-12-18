@@ -20,7 +20,6 @@ const PageLoading: React.FC = () => (
   </main>
 );
 
-/** Gate for the standalone `/web-tours` page (HELP_CENTER_HOME.md H9): admins and tour authors (WEB_TOUR_AUTHORS.md E3). */
 export const WebToursGate: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin } = useAuth();
   const access = useTourAuthor();

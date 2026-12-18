@@ -1,5 +1,3 @@
-// Drives the harness through one widget's test matrix and returns its measurements.
-
 import { mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -43,23 +41,17 @@ export class HarnessUnsupported extends Error {}
 
 export interface MeasureOptions {
   outDir: string;
-  /** Roster and class names the board shares with every instance (G4). */
   sharedText?: string;
   thresholds: Thresholds;
   fixtures: FixtureName[];
-  /** CI gate runs skip the toolbar and settings renders, which feed criteria only. */
   gatesOnly?: boolean;
-  /** Runs after the widget settles and before collection; the planted-failure check uses it. */
   beforeCollect?: (page: Page) => Promise<void>;
 }
 
-// The harness has no backend, so a Firestore read can fail offline at random; that is the network, not the widget.
 const FIRESTORE_OFFLINE = /client is offline/;
 
-/** Collects console errors, page errors and harness messages since the last reset. */
 export class ErrorLog {
   private items: string[] = [];
-  /** Browser network-failure lines; recorded, not counted as widget errors. */
   private network: string[] = [];
   constructor(page: Page) {
     page.on('console', (msg) => {
@@ -158,7 +150,6 @@ export async function measureWidget(
   opts: MeasureOptions
 ): Promise<Measurement[]> {
   const errors = new ErrorLog(page);
-  // First 5 embeds a live page; a stub keeps renders stable and offline.
   await page.route(/edtomorrow\.com/, (route) =>
     route.fulfill({
       status: 200,
@@ -189,7 +180,6 @@ export async function measureWidget(
     });
     await opts.beforeCollect?.(page);
     const s = await snapshot(page, type);
-    // Settings renders in a drawer outside the card, so the shot must include it.
     const drawer =
       variant === 'settings'
         ? await page
@@ -240,7 +230,6 @@ export async function measureWidget(
     });
   };
 
-  // A render that never settles is a G3 failure for that render, not a crash of the whole widget.
   const render = async (
     size: MeasurementSize,
     fixture: FixtureName,
@@ -252,7 +241,6 @@ export async function measureWidget(
       if (!(err instanceof Error) || err.name !== 'TimeoutError') throw err;
       await errors.check(page);
       const note = `Grader harness: ${variant} render never settled`;
-      // Settings can open outside the card, so a stalled settings render is a note for the judge.
       records.push({
         size,
         fixture,
@@ -275,7 +263,6 @@ export async function measureWidget(
     await render(defaultSize, 'typical', 'settings');
   }
 
-  // G3 lifecycle and the G4 reload check: resize, settings, maximize, minimize, reload.
   let beforeReload = '';
   let afterReload = '';
   for (const fixture of opts.fixtures.filter((f) => f !== 'empty')) {

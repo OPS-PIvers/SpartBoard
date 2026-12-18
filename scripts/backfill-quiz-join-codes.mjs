@@ -42,7 +42,6 @@ const includeEnded = args.includes('--all');
 const JOINABLE = new Set(['waiting', 'active', 'paused']);
 const PAGE_SIZE = 500;
 const BATCH_LIMIT = 400;
-// gRPC status a create() gets when the doc already exists.
 const ALREADY_EXISTS = 6;
 
 function loadCredentials() {
@@ -70,10 +69,7 @@ const db = getFirestore();
 async function* pagedSessions() {
   let cursor = null;
   for (;;) {
-    let q = db
-      .collection('quiz_sessions')
-      .orderBy('__name__')
-      .limit(PAGE_SIZE);
+    let q = db.collection('quiz_sessions').orderBy('__name__').limit(PAGE_SIZE);
     if (cursor) q = q.startAfter(cursor);
     const snap = await q.get();
     if (snap.empty) return;
@@ -126,8 +122,6 @@ for await (const sessionDoc of pagedSessions()) {
     continue;
   }
   const code = normalizeQuizCode(data.code);
-  // The rules only accept a canonical code in the path, so a legacy session with
-  // a stray character has to be reported rather than silently half-migrated.
   if (!/^[A-Z0-9]{1,16}$/.test(code)) {
     report.skippedBadCode += 1;
     report.pending.push({ sessionId: sessionDoc.id, reason: 'bad-code', code });
@@ -191,7 +185,6 @@ for (const [code, seen] of codes) {
     report.ownersPresent += 1;
     continue;
   }
-  // A hijack session comes after the real one, so the first-created joinable session wins.
   const firstJoinable = [...seen.joinable].sort((a, b) => a[1] - b[1])[0];
   if (seen.joinable.size > 1) {
     report.ownerConflicts.push({
@@ -200,14 +193,11 @@ for (const [code, seen] of codes) {
       owner: firstJoinable[0],
     });
   }
-  const teacherUid = firstJoinable
-    ? firstJoinable[0]
-    : seen.newest.teacherUid;
+  const teacherUid = firstJoinable ? firstJoinable[0] : seen.newest.teacherUid;
   if (!apply) {
     report.ownersWritten += 1;
     continue;
   }
-  // Per-code create: a code a live tab claims meanwhile skips only itself.
   try {
     await ownerRef.create({ teacherUid, createdAt: Date.now() });
     report.ownersWritten += 1;

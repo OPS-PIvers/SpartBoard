@@ -1,4 +1,3 @@
-// components/plc/PlcDashboardRail.tsx
 import React from 'react';
 import type { PlcSectionId } from './sections';
 import { tourFieldAttr } from '@/config/tourAnchors';

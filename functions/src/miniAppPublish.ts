@@ -1,4 +1,3 @@
-// Publishes an ended v2 Mini App assignment's results to its students, one copy each.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -9,7 +8,6 @@ import { assertViewAsAllowed } from './viewAsGuard';
 const SESSIONS = 'mini_app_sessions';
 const MAX_ID_LENGTH = 128;
 const BATCH_SIZE = 400;
-// Well under Firestore's 10 MiB request limit.
 const MAX_BATCH_BYTES = 4_000_000;
 
 export type MiniAppScoreVisibility =
@@ -35,7 +33,6 @@ export interface PublishedMiniAppItem {
   correctAnswer?: string;
 }
 
-/** What one student may read once results are published. */
 export interface PublishedMiniAppResult {
   studentUid: string;
   visibility: Exclude<MiniAppScoreVisibility, 'none'>;
@@ -70,7 +67,6 @@ export function parsePublishInput(raw: unknown): {
   return { sessionId, visibility: visibility as MiniAppScoreVisibility };
 }
 
-/** The key's correct value as one line, or undefined when it has none to show. */
 export function correctAnswerText(entry: unknown): string | undefined {
   if (!isRecord(entry)) return undefined;
   const { correct, accepted } = entry;
@@ -95,7 +91,6 @@ export function correctAnswerText(entry: unknown): string | undefined {
   return undefined;
 }
 
-/** One student's published copy, cut down to the level the teacher picked; null when there is nothing to show. */
 export function buildPublishedResult(
   summary: Record<string, unknown>,
   attempt: Record<string, unknown> | null,
@@ -159,7 +154,6 @@ export function buildPublishedResult(
           };
         })
     : [];
-  // Free-form results: the app's extra data, or an older app's whole payload.
   const payload =
     attempt && isRecord(attempt.payload)
       ? attempt.payload
@@ -194,7 +188,6 @@ export function buildPublishedResult(
 export const isHiddenOverride = (raw: unknown): boolean =>
   isRecord(raw) && raw.mode === 'hidden';
 
-/** One submission's published copy at a level, reading its best attempt. */
 export async function resultForSubmission(
   sub: admin.firestore.DocumentSnapshot,
   session: Record<string, unknown>,
@@ -270,7 +263,6 @@ export async function handlePublishMiniAppScores(
     const kept = new Set<string>();
     for (const sub of submissions.docs) {
       const summary = sub.data();
-      // A student hidden on their own gets no class copy.
       if (isHiddenOverride(summary.resultsOverride)) continue;
       const result = await resultForSubmission(
         sub,
@@ -292,7 +284,6 @@ export async function handlePublishMiniAppScores(
         writes.push({ apply: (b) => b.delete(d.ref), bytes: 0 });
   }
 
-  // Hide copies while they are rewritten, so a failed batch never leaves a higher level showing.
   const row =
     typeof session.assignmentId === 'string' && session.assignmentId.length > 0
       ? db

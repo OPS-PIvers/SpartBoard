@@ -1,6 +1,3 @@
-// A permission doc's exclude list beats every other rule, admins included; kept light so any gate can import it.
-
-/** The doc's `excludedUsers`, trimmed, lowercased and de-duplicated. */
 export const excludedEmails = (d: unknown): string[] => {
   const raw =
     d && typeof d === 'object'
@@ -17,7 +14,6 @@ export const excludedEmails = (d: unknown): string[] => {
   ];
 };
 
-/** True when this email is on the doc's exclude list. */
 export const isExcludedFrom = (
   d: unknown,
   email: string | null | undefined

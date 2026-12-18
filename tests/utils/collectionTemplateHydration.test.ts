@@ -69,7 +69,6 @@ describe('hydrateCollectionTemplate', () => {
 
   it('drops snapshot ids from the Dashboard payload (recipient owns the new ids)', () => {
     const out = hydrateCollectionTemplate(template(), { existingMaxOrder: 0 });
-    // The original snapshot id 'orig-b1' must not survive — only the new uuid.
     expect(out.boardInputs[0].id).not.toBe('orig-b1');
     expect(out.boardInputs[1].id).not.toBe('orig-b2');
   });
@@ -111,7 +110,6 @@ describe('hydrateCollectionTemplate', () => {
   it('returns a Dashboard cast on each boardInput (no host fields)', () => {
     const out = hydrateCollectionTemplate(template(), { existingMaxOrder: 0 });
     const sample: Dashboard = out.boardInputs[0];
-    // Confirm no leftover snapshot-only fields exist on the Dashboard.
     expect(sample).not.toHaveProperty('linkedShareId');
     expect(sample).not.toHaveProperty('driveFileId');
     expect(sample).not.toHaveProperty('thumbnailUrl');

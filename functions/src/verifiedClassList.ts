@@ -1,11 +1,8 @@
-// Server-only list of the class ids each teacher may target (verified_classes/{uid}); firestore.rules reads `ids`.
 import * as admin from './firebaseAdmin';
 
 export const VERIFIED_CLASSES_COLLECTION = 'verified_classes';
 
-/** Far above any real teacher; keeps the doc and the rules' list compare small. */
 export const MAX_VERIFIED_CLASS_IDS = 400;
-/** Per-source caps that add up to the list cap, so no source crowds out another. */
 export const MAX_CLASSLINK_IDS = 300;
 export const MAX_TEST_IDS = 50;
 export const MAX_LMS_IDS = 50;
@@ -19,20 +16,14 @@ export interface VerifiedClassesDoc {
   test: string[];
   lms: string[];
   updatedAt: number;
-  /** When ClassLink last answered for this teacher; absent until it has. */
   classlinkAt?: number;
-  /** When the teacher last asked for a refresh; throttles refreshMyClassesV1. */
   refreshedAt?: number;
 }
 
 export interface VerifiedClassesSources {
-  /** null keeps the stored list (ClassLink could not answer). */
   classlink: readonly string[] | null;
-  /** Added to the stored ClassLink part without marking it freshly read. */
   addClasslink?: readonly string[];
-  /** null keeps the stored list. */
   test: readonly string[] | null;
-  /** Added to the stored list. */
   addLms?: readonly string[];
 }
 
@@ -54,13 +45,11 @@ export function isLmsClassId(id: string): boolean {
   return LMS_PREFIXES.some((p) => id.startsWith(p) && id.length > p.length);
 }
 
-/** The merged doc for `stored` plus `sources`; the newest LMS ids are kept. */
 export function mergeVerifiedClasses(
   stored: Partial<Record<keyof VerifiedClassesDoc, unknown>> | undefined,
   sources: VerifiedClassesSources,
   now: number
 ): VerifiedClassesDoc {
-  // Classes just imported go first, so a cap never drops them.
   const allClasslink = cleanIds([
     ...cleanIds(sources.addClasslink),
     ...(sources.classlink === null
@@ -128,7 +117,6 @@ export async function writeVerifiedClasses(
   });
 }
 
-/** Records LMS sections or courses the server just verified the caller teaches. */
 export async function addVerifiedLmsClasses(
   db: admin.firestore.Firestore,
   uid: string,
@@ -143,10 +131,8 @@ export async function addVerifiedLmsClasses(
   });
 }
 
-/** Until enforce is on, only a list ClassLink has answered for counts; a teacher without one is not narrowed. */
 export const MISSING_LIST_ALLOWS = true;
 
-/** The super-admin switch whose `enforce` field ends the missing-list allowance here and in firestore.rules. */
 export const CLASS_TARGETS_ENFORCE_PATH =
   'admin_settings/verified_classes_fill';
 
@@ -158,7 +144,6 @@ async function missingListAllowed(
   return !(snap.exists && snap.data()?.enforce === true);
 }
 
-/** The ids on `uid`'s list, or null when the teacher has no list that counts and is not narrowed yet. */
 export async function loadVerifiedClassIds(
   db: admin.firestore.Firestore,
   uid: string
@@ -170,11 +155,9 @@ export async function loadVerifiedClassIds(
   return new Set(cleanIds(data?.ids));
 }
 
-/** Shown when a class is not on the teacher's list. */
 export const CLASS_NOT_TAUGHT_MESSAGE =
   "This class isn't one of your current ClassLink classes. Select Import from ClassLink under My Classes. Then assign to the imported class.";
 
-/** The ids in `ids` that are not on `uid`'s verified list. */
 export async function unverifiedClassIds(
   db: admin.firestore.Firestore,
   uid: string,
@@ -186,10 +169,8 @@ export async function unverifiedClassIds(
   return ids.filter((id) => !verified.has(id));
 }
 
-// The rule's whole-string RE2 match, whose `.` excludes only `\n`.
 const RULE_LMS_ID = /^(?:schoology|classroom):[^\n]+$/;
 
-/** The class targets firestore.rules `onVerifiedList` refuses: before enforce, one unlisted LMS id in first place (LTI launch) passes. */
 export async function refusedClassTargets(
   db: admin.firestore.Firestore,
   uid: string,
@@ -208,7 +189,6 @@ export async function refusedClassTargets(
   return missing;
 }
 
-/** A verified, non-student, non-PIN address from a callable token, or null. */
 export function staffEmailFromToken(token: unknown): string | null {
   if (!token || typeof token !== 'object') return null;
   const t = token as Record<string, unknown>;

@@ -26,7 +26,6 @@ describe('need do put then columns', () => {
   });
 
   it('grows and shrinks the widget so the other columns keep their size', () => {
-    // Need 1 + Do 1.5 = 2.5 weights over 500px: 200px per weight.
     expect(widthAfterToggle(500, ['need', 'do'], 'put', true).w).toBe(700);
     expect(widthAfterToggle(700, ['need', 'do', 'put'], 'put', false).w).toBe(
       500
@@ -53,7 +52,6 @@ describe('need do put then columns', () => {
   });
 
   it('moves width between the two columns beside a dragged border', () => {
-    // Need 1 + Do 1.5 = 2.5; dragging right by 10% moves 0.25 weight to Need.
     expect(dragBorder(['need', 'do'], 'need', 'do', 0.1)).toEqual({
       need: 1.25,
       do: 1.25,

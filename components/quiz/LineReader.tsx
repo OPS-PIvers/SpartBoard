@@ -11,7 +11,6 @@ const MIN_BAND = 28;
 const DEFAULT_BAND = 56;
 const KEY_STEP = 12;
 
-/** The part of `el` a student can see: clipped by every scrolling ancestor and the window. */
 function visibleBox(el: HTMLElement): Box | null {
   const r = el.getBoundingClientRect();
   let top = r.top;
@@ -49,9 +48,7 @@ const sameBox = (a: Box | null, b: Box | null) =>
     a.width === b.width &&
     a.height === b.height);
 
-/** A reading band over a passage or PDF; everything else in it is shaded. Text scrolls under the band. */
 export const LineReader: React.FC<{
-  /** The stimulus; the band covers its `data-line-reader-target` body. */
   hostRef: React.RefObject<HTMLElement | null>;
 }> = ({ hostRef }) => {
   const { t } = useTranslation();
@@ -173,7 +170,6 @@ export const LineReader: React.FC<{
   );
 };
 
-/** Line reader on/off, in a stimulus's tool bar. */
 export const LineReaderToggle: React.FC<{
   on: boolean;
   onChange: (on: boolean) => void;

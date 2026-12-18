@@ -1,21 +1,3 @@
-/**
- * Regression test: AssignmentArchiveCard's overflow menu (kebab →
- * OverflowMenu) is portalled to document.body, outside any `.widget`
- * DraggableWindow ancestor, but never listened for Escape at all. Pressing
- * Escape while the menu is open left it open AND let the keydown bubble to
- * DashboardView's global window-level Escape handler, which — finding no
- * typing field and no `.widget` ancestor for the portal — falls back to
- * targeting the topmost z-index widget and minimizes it. Net effect:
- * dismissing this menu (used by the Quiz / Video Activity / Mini App
- * in-progress and archive rows) with Escape could silently minimize an
- * unrelated widget on the live board.
- *
- * FIX: the menu now listens for Escape while open, calls
- * event.stopPropagation() before closing, matching the same fix already
- * applied to ToolDockItem, RemoteControlMenu, ClassRosterMenu, OverflowMenu,
- * and FolderPickerPopover for this exact bug class.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   render,

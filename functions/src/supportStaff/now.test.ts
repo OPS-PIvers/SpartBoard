@@ -135,7 +135,6 @@ describe('Caseload overview', () => {
     });
     expect(stub.writes).toEqual([]);
 
-    // A later poll names its sessions; another teacher's session is ignored.
     const light = await buildCaseloadNow(
       stub.db as unknown as Firestore,
       STAFF,

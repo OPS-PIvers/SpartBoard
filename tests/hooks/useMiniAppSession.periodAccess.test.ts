@@ -1,5 +1,3 @@
-// Per-period Mini-app sessions: the app moves to content/app in one batch with the
-// session, and the teacher's archive row mirrors the gate for the hub.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { doc, onSnapshot, setDoc, writeBatch } from 'firebase/firestore';
@@ -74,7 +72,6 @@ describe('useMiniAppSessionTeacher.createSession — per-period', () => {
       string,
       Record<string, unknown>,
     ];
-    // The session id is the archive id; the matching create rule waits on AB-324.
     expect(sessionRef).toBe('mini_app_sessions/asg-1');
     expect(session).toMatchObject({
       id: 'asg-1',

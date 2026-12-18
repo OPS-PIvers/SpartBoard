@@ -190,7 +190,6 @@ describe('TourRecorder', () => {
     ];
     expect(frame).toBe(RAW);
     expect(opts).toEqual({ mode: 'blur' });
-    // The name's text rect and the video's box, each padded.
     expect(boxes).toHaveLength(2);
 
     const recording = await finish(onFinish);
@@ -239,7 +238,6 @@ describe('TourRecorder', () => {
     fireEvent.pointerDown(screen.getByText('Classes'), { button: 0 });
     await settle();
     expect(screen.getByTestId('tour-recorder').style.visibility).toBe('');
-    // The second capture is done but waits behind the first.
     expect(screen.getByText('Recording · 0 steps')).toBeInTheDocument();
     const first = new Blob(['first']);
     release(first);
@@ -273,7 +271,6 @@ describe('TourRecorder', () => {
       fireEvent.pointerDown(screen.getByText('Boards'), { button: 0 });
       await settle();
       expect(pending).toHaveLength(1);
-      // Still in the pipeline from before the pill hid.
       deliver(0);
       await settle();
       expect(h.grabFrame).not.toHaveBeenCalled();
@@ -366,7 +363,6 @@ describe('TourRecorder', () => {
     );
     await startRecording();
     fireEvent.click(screen.getByText('Menu'), { detail: 0 });
-    // A keyboard click on a control that opens nothing stays unrecorded.
     fireEvent.click(screen.getByText('Plain'), { detail: 0 });
     await settle();
     const recording = await finish(onFinish);
@@ -510,7 +506,6 @@ describe('TourRecorder', () => {
       await startRecording();
       fireEvent.pointerDown(screen.getByRole('switch'), { button: 0 });
       fireEvent.pointerDown(screen.getByText('Show seconds'), { button: 0 });
-      // The label forwards a detail-0 click to its checkbox.
       fireEvent.click(screen.getByText('Show seconds'));
       await settle();
       const recording = await finish(onFinish);

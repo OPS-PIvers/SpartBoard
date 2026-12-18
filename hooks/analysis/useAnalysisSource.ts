@@ -34,7 +34,6 @@ function useOwned<T>(uid: string | null, coll: string) {
   );
 }
 
-/** Every score-index row, mark and column tag the teacher owns, across all their Classes (ANALYSIS.md D8). */
 export function useAnalysisSource(
   uid: string | null,
   orgId: string | null,

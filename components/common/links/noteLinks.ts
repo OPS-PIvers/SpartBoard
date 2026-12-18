@@ -1,12 +1,9 @@
 import type { LinkTarget } from '@/types';
 import { applyTargetToAnchor } from './linkTargets';
 
-/** Where a new or edited link goes in a rich-text editor. */
 export interface NoteLinkSpot {
   range: Range;
-  /** The link the selection is in, when editing one. */
   anchor: HTMLAnchorElement | null;
-  /** The words the dialog starts with. */
   text: string;
 }
 
@@ -19,7 +16,6 @@ const closestAnchor = (
   return anchor && editor.contains(anchor) ? anchor : null;
 };
 
-/** The editor's current selection as a link spot; null when the selection is outside the editor. */
 export function readNoteLinkSpot(editor: HTMLElement): NoteLinkSpot | null {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0) return null;
@@ -35,7 +31,6 @@ export function readNoteLinkSpot(editor: HTMLElement): NoteLinkSpot | null {
   };
 }
 
-/** Puts a link at the spot: edits the link it is in, links the selected words, or inserts the words at the cursor. */
 export function writeNoteLink(
   editor: HTMLElement,
   spot: NoteLinkSpot,
@@ -54,7 +49,6 @@ export function writeNoteLink(
   selection?.addRange(spot.range);
   const marker = `#spartboard-new-${Math.random().toString(36).slice(2)}`;
   if (!spot.range.collapsed && spot.range.toString().trim() === text) {
-    // Linking the selected words keeps their bold, colour and size.
     document.execCommand('createLink', false, marker);
   } else {
     const a = document.createElement('a');
@@ -69,7 +63,6 @@ export function writeNoteLink(
   }
 }
 
-/** Removes a link and keeps its words. */
 export function unwrapNoteLink(anchor: HTMLAnchorElement): void {
   const parent = anchor.parentNode;
   if (!parent) return;

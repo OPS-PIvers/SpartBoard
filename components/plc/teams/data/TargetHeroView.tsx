@@ -1,4 +1,3 @@
-// Pinned learning-target hero (T5): the target's percent correct on each tagged assessment.
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +25,6 @@ export interface TargetHeroViewProps {
   cutoffs: MasteryCutoffs;
   isLead: boolean;
   onChange?: () => void;
-  /** Name of whoever pinned this hero. */
   pinnedBy?: string;
 }
 

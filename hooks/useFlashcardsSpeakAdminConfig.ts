@@ -9,13 +9,10 @@ import {
 } from '@/config/flashcardsSpeakAdmin';
 
 interface FlashcardsSpeakAdminConfigState {
-  /** Normalized doc; `null` until the first snapshot. */
   config: FlashcardsSpeakAdminConfig | null;
-  /** True when the read failed and `config` holds the defaults. */
   failed: boolean;
 }
 
-/** Live `admin_settings/flashcardsSpeak`, normalized. */
 export function useFlashcardsSpeakAdminConfig(): FlashcardsSpeakAdminConfigState {
   const [state, setState] = useState<FlashcardsSpeakAdminConfigState>({
     config: null,

@@ -1,4 +1,3 @@
-// The student side of Writing peer review: who I read, my partner's writing, and the notes on mine.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -12,7 +11,6 @@ import { logError } from '@/utils/logError';
 
 const SESSIONS = 'writing_assignment_sessions';
 const POLL_MS = 20_000;
-/** Shown once peer review ends and names are no longer looked up. */
 const PARTNER_FALLBACK = 'Your partner';
 
 export interface PeerPerson {
@@ -42,7 +40,6 @@ const call = httpsCallable<Record<string, unknown>, unknown>(
   'writingPeerReviewV1'
 );
 
-/** Partner notes on one student's writing, oldest first; read by that student or the teacher. */
 export function useWritingPeerNotes(
   sessionId: string,
   studentUid: string | null
@@ -76,7 +73,6 @@ export function useWritingPeerReview(args: {
   sessionId: string;
   studentUid: string;
   peerReview: WritingPeerReview | null | undefined;
-  /** Polls the partner's writing only while their tab shows. */
   partnerOpen: boolean;
 }) {
   const { sessionId, studentUid, peerReview, partnerOpen } = args;
@@ -87,7 +83,6 @@ export function useWritingPeerReview(args: {
   const [partnerError, setPartnerError] = useState(false);
   const [readTick, setReadTick] = useState(0);
 
-  // Who I read and who reads me, with names from the server; asked again whenever the teacher changes pairs.
   useEffect(() => {
     if (!runKey) return;
     let live = true;
@@ -102,10 +97,8 @@ export function useWritingPeerReview(args: {
     };
   }, [sessionId, runKey]);
 
-  // Notes partners left on my writing; they stay after peer review ends.
   const notes = useWritingPeerNotes(sessionId, peerReview ? studentUid : null);
 
-  // My partner's writing and my notes on it, read through the server and refreshed while their tab is open.
   const readsPartner = running && partnerOpen && !!info?.reviews;
   useEffect(() => {
     if (!readsPartner) return;

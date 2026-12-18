@@ -60,22 +60,17 @@ interface Ctx {
   setId: string;
   step: WebStep | undefined;
   index: number;
-  /** Saves the tour with this step's picture replaced, as one undoable edit. */
   savePicture: (
     stepId: string,
     picture: WebTourPicture | undefined
   ) => Promise<void>;
-  /** Changes the picture as an undoable edit that autosaves (markup). */
   editPicture: (stepId: string, picture: WebTourPicture) => void;
-  /** Asks the extension for a new picture of the step's own target. */
   retake: (step: WebStep, index: number) => void;
   canRetake: boolean;
   onStatus: (text: string) => void;
-  /** Leaves picture selection, as a tool opens. */
   onToolOpened: () => void;
 }
 
-// A file's bytes as a Blob, through the editor's picture cache when it has them.
 const useLoad = () => {
   const cache = useContext(PictureCache);
   return (path: string): Promise<Blob> => {
@@ -84,11 +79,9 @@ const useLoad = () => {
   };
 };
 
-/** The stage picture's tools (E5): crop, mark up, blur, retake, replace and remove, each an undoable picture change. */
 export function useWebPictureTools(ctx: Ctx) {
   const { step, index } = ctx;
   const picture = step?.web?.picture;
-  // A tool belongs to the step it opened on, so selecting another step closes it.
   const [opened, setOpened] = useState<{
     tool: PictureTool;
     stepId: string;
@@ -115,7 +108,6 @@ export function useWebPictureTools(ctx: Ctx) {
     setShapeId(null);
   };
 
-  // The blur goes on the capture too, so a later re-crop never brings back what was hidden.
   const applyBlur = async (blob: Blob, boxes: RedactRect[]) => {
     if (!step || !picture) return;
     const type = isStepPictureType(blob.type) ? blob.type : 'image/png';
@@ -134,7 +126,6 @@ export function useWebPictureTools(ctx: Ctx) {
           path: await uploadStepPicture(ctx.setId, full, fullType),
         };
       } catch (err) {
-        // Without a blurred capture there is none: the picture can then only crop tighter.
         logError('web tour blur capture', err, { setId: ctx.setId });
         original = undefined;
       }
@@ -168,7 +159,6 @@ export function useWebPictureTools(ctx: Ctx) {
     }
   };
 
-  // Saves a new picture for the step; resolves to its path, or null when it can't be used.
   const savePictureFile = async (file: File): Promise<string | null> => {
     if (!step) return null;
     if (!isStepPictureType(file.type)) {
@@ -181,7 +171,6 @@ export function useWebPictureTools(ctx: Ctx) {
     }
     const { w, h } = await imageSize(file);
     const path = await uploadStepPicture(ctx.setId, file, file.type);
-    // An uploaded picture has no known target place, scale or capture behind it.
     await ctx.savePicture(step.id, { path, w, h });
     ctx.onStatus(`Step ${index + 1} has a new picture.`);
     return path;
@@ -423,7 +412,6 @@ export function useWebPictureTools(ctx: Ctx) {
               ),
             };
 
-  /** Opens a tool on a step about to be selected (the publish check's Blur). */
   const openFor = (stepId: string, next: PictureTool) => {
     ctx.onToolOpened();
     setFailed(false);

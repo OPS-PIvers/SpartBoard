@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { logError } from '@/utils/logError';
 
-/** A bar's width for n out of total. */
 export const share = (n: number, total: number) =>
   total > 0 ? `${(n / total) * 100}%` : '0%';
 
-/** Loads a report once per id; a failed load shows one plain error. */
 export function useReport<T>(
   load: (id: string) => Promise<T>,
   id: string,

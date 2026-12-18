@@ -1,5 +1,3 @@
-// The student landing v2 page on fixture data at /student-landing-dev (dev and auth-bypass builds only), for layout checks.
-
 import React from 'react';
 import { StudentLandingSample } from '@/components/student/landing/StudentLandingSample';
 import type { LandingTab } from '@/components/student/landing/types';

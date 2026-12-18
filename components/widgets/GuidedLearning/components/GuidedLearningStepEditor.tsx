@@ -17,7 +17,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 interface Props {
   step: GuidedLearningStep;
-  /** 1-indexed position of this step among all steps. Shown in the header. */
   stepNumber: number;
   imageCount: number;
   onChange: (updated: GuidedLearningStep) => void;
@@ -487,11 +486,6 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
   );
 };
 
-/**
- * Inline file-upload row for a step's audio/video media. Uploads to the
- * user's media path in Firebase Storage (Drive image links can't stream
- * AV files) and hands back the download URL + storage path.
- */
 const StepMediaUpload: React.FC<{
   accept: string;
   buttonLabel: string;
@@ -505,12 +499,6 @@ const StepMediaUpload: React.FC<{
 
   const handleFile = async (file: File) => {
     if (!user) return;
-    // Guard against oversized AV uploads (e.g. a raw screen recording dropped
-    // in as step media) before kicking off the upload — otherwise the user
-    // sees a long stall or a generic Storage error. validateSlideFile isn't
-    // used here because it rejects audio outright (audio isn't a slide kind),
-    // so we apply the video byte cap, which is the relevant limit for both
-    // the audio and video step-media inputs.
     if (file.size > GL_MAX_VIDEO_BYTES) {
       setError(
         `"${file.name}" is too large (max ${Math.round(

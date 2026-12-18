@@ -118,7 +118,6 @@ const assignment = (
   archivedAt: status === 'archived' ? n : null,
 });
 
-// Board-level GL widget: every subscription the widget and its manager open.
 const useGlWidget = () => ({
   gl: useGuidedLearning('t1'),
   assignments: useGuidedLearningAssignments('t1', true),
@@ -129,7 +128,6 @@ beforeEach(() => {
   fs.listeners = [];
 });
 
-// The building list waits for the caller's district claim.
 const claimRead = () => act(() => Promise.resolve());
 
 describe('GL listeners shared across widgets', () => {
@@ -147,7 +145,6 @@ describe('GL listeners shared across widgets', () => {
       'users/t1/guided_learning': 1,
       'building_guided_learning_index/_meta': 1,
       building_guided_learning_index: 1,
-      // Open, recent and closed-through-the-tab: three queries, each shared.
       [ASSIGNMENTS]: 3,
       'users/t1/guided_learning_folders': 1,
     });
@@ -241,7 +238,6 @@ describe('GL assignments listener limit', () => {
     act(() => result.current.showOlder());
     expect(firstRecent?.active).toBe(false);
     expect(recentListener()?.target.constraints).toContainEqual({ limit: 100 });
-    // Keeps the loaded page until the wider snapshot lands.
     expect(result.current.assignments).toHaveLength(50);
 
     const more = [...firstPage, assignment(10, 'archived')];

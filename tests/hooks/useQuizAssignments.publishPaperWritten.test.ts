@@ -149,7 +149,6 @@ describe('useQuizAssignments — handwritten paper answers on publish', () => {
   const batchUpdate = vi.fn();
   const batchCommit = vi.fn();
   const txUpdate = vi.fn();
-  // What the transaction reads: the worker's transcript has landed since the page read.
   let liveDocs: Record<string, Record<string, unknown>> = {};
 
   beforeEach(() => {
@@ -258,7 +257,6 @@ describe('useQuizAssignments — handwritten paper answers on publish', () => {
       );
     });
     expect(outcome?.responsesUpdated).toBe(2);
-    // Typed rows keep the batched path.
     expect(patchFor(`${RESPONSES}/s-typed`)).toBeDefined();
     expect(patchFor(`${RESPONSES}/s-paper`)).toBeUndefined();
     expect(txUpdate).toHaveBeenCalledTimes(1);

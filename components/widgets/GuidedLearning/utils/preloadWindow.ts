@@ -1,7 +1,5 @@
-/** v2 preloads image slides this far either side of the current one. */
 export const PRELOAD_RADIUS = 2;
 
-/** v2 preload window: slides to fetch and the one slide to decode ahead. */
 export function preloadWindow(
   current: number,
   count: number,

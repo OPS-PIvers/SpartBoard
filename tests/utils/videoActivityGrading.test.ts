@@ -81,9 +81,6 @@ describe('gradeVideoActivityAnswer — MC', () => {
   });
 
   it('fails closed when correctAnswer is empty (un-authored stub)', () => {
-    // A blank `correctAnswer` is a misconfigured question. Without the
-    // guard, an empty student submission would normalize to '' and grade
-    // as correct, awarding undeserved points.
     const blankSubmission = gradeVideoActivityAnswer(
       q({ type: 'MC', correctAnswer: '', points: 3 }),
       ''
@@ -213,7 +210,6 @@ describe('gradeVideoActivityAnswer — MA', () => {
       }),
       'a|b'
     );
-    // 2 correct picks, 0 wrong picks, 4 needed -> 2/4 * 4 = 2
     expect(result.isCorrect).toBe(false);
     expect(result.pointsEarned).toBe(2);
   });
@@ -229,7 +225,6 @@ describe('gradeVideoActivityAnswer — MA', () => {
       }),
       'a|b|e|f'
     );
-    // 2 correct, 2 wrong, 4 needed -> (2-2)/4 * 4 = 0
     expect(result.pointsEarned).toBe(0);
   });
 
@@ -244,7 +239,6 @@ describe('gradeVideoActivityAnswer — MA', () => {
       }),
       'c|d|e|f'
     );
-    // 0 correct, 4 wrong, 2 needed -> max(0, (0-4)/2) * 4 = 0
     expect(result.pointsEarned).toBe(0);
   });
 
@@ -323,7 +317,6 @@ describe('gradeVideoActivityAnswer — defensive defaults', () => {
 
   it('unknown type fails closed', () => {
     const result = gradeVideoActivityAnswer(
-      // Cast through unknown so the test can simulate a corrupt save.
       {
         ...q(),
         type: 'BOGUS' as unknown as VideoActivityQuestion['type'],
@@ -362,7 +355,7 @@ describe('computeVideoActivityScorePct', () => {
       { questionId: 'q2', answer: 'x|y' }, // 4/4
       { questionId: 'q3', answer: 'photosynthesis' }, // 2/2
     ]);
-    expect(score).toBe(100); // 7/7
+    expect(score).toBe(100);
   });
 
   it('partial-credit MA contributes fractional points', () => {
@@ -379,7 +372,7 @@ describe('computeVideoActivityScorePct', () => {
     const score = computeVideoActivityScorePct(partialQuestions, [
       { questionId: 'q1', answer: 'a|b' },
     ]);
-    expect(score).toBe(50); // 2/4 = 50%
+    expect(score).toBe(50);
   });
 
   it('credits at most one answer per question', () => {
@@ -390,25 +383,17 @@ describe('computeVideoActivityScorePct', () => {
         { questionId: 'q1', answer: 'b' }, // would be 0 if counted
       ]
     );
-    // First answer wins, no inflation from arrayUnion races
     expect(score).toBe(100);
   });
 
   it('counts max points only once when questions array contains duplicate ids', () => {
-    // Duplicate question ids can appear in questions arrays if upstream data
-    // is corrupt (e.g. Drive-sync duplication, arrayUnion race on the template
-    // doc). The `seen` guard must protect `max` accumulation as well as answer
-    // crediting so that the denominator is not inflated and a correct answer
-    // still earns 100 %.
     const score = computeVideoActivityScorePct(
       [
         q({ id: 'q1', type: 'MC', correctAnswer: 'a', points: 2 }),
         q({ id: 'q1', type: 'MC', correctAnswer: 'a', points: 2 }), // duplicate
       ],
-      [{ questionId: 'q1', answer: 'a' }] // one correct answer
+      [{ questionId: 'q1', answer: 'a' }]
     );
-    // Without the fix: max = 4 (counted twice), earned = 2, score = 50.
-    // With the fix:    max = 2 (counted once),  earned = 2, score = 100.
     expect(score).toBe(100);
   });
 });
@@ -420,8 +405,6 @@ describe('canScoreVideoActivityResponse', () => {
   ];
 
   it('returns false when the question set has not loaded (empty questions)', () => {
-    // The teacher Results view scores against `session.questions`; before that
-    // hydrates from Firestore every completed response would score a phantom 0.
     expect(
       canScoreVideoActivityResponse([], [{ questionId: 'q1', answer: 'a' }])
     ).toBe(false);
@@ -459,11 +442,6 @@ describe('canScoreVideoActivityResponse', () => {
 describe('class-average / gradebook exclusion (phantom-0 guard)', () => {
   const qs = [q({ id: 'q1', type: 'MC', correctAnswer: 'a', points: 1 })];
 
-  // Mirrors the Results.tsx aggregate loop: a completed response is only folded
-  // into the class average when `canScoreVideoActivityResponse` says it can be
-  // scored. This is the behavior the monitor relies on so an unscoreable
-  // response can't drag the average toward a phantom 0. Returns `null` when
-  // nothing is scoreable, which the tile renders as "—" rather than "0%".
   function classAverage(
     questions: VideoActivityQuestion[],
     completed: { answers: { questionId: string; answer: string }[] }[]
@@ -480,24 +458,19 @@ describe('class-average / gradebook exclusion (phantom-0 guard)', () => {
   }
 
   it('excludes a drifted (unscoreable) response from the average', () => {
-    const scored = { answers: [{ questionId: 'q1', answer: 'a' }] }; // 100%
-    const drifted = { answers: [{ questionId: 'gone', answer: 'a' }] }; // phantom 0
-    // Without the guard: (100 + 0) / 2 = 50. With it: 100 / 1 = 100.
+    const scored = { answers: [{ questionId: 'q1', answer: 'a' }] };
+    const drifted = { answers: [{ questionId: 'gone', answer: 'a' }] };
     expect(classAverage(qs, [scored, drifted])).toBe(100);
   });
 
   it('yields null (rendered as "—") when the question set has not loaded', () => {
     const r = { answers: [{ questionId: 'q1', answer: 'a' }] };
-    // Every response is unscoreable, so the average has no scored members and
-    // is null — the tile shows "—" instead of a misleading 0% "everyone failed".
     expect(classAverage([], [r])).toBeNull();
   });
 
   it('still counts a genuine empty submission as a real 0 in the average', () => {
-    const perfect = { answers: [{ questionId: 'q1', answer: 'a' }] }; // 100%
-    const empty = { answers: [] as { questionId: string; answer: string }[] }; // real 0
-    // A no-answer submission is a true 0, not a missing-key artifact — it stays
-    // in the mean: (100 + 0) / 2 = 50.
+    const perfect = { answers: [{ questionId: 'q1', answer: 'a' }] };
+    const empty = { answers: [] as { questionId: string; answer: string }[] };
     expect(classAverage(qs, [perfect, empty])).toBe(50);
   });
 });
@@ -523,7 +496,6 @@ describe('buildVideoActivityGradeEntries', () => {
   }
 
   it('scales the displayed percentage onto maxPoints (50% of 20 = 10)', () => {
-    // 1 of 2 correct → 50% → 10/20.
     const half = resp({
       studentUid: 'p-A',
       answers: [
@@ -545,7 +517,6 @@ describe('buildVideoActivityGradeEntries', () => {
   it('excludes incomplete responses, missing studentUid, and unscoreable ones', () => {
     const incomplete = resp({ studentUid: 'p-B', completedAt: null });
     const noUid = resp({ studentUid: '' });
-    // Answers reference no loaded question id → unscoreable (excluded, not 0).
     const drift = resp({
       studentUid: 'p-C',
       answers: [{ questionId: 'gone', answer: 'A', answeredAt: 0 }],
@@ -555,7 +526,6 @@ describe('buildVideoActivityGradeEntries', () => {
       qs,
       20
     );
-    // Only the valid, scoreable, completed response survives.
     expect(entries).toEqual([{ pseudonymUid: 'p-D', pointsEarned: 20 }]);
   });
 });
@@ -606,7 +576,6 @@ describe('short answer (SA)', () => {
 
   it('scores marked points into the percentage', () => {
     expect(computeVideoActivityScorePct(qs, resp().answers, mark(1))).toBe(50);
-    // An unmarked short answer leaves both earned and possible.
     expect(computeVideoActivityScorePct(qs, resp().answers)).toBe(100);
   });
 

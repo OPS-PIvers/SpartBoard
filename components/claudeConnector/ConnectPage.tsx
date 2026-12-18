@@ -1,4 +1,3 @@
-// OAuth consent page for the Claude connector (docs/plans/shipped/CLAUDE_CONNECTOR.md CC-D1).
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { httpsCallable } from 'firebase/functions';
@@ -11,7 +10,6 @@ import { Spinner } from '@/components/common/Spinner';
 import { appNameForRedirect } from './appName';
 import { PageLoader } from '@/components/common/PageLoader';
 
-// Mirrors AuthorizeRequest / AuthorizeResponse in functions/src/mcp/authorizeCallables.ts.
 interface AuthorizeRequest {
   clientId: string;
   redirectUri: string;
@@ -121,7 +119,6 @@ export const ConnectPage: React.FC = () => {
     null
   );
   const [actionError, setActionError] = React.useState<string | null>(null);
-  // Quizzes and banks live in Drive, so the server needs the teacher's offline grant.
   const [drive, setDrive] = React.useState<
     'checking' | 'ok' | 'missing' | 'granting'
   >('checking');
@@ -130,7 +127,6 @@ export const ConnectPage: React.FC = () => {
   if (user?.uid !== trackedUid) {
     setTrackedUid(user?.uid);
     setPreview({ kind: 'loading' });
-    // A finished sign-in must not leave Allow and Cancel disabled.
     setBusy(null);
   }
 

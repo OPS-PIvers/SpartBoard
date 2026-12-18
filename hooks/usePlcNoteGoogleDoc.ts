@@ -29,7 +29,6 @@ const readUrl = async (plcId: string, noteId: string) => {
   return typeof url === 'string' ? url : null;
 };
 
-// A note's Google Doc is made once; every later click opens that same doc.
 export const usePlcNoteGoogleDoc = (plc: Plc) => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -108,7 +107,6 @@ export const usePlcNoteGoogleDoc = (plc: Plc) => {
         });
         return file.webViewLink;
       } catch (err) {
-        // A teammate made the doc first: open theirs and drop ours.
         const winner = await readUrl(plc.id, note.id).catch(() => null);
         if (!winner) throw err;
         void driveService.trashFile(file.id).catch((trashErr: unknown) =>

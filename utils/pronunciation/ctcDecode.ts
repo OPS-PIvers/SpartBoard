@@ -1,5 +1,3 @@
-// Greedy CTC decode for the pinned wav2vec2 phoneme model (S1: own argmax + collapse, never pipeline()).
-
 export interface CtcToken {
   symbol: string;
   startFrame: number;
@@ -18,7 +16,6 @@ export function invertVocab(vocab: Record<string, number>): string[] {
   return out;
 }
 
-/** `logits` is the flat [frames × vocabSize] batch-0 slice of the model output. */
 export function greedyCtcDecode(
   logits: Float32Array,
   frameCount: number,

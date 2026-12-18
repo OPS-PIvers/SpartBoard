@@ -1,4 +1,3 @@
-// The worker's half of the Tours tab and badge (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H5, H6).
 import type { ApiResult } from './spartboardApi';
 import {
   badgeFor,
@@ -25,7 +24,6 @@ export function createTourListWorker(deps: TourListDeps) {
   };
 
   return {
-    /** Fetches the list, caches it and redraws every tab's badge; a refusal clears the cache, so no badge outlives access, while offline answers with the cache. */
     async refresh(interactive = false): Promise<TourListReply> {
       const got = await deps.list(interactive);
       if (!got.ok) {
@@ -43,7 +41,6 @@ export function createTourListWorker(deps: TourListDeps) {
       return { ok: true, list };
     },
 
-    /** Redraws one tab's badge from the cached list after it navigates. */
     async badge(tabId: number, url: string | undefined) {
       const list = await deps.load().catch(() => undefined);
       await deps

@@ -1,28 +1,16 @@
 import { GradeLevel, MathToolType } from '@/types';
 
-/** CSS reference pixels per physical inch (CSS spec definition) */
 export const CSS_PPI = 96;
 
-/**
- * Returns the CSS reference PPI (always 96).
- *
- * The CSS spec defines 1in = 96px regardless of devicePixelRatio.
- * devicePixelRatio only converts CSS px to physical device pixels; it does not
- * change the physical size of 1 CSS px. True physical calibration requires the
- * user to measure a known object on screen and set pixelsPerInch manually via
- * widget settings.
- */
 export function estimatePPI(): number {
   if (typeof window === 'undefined') return CSS_PPI;
   return CSS_PPI;
 }
 
-/** Convert inches to pixels using calibrated PPI */
 export function inchesToPx(inches: number, ppi: number = CSS_PPI): number {
   return inches * ppi;
 }
 
-/** Convert centimeters to pixels using calibrated PPI */
 export function cmToPx(cm: number, ppi: number = CSS_PPI): number {
   return (cm / 2.54) * ppi;
 }
@@ -33,13 +21,10 @@ export interface MathToolMeta {
   description: string;
   emoji: string;
   defaultGradeLevels: GradeLevel[];
-  /** Default widget width in px when spawned */
   defaultW: number;
-  /** Default widget height in px when spawned */
   defaultH: number;
 }
 
-/** Canonical list of all math tools with metadata */
 export const MATH_TOOL_META: MathToolMeta[] = [
   {
     type: 'ruler-in',
@@ -156,7 +141,6 @@ export function getMathToolMeta(type: MathToolType): MathToolMeta {
   );
 }
 
-/** Tool types that function as lightweight sticker overlays rather than full interactive widgets */
 export const STICKER_TOOL_TYPES: MathToolType[] = [
   'ruler-in',
   'ruler-cm',
@@ -167,12 +151,10 @@ export const STICKER_TOOL_TYPES: MathToolType[] = [
   'algebra-tiles',
 ];
 
-/** Returns true if the given tool type should be treated as a sticker */
 export function isStickerTool(type: MathToolType): boolean {
   return STICKER_TOOL_TYPES.includes(type);
 }
 
-/** A spawnable sub-item for a manipulative tool (e.g. an individual tile piece) */
 export interface ToolSubItem {
   id: string;
   label: string;
@@ -182,10 +164,6 @@ export interface ToolSubItem {
   spawnH: number;
 }
 
-/**
- * Sub-items for manipulative tools that spawn individual pieces.
- * Only present for tools in the "sticker-pieces" category.
- */
 export const TOOL_SUB_ITEMS: Partial<Record<MathToolType, ToolSubItem[]>> = {
   'base-10': [
     { id: 'unit', label: 'Unit', description: '= 1', spawnW: 80, spawnH: 80 },
@@ -270,11 +248,6 @@ export const TOOL_SUB_ITEMS: Partial<Record<MathToolType, ToolSubItem[]>> = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Shared colour maps (single source of truth — import instead of duplicating)
-// ---------------------------------------------------------------------------
-
-/** Colours for fraction tile bars, keyed by denominator */
 export const FRACTION_COLORS: Record<number, string> = {
   1: '#6366f1',
   2: '#f43f5e',
@@ -287,7 +260,6 @@ export const FRACTION_COLORS: Record<number, string> = {
   12: '#f97316',
 };
 
-/** Colours for pattern block shapes */
 export const PATTERN_BLOCK_COLORS: Record<string, string> = {
   hexagon: '#f59e0b',
   trapezoid: '#ef4444',
@@ -297,27 +269,18 @@ export const PATTERN_BLOCK_COLORS: Record<string, string> = {
   square: '#f97316',
 };
 
-// ---------------------------------------------------------------------------
-// Shared algebra tile metadata (single source of truth for colours + layout)
-// ---------------------------------------------------------------------------
-
-/** Kind identifier for all algebra tile variants */
 export type AlgebraTileKind =
   'x2-pos' | 'x2-neg' | 'x-pos' | 'x-neg' | 'unit-pos' | 'unit-neg';
 
-/** Visual and layout metadata for one algebra tile kind */
 export interface AlgebraTileStyle {
   label: string;
-  /** Pixel width in the interactive canvas layout */
   w: number;
-  /** Pixel height in the interactive canvas layout */
   h: number;
   fill: string;
   stroke: string;
   textColor: string;
 }
 
-/** Canonical styles for all algebra tile kinds — import this instead of duplicating colours */
 export const ALGEBRA_TILE_META: Record<AlgebraTileKind, AlgebraTileStyle> = {
   'x2-pos': {
     label: 'x²',
@@ -369,14 +332,6 @@ export const ALGEBRA_TILE_META: Record<AlgebraTileKind, AlgebraTileStyle> = {
   },
 };
 
-// ---------------------------------------------------------------------------
-// Shared pattern block geometry (single source of truth for polygon points)
-// ---------------------------------------------------------------------------
-
-/**
- * Returns an SVG polygon `points` string for a pattern block shape centred at
- * the origin (0, 0) with the given unit size.
- */
 export function getPatternBlockPoints(shape: string, unitSize: number): string {
   const u = unitSize;
   switch (shape) {

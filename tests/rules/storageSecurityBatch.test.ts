@@ -1,7 +1,3 @@
-// Storage hardening (Claude Security storage batch): the read-aloud cache can't be listed (Q9PAC),
-// and student media reads end at a View as token's exp (NHJU).
-// Requires the Storage emulator. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -31,7 +27,6 @@ const hostPort = (envValue: string | undefined, fallbackPort: number) => {
   };
 };
 
-// No email, so notDeactivated() needs no Firestore read and the path-owner branches are observable.
 const withViewAs = (exp?: number): TokenOptions => ({
   firebase: { sign_in_provider: 'custom' },
   ...(exp === undefined ? {} : { viewAs: { sid: 's1', exp, ro: true } }),

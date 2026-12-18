@@ -44,7 +44,6 @@ export const NextUpStudentApp: React.FC = () => {
         if (snap.exists()) {
           const data = snap.data() as NextUpSession;
 
-          // Expiry check
           const createdDate = new Date(data.createdAt).toDateString();
           const today = new Date().toDateString();
 
@@ -79,7 +78,6 @@ export const NextUpStudentApp: React.FC = () => {
         widgetId,
         ENTRIES_SUBCOLLECTION
       );
-      // One entry per device sign-in; the rules key it by uid.
       await setDoc(doc(entriesRef, auth.currentUser.uid), {
         name: name.trim(),
         joinedAt: Date.now(),
@@ -97,7 +95,6 @@ export const NextUpStudentApp: React.FC = () => {
     }
   };
 
-  // A session snapshot after a failed sign-in still wins, as before.
   const shownError =
     error ??
     (authFailed && !session

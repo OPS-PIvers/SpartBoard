@@ -1,4 +1,3 @@
-// Rubric grading: one-tap level bars, expandable criteria with level descriptions.
 import { TextAreaField } from '@/components/common/TextField';
 import React, {
   useCallback,
@@ -46,21 +45,14 @@ export interface RubricScoringPanelProps {
   maxPoints: number;
   initialScores?: WrittenAnswerRubricScore[];
   onChange: (scores: WrittenAnswerRubricScore[], derivedPoints: number) => void;
-  /** Discreet teacher-facing note (e.g. "Alternate rubric for this student", M17 §5 C4). */
   overrideNote?: string;
-  /** Highlights tagged as evidence, per criterion id. Projects passes none. */
   tagCounts?: Record<string, number>;
-  /** Cycles the grader through that strand's tagged passages, in text order. */
   onJumpToTagged?: (criterionId: string) => void;
-  /** Whether the tagged evidence is text highlights or audio timestamp notes. */
   tagCountKind?: 'highlight' | 'note';
-  /** Saves a rubric edited in the full rubric table; without it the table is read-only. */
   onSaveRubric?: (rubric: Rubric) => Promise<void>;
-  /** The grader already shows the score, so only the scored count and cap warning remain. */
   hideTotal?: boolean;
 }
 
-// Open levels sit side by side once the panel gives each one about 130px.
 const LEVEL_GRID: Record<number, string> = {
   2: '@md:grid @md:grid-cols-2 @md:divide-x @md:divide-y-0',
   3: '@xl:grid @xl:grid-cols-3 @xl:divide-x @xl:divide-y-0',
@@ -69,7 +61,6 @@ const LEVEL_GRID: Record<number, string> = {
   6: '@3xl:grid @3xl:grid-cols-6 @3xl:divide-x @3xl:divide-y-0',
 };
 
-// 5 and 6 levels put points above the label so each column keeps ~110px of text.
 const LEVEL_CELL: Record<number, string> = {
   5: '@2xl:flex-col @2xl:gap-0.5',
   6: '@3xl:flex-col @3xl:gap-0.5',
@@ -89,7 +80,6 @@ const scrollParentOf = (el: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-// The next unscored criterion after `fromId`, wrapping to earlier ones.
 const nextUnscoredId = (
   criteria: RubricCriterion[],
   scored: (id: string) => boolean,
@@ -130,7 +120,6 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
   const pendingScroll = useRef<{ id: string; top: number } | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
 
-  // After auto-advance, put the next criterion where the scored one was, under the pointer.
   useLayoutEffect(() => {
     const pending = pendingScroll.current;
     pendingScroll.current = null;
@@ -166,7 +155,6 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
     return m;
   }, [scores]);
 
-  // Keep the emitted list in rubric order so saved payloads stay stable.
   const commit = useCallback(
     (next: Map<string, WrittenAnswerRubricScore>) => {
       const ordered = rubric.criteria
@@ -213,7 +201,6 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
     const next = new Map(byCriterion);
     const wasScored = next.has(criterion.id);
     const current = next.get(criterion.id);
-    // A score off the level's points (a capped or legacy typed score) snaps to the level instead of clearing.
     if (current?.levelId === level.id && current.points === level.points) {
       next.delete(criterion.id);
     } else {
@@ -358,7 +345,6 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
             { count: tagCount }
           );
           const hasTagged = tagCount > 0 && !!onJumpToTagged;
-          // With tagged evidence the bubble jumps to it; the note toggle waits until the category is open.
           const showNoteToggle = hasTagged
             ? noteOpen || isOpen
             : noteOpen || selected !== undefined;

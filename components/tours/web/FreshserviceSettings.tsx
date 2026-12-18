@@ -20,7 +20,6 @@ const errorText = (err: unknown, fallback: string) => {
   return code.endsWith('invalid-argument') && msg ? msg : fallback;
 };
 
-/** The FreshService site and folder; the API key lives in Secret Manager, so this only says whether it is set. */
 export const FreshserviceSettings: React.FC<{
   onClose: () => void;
   onSaved: () => void;

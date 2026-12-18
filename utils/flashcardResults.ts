@@ -1,7 +1,3 @@
-/**
- * Pure aggregation for the Flashcards teacher results views
- * (docs/plans/shipped/FLASHCARDS.md Q44/Q45). No Firestore, no React.
- */
 import type {
   FlashcardCard,
   FlashcardCardProgress,
@@ -30,7 +26,6 @@ export interface FlashcardBucketCounts {
   mastered: number;
 }
 
-/** The shape the views need from one `progress/{studentUid}` document. */
 export interface FlashcardResultRecord {
   studentUid: string;
   classId?: string;
@@ -50,17 +45,13 @@ export interface FlashcardResultRecord {
     attempts?: number;
   }>;
   flags?: Array<{ cardId: string; response: string; accepted?: boolean }>;
-  /** The teacher's results setting for this student alone. */
   resultsOverride?: QuizResultsOverride;
-  /** Times the student left their protected results, and whether that locked them out. */
   resultsTabWarnings?: number;
   resultsLockedOut?: boolean;
   completedAttempts?: number;
   forcedSubmit?: 'time' | 'tab';
   handRaisedAt?: number | null;
-  /** The student's card subset, stamped from their accommodations. */
   cardSubset?: string[] | null;
-  /** Check answers the student's device saved before submitting. */
   checkLog?: Record<
     string,
     { response: string; attempts?: number; done: boolean }
@@ -94,7 +85,6 @@ export interface FlashcardHardCard {
   card: FlashcardCard;
   wrong: number;
   correct: number;
-  /** Students whose streak on this card is below the mastery threshold. */
   strugglingStudents: number;
 }
 
@@ -144,7 +134,6 @@ export const flashcardBucketOf = (
 export const sessionThreshold = (session: FlashcardSession): number =>
   session.masteryThreshold ?? DEFAULT_FLASHCARD_MASTERY_THRESHOLD;
 
-/** The answer side a student types, per the teacher's locked `showFirst`. */
 export const flashcardExpectedAnswer = (
   session: FlashcardSession,
   card: FlashcardCard
@@ -161,7 +150,6 @@ export const filterResultsByClass = <T extends { classId?: string }>(
     ? [...results]
     : results.filter((result) => (result.classId ?? '') === classId);
 
-/** The cards this student works on: their subset on a Check with rules, else every card. */
 export const studentCardsOf = (
   session: FlashcardSession,
   result: Pick<FlashcardResultRecord, 'cardSubset'> | undefined
@@ -221,7 +209,6 @@ export const aggregateStudyRows = (
   };
 };
 
-/** Class-wide misses first, then cards the most students are still short on. */
 export const hardestFlashcards = (
   session: FlashcardSession,
   results: readonly FlashcardResultRecord[],
@@ -304,7 +291,6 @@ export const checkCardAccuracy = (
     .sort((a, b) => a.percent - b.percent);
 };
 
-// Test answers never set done and Write sets it only once right, so any try counts as answered.
 const answeredLive = (entry: {
   response: string;
   attempts?: number;
@@ -312,13 +298,11 @@ const answeredLive = (entry: {
 }): boolean =>
   entry.done || (entry.attempts ?? 0) > 0 || entry.response.trim() !== '';
 
-/** Cards a Check student has answered, from the submitted log or the live one. */
 export const checkCardsDone = (result: FlashcardResultRecord): number =>
   typeof result.submittedAt === 'number' && result.answerLog
     ? result.answerLog.length
     : Object.values(result.checkLog ?? {}).filter(answeredLive).length;
 
-/** One student's answer to one card: the graded one once submitted, else the saved one. */
 const checkAnswerFor = (
   result: FlashcardResultRecord,
   cardId: string
@@ -347,11 +331,9 @@ export interface FlashcardAnswerGroup {
   isCorrect: boolean;
 }
 
-/** Students' answers to one card, grouped ignoring case and spacing, most common first. */
 export const checkCardAnswers = (
   results: readonly FlashcardResultRecord[],
   cardId: string,
-  /** Once the assignment ends only graded answers count, so correct marks are complete. */
   submittedOnly = false
 ): { totalAnswered: number; rows: FlashcardAnswerGroup[] } => {
   const groups = new Map<string, FlashcardAnswerGroup>();
@@ -377,7 +359,6 @@ export const checkCardAnswers = (
   };
 };
 
-/** The side a Check student sees first on a card. */
 export const flashcardPrompt = (
   session: FlashcardSession,
   card: FlashcardCard
@@ -409,14 +390,12 @@ export const buildFlagRows = (
 export interface FlashcardSpeakRow {
   studentUid: string;
   classId: string;
-  /** False when this student's device never ran Speak, shown as "—" (F10). */
   ran: boolean;
   mastered: number;
   inProgress: number;
   notStarted: number;
   total: number;
   masteredPercent: number;
-  /** Up to three most-missed sound tokens, most missed first. */
   missedSounds: string[];
 }
 
@@ -440,12 +419,9 @@ export interface FlashcardSpeakWordToCheck {
   failed: number;
 }
 
-/** F10 "words to check": at least this many students tried the word. */
 export const SPEAK_WORDS_TO_CHECK_MIN_STUDENTS = 5;
-/** ...and at least this share of them failed their last round. */
 export const SPEAK_WORDS_TO_CHECK_FAIL_SHARE = 0.6;
 
-// Progress is client-written, so every number is clamped to a small whole count.
 const count = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0
     ? Math.min(Math.round(value), 100000)
@@ -509,7 +485,6 @@ export const buildSpeakRows = (
   });
 };
 
-/** Averages only students who ran Speak, so never-ran students don't read as 0%. */
 export const aggregateSpeakRows = (
   rows: readonly FlashcardSpeakRow[]
 ): FlashcardSpeakAggregate => {
@@ -569,7 +544,6 @@ export const mostForgivenSounds = (
     )
     .slice(0, limit);
 
-/** F10: words most students fail aloud point at a scorer problem more than a teaching one. */
 export const speakWordsToCheck = (
   session: FlashcardSession,
   results: readonly FlashcardResultRecord[]
@@ -583,7 +557,6 @@ export const speakWordsToCheck = (
         const progress = result.speak?.[card.id];
         if (!speakTouched(progress)) continue;
         tried += 1;
-        // A failed round resets the streak, so s 0 means the last round failed.
         if (count(progress?.s) === 0) failed += 1;
       }
       return { card, tried, failed };

@@ -20,7 +20,6 @@ export function letterFor(rubric: Rubric, score: number): LetterGrade {
 const rank = (rubric: Rubric, letter: LetterGrade): number =>
   rubric.letterGrades.findIndex((g) => g.letter === letter);
 
-/** Dimension = mean of scored non-N/A criteria; overall = weighted mean of scored dimensions; gate failure caps at rubric.gateCap (R4–R6). */
 export function rollup(rubric: Rubric, card: Scorecard): RollupResult {
   const dimensions: DimensionResult[] = rubric.dimensions.map((d) => {
     const scores = d.criteria.flatMap((c): number[] => {
@@ -63,7 +62,6 @@ export function rollup(rubric: Rubric, card: Scorecard): RollupResult {
   };
 }
 
-/** R7: every scored dimension at or above the target and no gate failures. */
 export function meetsLoopTarget(rubric: Rubric, result: RollupResult): boolean {
   const scored = result.dimensions.filter((d) => d.score !== null);
   return (

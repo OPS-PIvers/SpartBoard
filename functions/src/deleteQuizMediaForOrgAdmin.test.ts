@@ -1,8 +1,3 @@
-// Unit tests for the org-admin media review + compliance delete (Brief 4.1).
-//
-// Firestore is a small in-memory fake; Drive and Storage are injected stubs,
-// so only the decisions the brief specifies are under test.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -88,8 +83,6 @@ import {
 } from './deleteQuizMediaForOrgAdmin';
 
 const STUCK_AGE_MS = 2 * 60 * 60 * 1000;
-
-// ── In-memory Firestore fake ───────────────────────────────────────────────
 
 type Doc = Record<string, unknown>;
 
@@ -199,7 +192,6 @@ function createFakeDb() {
         data: Doc,
         options?: { merge?: boolean }
       ) => {
-        // Firestore rejects a reserved or oversized map key with INVALID_ARGUMENT.
         for (const key of Object.keys(
           isPlainObject(data.artifactArchive) ? data.artifactArchive : {}
         ))
@@ -210,7 +202,6 @@ function createFakeDb() {
       },
     });
 
-  // Every doc whose parent collection id is `name`, at any depth.
   const collectionGroup = (name: string) => {
     const build = (filters: [string, unknown][]) => ({
       where: (field: string, _op: string, value: unknown) =>
@@ -254,7 +245,6 @@ function createFakeDb() {
 
 type FakeStore = ReturnType<typeof createFakeDb>;
 
-// The fake implements only the Firestore surface these two callables touch.
 const asFirestore = (db: FakeStore) =>
   db as unknown as import('./firebaseAdmin').firestore.Firestore;
 
@@ -332,8 +322,6 @@ function makeDeps(
     ...overrides,
   };
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────
 
 describe('request parsing fails closed', () => {
   it('rejects a missing orgId', () => {
@@ -433,12 +421,6 @@ describe('assertOrgMediaAdmin', () => {
     ).resolves.toBeUndefined();
   });
 
-  // SECURITY: organizationMembersSync mirrors building_admin (not just
-  // super_admin/domain_admin) into the SAME /admins/{email} collection, so
-  // bare doc existence is not proof of site-wide authority. MEDIA_ADMIN_ROLE_IDS
-  // deliberately excludes building_admin, but a building_admin of a totally
-  // unrelated org still gets a doc at /admins/{email} — this must not bypass
-  // the per-org role gate and reach another org's student media.
   it('rejects a building_admin of an unrelated org mirrored into /admins', async () => {
     db.set('admins/building@z.org', {
       roleId: 'building_admin',
@@ -679,7 +661,6 @@ describe('deleteOrgQuizMediaSets', () => {
     expect(results.map((r) => r.artifactId)).toEqual(['a1', 'a2']);
     expect(results.every((r) => r.status === 'deleted')).toBe(true);
     expect(deps.deleteDriveFile).toHaveBeenCalledTimes(2);
-    // One token refresh for the teacher, not one per artifact.
     expect(deps.getAccessToken).toHaveBeenCalledTimes(1);
   });
 
@@ -928,7 +909,6 @@ describe('deleteOrgQuizMediaSets', () => {
   });
 
   it('reports an already-deleted take without re-running the delete', async () => {
-    // A realistic storagePath: the old guard let this row be deleted twice.
     db.set('quiz_sessions/s1/responses/r1', {
       studentUid: 'stu1',
       answers: [
@@ -1059,7 +1039,6 @@ describe('deleteOrgQuizMediaSets', () => {
       now: () => {
         if (!injected) {
           injected = true;
-          // The in-flight archive finishes between the read and the claim.
           const doc = db.docs.get('quiz_sessions/s1/responses/r1') as {
             artifactArchive: Record<string, Record<string, unknown>>;
           };
@@ -1145,7 +1124,6 @@ describe('two-phase delete claim', () => {
         })
       )
     ).resolves.toMatchObject({ results: [{ status: 'failed' }] });
-    // The audit stamps stand and nothing claims the bytes are gone.
     expect(entry()).toMatchObject({
       archiveStatus: 'delete-failed',
       driveFileId: 'drive-a1',
@@ -1326,7 +1304,6 @@ describe('finishStuckMediaDelete', () => {
     const deps = makeDeps(db);
     await finishStuckMediaDelete(target, deps);
     expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-orphan');
-    // A settled tombstone keeps its status; only the residue clears.
     expect(entry().archiveStatus).toBe('deleted');
     expect(entry().orphanedDriveFileId).toBeUndefined();
   });
@@ -1346,11 +1323,6 @@ describe('finishStuckMediaDelete', () => {
     expect(entry().orphanedDriveFileId).toBe('drive-orphan');
   });
 });
-
-// ===========================================================================
-// Question prompt projection (INT-A) — a raw questionId is unreadable in the
-// console, so rows carry the prompt text the session already publishes.
-// ===========================================================================
 
 describe('question prompt projection', () => {
   it('collapses whitespace and truncates on a word boundary', () => {
@@ -1644,7 +1616,6 @@ describe('whiteboard takes (D21)', () => {
       'picture',
       'log',
     ]);
-    // The unsettled log decides the take's status and keeps its transit object visible.
     expect(takes[1]).toMatchObject({
       takeIndex: 2,
       archiveStatus: 'syncing',
@@ -1761,7 +1732,6 @@ describe('kept scan pages', () => {
       ],
       artifactArchive: {
         'pg_scan-2_1': { archiveStatus: 'awaiting-drive' },
-        // An older scan's page: gone from paperPages, its Drive copy still filed.
         'pg_scan-1_2': {
           archiveStatus: 'archived',
           driveFileId: 'drive-old',

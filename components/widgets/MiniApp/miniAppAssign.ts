@@ -1,4 +1,3 @@
-// The one Mini Apps assign write: session, archive row, per-student targets and tagged standards.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -36,7 +35,6 @@ export interface MiniAppAssignDeps {
   ) => Promise<string>;
   createAssignment: (input: CreateMiniAppAssignmentInput) => Promise<string>;
   setTargetSkippedCount: (assignmentId: string, count: number) => Promise<void>;
-  /** The Analysis flag: tagged standards ride the assignment for its rollups. */
   saveStandards: boolean;
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
@@ -46,25 +44,19 @@ export interface MiniAppAssignInput {
   assignmentName: string;
   selectedRosters: readonly ClassRoster[];
   mode: AssignmentMode;
-  /** The window and work kind the session saves. */
   targeting: AssignTargetingValue;
-  /** The checked classes expanded to students, snapshotted for the archive row and pointers. */
   expandedTargeting: AssignTargetingValue;
-  /** Stepper only: its own targets payload. */
   payload?: ReturnType<typeof buildSetAssignmentTargetsPayload>;
   periodGate?: Pick<MiniAppSession, 'accessMode' | 'periodAccess'>;
   dueAtByClassId?: Record<string, number>;
   audience?: CreateMiniAppSessionOptions['audience'];
   results?: MiniAppResultsChoice & { key: MiniAppAnswerKey | null };
-  /** Results count as Work when the teacher picked no work kind. */
   resultsWork?: boolean;
-  /** Runs once the archive row exists. */
   onAssigned?: () => void;
 }
 
 export interface MiniAppAssignResult {
   sessionId: string;
-  /** Students the targets call could not reach, by name. */
   skippedNames: string[];
 }
 
@@ -75,14 +67,12 @@ export async function assignMiniApp(
   const { uid, rosters, addToast } = deps;
   const { app, targeting, expandedTargeting, periodGate, results } = input;
   const derived = deriveSessionTargetsFromRosters([...input.selectedRosters]);
-  // One UUID for the archive row, the session doc and the pointer key, as Quiz/VA/GL do.
   const generatedAssignmentId = crypto.randomUUID();
   const sessionId = await deps.createSession(app, uid, input.assignmentName, {
     ...(results ? { results } : {}),
     classIds: derived.classIds,
     rosterIds: derived.rosterIds,
     mode: input.mode,
-    // Per-period sessions carry each period's window instead of a shared one.
     openAt: periodGate ? null : (targeting.openAt ?? null),
     closeAt: periodGate ? null : (targeting.closeAt ?? null),
     dueAt: targeting.dueAt ?? null,
@@ -100,7 +90,6 @@ export async function assignMiniApp(
     saveAssignedStandards(uid, 'mini-app', sessionId, app.targets, (message) =>
       addToast(message, 'error')
     );
-  // The archive row is best-effort: the session itself still exists.
   let assignmentId: string | null = null;
   try {
     assignmentId = await deps.createAssignment({
@@ -124,7 +113,6 @@ export async function assignMiniApp(
     console.warn('[MiniAppWidget] Failed to archive assignment', archiveErr);
   }
 
-  // Only individual targeting calls the function; a per-period session's pointers carry no shared window.
   const payload =
     input.payload ??
     buildSetAssignmentTargetsPayload(
@@ -152,7 +140,6 @@ export async function assignMiniApp(
       });
       const skipped = result.data.skipped ?? [];
       if (skipped.length > 0) {
-        // A PII-free count on the teacher's own row keeps the "N skipped" marker after this toast.
         try {
           await deps.setTargetSkippedCount(assignmentId, skipped.length);
         } catch (persistErr) {

@@ -394,7 +394,6 @@ describe('useLinkedCollectionSync', () => {
     await waitFor(() => expect(deps.setBoardLink).toHaveBeenCalled());
     dashboards = [board('fresh', 'week', live('new-share', 'owner'))];
     rerender({ dashboards });
-    // A snapshot from before the add lands late.
     await emit(listed);
     expect(deps.deleteBoard).not.toHaveBeenCalled();
   });
@@ -508,7 +507,6 @@ describe('useLinkedCollectionSync', () => {
           collectionId: null,
         });
       });
-      // The move lands before the list changes, so no tab sees an unlinked board inside.
       expect(linkDoc.boards).toHaveLength(2);
       expect(deps.setBoardLink).not.toHaveBeenCalled();
       await act(async () => {
@@ -761,7 +759,6 @@ describe('useLinkedCollectionSync', () => {
       const { result } = renderHook(() => useLinkedCollectionSync(deps));
       await emit(linkDoc);
       vi.mocked(deps.renameBoard).mockClear();
-      // The list write is still in flight when an older snapshot arrives.
       let release: () => void = () => undefined;
       edit.mockImplementationOnce(
         (_id, _uid, fn) =>
@@ -975,7 +972,6 @@ describe('useLinkedCollectionSync', () => {
       await act(async () => {
         await result.current.pushBoardName('a', 'Mine');
       });
-      // Their write follows ours; we never see our own name listed.
       await emit(
         makeLink({
           boards: [{ shareId: 's1', name: 'Theirs', order: 0 }],
@@ -1118,7 +1114,6 @@ describe('useLinkedCollectionSync', () => {
       expect(result.current.countCollectionMoveRemovals('mon', null)).toBe(1);
       expect(result.current.countCollectionMoveRemovals('mon', 'tue')).toBe(0);
       const move = vi.fn(() => {
-        // The move lands before the list changes, so no tab sees a dropped board still inside.
         expect(linkDoc.boards).toHaveLength(2);
         return Promise.resolve();
       });
@@ -1342,7 +1337,6 @@ describe('useLinkedCollectionSync: Stop sharing, Leave and ended links', () => {
     );
     expect(deps.leaveSharedBoard).toHaveBeenCalledWith('s1');
     expect(deps.leaveSharedBoard).not.toHaveBeenCalledWith('L1_mine');
-    // The board they added stays shared, so the others keep it.
     expect(deps.stopSharingBoard).not.toHaveBeenCalled();
     expect(deps.setBoardLink).toHaveBeenCalledWith('linked-s1', null);
     expect(deps.setBoardLink).toHaveBeenCalledWith('mine', null);
@@ -1430,7 +1424,6 @@ describe('useLinkedCollectionSync: Stop sharing, Leave and ended links', () => {
         result.current.leaveSharedCollection('week')
       ).rejects.toThrow('offline');
     });
-    // The server now shows this teacher out of the link.
     await emit({ ...linkDoc, participants: {} }, true);
     await act(async () => {
       await result.current.leaveSharedCollection('week');

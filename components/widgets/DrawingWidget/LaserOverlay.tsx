@@ -28,7 +28,6 @@ interface LaserOverlayProps {
   view: DrawingView;
 }
 
-/** Laser pointer trail that fades after a second. Lives on its own canvas and is never saved. */
 export const LaserOverlay = forwardRef<LaserOverlayHandle, LaserOverlayProps>(
   ({ canvasSize, view }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -114,7 +113,6 @@ export const LaserOverlay = forwardRef<LaserOverlayHandle, LaserOverlayProps>(
           const trail = activeRef.current;
           if (!trail) return;
           trail.push({ ...p, t: performance.now() });
-          // A pointer held still past the fade emptied this trail; bring it back.
           if (!trailsRef.current.includes(trail)) trailsRef.current.push(trail);
           schedule();
         },

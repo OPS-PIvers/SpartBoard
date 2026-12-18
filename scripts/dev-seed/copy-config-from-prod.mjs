@@ -1,6 +1,3 @@
-// Copies non-student config from prod (spartboard) into spartboard-dev. Read-only on prod; see docs/plans/shipped/DEV_FIREBASE_PROJECT.md.
-// Usage: node scripts/dev-seed/copy-config-from-prod.mjs [--dry-run]
-// Prod creds: scripts/service-account-key.json. Dev creds: gcloud application-default login.
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -10,7 +7,6 @@ import { dirname, join } from 'path';
 const SOURCE_PROJECT = 'spartboard';
 const TARGET_PROJECT = 'spartboard-dev';
 
-// Keep in step with CONFIG_COLLECTIONS in functions/src/devSyncFromProd.ts. Top-level docs only: subcollections are never followed, so a student-writable one (e.g. announcements/*/pollVotes) cannot leak in.
 const CONFIG_COLLECTIONS = [
   'admins',
   'admin_settings',
@@ -38,7 +34,6 @@ const CONFIG_COLLECTIONS = [
   'lunch_menus',
 ];
 
-// Organization subcollections copied whole; `members` is filtered to admins below.
 const ORG_SUBCOLLECTIONS = [
   'buildings',
   'domains',
@@ -47,7 +42,6 @@ const ORG_SUBCOLLECTIONS = [
   'testClasses',
 ];
 
-// Kill switches forced off in dev regardless of prod's value.
 const DEV_OVERRIDES = {
   'admin_settings/classlink_sync': { enabled: false },
   'admin_settings/verified_classes_fill': { enforce: false },

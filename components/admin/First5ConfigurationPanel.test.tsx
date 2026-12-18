@@ -23,7 +23,6 @@ const Harness: React.FC<{ onChange: (c: First5GlobalConfig) => void }> = ({
 };
 
 describe('First5ConfigurationPanel day number', () => {
-  // A weekday after ROLLOVER_HOUR, so the shown day number is the saved one.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 8, 30, 10, 0, 0));

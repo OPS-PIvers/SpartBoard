@@ -1,5 +1,3 @@
-// Screen 8: a PLC meeting note from the team template, with live Data and Decision blocks (T11 to T15).
-
 import React, { useMemo } from 'react';
 import {
   BarChart3,

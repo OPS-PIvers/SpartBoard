@@ -1,4 +1,3 @@
-// PLC settings, learning targets, gradebook settings and mentoring workspaces, written here instead of through firestore.rules.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { hasDeactivatedClaim, isDeactivatedOperatorMember } from './authz';
@@ -46,7 +45,6 @@ export interface Caller {
   emailVerified: boolean;
   viewAs: boolean;
   deactivated: boolean;
-  /** pinLoginV1 tokens resolve to no uid in the rules, so they write nothing. */
   pinLogin: boolean;
   studentRole: boolean;
   anonymous: boolean;
@@ -189,11 +187,8 @@ export interface SettingsResult {
   listed?: boolean;
 }
 
-// ── Payload parsing ──
-
 const isObj = (v: unknown): v is Data =>
   !!v && typeof v === 'object' && !Array.isArray(v);
-/** An own entry of a map field, as the rules' `k in m` sees it. */
 const ownEntry = (m: unknown, k: string): Data | undefined =>
   isObj(m) && Object.hasOwn(m, k) && isObj(m[k]) ? m[k] : undefined;
 const isId = (v: unknown): v is string =>
@@ -247,7 +242,6 @@ function nullableInt(v: unknown): number | null {
   return v as number;
 }
 
-/** Validates the callable payload; throws invalid-argument on a malformed one. */
 export function parseSettingsAction(raw: unknown): SettingsAction {
   if (!isObj(raw)) return invalid();
   const d = raw;
@@ -492,9 +486,6 @@ export function parseSettingsAction(raw: unknown): SettingsAction {
   }
 }
 
-// ── Rule ports ──
-
-/** plcLayoutShapeOk. */
 export function layoutShapeOk(l: unknown): boolean {
   if (!isObj(l)) return false;
   const keys = Object.keys(l).sort().join(',');
@@ -510,12 +501,10 @@ export function layoutShapeOk(l: unknown): boolean {
   );
 }
 
-/** plcCalendarFieldOk for a set value. */
 export function calendarOk(v: unknown): boolean {
   return typeof v === 'string' && v.length <= 2000 && CALENDAR_RE.test(v);
 }
 
-/** gbSettingsOk(d, ['updatedBy']). */
 export function gbSettingsOk(d: Data): boolean {
   const allowed = [
     'name',
@@ -558,11 +547,9 @@ function roleOf(p: Data, uid: string): string {
   const entry = ownEntry(p.members, uid);
   return entry && typeof entry.role === 'string' ? entry.role : '';
 }
-/** plcCanEditContent: a current member whose role isn't viewer. */
 const canEditContent = (p: Data, uid: string) =>
   isMember(p, uid) && roleOf(p, uid) !== 'viewer';
 
-/** mentTagged: an active plain member carrying that mentoring tag. */
 function isTagged(p: Data, uid: string, tag: 'mentor' | 'mentee'): boolean {
   const m = ownEntry(p.members, uid);
   return (
@@ -570,13 +557,11 @@ function isTagged(p: Data, uid: string, tag: 'mentor' | 'mentee'): boolean {
   );
 }
 
-/** mentInPair plus plcEditor: in the pairing, a current member, and not a viewer. */
 function pairEditor(p: Data, ws: Data, uid: string): boolean {
   const pair = Array.isArray(ws.memberUids) ? ws.memberUids : [];
   return pair.includes(uid) && canEditContent(p, uid);
 }
 
-/** mentWorkspaceContentOk on the doc after the write (docs checked per write). */
 function workspaceContentOk(ws: Data): boolean {
   const allowed = [
     'mentorUid',
@@ -603,9 +588,6 @@ function workspaceContentOk(ws: Data): boolean {
   );
 }
 
-// ── Caller gates ──
-
-/** isDistrictStaff: a verified district address with a live, non-student operator-org member doc. */
 async function isDistrictStaff(
   db: admin.firestore.Firestore,
   c: Caller
@@ -625,7 +607,6 @@ function staffMemberOk(m: Data | undefined): boolean {
   );
 }
 
-/** isAdmin() && isOrgMember(orgId); a View as tab never passes isAdmin() on a write. */
 async function isOrgAdmin(
   db: admin.firestore.Firestore,
   c: Caller,
@@ -642,14 +623,11 @@ async function isOrgAdmin(
   );
 }
 
-// ── Root doc updates ──
-
 export interface FieldOps {
   ts: () => unknown;
   del: () => unknown;
 }
 
-/** The root update for a settings action on an existing PLC, or null for a no-op; throws SettingsError. */
 export function planRootUpdate(
   p: Data,
   action: Extract<
@@ -670,7 +648,6 @@ export function planRootUpdate(
   uid: string,
   fv: FieldOps
 ): Data | null {
-  // The rules' lead branch let the lead write any non-membership field, even outside memberUids.
   const lead = uid === p.leadUid;
   const member = lead || isMember(p, uid);
   const manager = lead || isMembershipManager(p, uid);
@@ -681,7 +658,6 @@ export function planRootUpdate(
         const oldType = typeof p.groupType === 'string' ? p.groupType : 'plc';
         if (action.groupType !== oldType && oldType === 'building') deny();
       }
-      // The lead branch also re-checks the calendar field the doc already holds.
       const cal = p.calendarEmbedUrl ?? null;
       if (cal !== null && !calendarOk(cal)) deny();
       return {
@@ -753,8 +729,6 @@ export function planRootUpdate(
   }
 }
 
-// ── Runner ──
-
 const plcPath = (plcId: string) => `plcs/${plcId}`;
 
 async function readPlc(
@@ -784,7 +758,6 @@ const defaultOps = (): FieldOps => ({
   del: () => admin.firestore.FieldValue.delete(),
 });
 
-/** Runs one settings action with the same gates the rules applied. */
 export async function runSettingsAction(
   db: admin.firestore.Firestore,
   caller: Caller,
@@ -792,7 +765,6 @@ export async function runSettingsAction(
   fv: FieldOps = defaultOps(),
   now: () => number = Date.now
 ): Promise<SettingsResult> {
-  // Mirrors notDeactivated() and authUid(): deactivated accounts and PIN tokens write nothing.
   if (
     caller.deactivated ||
     caller.pinLogin ||
@@ -808,7 +780,6 @@ export async function runSettingsAction(
       if (action.layout !== undefined && !layoutShapeOk(action.layout)) deny();
       const ref = db.collection('plcs').doc();
       return db.runTransaction(async (tx) => {
-        // An id that was ever used is never re-created.
         const creator = await tx.get(db.doc(`plcCreators/${ref.id}`));
         if (creator.exists) deny();
         tx.create(ref, {
@@ -870,7 +841,6 @@ export async function runSettingsAction(
       return db.runTransaction(async (tx) => {
         const ref = db.doc(plcPath(action.plcId));
         const snap = await tx.get(ref);
-        // A PLC deleted before the clear has nothing to clear.
         if (!snap.exists) return {};
         const data = snap.data() as Data;
         if (!isMember(data, uid) && uid !== data.leadUid) deny();
@@ -915,7 +885,6 @@ export async function runSettingsAction(
         const snap = await tx.get(ref);
         const before = snap.exists ? (snap.data() as Data) : null;
         const targets = before ? before.targets : [];
-        // The rule checks the whole doc after the write, kept targets included.
         if (
           before &&
           (!Object.keys(before).every((k) =>
@@ -934,7 +903,6 @@ export async function runSettingsAction(
       });
     case 'saveGradebookSettings':
     case 'deleteGradebookSettings': {
-      // liveStaffSignedIn: not anonymous and not a student token.
       if (caller.anonymous || caller.studentRole) deny();
       const body =
         action.action === 'saveGradebookSettings'
@@ -969,7 +937,6 @@ export async function runSettingsAction(
           action.plcId,
           workspaceId
         );
-        // A pair has one workspace; pairing it again keeps what it holds.
         if (!ws) {
           tx.create(ref, {
             mentorUid,
@@ -1050,7 +1017,6 @@ export async function runSettingsAction(
           : [];
         let next: unknown[];
         if (action.action === 'addActionItem') {
-          // A full list drops the new item, as the client's sanitizer did.
           if (items.length >= 200) return {};
           next = [...items, action.item];
         } else {

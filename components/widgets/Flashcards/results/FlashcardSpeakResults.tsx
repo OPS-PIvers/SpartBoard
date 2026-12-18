@@ -45,7 +45,6 @@ const SPEAK_BARS: {
   { key: 'notStarted', label: 'Not started', className: 'bg-slate-300' },
 ];
 
-// Results copy stays English like the rest of Study results, so sound names do too.
 const soundLabel = (language: SpeakLanguage, token: string): string => {
   const { name, example } = speakSoundName(language, token, 'en');
   return example ? `${name}, as in ${example}` : name;

@@ -19,14 +19,12 @@ import { KIDNEY_PATH, TRAPEZOID_PATH } from './SeatPiece';
 
 const PX_PER_MM = 96 / 25.4;
 const MARGIN_MM = { vertical: 9, horizontal: 10 };
-// Letter less margins, the header and the front marker, with a little to spare so it never spills.
 const AREA_MM = {
   landscape: { w: 256, h: 168 },
   portrait: { w: 192, h: 222 },
 };
 
 export interface RoomPrintPage {
-  /** The class period, or the custom list's name. */
   className?: string;
   planName?: string;
   occupantsBySeat: Map<string, SeatOccupant[]>;
@@ -170,14 +168,11 @@ const pieceHtml = (
   return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type] ?? surface.desk}box-sizing:border-box">${f.type === 'table-kidney' ? KIDNEY_SVG : f.type === 'table-trapezoid' ? TRAPEZOID_SVG : ''}</div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${bleed ? GUTTER : edge}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
 };
 
-/** One letter page per class: the room scaled to fit, with photos, names and labels. */
 export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
-  // Only the furniture and a small margin are printed, so seats come out as big as they can.
   const side = job.frontSide ?? 'top';
   const cropped = chartBox(job.furniture, job.room, side);
   const landscape = cropped.w >= cropped.h;
   const area = landscape ? AREA_MM.landscape : AREA_MM.portrait;
-  // A side marker takes width instead of height.
   const fill =
     side === 'left' || side === 'right'
       ? { w: area.w - 8, h: area.h + 6 }

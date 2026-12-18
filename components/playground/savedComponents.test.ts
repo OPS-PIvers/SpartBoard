@@ -10,7 +10,6 @@ import {
 
 const person = { uid: 'u', email: 'a@example.com', name: 'A' };
 
-/** A Frame with a card (box with a title and a button) and a loose divider. */
 const seed = () => {
   let s: Sketch = createEmptySketch('s', person, 1);
   const f = s.frames[0].id;

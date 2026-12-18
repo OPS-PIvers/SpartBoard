@@ -11,7 +11,6 @@ export interface ModulesState {
   error: boolean;
 }
 
-/** Every module and path for a Manager, the author's own for an Author, nothing for anyone else. */
 export function useModules(
   role: LearningRole | null,
   email: string | null

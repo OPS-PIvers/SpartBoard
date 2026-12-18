@@ -1,11 +1,9 @@
-// Server mirror of `planRubricPages` in `utils/paperRubricPage.ts`; tests/utils/paperBatchPlanParity.test.ts holds them together.
 import type {
   PaperPageMap,
   PaperRectMm,
   PaperRubricCriterionItem,
 } from './paperWrittenTypes';
 
-/** The fields of a rubric a rubric page prints; mirrors `Rubric` in `types.ts`. */
 export interface PaperRubric {
   criteria: {
     id: string;
@@ -116,7 +114,6 @@ function sharedLabels(rows: Level[][]): string[] | null {
 const criteriaColMmFor = (columns: number): number =>
   columns >= 5 ? 44 : columns >= 4 ? 48 : 56;
 
-/** Mirrors `planRubricPages`. */
 export function planRubricPages(input: RubricPageInput): RubricItem[] {
   const criteria = input.rubric.criteria;
   const ordered = criteria.map((c) => orderLevels(c.levels, input.order));
@@ -251,7 +248,6 @@ export function planRubricPages(input: RubricPageInput): RubricItem[] {
   });
 }
 
-/** Reads a stored rubric snapshot tolerantly; null when it has nothing to print. */
 export function paperRubricOf(raw: unknown): PaperRubric | null {
   if (!raw || typeof raw !== 'object') return null;
   const criteria = (raw as { criteria?: unknown }).criteria;

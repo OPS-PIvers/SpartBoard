@@ -49,7 +49,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** Builds one module: its fields (L10, L11) and its ordered Parts (L7, L8). */
 export const ModuleEditor: React.FC<Props> = ({
   initial,
   isNew,
@@ -60,7 +59,6 @@ export const ModuleEditor: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
-  // After a save, a retry bumps the version even for a module that started new.
   const [savedOnce, setSavedOnce] = useState(false);
   const publishSessions = usePartSessions();
   const problems = moduleProblems(m);
@@ -100,7 +98,6 @@ export const ModuleEditor: React.FC<Props> = ({
       logError('ProfessionalLearning publish activities', err, {
         moduleId: m.id,
       });
-      // The doc is saved now, so the next Save must not reuse the old version.
       setM(saved);
       setSavedOnce(true);
       setError(

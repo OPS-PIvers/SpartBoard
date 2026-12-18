@@ -22,12 +22,10 @@ interface ChipInputs {
   onClassAction: (kind: ClassActionKind, classKey: string | null) => void;
   classControls: boolean;
   canPause: boolean;
-  /** `row-N`, for each option's tour anchor. */
   rowKey: string;
   tourWidgetType: string;
 }
 
-/** The status chip's choices: the row's state and the ones it can move to. */
 export function statusChipOptions(o: ChipInputs): AssignedChipOption[] {
   const { status, onClassAction } = o;
   const state: RowState =
@@ -43,7 +41,6 @@ export function statusChipOptions(o: ChipInputs): AssignedChipOption[] {
       o.tourWidgetType,
       `${o.rowKey}-${id}`
     );
-  // Acts on the classes the status word names, or the whole run when it has one line.
   const each = (kind: ClassActionKind, from: RowState) => () => {
     if (status.singleLine) return onClassAction(kind, null);
     for (const c of status.classes)
@@ -61,7 +58,6 @@ export function statusChipOptions(o: ChipInputs): AssignedChipOption[] {
     scheduled: 'Scheduled',
     closed: 'Closed',
   };
-  // Resuming classes one call at a time races a whole-run pause, so only one is offered.
   const pausedCount = status.singleLine
     ? 1
     : status.classes.filter((c) => c.status === 'paused').length;
@@ -121,7 +117,6 @@ export function statusChipOptions(o: ChipInputs): AssignedChipOption[] {
   return opts.filter((x) => !!x.selected || !!x.onSelect);
 }
 
-/** The publish chip's choices, from the row's Publish and Unpublish items. */
 export function publishChipOptions(
   menuActions: LibraryMenuAction[],
   rowKey: string,
@@ -153,7 +148,6 @@ export function publishChipOptions(
         label: 'Not published',
         icon: EyeOff,
         selected: !published,
-        // Without its own Unpublish item, the Publish dialog has one.
         onSelect: published
           ? (unpublish?.onClick ?? publish.onClick)
           : undefined,

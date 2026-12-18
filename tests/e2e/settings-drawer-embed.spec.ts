@@ -1,13 +1,9 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { expectTabOrderStaysInDrawer } from './helpers/drawerTabbing';
 
-// Runs in the default `chromium` project, where auth bypass leaves the
-// settings-drawer flag on (see playwright.config.ts and settings-drawer.spec.ts).
-
 const gearLocator = (page: Page) =>
   page.getByRole('button', { name: 'Settings (Alt+S)', exact: true });
 
-// Which spot selects the fill-sized embed depends on viewport and content; try each until the gear shows.
 const selectWidget = async (page: Page, widget: Locator) => {
   const box = await widget.boundingBox();
   if (!box) throw new Error('embed widget has no bounding box');
@@ -42,16 +38,13 @@ const addEmbedWidget = async (page: Page) => {
   await expect(embedButton).toBeVisible();
   await embedButton.click({ force: true });
 
-  // Close the dock, then select the new widget: the gear only renders while selected.
   await page.mouse.click(0, 0);
-  // Pin the locator to the new widget's id so it survives the empty state disappearing.
   const widgetId = await page
     .locator('.widget')
     .last()
     .getAttribute('data-widget-id');
   const embedWidget = page.locator(`.widget[data-widget-id="${widgetId}"]`);
   await expect(embedWidget).toBeVisible();
-  // The embed fills the viewport; which spot selects it depends on the chrome overlay, so try both.
   await selectWidget(page, embedWidget);
   return embedWidget;
 };
@@ -62,7 +55,6 @@ const openDrawer = async (page: Page) => {
     exact: true,
   });
   await expect(gear).toBeVisible();
-  // A toast can sit over the toolbar of a widget placed near the top, so click the element, not its screen point.
   await gear.dispatchEvent('click');
   const drawer = page.getByRole('dialog');
   await expect(drawer).toBeVisible({ timeout: 10000 });
@@ -80,7 +72,6 @@ test.describe('embed settings drawer at 1280x800', () => {
 
     const drawer = await openDrawer(page);
 
-    // Content group: the URL field. Changing it should update the iframe on the board.
     const urlInput = drawer.getByLabel('Target URL');
     await expect(urlInput).toBeVisible();
     await urlInput.fill('https://example.org');
@@ -91,22 +82,18 @@ test.describe('embed settings drawer at 1280x800', () => {
       'https://example.org'
     );
 
-    // Behavior group: the refresh-interval select.
     const refreshSelect = drawer.getByLabel('Auto-Refresh');
     await expect(refreshSelect).toBeVisible();
     await refreshSelect.selectOption('5');
 
-    // Tab from the heading through every Settings-tab field without leaving the dialog.
     const visited = await expectTabOrderStaysInDrawer(page, drawer);
     expect(visited).toEqual(
       expect.arrayContaining(['mode', 'refreshInterval'])
     );
 
-    // Close and reopen: values persist.
     await drawer.locator('[data-testid="settings-drawer-close"]').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Re-select the widget: the gear only renders while it is selected.
     await selectWidget(page, widget);
     const reopened = await openDrawer(page);
     await expect(reopened.getByLabel('Target URL')).toHaveValue(

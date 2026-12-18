@@ -18,7 +18,6 @@ import { useRolloutSwitch } from './useRolloutSwitch';
 import { AdminSwitchRow } from './AdminSwitchRow';
 import { Spinner } from '@/components/common/Spinner';
 
-// True when the rules refuse this switch's write for the signed-in admin.
 const useSuperAdminLock = (sw: RolloutSwitch): boolean => {
   const { user, roleId, orgId } = useAuth();
   return !!sw.superAdminOnly && !isSuperAdminActor(user?.email, roleId, orgId);
@@ -54,7 +53,6 @@ export const DistrictSwitch: React.FC<{
   );
 };
 
-/** A graduated flag's district switch, so it keeps its switch off the Previews tab. */
 export const PairedDistrictSwitch: React.FC<{ featureId: GlobalFeature }> = ({
   featureId,
 }) => {
@@ -63,7 +61,6 @@ export const PairedDistrictSwitch: React.FC<{ featureId: GlobalFeature }> = ({
   return sw ? <DistrictSwitch sw={sw} state={state} /> : null;
 };
 
-/** Menu wording Paul approved. */
 const WRAP_UP_LABELS = {
   menu: 'Finish',
   graduate: 'Graduate',
@@ -85,7 +82,6 @@ const ItemText: React.FC<{ label: string; hint: string }> = ({
   </span>
 );
 
-/** One button that opens Graduate and Retire for a preview row. */
 export const WrapUpMenu: React.FC<{
   anchorKey: string;
   graduate?: { busy: boolean; disabled?: boolean; onClick: () => void };
@@ -195,7 +191,6 @@ export const WrapUpMenu: React.FC<{
   );
 };
 
-/** A district switch with no access flag of its own. */
 export const RolloutOnlyRow: React.FC<{
   sw: RolloutSwitch;
   actions?: (enabled: boolean) => React.ReactNode;

@@ -1,14 +1,3 @@
-// Firestore security-rules tests for
-//   /users/{uid}/dashboards/{dashboardId}/drawings/{widgetId}/pages/{pageId}
-//   /users/{uid}/dashboards/{dashboardId}/drawings/{widgetId}/pages/{pageId}/objects/{objectId}
-//
-// Phase 2 PR 2.6 moves DrawingWidget content off the dashboard document into
-// a page-nested subcollection. The new rules must mirror the parent
-// dashboard rule exactly — owner-only access, studentRole users denied.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -35,8 +24,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Token-shape note: rules engine throws on undefined claim access — spell
-// out every claim the rules touch. See dashboardsAccess.test.ts for details.
 const asTeacher = () =>
   testEnv
     .authenticatedContext(TEACHER_UID, {
@@ -106,8 +93,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed a page doc + object doc under the teacher so read/update/delete
-  // paths have something to find. Bypasses rules so the seed isn't under test.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), pagePath(TEACHER_UID)), pageDocFields());
     await setDoc(
@@ -116,10 +101,6 @@ beforeEach(async () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Page metadata doc
-// ---------------------------------------------------------------------------
 
 describe('/users/{uid}/dashboards/{id}/drawings/{wid}/pages/{pid}', () => {
   it('owner can read their own page metadata', async () => {
@@ -176,10 +157,6 @@ describe('/users/{uid}/dashboards/{id}/drawings/{wid}/pages/{pid}', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Object subcollection
-// ---------------------------------------------------------------------------
 
 describe('/users/{uid}/dashboards/{id}/drawings/{wid}/pages/{pid}/objects/{oid}', () => {
   it('owner can read their own drawing object', async () => {

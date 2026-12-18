@@ -19,7 +19,6 @@ import { getCentralDayKey, submittedMarker } from './lunchCountFormat';
 import { resetSentDetailsReads } from '../useSentDetails';
 import type { LunchReportRequest } from '../submitLunchReport';
 
-// Mock dependencies
 vi.mock('@/context/useDashboard');
 vi.mock('@/context/useAuth');
 vi.mock('../MiddleHighLunchCount', () => ({
@@ -38,9 +37,6 @@ vi.mock('../useNutrislice', () => ({
     fetchNutrislice: nut.fetch,
   }),
 }));
-// Class groups default OFF here, so these suites keep asserting the
-// pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
-// Flip `gate.enabled` inside a test to exercise the feature.
 const gate = vi.hoisted(() => ({ enabled: false }));
 vi.mock('@/hooks/useRosterGroupsGate', () => ({
   useRosterGroupsGate: () => gate.enabled,
@@ -105,7 +101,6 @@ describe('LunchCountRedesign', () => {
       })
     );
 
-    // Polyfill PointerEvent for jsdom (no-op when tests/setup.ts already set it)
     if (!global.PointerEvent) {
       global.PointerEvent = mockPointerEvent();
     }
@@ -128,7 +123,6 @@ describe('LunchCountRedesign', () => {
         schoolSite: 'schumann-elementary',
         rosterMode: 'class',
         assignments: {},
-        // Pre-populate cachedMenu to prevent auto-sync loop in tests
         cachedMenu: {
           hotLunch: { name: 'Pizza' },
           hotLunchSides: [],
@@ -162,12 +156,6 @@ describe('LunchCountRedesign', () => {
     const hotLunchZone = screen.getByTestId('hot-zone');
     expect(hotLunchZone).toBeInTheDocument();
 
-    // dnd-kit uses pointer events. In a real environment we'd use user-event,
-    // but testing dnd-kit in jsdom usually requires specialized utils or
-    // manual event dispatching if we want to test the full loop.
-    // Given the complexity of dnd-kit testing in jsdom, we'll verify the
-    // components are rendered with correct IDs which dnd-kit uses for mapping.
-
     expect(chip).toBeInTheDocument();
     // We can't easily simulate the full dnd-kit drag-and-drop in jsdom
     // without more setup, but we've verified the refactor structure.
@@ -197,7 +185,6 @@ describe('LunchCountRedesign', () => {
     const elementFromPoint = vi.fn(
       (x: number) => screen.getByTestId(zones[String(x)]) as Element
     );
-    // jsdom has no elementFromPoint.
     Object.defineProperty(document, 'elementFromPoint', {
       value: elementFromPoint,
       configurable: true,
@@ -228,10 +215,6 @@ describe('LunchCountRedesign', () => {
   });
 
   it('keeps two same-name students independently assigned (no name-collision)', async () => {
-    // Regression test: assignments must be keyed by the roster student `id`,
-    // not the display name. Two students who share a name (e.g. two "Emma
-    // Smith"s) previously collided on the same `assignments` key, so
-    // assigning one silently moved/overwrote the other's assignment.
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [
@@ -264,11 +247,6 @@ describe('LunchCountRedesign', () => {
   });
 
   it('still honors a legacy name-keyed assignment saved before the id-keying fix', async () => {
-    // Regression test: dashboards saved before assignments were keyed by
-    // student id stored them under the display name instead (e.g.
-    // "John Doe": "hot"). Switching the read path to id-only would silently
-    // reset every pre-existing assignment to "unassigned" on load. The
-    // widget must still honor a name-keyed entry when no id-keyed one exists.
     const widget = createWidget({
       assignments: { 'John Doe': 'home' },
     });
@@ -280,10 +258,6 @@ describe('LunchCountRedesign', () => {
   });
 
   it('can unassign a student whose assignment only exists under the legacy name key', async () => {
-    // Regression test: the read-path fallback (previous test) kept legacy
-    // assignments visible, but the write path originally only ever deleted
-    // `assignments[id]` — a no-op when the entry lives under the name key —
-    // so a legacy-keyed student could never actually be unassigned by click.
     const widget = createWidget({
       assignments: { 'John Doe': 'home' },
     });
@@ -378,17 +352,12 @@ describe('LunchCountRedesign — class group pool', () => {
   });
 
   it('counts the whole class for the cafeteria report, not the pool', () => {
-    // The pool is a view; Submit Report is an external submission the kitchen
-    // cooks to, so it must never shrink with the filter. Caught in review.
     gate.enabled = true;
     render(
       <LunchCountWidget widget={pooledWidget('g1', { s1: 'hot', s2: 'hot' })} />
     );
-    // Jane is hidden by the pool but still assigned, so the report is whole.
     expect(screen.queryByText('Jane Smith')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
-    // The confirmation modal shows the numbers that will be submitted: both
-    // students, not just the one the pool leaves visible.
     const modal = screen
       .getByText('Submit Lunch Report')
       .closest('[aria-labelledby="report-modal-title"]') as HTMLElement;
@@ -398,8 +367,6 @@ describe('LunchCountRedesign — class group pool', () => {
   });
 
   it('says where the missing student is when the pool hides them', () => {
-    // Every visible student is assigned, so the grid reads "Unassigned (0)".
-    // Without naming the hidden one the disabled button is unexplainable.
     gate.enabled = true;
     render(<LunchCountWidget widget={pooledWidget('g1', { s1: 'hot' })} />);
     expect(
@@ -635,7 +602,6 @@ describe('LunchCountRedesign — class group pool', () => {
           extraPizza: 4,
         }),
       });
-      // What Firestore hands the other device: the marker, pizza count and send record, no notes.
       const firestoreCopy = (config: LunchCountConfig): LunchCountConfig => {
         const { lastSubmittedDetails: _notes, ...rest } = config;
         return rest;
@@ -823,7 +789,6 @@ describe('LunchCountRedesign — class group pool', () => {
           otherKey,
           classKey,
         ]);
-        // The Drive backup keeps class A's notes; this copy never had them.
         expect(Object.keys(update.config.lastSubmittedSends ?? {})).toEqual([
           otherKey,
           classKey,

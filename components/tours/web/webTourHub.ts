@@ -22,18 +22,15 @@ export type HubStep = WebTourStep;
 export const hubStepsOf = (steps: readonly GuidedLearningStep[]): HubStep[] =>
   steps.filter((s): s is HubStep => !!s.web);
 
-/** Whether the hub can hand these steps over (X13, X14): `update` when only a newer extension plays them, `update-now` when this one can fetch it itself (X15). */
 export function hubGateOf(
   protocol: number,
   steps: readonly WebTourSequenceStep[]
 ): 'play' | 'update' | 'update-now' {
   const needed = needsCrossSite(steps) ? CROSS_SITE_PROTOCOL : 0;
   if (protocol >= needed) return 'play';
-  // Reachable once a tour needs more than CROSS_SITE_PROTOCOL (X15: "from the next bump on").
   return protocol >= CROSS_SITE_PROTOCOL ? 'update-now' : 'update';
 }
 
-/** Ignores extension events that name a step this tour doesn't have. */
 export function eventFitsTour(
   event: WebTourPortEvent,
   steps: readonly { id: string }[]
@@ -73,7 +70,6 @@ const sniffMime = (b: Uint8Array): LoadedPicture['mime'] | null => {
   return null;
 };
 
-/** Each step's picture, read through the SDK and reported as each arrives; a picture outside this tour's folder is skipped. */
 export async function loadPictures(
   setId: string,
   steps: readonly WebTourSequenceStep[],
@@ -109,7 +105,6 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** The tour as the extension takes it, with pictures until the per-picture and total caps. */
 export function buildHandoff(
   setId: string,
   version: number,
@@ -177,7 +172,6 @@ const progressOf = (play: HubPlay) =>
       }
     : { furthest: 0, matches: {}, index: 0 };
 
-/** The hub's view of a run after one extension event. */
 export function reducePlay(play: HubPlay, event: WebTourPortEvent): HubPlay {
   const p = progressOf(play);
   switch (event.type) {
@@ -186,7 +180,6 @@ export function reducePlay(play: HubPlay, event: WebTourPortEvent): HubPlay {
         kind: 'playing',
         index: event.stepIndex,
         furthest: Math.max(p.furthest, event.stepIndex),
-        // The extension re-posts a step when a clue finds it after the picture showed.
         matches: { ...p.matches, [event.stepId]: event.match },
       };
     case 'web-tour/done':

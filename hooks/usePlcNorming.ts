@@ -32,7 +32,6 @@ export async function callSetPlcNormingFlag(
   return (await fn(req)).data;
 }
 
-/** Norming copies for one PLC assessment; `enabled` false skips the listener. */
 export function usePlcNormingCopies(
   plcId: string,
   assessmentId: string,
@@ -71,7 +70,6 @@ export function usePlcNormingCopies(
   };
 }
 
-/** The signed-in teacher's own flags in one session, keyed by `normingFlagKey`. */
 export function useMyNormingFlags(
   uid: string | undefined,
   sessionId: string | undefined,

@@ -19,10 +19,8 @@ interface CompatibilityResult {
   headers?: { 'x-frame-options'?: string; 'content-security-policy'?: string };
 }
 
-// Hosts the Embed widget frames without asking the server, beyond the trusted provider list.
 const EXTRA_EMBED_HOSTNAMES = ['carriderpro.com', 'www.carriderpro.com'];
 
-/** The server's CSP test is coarse, so a refusal stands only for X-Frame-Options or a frame-ancestors that truly blocks us. */
 function framingDefinitelyBlocked(result: CompatibilityResult): boolean {
   const headers = result.headers;
   if (!headers) return true;
@@ -48,11 +46,9 @@ const callCheckUrlCompatibility: CompatibilityCheck = async (url) => {
   return (await call({ url })).data;
 };
 
-// The app's own pages allow framing by the app itself.
 const ownAppHostname = (): string =>
   typeof window === 'undefined' ? '' : window.location.hostname.toLowerCase();
 
-/** True when the host is one the Embed widget always frames (Google, YouTube, Vimeo) or the building's admin allowlist. */
 export function isAllowListedEmbedHost(
   url: string,
   allowListedHosts: readonly string[] = []
@@ -71,7 +67,6 @@ export function isAllowListedEmbedHost(
   );
 }
 
-/** Asks whether a page can be shown inside an Embed; only a definite refusal blocks placing it (D6). */
 export async function checkReferenceFraming(
   url: string,
   options: {
@@ -79,7 +74,6 @@ export async function checkReferenceFraming(
     check?: CompatibilityCheck;
   } = {}
 ): Promise<FramingVerdict> {
-  // Check the address the Embed will actually load, so wrapped or http provider links pass like the widget's own check.
   const full = convertToEmbedUrl(ensureProtocol(url));
   let parsed: URL;
   try {
@@ -87,7 +81,6 @@ export async function checkReferenceFraming(
   } catch {
     return { status: 'refused', cause: 'invalid' };
   }
-  // An http page inside the https app is mixed content, which the browser never shows.
   if (parsed.protocol !== 'https:') {
     return { status: 'refused', cause: 'insecure' };
   }

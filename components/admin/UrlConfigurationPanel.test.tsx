@@ -4,10 +4,6 @@ import { UrlConfigurationPanel } from './UrlConfigurationPanel';
 import { UrlGlobalConfig } from '@/types';
 import type { Building } from '@/config/buildings';
 
-// The panel reads its building list from useAdminBuildings(), which for a
-// real org can hand back a legacy long-form building doc id (e.g.
-// `schumann-elementary`) when that org's building record predates the
-// short-id migration — see config/buildings.ts's BUILDING_ID_ALIASES.
 const mockUseAdminBuildings = vi.fn<() => Building[]>();
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockUseAdminBuildings(),
@@ -21,8 +17,6 @@ describe('UrlConfigurationPanel', () => {
   });
 
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', () => {
-    // Saved config is canonically keyed ('schumann'), but this org's
-    // building doc still resolves to the legacy long-form id.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'schumann-elementary',
@@ -43,8 +37,6 @@ describe('UrlConfigurationPanel', () => {
 
     render(<UrlConfigurationPanel config={config} onChange={mockOnChange} />);
 
-    // If the lookup missed (raw-id bug), the saved link would not render
-    // and the "Active Default Links" section would be omitted entirely.
     expect(screen.getByText('Math')).toBeInTheDocument();
   });
 

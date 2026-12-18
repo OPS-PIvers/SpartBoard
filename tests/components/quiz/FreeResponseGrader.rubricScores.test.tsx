@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 
-// EditorModalShell calls these hooks unconditionally. Stub them so the
-// grader can render outside a full provider tree.
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
 }));
@@ -81,8 +79,6 @@ const responseFor = (
   grading,
 });
 
-// Enter in the points field commits the draft; a grade already written
-// by rubric completion is not written twice.
 const saveGrade = async () => {
   await act(() => {
     fireEvent.keyDown(screen.getByLabelText(/^Score$/), {
@@ -139,7 +135,6 @@ describe('FreeResponseGrader — rubric scoring', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Meets/, pressed: false })
     );
-    // Only one of two criteria scored — no auto-fill yet.
     expect(pts).toHaveValue(null);
     fireEvent.click(
       screen.getByRole('button', { name: /Strong/, pressed: false })
@@ -215,8 +210,6 @@ describe('FreeResponseGrader — rubric scoring', () => {
     );
     const pts = screen.getByLabelText(/^Score$/);
     expect(pts).toHaveValue(null);
-    // The teacher still owes a numeric score, so they enter one by hand;
-    // the partial rubric selection persists alongside it.
     fireEvent.change(pts, { target: { value: '3' } });
     await saveGrade();
     const [, , grade] = onSaveGrade.mock.calls[0];

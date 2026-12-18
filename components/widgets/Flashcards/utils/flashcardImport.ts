@@ -9,14 +9,12 @@ export interface FlashcardImportResult {
   cards: FlashcardCard[];
   warnings: string[];
   detectedSeparator: string;
-  /** A neutral status line (e.g. a stripped header row), shown plainly rather than as a warning. */
   note?: string;
 }
 
 interface ParseOptions {
   separator?: FlashcardImportSeparator;
   customSeparator?: string;
-  /** Keep cards with a term and no definition, and read a plain list as one term per line. */
   termOnly?: boolean;
 }
 
@@ -67,7 +65,6 @@ const separatorValue = (
   return detected;
 };
 
-/** RFC-4180-style tokenizer that also supports multi-character separators. */
 export function parseDelimitedRows(
   source: string,
   separator: string
@@ -99,7 +96,7 @@ export function parseDelimitedRows(
       } else if (cell.trim() === '') {
         quoted = true;
       } else {
-        cell += character; // a mid-cell quote (12" ruler) is literal
+        cell += character;
       }
       continue;
     }
@@ -129,9 +126,6 @@ export function flashcardsFromRows(
   const warnings: string[] = [];
   const rows = sourceRows.map((row) => row.map((cell) => String(cell).trim()));
   const first = rows[0];
-  // Only strip row 0 as a header when there's a row after it — otherwise a
-  // lone card whose term/definition happen to read like "Question"/"Answer"
-  // would be stripped down to zero cards with no warning shown.
   const hasHeader =
     !headerless &&
     rows.length > 1 &&
@@ -140,10 +134,6 @@ export function flashcardsFromRows(
     DEFINITION_HEADERS.has((first[1] ?? '').toLowerCase());
   const dataRows = hasHeader ? rows.slice(1) : rows;
 
-  // Header-sniffing is lexical and can false-positive on a genuine first card,
-  // but a real header (this file's primary supported case) is by far the common
-  // outcome — surface it as a neutral `note`, not an amber `warnings` alert, so a
-  // routine strip doesn't read as something going wrong on every import.
   const note =
     hasHeader && first != null
       ? `The first row ("${first[0] ?? ''}" / "${first[1] ?? ''}") looked like a column header and was not imported as a card. If that was meant to be a card, add it back manually.`
@@ -275,7 +265,6 @@ const pastedCards = (rows: string[][] | null): FlashcardCard[] | null => {
   return cards.length >= MIN_PASTED_CARDS ? cards : null;
 };
 
-/** Cards from a board paste of a two-column table or tab-separated list, else null. */
 export function parseFlashcardClipboard(
   plain: string,
   html: string

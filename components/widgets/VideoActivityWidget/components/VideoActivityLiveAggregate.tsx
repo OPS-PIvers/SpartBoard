@@ -14,9 +14,7 @@ import {
 
 export interface LiveAggregateProps {
   question: VideoActivityPublicQuestion;
-  /** Keyed question for marking correct answers; undefined while the key loads. */
   keyQuestion: VideoActivityQuestion | undefined;
-  /** Every submitted answer to the question, as stored. */
   answers: string[];
   answerRevealed: boolean;
 }
@@ -28,7 +26,6 @@ interface LiveAggregate {
 
 const OTHER_KEY = '\u0000other';
 
-/** Anonymous class distribution for the open question (D16). */
 function buildLiveAggregate({
   question,
   keyQuestion,
@@ -37,7 +34,6 @@ function buildLiveAggregate({
 }: LiveAggregateProps): LiveAggregate {
   const options = question.options ?? [];
   if (question.type === 'FIB') {
-    // Before the reveal, group by text alone so the key's spelling and variants stay hidden.
     const key =
       answerRevealed && keyQuestion ? keyQuestion : { correctAnswer: '' };
     const { groups, otherCount, totalAnswered } = groupFillInAnswers(
@@ -65,7 +61,6 @@ function buildLiveAggregate({
       answers,
       () => ({ isCorrect: false })
     );
-    // Board order, so row position never hints at the key.
     const order = new Map(options.map((o, i) => [normalizeAnswer(o), i]));
     const at = (label: string) =>
       order.get(normalizeAnswer(label)) ?? options.length;
@@ -94,7 +89,6 @@ export const VideoActivityLiveAggregate: React.FC<LiveAggregateProps> = ({
   answers,
   answerRevealed,
 }) => {
-  // Short answers stay off the board: just how many came in.
   if (question.type === 'SA') {
     const count = answers.filter((a) => a.trim().length > 0).length;
     return (

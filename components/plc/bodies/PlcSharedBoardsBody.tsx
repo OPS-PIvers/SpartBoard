@@ -1,30 +1,3 @@
-/**
- * PlcSharedBoardsBody — Phase 6 body for PLC-scoped shared dashboards.
- *
- * Lists every `/shared_boards/{shareId}` doc whose `plcId` matches the
- * current PLC. Each row surfaces "Open share" (deep-link into the
- * existing `/share/:id` import flow — the recipient lands on the
- * standard share-mode picker the host configured at create time).
- *
- * Out of scope here (deliberate):
- *
- *   - In-place edit. PLC-shared boards are a forwarding surface, not a
- *     library editor. Teammates open the share, pick Synced / View-only
- *     / Copy via the standard flow, and edit through their own dashboard
- *     once imported.
- *   - Unshare from the PLC tab. The roadmap (Phase 6 "Open question"
- *     resolved as read-only/copy for simplicity) treats teammates as
- *     consumers; only the originalAuthor can stop sharing — via the
- *     existing "Stop sharing" affordance in the Sidebar where they
- *     created the share.
- *
- * Read security: the `where plcId == ...` clause IS the permissions boundary —
- * the `/shared_boards` `allow list` rule requires the caller to be in that
- * PLC's `memberUids`, so removing the clause denies the query. Opening a single
- * share by its unguessable id remains available to any authed user (`allow
- * get`), which is the share-URL flow this body links into.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -47,7 +20,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
-  /** Inside team Resources: render nothing when there are no boards. */
   hideWhenEmpty?: boolean;
 }
 

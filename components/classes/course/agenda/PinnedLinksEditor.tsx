@@ -1,4 +1,3 @@
-// D12: the Course's pinned links, at most six, each a title and an address.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
@@ -22,7 +21,6 @@ import {
 interface PinnedLinksEditorProps {
   links: readonly CoursePinnedLink[];
   busy: boolean;
-  /** Resolves true once the new list is saved. */
   onSave: (links: CoursePinnedLink[]) => Promise<boolean>;
 }
 

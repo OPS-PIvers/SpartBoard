@@ -2,7 +2,6 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 import type { ClassRoster, ConfigForWidget, WidgetType } from '@/types';
 
 export const HARNESS_UID = 'mock-user-id';
-// Firestore path under the harness teacher's user doc.
 export const userPath = (rest: string): string =>
   `users/${HARNESS_UID}/${rest}`;
 
@@ -17,13 +16,10 @@ export type HarnessAuthOverrides = Partial<
 >;
 
 export interface WidgetFixture<T extends WidgetType = WidgetType> {
-  // Merged over the widget's WIDGET_DEFAULTS config.
   config: Partial<ConfigForWidget<T>>;
   customTitle?: string;
   rosters?: ClassRoster[];
-  // Account state the widget reads through useAuth(), such as admin config in featurePermissions.
   auth?: HarnessAuthOverrides;
-  // Firestore docs (path to data) written to the offline cache before mount, for library listeners.
   firestoreDocs?: Record<string, Record<string, unknown>>;
 }
 

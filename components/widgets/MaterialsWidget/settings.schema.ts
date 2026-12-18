@@ -22,15 +22,12 @@ export default defineSettings<MaterialsConfig>({
     {
       id: 'content',
       fields: [
-        // The title also seeds the account-wide Materials preference, so this
-        // contextual control owns the sparse widget write plus that side effect.
         {
           key: 'title',
           type: 'custom',
           label: 'title',
           render: renderTitle,
         },
-        // schema-gap: contextualMaterialsCatalog
         {
           key: 'selectedItems',
           type: 'custom',
@@ -48,7 +45,6 @@ export default defineSettings<MaterialsConfig>({
     {
       id: 'display',
       fields: [
-        // schema-gap: materialsTitleFont
         {
           key: 'titleFont',
           type: 'custom',

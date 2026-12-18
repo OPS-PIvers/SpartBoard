@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-// Classroom add-on grading of handwritten paper answers (plan 4C: D33, D37).
-
 const updateDoc = vi.fn((..._args: unknown[]) => Promise.resolve());
 const doc = vi.fn((..._path: unknown[]) => ({ path: _path.slice(1) }));
 vi.mock('@/config/firebase', () => ({

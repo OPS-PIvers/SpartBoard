@@ -1,5 +1,3 @@
-// Team gear menu, What's new / My items drawer and Members popover (T8, T10).
-
 import React from 'react';
 import { LayoutTemplate, Settings, Users2, X } from 'lucide-react';
 import { PlcActivityRow } from '@/components/plc/activity/PlcActivityFeed';

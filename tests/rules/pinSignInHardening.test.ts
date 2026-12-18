@@ -1,9 +1,3 @@
-// Student sign-in hardening: who may create a quiz session, and what a
-// pinLoginV1 token (studentRole + pinLogin, one session) may read.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -119,7 +113,6 @@ beforeEach(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'quiz_sessions/existing'), session(TEACHER_UID));
-    // Staff member doc and the code's owner record, so the teacher may create under it.
     await seedDistrictStaff(db, ['teacher@school.edu']);
     await setDoc(doc(db, 'quiz_join_codes/ABC123'), {
       teacherUid: TEACHER_UID,
@@ -175,7 +168,6 @@ describe('quiz_sessions create', () => {
       })
     );
     await assertSucceeds(getDoc(doc(asAnon(), 'quiz_sessions/existing')));
-    // Join resolves codes through quiz_join_codes; listing sessions by code is an enumeration.
     await assertFails(
       getDocs(
         query(
@@ -219,7 +211,6 @@ describe('PIN sign-in token scope', () => {
     );
   });
 
-  // pinLoginV1 has set pinSessionId since 2026-10-25, so the 12h grace for older tokens is over.
   it('denies a PIN token with no session even right after sign-in', async () => {
     const recent = Math.floor(Date.now() / 1000) - 1 * HOUR;
     await assertFails(getDoc(doc(asPin(null, recent), response('sess-b'))));

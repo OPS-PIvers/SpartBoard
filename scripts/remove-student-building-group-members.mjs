@@ -1,5 +1,3 @@
-// One-off: mark auto-rostered building group members whose org member doc is student-role as removed; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -63,7 +61,10 @@ async function main() {
     process.exit(args.help ? 0 : 1);
   }
 
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
 
   const snap = await db

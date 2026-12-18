@@ -43,7 +43,6 @@ const cls = (
 });
 const ids = (list: { classId: string }[]) => list.map((c) => c.classId);
 
-// 2026-10-02 is a Friday.
 const at = (h: number, m: number) => new Date(2026, 9, 2, h, m).getTime();
 
 describe('sortClassesByBell', () => {

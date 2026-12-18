@@ -1,10 +1,3 @@
-/**
- * blockReducer.ts
- *
- * Core reducer for the CustomWidget IFTTT connection system.
- * Handles all block state transitions triggered by block events and connections.
- */
-
 import { BlockConnection, CustomGridDefinition, BlockAction } from '@/types';
 import {
   BlockState,
@@ -13,11 +6,6 @@ import {
   DEFAULT_BLOCK_STATE,
 } from './types';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** Evaluate an optional guard condition on the current state */
 export function conditionPasses(
   condition: BlockConnection['condition'],
   state: WidgetBlockState
@@ -42,12 +30,10 @@ export function conditionPasses(
     case 'neq':
       return watchValue !== condValue;
     default:
-      // Fail closed: unknown/malformed operator should not bypass guards
       return false;
   }
 }
 
-/** Apply a single action to a block state, returning the next block state */
 function applyAction(
   blockState: BlockState,
   action: BlockAction,
@@ -55,7 +41,6 @@ function applyAction(
   actionValue: number | undefined
 ): BlockState {
   const step = actionValue ?? 1;
-  // Guard against NaN from malformed block state (value should always be a number)
   const safeValue = Number.isFinite(blockState.value) ? blockState.value : 0;
   switch (action) {
     case 'show':
@@ -99,7 +84,6 @@ function applyAction(
         timerRemaining: blockState.initialDuration,
       };
     case 'reset-all':
-      // reset-all is handled at the reducer level, this is a no-op per-block
       return blockState;
     case 'start-timer':
       return { ...blockState, timerRunning: true };
@@ -120,10 +104,8 @@ function applyAction(
       };
     }
     case 'play-sound':
-      // Side effect handled in Widget.tsx, no state change
       return blockState;
     case 'show-toast':
-      // Side effect handled in Widget.tsx, no state change
       return blockState;
     case 'check-item': {
       const idx = actionValue ?? 0;
@@ -140,7 +122,6 @@ function applyAction(
     case 'select-option':
       return { ...blockState, selectedOption: actionValue ?? -1 };
     case 'complete-pair': {
-      // actionPayload encodes "leftIndex:rightIndex"
       const [ls, rs] = (actionPayload ?? '').split(':');
       const li = parseInt(ls, 10);
       const ri = parseInt(rs, 10);
@@ -154,7 +135,6 @@ function applyAction(
       };
     }
     case 'sort-item': {
-      // actionPayload encodes "itemIndex:binIndex"
       const [is2, bs2] = (actionPayload ?? '').split(':');
       const itemIdx = parseInt(is2, 10);
       const binIdx = parseInt(bs2, 10);
@@ -177,7 +157,6 @@ function applyAction(
   }
 }
 
-/** Check whether a threshold event should fire after state update */
 function getThresholdEvents(
   blockId: string,
   prevState: BlockState,
@@ -185,8 +164,6 @@ function getThresholdEvents(
 ): Array<{ sourceId: string; event: string }> {
   const events: Array<{ sourceId: string; event: string }> = [];
 
-  // Value threshold: emit all three variants so connections using any naming
-  // convention (on-value-reach-N, on-counter-reach-N, on-score-reach-N) fire.
   if (
     nextState.value !== prevState.value &&
     nextState.value > prevState.value
@@ -202,11 +179,6 @@ function getThresholdEvents(
   return events;
 }
 
-// ---------------------------------------------------------------------------
-// Initial state builder
-// ---------------------------------------------------------------------------
-
-/** Build the initial WidgetBlockState from a grid definition */
 export function buildInitialState(
   gridDefinition: CustomGridDefinition | undefined
 ): WidgetBlockState {
@@ -296,14 +268,8 @@ export function buildInitialState(
   return state;
 }
 
-// ---------------------------------------------------------------------------
-// Connection processing helper
-// ---------------------------------------------------------------------------
-
-/** Map structure for fast connection lookups: sourceBlockId -> event -> connections[] */
 export type ConnectionLookup = Map<string, Map<string, BlockConnection[]>>;
 
-/** Build a connection lookup map from a list of connections */
 export function buildConnectionLookup(
   connections: BlockConnection[]
 ): ConnectionLookup {
@@ -324,11 +290,6 @@ export function buildConnectionLookup(
   return lookup;
 }
 
-/**
- * Apply all state-changing connections for a given (sourceId, event) pair.
- * play-sound and show-toast are no-ops here (side effects handled in Widget.tsx).
- * Reused by both BLOCK_EVENT and TIMER_TICK for atomic state transitions.
- */
 function processEventConnections(
   state: WidgetBlockState,
   sourceId: string,
@@ -336,7 +297,6 @@ function processEventConnections(
   gridDefinition: CustomGridDefinition,
   connLookup?: ConnectionLookup
 ): WidgetBlockState {
-  // Use pre-calculated lookup or build a temporary one if not provided
   const lookup =
     connLookup ?? buildConnectionLookup(gridDefinition.connections);
 
@@ -376,7 +336,6 @@ function processEventConnections(
     pendingEvents.push(...thresholds);
   }
 
-  // Process threshold events (one level deep to avoid infinite loops)
   for (const evt of pendingEvents) {
     const thresholdConns = lookup.get(evt.sourceId)?.get(evt.event) ?? [];
     for (const conn of thresholdConns) {
@@ -401,10 +360,6 @@ function processEventConnections(
 
   return nextState;
 }
-
-// ---------------------------------------------------------------------------
-// Reducer
-// ---------------------------------------------------------------------------
 
 export function blockReducer(
   state: WidgetBlockState,
@@ -432,7 +387,6 @@ export function blockReducer(
           timerRunning: nowDone ? false : bs.timerRunning,
         },
       };
-      // Process on-timer-end connections atomically to avoid a second render cycle
       if (nowDone && gridDefinition) {
         return processEventConnections(
           timerDoneState,

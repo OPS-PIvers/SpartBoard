@@ -101,7 +101,6 @@ describe('startVoiceFill', () => {
     expect(calls[0].input.terms).toHaveLength(VOICE_BATCH_SIZE);
     expect(calls[0].input.voices).toBeUndefined();
 
-    // A definition edit saved meanwhile survives the voice write.
     stored = {
       ...stored,
       cards: stored.cards.map((c) =>
@@ -289,7 +288,6 @@ describe('applyVoiceResults', () => {
     await flush();
     expect(stored.cards[0].speak?.confirmedAt).toBe(5);
     expect(stored.cards[0].speak?.refs).toHaveLength(2);
-    // An older editor copy saved later gets the same readings.
     expect(
       applyVoiceResults(makeSet([card(0, speak)])).cards[0].speak?.refs
     ).toHaveLength(2);

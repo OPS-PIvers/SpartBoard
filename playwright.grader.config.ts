@@ -1,6 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Widget grader measurer (scripts/widget-grader/measure); separate from the E2E config so that job is untouched.
 const PORT = Number(process.env.GRADER_PORT ?? 3100);
 const DUMMY_ENV = [
   'VITE_FIREBASE_API_KEY',
@@ -31,7 +30,6 @@ export default defineConfig({
       : {},
   },
   webServer: {
-    // A built preview serves bundled chunks; the dev server's unbundled modules exhaust the browser under parallel workers.
     command:
       process.env.CI || process.env.GRADER_BUILD
         ? `node scripts/generate-version.js && pnpm exec vite build --outDir dist-grader --manifest && pnpm exec vite preview --outDir dist-grader --port ${PORT} --strictPort`

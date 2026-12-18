@@ -1,34 +1,24 @@
-// Share a whole library folder with a PLC, once (Copy) or kept in sync (Sync).
 import type { LibraryFolder, LibraryFolderPlcSync, Plc } from '@/types';
 import { descendantFolderIds } from './folderView';
 import { isSourceFolderId } from './sourceFolders';
 
 export type FolderShareMode = 'copy' | 'sync';
 
-/** One item a library files in its folders, as folder sharing sees it. */
 export interface FolderShareItem {
   id: string;
   title: string;
   folderId: string | null;
-  /** Epoch ms of the teacher's last edit; Sync pushes edits newer than the shared copy. */
   updatedAt?: number;
 }
 
-/** A library's existing per-item PLC share paths, handed to the shared folder share flow. */
 export interface FolderPlcShareAdapter {
-  /** PLCs the teacher can share content with. */
   plcs: Plc[];
-  /** Every item the teacher owns in this library, with its folder. */
   items: FolderShareItem[];
-  /** Item ids already in the PLC, from any member, with the shared copy's last update; `keepRemoved` counts copies the team removed. */
   loadShared: (plc: Plc, keepRemoved: boolean) => Promise<Map<string, number>>;
-  /** Shares items with the PLC through the library's own share path; resolves to the ids that failed. */
   share: (itemIds: string[], plc: Plc) => Promise<string[]>;
-  /** Pushes newer edits to shared copies; resolves to the ids that failed. Omit when shares already follow edits. */
   update?: (itemIds: string[], plc: Plc) => Promise<string[]>;
 }
 
-/** Ids of every item filed in the folder or any of its subfolders. */
 export function itemsInFolderTree(
   folderId: string,
   folders: LibraryFolder[],
@@ -40,7 +30,6 @@ export function itemsInFolderTree(
   );
 }
 
-/** What a share pass must do: items to share and shared items with newer edits. */
 export function folderSharePlan(
   items: readonly FolderShareItem[],
   shared: ReadonlyMap<string, number>,
@@ -57,7 +46,6 @@ export function folderSharePlan(
   return { toShare, toUpdate };
 }
 
-/** The folder's sync list with this PLC turned on or off. */
 export function withPlcSync(
   current: readonly LibraryFolderPlcSync[] | undefined,
   plcId: string,
@@ -68,11 +56,9 @@ export function withPlcSync(
   return on ? [...rest, { plcId, since: now }] : rest;
 }
 
-/** Folders a teacher can share: their own, not the pinned source folders. */
 export const canShareFolder = (folder: LibraryFolder): boolean =>
   !isSourceFolderId(folder.id);
 
-/** Sync work for every synced folder: PLC id to the items it should hold. */
 export function syncTargets(
   folders: LibraryFolder[],
   items: readonly FolderShareItem[],
@@ -93,7 +79,6 @@ export function syncTargets(
   return out;
 }
 
-/** Runs one share per item in order and collects the ids that failed. */
 export async function shareEach(
   itemIds: readonly string[],
   run: (id: string) => Promise<unknown>,
@@ -113,13 +98,11 @@ export async function shareEach(
 
 type PlcEntry = { id: string; data: Record<string, unknown> };
 
-/** Entries a share pass treats as present: live ones, plus removed ones when Sync must not revive them. */
 export const presentEntries = (
   entries: readonly PlcEntry[],
   keepRemoved: boolean
 ): PlcEntry[] => entries.filter((e) => keepRemoved || e.data.deletedAt == null);
 
-/** Adapter for a library whose PLC shares are synced groups (edits already reach the PLC). */
 export function syncGroupFolderAdapter<
   T extends { id: string; title: string },
 >({
@@ -135,7 +118,6 @@ export function syncGroupFolderAdapter<
   items: readonly T[];
   folderOf: (item: T) => string | null;
   syncGroupOf: (item: T) => string | undefined;
-  /** Every entry in this PLC library, removed ones included. */
   loadEntries: (plc: Plc) => Promise<PlcEntry[]>;
   shareOne: (item: T, plc: Plc) => Promise<void>;
   logScope: string;
@@ -173,13 +155,11 @@ export function syncGroupFolderAdapter<
   };
 }
 
-/** What a widget hands its library so folders can be shared with a PLC. */
 export interface FolderPlcShareProp<T> {
   plcs: Plc[];
   shareOne: (item: T, plcId: string) => Promise<void>;
 }
 
-/** Adapter for a library whose PLC entry is a copy keyed by the item id; Sync pushes newer edits. */
 export function copyEntryFolderAdapter<
   T extends { id: string; title: string; updatedAt?: number },
 >({
@@ -194,7 +174,6 @@ export function copyEntryFolderAdapter<
   plcs: Plc[];
   items: readonly T[];
   folderOf: (item: T) => string | null;
-  /** Every entry in this PLC library, removed ones included. */
   loadEntries: (plc: Plc) => Promise<PlcEntry[]>;
   shareOne: (item: T, plc: Plc) => Promise<void>;
   updateOne: (item: T, plc: Plc) => Promise<void>;
@@ -224,7 +203,6 @@ export function copyEntryFolderAdapter<
       new Map(
         presentEntries(await loadEntries(plc), keepRemoved).map((e) => [
           e.id,
-          // A removed copy stays removed: Sync pushes no edits to it.
           e.data.deletedAt != null
             ? Infinity
             : typeof e.data.updatedAt === 'number'

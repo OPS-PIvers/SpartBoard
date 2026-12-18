@@ -1,8 +1,6 @@
-// Writing peer review: groups of two (or three) students, each reading the next one's writing.
 import type { WritingPeerAccess } from '@/types';
 import { lastFirst } from '@/utils/studentName';
 
-/** A group lists student uids; each reviews the next, and the last reviews the first. */
 export type PeerGroup = string[];
 
 export interface PeerEdge {
@@ -18,7 +16,6 @@ export const PEER_ACCESS_LEVELS: readonly WritingPeerAccess[] = [
   'edit',
 ];
 
-/** Each student in a group reviews the next one: a pair reviews each other, three go in a round. */
 export function peerEdges(groups: readonly PeerGroup[]): PeerEdge[] {
   const edges: PeerEdge[] = [];
   for (const g of groups) {
@@ -30,7 +27,6 @@ export function peerEdges(groups: readonly PeerGroup[]): PeerEdge[] {
   return edges;
 }
 
-/** Drops empty and single groups and any uid seen twice, keeping the first place it appears. */
 export function normalizeGroups(groups: readonly PeerGroup[]): PeerGroup[] {
   const seen = new Set<string>();
   const out: PeerGroup[] = [];
@@ -51,10 +47,6 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
   return a;
 }
 
-/**
- * Pairs `uids` at random; an odd one out joins the last pair as a group of three.
- * `keep` groups stay as they are and their students are not paired again.
- */
 export function pairAtRandom(
   uids: readonly string[],
   keep: readonly PeerGroup[] = [],
@@ -80,7 +72,6 @@ export function pairAtRandom(
   return [...kept, ...fresh];
 }
 
-/** Puts `a` with `b`: joins b's group when it has room, otherwise makes a new pair. */
 export function pairWith(
   groups: readonly PeerGroup[],
   a: string,
@@ -94,12 +85,10 @@ export function pairWith(
   return normalizeGroups([...unpair(without, b), [a, b]]);
 }
 
-/** Takes `uid` out of its group; a group left with one student is dropped. */
 export function unpair(groups: readonly PeerGroup[], uid: string): PeerGroup[] {
   return normalizeGroups(groups.map((g) => g.filter((u) => u !== uid)));
 }
 
-/** Whose writing `uid` reads, and who reads theirs. */
 export function peerLinksFor(
   groups: readonly PeerGroup[],
   uid: string
@@ -111,7 +100,6 @@ export function peerLinksFor(
   };
 }
 
-/** "Last, First", or whichever part there is; sorted by last name. */
 export function peerStudentList(
   uids: readonly string[],
   names: ReadonlyMap<string, { givenName: string; familyName: string }>

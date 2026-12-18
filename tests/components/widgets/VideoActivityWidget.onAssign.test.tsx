@@ -1,18 +1,3 @@
-/**
- * M17 §5 B3 — VideoActivityWidget's real `onAssign` wiring (not the
- * pure-composition VideoActivityManager.assign.test.tsx). Exercises the
- * actual handler passed to <VideoActivityManager onAssign={...}> for the
- * canonical rules unified across the B3 PRs:
- *   - the client never writes `targetMode`/`targetStudents` to the
- *     assignment doc — `setAssignmentTargetsV1` is the sole writer
- *   - the CF is called ONLY when `targetMode === 'students'` — a
- *     class-wide assignment with a Schedule window makes zero CF calls
- *   - on CF failure, a clear "created but targeting failed" toast with a
- *     retry action is shown instead of the default success toast
- *   - on CF success, `targetSkippedCount` (a plain number) is persisted
- *     onto the teacher's own assignment doc
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   render,
@@ -32,10 +17,6 @@ import type {
   VideoActivityConfig,
 } from '@/types';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
-
-// ---------------------------------------------------------------------------
-// Firebase mocks — capture writes/CF calls instead of hitting real Firestore.
-// ---------------------------------------------------------------------------
 
 vi.mock(
   '@/utils/plcContentWrites',
@@ -68,10 +49,6 @@ const mockCallable = vi.fn();
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(() => mockCallable),
 }));
-
-// ---------------------------------------------------------------------------
-// Heavy hook stubs
-// ---------------------------------------------------------------------------
 
 const addToast = vi.fn();
 const updateWidget = vi.fn();
@@ -231,7 +208,6 @@ function pickClass(dialog: HTMLElement, name: string) {
   fireEvent.click(within(dialog).getByLabelText(new RegExp(name)));
 }
 
-/** Checks the class whose roster carries a standing accommodation (M17 class mode). */
 function enableIndividualTargeting(dialog: HTMLElement) {
   pickClass(dialog, 'Period 1');
 }
@@ -288,9 +264,6 @@ describe('VideoActivityWidget onAssign — class-wide flow (§3a-G)', () => {
     expect(assignmentDoc.sessionMode).toBe('teacher');
   });
 
-  // The widget's config has to remember which activity it assigned, the way
-  // the Quiz widget's does: it is the only record of what this widget is
-  // showing once the modal closes, and a substitute share reads it.
   it('remembers the activity it assigned on the widget', async () => {
     const dialog = await openAssignModal();
     confirmAssign(dialog);
@@ -366,7 +339,6 @@ describe('VideoActivityWidget onAssign — individual targeting (§2a division o
         })
       )
     );
-    // The session/assignment doc creation itself must still have succeeded.
     expect(createSession).toHaveBeenCalledOnce();
   });
 

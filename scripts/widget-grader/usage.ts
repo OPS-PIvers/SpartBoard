@@ -1,6 +1,3 @@
-// Boards per widget type (R9), read-only: node scripts/widget-grader/usage.ts --project prod
-// Writes only aggregate counts to docs/widget-rubric/usage.json; no ids, names or content leave the script.
-
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +11,6 @@ const PROJECTS: Record<string, string> = {
 const PAGE_SIZE = 300;
 const BOARD_PATH = /^users\/[^/]+\/dashboards\/[^/]+$/;
 
-/** Adds one board's widget types to the counts; a type counts once per board. */
 export function countBoard(
   counts: Record<string, number>,
   widgets: unknown

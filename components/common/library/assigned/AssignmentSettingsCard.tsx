@@ -2,7 +2,6 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
-/** One setting the teacher chose when assigning, as the header card shows it. */
 export interface SettingItem {
   label: string;
   value: string;
@@ -15,7 +14,6 @@ const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(13px, 3.7cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** The Settings button in the assignment's title row, beside its menu. */
 export const AssignmentSettingsToggle: React.FC<{
   open: boolean;
   onToggle: () => void;
@@ -42,7 +40,6 @@ export const AssignmentSettingsToggle: React.FC<{
   </button>
 );
 
-/** The assignment's settings under its title: one label and value per line, stacked when the pane is very narrow. */
 export const AssignmentSettingsCard: React.FC<{
   items: readonly SettingItem[];
 }> = ({ items }) => (

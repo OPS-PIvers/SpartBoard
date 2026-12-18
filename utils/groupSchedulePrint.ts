@@ -19,7 +19,6 @@ export interface GroupScheduleJob {
   groups: RosterGroup[];
   students: Student[];
   labels: GroupScheduleLabels;
-  /** SVG markup for a group's symbol, already sized for print. */
   symbolSvg: (group: RosterGroup) => string;
   now?: Date;
   locale?: string;
@@ -35,7 +34,6 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 
 const fullName = (s: Student) => `${s.firstName} ${s.lastName}`.trim() || s.id;
 
-/** Each weekday's alerts in time order, for groups whose reminder is on. */
 export function groupScheduleByDay(
   groups: RosterGroup[],
   students: Student[]
@@ -63,7 +61,6 @@ export function groupScheduleByDay(
   return days;
 }
 
-/** Mondays of the next `count` weeks a biweekly reminder runs, from this week on. */
 export function upcomingOnWeeks(
   reminder: RosterGroupReminder,
   now: Date,

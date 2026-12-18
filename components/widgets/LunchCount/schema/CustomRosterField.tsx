@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { resolveLabel } from '@/components/settings/renderer/resolveLabel';
 
-// schema-gap: linesTextarea — roster is a string[] (one name per line), not a raw string.
 const CustomRosterFieldImpl: React.FC<CustomRenderCtx> = ({
   config,
   widget,
@@ -15,7 +14,6 @@ const CustomRosterFieldImpl: React.FC<CustomRenderCtx> = ({
   const roster = Array.isArray(config.roster)
     ? (config.roster as string[])
     : [];
-  // Raw in-progress text while focused; committed (trimmed/filtered) on blur only, so a mid-typing Enter isn't stripped and undone by a controlled re-render.
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? roster.join('\n');
   return (

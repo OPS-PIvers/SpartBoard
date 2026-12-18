@@ -1,9 +1,3 @@
-/**
- * Paints a synthetic scan of a paper answer sheet from the same millimetre
- * layout the printer uses, so reader tests exercise real geometry without a
- * browser canvas. Scale, offset, rotation and ink density are all dials.
- */
-
 import type { PaperPageMap } from '@/types';
 import {
   WRITTEN_OUTLINE_MM,
@@ -43,35 +37,24 @@ import {
 export interface SyntheticMark {
   row: number;
   choice: number;
-  /** 0..1 chance each pixel is inked; 1 = solid, ~0.3 = a faint pencil mark. */
   density?: number;
 }
 
-/** A block of teacher artwork inside the right-half stimulus band (D4). */
 export interface SyntheticStimulus {
-  /** Share of the band's height the block covers, measured from its top. */
   heightFraction: number;
-  /** Grey it is painted at; a photocopied photo lands near 0x80. */
   tone: number;
 }
 
-/** Handwriting inside one written box, in millimetres relative to the box's top-left. */
 export interface SyntheticWriting {
   questionId: string;
-  /** Word-like blocks; defaults to three words on the first line. */
   strokes?: RectMm[];
-  /** 0..1 ink coverage inside each stroke; pencil is patchy. */
   density?: number;
-  /** Grey of the lead or ink; pencil through a copier lands near 0x90-0xb0. */
   tone?: number;
 }
 
-/** Teacher score bubbles filled under a written box, by bubble value (10, 20, … tens; 0-9 ones; 0.5). */
 export interface SyntheticScoreMark {
   questionId: string;
-  /** Tens values (10, 20, …), ones values (0-9) and 0.5 name distinct bubbles. */
   values: number[];
-  /** 0..1 ink coverage; ~0.08 is a faint, half-erased mark. */
   density?: number;
 }
 
@@ -79,51 +62,23 @@ export interface SyntheticSheetOptions {
   marker: PaperMarkerPayload;
   questionCount: number;
   choiceCount: number;
-  /** Answer columns the sheet was printed with; defaults to two. */
   columnsPerPage?: PaperGrid;
-  /** Paint solid text-like lines in every row's question-text box (`'questions'` grid). */
   questionText?: boolean;
-  /** Artwork stacked from the top of the stimulus band. */
   stimuli?: SyntheticStimulus[];
-  /** Grey blocks anywhere on the page, such as a question's stimulus block. */
   artwork?: { rect: RectMm; tone: number }[];
-  /**
-   * Paint the page from a v2 page map instead of arithmetic: bubbles at each MC
-   * item's origin, and each written box's rule lines as the sheet prints them.
-   * A mark's `row` is then the position in the page's MC items.
-   */
   pageMap?: PaperPageMap;
   writing?: SyntheticWriting[];
-  /** Filled score bubbles; every item's printed score row is painted either way. */
   scoreMarks?: SyntheticScoreMark[];
-  /** Grey the outline, rule, grid and axis lines print at; defaults to the sheet's (BUBBLE_LETTER_GREY). */
   ruleGrey?: number;
   marks?: SyntheticMark[];
-  /** Pixels per millimetre; 200 dpi is about 7.87. */
   pxPerMm?: number;
-  /** Scanner offset in pixels, applied after scaling. */
   offsetPx?: { x: number; y: number };
-  /** Feed the page upside down. */
   rotated?: boolean;
-  /** Small skew about the page centre, in degrees, as a crooked feed would give. */
   skewDeg?: number;
-  /** Leave out one registration mark, by index. */
   dropRegistrationMark?: number;
-  /** Random speckle probability per pixel. */
   noise?: number;
-  /** Deterministic pseudo-random source. */
   seed?: number;
-  /**
-   * Paint the printed choice letter inside every bubble, as a filled grey disc
-   * covering the whole area the reader samples. Shape is irrelevant — the page
-   * is binarised before sampling — so this is the worst case any glyph could be.
-   *
-   * This painter is hard bimodal, so its Otsu cut lands near the ink value
-   * rather than a real scan's. Good for proving the margin exists, not for
-   * pinning the grey at which it runs out.
-   */
   printedLetters?: boolean;
-  /** Grey the printed letter is painted at; defaults to what the sheet prints. */
   letterGrey?: number;
 }
 
@@ -234,7 +189,6 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
   if (opts.pageMap) {
     const ruleTone = opts.ruleGrey ?? BUBBLE_LETTER_GREY;
     for (const item of writtenItemsOf(opts.pageMap)) {
-      // Header: number and stem, printed black like any question text.
       fillRect(
         {
           x: item.headerMm.x,
@@ -244,7 +198,6 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
         },
         0.55
       );
-      // 1 mm pieces, so a skewed feed tilts the line instead of fattening its bounding box.
       const hLine = (y: number, weight: number): void => {
         for (let x = item.boxMm.x; x < item.boxMm.x + item.boxMm.w; x += 1) {
           fillRect(
@@ -284,7 +237,6 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
       for (const c of bands.cols)
         vLine(c.centreMm - c.weightMm / 2, c.weightMm);
       if (item.score) {
-        // The "Score of N" label, printed black, then the empty rings.
         fillRect(
           {
             x: item.score.originMm.x,
@@ -337,7 +289,6 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
     }
   }
   if (opts.questionText && columns === 'questions') {
-    // Lines of glyph ink: three for the stem, one beside every bubble.
     const inkLines = (box: RectMm, lines: number) => {
       for (let l = 0; l < lines; l += 1) {
         fillRect(
@@ -379,34 +330,24 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
   return { width, height, data };
 }
 
-/** A bubble filled on a rubric page, by category and level. */
 export interface SyntheticRubricMark {
   criterionId: string;
   levelId: string;
-  /** 0..1 ink coverage; ~0.08 is a faint, half-erased mark. */
   density?: number;
 }
 
 export interface SyntheticRubricPageOptions {
   marker: PaperMarkerPayload;
-  /** A landscape page map holding rubric items. */
   pageMap: PaperPageMap;
   marks?: SyntheticRubricMark[];
-  /**
-   * How the page reaches the reader: lying on a portrait scan with its top edge
-   * along the right (`cw`) or left (`ccw`) edge, or turned upright and so wider than tall (`wide`).
-   */
   feed?: 'cw' | 'ccw' | 'wide';
-  /** Paint each level's points inside its bubble at the sheet's letter grey. */
   printedPoints?: boolean;
-  /** Paint glyph-like ink in every cell, as the printed text would. */
   cellText?: boolean;
   pxPerMm?: number;
   skewDeg?: number;
   seed?: number;
 }
 
-/** Paints a scanned rubric page from its landscape map (QUIZ_PAPER_RUBRIC_PAGES.md D2, D3). */
 export function paintSyntheticRubricPage(
   opts: SyntheticRubricPageOptions
 ): RasterPage {
@@ -420,7 +361,6 @@ export function paintSyntheticRubricPage(
   const cos = Math.cos(skew);
   const sin = Math.sin(skew);
 
-  // Portrait mm → px, skewed about the page centre.
   const portraitToPx = (p: { x: number; y: number }) => {
     const x = p.x - PAGE_WIDTH_MM / 2;
     const y = p.y - PAGE_HEIGHT_MM / 2;
@@ -437,7 +377,6 @@ export function paintSyntheticRubricPage(
       y: -x * sin + y * cos + PAGE_HEIGHT_MM / 2,
     };
   };
-  // Inverse of landscapeToPortraitMm.
   const portraitToLandscape = (p: { x: number; y: number }) =>
     turn === 'cw'
       ? { x: p.y, y: PAGE_WIDTH_MM - p.x }
@@ -452,7 +391,6 @@ export function paintSyntheticRubricPage(
     data[o + 1] = tone;
     data[o + 2] = tone;
   };
-  /** Ink every pixel whose centre, in the given frame, passes `inside`. */
   const paint = (
     boundsMm: RectMm,
     toFrame: (px: { x: number; y: number }) => { x: number; y: number },
@@ -523,10 +461,8 @@ export function paintSyntheticRubricPage(
   for (const item of opts.pageMap.items) {
     if (item.kind !== 'rubric') continue;
     const t = item.tableMm;
-    // Header and category shading, light as printed.
     rectL({ x: t.x, y: t.y, w: t.w, h: item.headerMm }, 1, 0xe2);
     rectL({ x: t.x, y: t.y, w: item.criteriaColMm, h: t.h }, 1, 0xe2);
-    // Table rules.
     rectL({ x: t.x, y: t.y, w: t.w, h: 0.3 });
     rectL({ x: t.x, y: t.y + item.headerMm, w: t.w, h: 0.3 });
     rectL({ x: t.x, y: t.y + t.h - 0.3, w: t.w, h: 0.3 });
@@ -581,7 +517,6 @@ export function paintSyntheticRubricPage(
 
   const page: RasterPage = { width, height, data };
   if (opts.feed !== 'wide') return page;
-  // Turn the cw-lying page counterclockwise: upright landscape, wider than tall.
   const out = new Uint8ClampedArray(data.length);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {

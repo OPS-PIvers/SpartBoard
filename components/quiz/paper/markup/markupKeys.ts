@@ -11,7 +11,6 @@ const isTextEntry = (el: EventTarget | null) =>
   el instanceof HTMLSelectElement ||
   (el instanceof HTMLElement && el.isContentEditable);
 
-/** The image area itself or one of its marks, not a toolbar button. */
 const inImage = (el: EventTarget | null) =>
   el instanceof Element &&
   (el.getAttribute('data-tour') === 'quiz-grading.markup-canvas' ||
@@ -24,7 +23,6 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 };
 
-/** Keys for the markup area (toolbar and image); Alt+arrows resize the selected box. */
 export function handleMarkupKey(
   editor: PaperMarkupEditor,
   e: React.KeyboardEvent

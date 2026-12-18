@@ -68,10 +68,6 @@ const AUTO_ZERO: GradeResult = {
   state: 'not-attempted',
 };
 
-// Mirror of GRADING_KEY_CONTRACT in
-// functions/src/getQuizArtifactPlaybackUrl.test.ts — the server's
-// `gradingKeyFor` is asserted against the same table there, so the two
-// implementations cannot drift apart unnoticed (INT-B8).
 const GRADING_KEY_CONTRACT: [string, ArtifactSlot, string][] = [
   ['q1', 'primary', 'q1'],
   ['q1', 'addendum', 'q1::addendum'],
@@ -192,7 +188,6 @@ describe('collectMediaSlots', () => {
     });
     expect(slots).toHaveLength(1);
     expect(slots[0].takes.map((t) => t.takeIndex)).toEqual([2, 1]);
-    // Positional numbering: the surviving takes read as Take 2 and Take 1.
     expect(slots[0].takes.map((t) => t.displayIndex)).toEqual([2, 1]);
   });
 
@@ -286,7 +281,6 @@ describe('resolveSlotState', () => {
   it('treats an excused slot as terminal, not as still-pending', () => {
     const slot = slotWithTake({ excused: true });
     expect(isSlotExcused(slot)).toBe(true);
-    // `awaiting-grade` here would hold up publishing forever (INT-B).
     expect(resolveSlotState(slot)).toBe('scored');
     expect(resolveSlotState(slot, 'awaiting-grade')).toBe('scored');
   });
@@ -508,7 +502,6 @@ describe('applyMediaSlots', () => {
       },
       AUTO_ZERO
     );
-    // 0 of 0: terminal, out of the denominator, never in the gradebook.
     expect(result).toMatchObject({
       pointsEarned: 0,
       pointsMax: 0,
@@ -591,7 +584,6 @@ describe('takeUnplayableReason', () => {
   it('reports every non-playable lifecycle value', () => {
     expect(takeUnplayableReason(take('syncing'))).toBe('archiving');
     expect(takeUnplayableReason(take('failed'))).toBe('archive-failed');
-    // Terminal, so the teacher sees "Lost", not the retrying "Not saved".
     expect(takeUnplayableReason(take('lost'))).toBe('lost');
     expect(takeUnplayableReason(take('deleting'))).toBe('deleted');
     expect(takeUnplayableReason(take('deleted'))).toBe('deleted');

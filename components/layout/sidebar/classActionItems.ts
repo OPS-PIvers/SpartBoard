@@ -16,7 +16,6 @@ export const classNeedsBackfill = (r: ClassRoster): boolean =>
 export interface ClassActionArgs {
   roster: ClassRoster;
   classLinkEnabled: boolean;
-  /** Sidebar row key for tour anchors; the Edit Class page tags its menu itself. */
   rowKey?: string;
   onSyncClassLink: () => void;
   onLinkClassroom: () => void;
@@ -26,7 +25,6 @@ export interface ClassActionArgs {
   inCourse?: boolean;
 }
 
-/** The class actions menu rows, shared by the My Classes row and the Edit Class page header. */
 export function classActionItems(
   t: TFunction,
   a: ClassActionArgs
@@ -34,7 +32,6 @@ export function classActionItems(
   const r = a.roster;
   const needsBackfill = classNeedsBackfill(r);
 
-  // A Course section only needs the picker until it has its own ClassLink class.
   const showClassLink = !a.inCourse || !r.classlinkClassId;
   const items: OverflowMenuItem[] = [];
   if (a.classLinkEnabled && showClassLink) {

@@ -5,7 +5,6 @@ import type { PollQuestionSummary } from '@/utils/pollResults';
 
 const MAX_TEXTS_SHOWN = 5;
 
-/** Every question's results in one list: counts, percent, average and typed answers. */
 export const PollResultsSummary: React.FC<{
   summaries: PollQuestionSummary[];
 }> = ({ summaries }) => {

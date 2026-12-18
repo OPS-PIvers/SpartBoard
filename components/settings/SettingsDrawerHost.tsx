@@ -52,13 +52,9 @@ type HostState = {
   activeWidgetId: string | null;
   boardId: string | null;
   readOnly: boolean;
-  /** Widget whose stored `flipped: true` must not (re)open the drawer. */
   suppressedId: string | null;
-  /** Widget whose `flipped` is cleared in the swap batch. */
   pendingUnflipId: string | null;
-  /** Maximized widget that must be restored before its drawer opens (D22). */
   pendingRestoreId: string | null;
-  /** Widget whose stored `flipped` must be cleared after read-only ends. */
   pendingUnsuppressId: string | null;
 };
 
@@ -117,7 +113,6 @@ const reducer = (state: HostState, action: HostAction): HostState => {
       return {
         ...state,
         activeWidgetId: action.id,
-        // The swapped-out widget stays suppressed until its flip actually clears.
         suppressedId: action.previousId,
         pendingUnflipId: action.previousId,
         pendingRestoreId: null,
@@ -151,7 +146,6 @@ type SchemaState = {
 
 const schemaReducer = (_: SchemaState, next: SchemaState): SchemaState => next;
 
-/** Mounted once by DashboardView; owns which widget the settings drawer edits (§3 Selection, §4.8). */
 export const SettingsDrawerHost: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -194,7 +188,6 @@ export const SettingsDrawerHost: React.FC = () => {
   });
   const { activeWidgetId, suppressedId } = state;
 
-  // Identity-stable selections: existing widget objects, never allocations (§4.8).
   const widget = useDashboardCanvasSelector((s) =>
     activeWidgetId
       ? (s.activeDashboard?.widgets.find((w) => w.id === activeWidgetId) ??
@@ -222,7 +215,6 @@ export const SettingsDrawerHost: React.FC = () => {
       : false
   );
 
-  // Selection state machine, adjusted while rendering (no effect).
   if (boardId !== state.boardId) {
     dispatch({
       type: 'board',
@@ -278,7 +270,6 @@ export const SettingsDrawerHost: React.FC = () => {
   // eslint-disable-next-line react-hooks/refs -- reads the once-per-open flag set above
   const originatedLocally = open && originatedRef.current;
 
-  // Swap and maximize-restore writes: batched, outside render.
   const { pendingUnflipId, pendingRestoreId, pendingUnsuppressId } = state;
   useEffect(() => {
     if (!pendingUnflipId && !pendingRestoreId && !pendingUnsuppressId) return;
@@ -296,7 +287,6 @@ export const SettingsDrawerHost: React.FC = () => {
         (w) => w.id === pendingRestoreId
       );
       if ((target?.isLocked ?? false) || readOnly) {
-        // A locked or read-only maximized widget cannot be restored, so refuse (D22).
         if (!readOnly) updateWidget(pendingRestoreId, { flipped: false });
         dispatch({ type: 'refuse', id: pendingRestoreId });
         return;
@@ -368,7 +358,6 @@ export const SettingsDrawerHost: React.FC = () => {
     openerRef,
   });
 
-  // Schema loading: dispatch (not setState) keeps the no-setState-in-effect rule.
   const widgetType = open ? widget.type : null;
   const [schemaState, dispatchSchema] = useReducer(schemaReducer, {
     type: null,
@@ -388,7 +377,6 @@ export const SettingsDrawerHost: React.FC = () => {
         if (!cancelled) dispatchSchema({ type: widgetType, schema: loaded });
       })
       .catch(() => {
-        // A rejected chunk load falls back to legacy content, not a stuck skeleton.
         if (!cancelled) dispatchSchema({ type: widgetType, schema: null });
       });
     return () => {
@@ -430,7 +418,6 @@ export const SettingsDrawerHost: React.FC = () => {
     updateWidget(widgetId, { flipped: false });
   }, [widgetId, readOnly, updateWidget]);
 
-  // Sparse patch: updateWidget merges over the live config, so an async write never reverts newer keys.
   const updateConfig = useCallback(
     (patch: Record<string, unknown>) => {
       if (!widgetId || readOnly) return;

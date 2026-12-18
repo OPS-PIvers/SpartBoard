@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Hoisted mocks let individual tests reconfigure firestore + auth behavior
-// per scenario (admin check, member lookup, email config, link minting).
 const generatePasswordResetLinkMock = vi.fn();
 const firestoreMock = vi.fn();
 
@@ -98,17 +96,6 @@ describe('resetOrganizationUserPassword — input validation', () => {
   });
 });
 
-// --- Response-shape tests (email queue enabled vs. disabled) ----------------
-//
-// These exercise the actual handler body, so we stub firestore() with just
-// enough surface to cover:
-//   1. caller member doc lookup (admin role check)
-//   2. target member doc lookup (must exist)
-//   3. global_permissions/invite-emails read (toggles email send)
-//   4. mail/{id} set (the audit-trail write)
-// The shape mirrors what the production firestore client exposes; any extra
-// chained methods are stubbed inline as the test needs them.
-
 interface DocStub {
   exists: boolean;
   data: () => Record<string, unknown>;
@@ -141,7 +128,6 @@ function buildFirestoreStub(opts: {
   callerRole?: string;
   targetRole?: string;
   callerEmail?: string;
-  // Caller's operator-org roleId for isStrictSuperAdmin(); null = no operator membership.
   callerOperatorRole?: string | null;
   verifiedDomains?: Record<string, string | string[]>;
 }) {
@@ -157,7 +143,6 @@ function buildFirestoreStub(opts: {
       ? (callerDoc.data().roleId as string)
       : (targetDoc.data().roleId as string);
   return {
-    // isStrictSuperAdmin() reads the operator-org member doc.
     doc: (path: string) => ({
       get: () => {
         if (path === 'admin_settings/user_roles') {
@@ -177,7 +162,6 @@ function buildFirestoreStub(opts: {
         });
       },
     }),
-    // Verified domain docs, keyed '@domain' -> owning orgId(s).
     collectionGroup: () => ({
       where: (_f: string, _op: string, domain: string) => ({
         where: () => ({
@@ -185,7 +169,6 @@ function buildFirestoreStub(opts: {
             const docs = ([] as string[])
               .concat(verifiedDomains[domain] ?? [])
               .map((entry) => {
-                // An entry with '/' is a full doc path, otherwise an org id.
                 const path = entry.includes('/')
                   ? entry
                   : `organizations/${entry}/domains/d`;
@@ -264,8 +247,6 @@ describe('resetOrganizationUserPassword — response shape', () => {
       sent: true,
       email: 'teacher@orono.k12.mn.us',
     });
-    // resetUrl must NOT be present when the queue handled delivery — admins
-    // should rely on the audit trail, not bypass it via copy/paste.
     expect((result as { resetUrl?: string }).resetUrl).toBeUndefined();
     expect(mailSet).toHaveBeenCalledOnce();
   });
@@ -316,11 +297,6 @@ describe('resetOrganizationUserPassword — response shape', () => {
   });
 });
 
-// Regression: an attacker who self-registers (email/password sign-in) with a
-// real admin's address, without ever verifying it, must not be able to mint —
-// and, with the email queue disabled, receive directly in the response — a
-// password-reset link for another org member. Sibling fix to
-// resolveOrgForUser.ts (#2884) and firestore.rules isAdmin() (#2915).
 describe('resetOrganizationUserPassword — email verification gate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -345,8 +321,6 @@ describe('resetOrganizationUserPassword — email verification gate', () => {
   });
 });
 
-// A domain admin must not be able to take over a super admin's account by
-// minting (and, with the email queue off, receiving) their reset link.
 describe('resetOrganizationUserPassword — role check on the target', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -455,7 +429,6 @@ describe('resetOrganizationUserPassword — role check on the target', () => {
   });
 });
 
-// Auth accounts are global, so a planted member doc must not unlock another org's account.
 describe('resetOrganizationUserPassword — target must be on a verified org domain', () => {
   beforeEach(() => {
     vi.clearAllMocks();

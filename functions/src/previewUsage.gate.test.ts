@@ -1,4 +1,3 @@
-// getPreviewUsageV1 caller gate: only a verified admin email reads the counts.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeStubFirestore } from './testing/stubFirestore';
 

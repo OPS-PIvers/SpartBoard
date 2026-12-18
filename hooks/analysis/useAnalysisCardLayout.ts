@@ -11,10 +11,8 @@ import {
   type AnalysisCardLayout,
 } from '@/utils/analysis/analysisCards';
 
-// The last layout per teacher, so remounting the view (a new Class) keeps it without a flash.
 let cached: { uid: string | null; layout: AnalysisCardLayout } | null = null;
 
-/** The Analysis card layout, saved per teacher in their profile (ANALYSIS.md D14). */
 export function useAnalysisCardLayout(
   uid: string | null
 ): [AnalysisCardLayout, (next: AnalysisCardLayout) => void] {
@@ -25,7 +23,6 @@ export function useAnalysisCardLayout(
     cached = { uid, layout: next };
     setLayoutState(next);
   };
-  // Set by the teacher's first change; the saved copy never replaces it.
   const touched = useRef(false);
 
   useEffect(() => {

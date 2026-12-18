@@ -58,7 +58,6 @@ describe('resolveResultsVisibility', () => {
       visibility: 'score-and-responses',
       source: 'class',
     });
-    // Scored before the switch went on: no marks to show, so the score alone.
     expect(
       resolveResultsVisibility(session, { ...marked, answers: [{}] }, NOW)
         .visibility
@@ -67,7 +66,6 @@ describe('resolveResultsVisibility', () => {
       resolveResultsVisibility({ showRightWrongOnSubmit: true }, marked, NOW)
         .visibility
     ).toBe('none');
-    // A class publish wins over the on-submit level.
     expect(
       resolveResultsVisibility(
         { ...session, scoreVisibility: 'score-only', scorePublishedAt: 500 },

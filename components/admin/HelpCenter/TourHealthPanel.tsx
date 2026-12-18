@@ -33,7 +33,6 @@ import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour
 import { Spinner } from '@/components/common/Spinner';
 
 interface LoadedTour {
-  /** What teachers run: the published snapshot, or the saved set before its first publish. */
   runs: GuidedLearningSet;
   published: boolean;
   field: TourFieldStats | null;
@@ -104,11 +103,9 @@ async function loadTour(id: string): Promise<LoadedTour | null> {
 
 interface TourHealthPanelProps {
   setId: string;
-  /** The set's last save; a change reloads its health. */
   updatedAt?: number;
 }
 
-/** One Live tour's health in the Help Center detail pane: state, real runs and each step's verdict (H18). */
 const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
   setId,
   updatedAt,
@@ -155,7 +152,6 @@ const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
   const steps = tourHealthOf(set);
   if (steps.length === 0) return null;
 
-  // A check from before the set changed would mark the wrong steps.
   const found = live?.key === loadKey ? live.found : undefined;
   const title = set.title || t('tourHealth.untitledSet');
   const verdicts = steps.map((h) =>

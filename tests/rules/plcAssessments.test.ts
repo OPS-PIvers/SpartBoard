@@ -1,16 +1,3 @@
-// Firestore security rules regression coverage for `plcs/{plcId}/assessments`
-// — the PLC Common Assessment object (Decision 4.0c, §3.6) — AND the adjacent
-// server-only `plcs/{plcId}/aggregates` block (Decisions 6.0 + 3.3, §4).
-//
-// Pins:
-//   - Only current PLC members can read assessments; clients can no longer
-//     create, edit or delete them (plcContentWriteV1 writes them), except a
-//     folder move or list-order change.
-//   - Aggregates: members may READ; clients may NEVER create/update/delete
-//     (writes are server-only / Admin SDK).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -70,8 +57,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed the PLC doc so membership lookups resolve. Two members so the
-  // PLC-owned (any-member-can-edit) posture is exercised.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Test PLC',
@@ -90,10 +75,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const validAssessment = (overrides: Record<string, unknown> = {}) => ({
   id: ASSESSMENT_ID,
@@ -122,10 +103,6 @@ const seedAssessment = async (overrides: Record<string, unknown> = {}) => {
   });
 };
 
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/assessments — read', () => {
   beforeEach(() => seedAssessment());
 
@@ -137,10 +114,6 @@ describe('plcs/{plcId}/assessments — read', () => {
     await assertFails(getDoc(assessmentRef(asNonMember())));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Create, edit and delete: refused for clients (plcContentWriteV1 writes them)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/assessments — client writes refused', () => {
   const newRef = (db: ReturnType<typeof asMember>) =>
@@ -190,10 +163,6 @@ describe('plcs/{plcId}/assessments — client writes refused', () => {
     await assertFails(deleteDoc(assessmentRef(asNonMember())));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Update
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/assessments — folder move and order (still direct)', () => {
   beforeEach(() => seedAssessment());
@@ -256,10 +225,6 @@ describe('plcs/{plcId}/assessments — folder move and order (still direct)', ()
   });
 });
 
-// ---------------------------------------------------------------------------
-// Aggregates (server-only writes; member read-only) — §4 / Decisions 6.0+3.3
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/aggregates — member read, client writes denied', () => {
   const AGG_ID = ASSESSMENT_ID;
   const aggRef = (db: ReturnType<typeof asMember>) =>
@@ -311,7 +276,6 @@ describe('plcs/{plcId}/aggregates — member read, client writes denied', () => 
   });
 });
 
-// Flashcards checks: the server creates `kind: 'flashcard-check'` assessments; clients only read and edit working fields.
 describe('plcs/{plcId}/assessments — flashcard-check kind', () => {
   const flashcardAssessment = () =>
     validAssessment({ kind: 'flashcard-check', syncGroupId: 'set-1' });

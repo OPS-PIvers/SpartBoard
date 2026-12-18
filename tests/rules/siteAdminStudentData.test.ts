@@ -1,10 +1,3 @@
-// A synced building_admin /admins doc keeps ordinary admin settings but never
-// reaches another teacher's student data; hand-made and synced super/domain
-// admins still do.
-//
-// Requires the Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -203,7 +196,6 @@ beforeEach(async () => {
   await seed(POLL_VOTE, { questionIndex: 0, optionIndex: 1, votedAt: 1 });
   await seed(NEXTUP_SESSION, { isActive: true });
   await seed(LIVE_SESSION, { isActive: true, frozen: false, code: 'LIVE01' });
-  // A revoked share, so only the owner and site admins still reach its comments and likes.
   await seed(WALL_SHARE, {
     id: 'share-1',
     originalAuthor: TEACHER_UID,
@@ -494,7 +486,6 @@ describe('session teacher', () => {
   });
 
   it('resets votes, writes Next Up and moderates wall feedback', async () => {
-    // Hosting Next Up takes a staff member doc (4xQ7U).
     await seed(`organizations/orono/members/${TEACHER_EMAIL}`, {
       status: 'active',
       roleId: 'teacher',

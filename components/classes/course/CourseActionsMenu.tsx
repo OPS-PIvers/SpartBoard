@@ -1,4 +1,3 @@
-// The kebab on a linked Course row: actions that run for every section at once.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoreVertical, RefreshCw, ScanEye } from 'lucide-react';
@@ -18,7 +17,6 @@ export interface CourseActionsMenuProps {
   sections: readonly ClassRoster[];
   rowKey: string;
   classLinkEnabled: boolean;
-  /** Absent when no section has a student page or the feature is off. */
   onViewStudentPage?: () => void;
 }
 

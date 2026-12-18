@@ -9,7 +9,6 @@ const MESSAGE_KEY: Record<TabAutoSubmitReason, string> = {
   away: 'studentTab.awayTooLong',
 };
 
-/** The notice after a tab-switch auto-submit, shown once the work is in. */
 export function useTabSubmitNotice(): (
   reason: TabAutoSubmitReason
 ) => Promise<void> {

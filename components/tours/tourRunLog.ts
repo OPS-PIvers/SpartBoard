@@ -1,4 +1,3 @@
-// A teacher's tour run and the throttled log that writes it; no Firebase here, so the extension can import it.
 import type { WebTourLocator } from '@/types';
 import { fixKey } from './web/fixClues';
 import {
@@ -6,46 +5,32 @@ import {
   type WebTourProgressMessage,
 } from './web/extensionProtocol';
 
-/** One teacher's latest run of a tour, at building_guided_learning_tours/{setId}/runs/{uid}. */
 export interface TourRun {
-  /** The published snapshot's publishedAt, so Health counts only runs of what teachers see now. */
   v: number;
   startedAt: number;
-  /** Furthest 0-based step index reached. */
   furthest: number;
   done: boolean;
-  /** Step index the teacher left the tour from, when they left before the end. */
   exit?: number;
-  /** Steps whose anchor never appeared before the teacher moved on or left. */
   misses: string[];
-  /** Set on web tour runs (T10). */
   surface?: 'web';
-  /** Web tour steps found weakly, as `stepId:text|css` (older extensions) or `stepId:score` (C2). */
   weak?: string[];
-  /** Web tours: a better candidate's scrubbed clues for a step this run missed or found weakly (C14), by step id. */
   fixes?: Record<string, WebTourLocator>;
-  /** Set on an admin's own run, whose suggestions show without waiting for a second run. */
   admin?: true;
 }
 
-/** Which clue found a web tour step's target; `none` means the picture fallback showed. */
 export type WebTourMatch = Extract<
   WebTourProgressMessage,
   { type: 'web-tour/step' }
 >['match'];
 
-/** The rules cap on `misses`. */
 export const MAX_RUN_MISSES = 50;
-/** The rules cap on `furthest`; higher step indexes are recorded as this. */
 export const MAX_RUN_STEP = 500;
 const stepIndex = (n: number) =>
   Math.min(Math.max(Math.trunc(n) || 0, 0), MAX_RUN_STEP);
-/** At most one mid-run write per interval; start and end write at once. */
 export const TOUR_RUN_WRITE_INTERVAL_MS = 30_000;
 
 const isInt = (v: unknown): v is number => Number.isInteger(v);
 
-/** Reads a run doc, or null when it is malformed. */
 export function parseTourRun(data: unknown): TourRun | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
@@ -81,21 +66,15 @@ function parseFixes(raw: unknown): Pick<TourRun, 'fixes'> {
 export interface TourRunLog {
   update: (patch: Partial<Pick<TourRun, 'furthest'>>) => void;
   miss: (stepId: string) => void;
-  /** Web tours: the latest clue that found a step replaces its earlier miss or weak match. */
   match: (stepId: string, match: WebTourMatch) => void;
-  /** Web tours: a better candidate's clues for a step this run missed or found weakly. */
   suggest: (stepId: string, locator: WebTourLocator) => void;
-  /** Final write; later calls do nothing. */
   end: (patch: Pick<TourRun, 'done'> & Pick<Partial<TourRun>, 'exit'>) => void;
-  /** Writes pending changes now, e.g. when the page hides. */
   flush: () => void;
 }
 
-/** Records one run: writes at start, at most once per interval while running, and at the end. */
 export function startTourRunLog(
   setId: string,
   uid: string,
-  // `from` continues a saved run of the same version instead of starting empty.
   start: Pick<TourRun, 'v' | 'furthest' | 'surface'> & {
     from?: TourRun;
     admin?: boolean;
@@ -177,7 +156,6 @@ export function startTourRunLog(
       let weak = (run.weak ?? []).filter((w) => !weakOf(w));
       if (nextWeak && weak.length < MAX_RUN_MISSES) weak = [...weak, nextWeak];
       run = { ...run, misses, ...(run.surface === 'web' ? { weak } : {}) };
-      // A step found clearly needs no fix.
       if (match === 'role' && run.fixes?.[stepId]) {
         const { [stepId]: _gone, ...fixes } = run.fixes;
         run = { ...run, fixes };
@@ -194,7 +172,6 @@ export function startTourRunLog(
       if (!struggled) return;
       if (!(stepId in fixes) && Object.keys(fixes).length >= MAX_RUN_MISSES)
         return;
-      // Same clues with a new position isn't a new fix, so it isn't written again.
       const had = fixes[stepId];
       if (had && fixKey(had) === fixKey(locator)) return;
       run = { ...run, fixes: { ...fixes, [stepId]: locator } };

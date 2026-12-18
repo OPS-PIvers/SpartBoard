@@ -59,7 +59,6 @@ function csvField(value) {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
-// Normalize typographic characters and whitespace from Word/Excel exports.
 export function cleanText(value) {
   return value
     .replace(/ /g, ' ')
@@ -83,7 +82,6 @@ function headerCells(row) {
   return row.map((c) => HEADER_ALIASES[cleanText(c)] ?? cleanText(c));
 }
 
-// Row index of the header (title rows above it are skipped).
 export function findHeaderRow(rows) {
   const idx = rows.findIndex((r) => {
     const cells = headerCells(r);
@@ -103,7 +101,7 @@ export function buildBenchmarks(rows, set, subject, gradeMap = {}) {
     const [grade, strand, standard, code, text] = idx.map((i) =>
       cleanText(raw[i] ?? '')
     );
-    if (!code || !text || !grade) continue; // blank or trailer rows
+    if (!code || !text || !grade) continue;
     if (seen.has(code)) throw new Error(`duplicate code ${code}`);
     seen.add(code);
     out.push({
@@ -120,7 +118,6 @@ export function buildBenchmarks(rows, set, subject, gradeMap = {}) {
   return out;
 }
 
-// Excel exports are Windows-1252; the normalized file is UTF-8.
 function decodeCsv(bytes) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);

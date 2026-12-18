@@ -1,4 +1,3 @@
-// DEV-only: the Quiz assign stepper with classes and no bell periods, for "Different time for each class" on /assign-stepper-dev (?classes=4).
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';

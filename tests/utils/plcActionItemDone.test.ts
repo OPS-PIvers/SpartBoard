@@ -228,7 +228,6 @@ describe('applyActionItemDoneChanges', () => {
     expect(Object.keys(setCalls[0].data).sort()).toEqual(['at', 'u', 'uid']);
     expect(setCalls[0].data.uid).toBe('me');
 
-    // The published update alone carries the flip onto the stored snapshot.
     Y.applyUpdate(seed, decodeUpdate(setCalls[0].data.u as string));
     expect(readNoteContent(seed).actionItems[1]).toMatchObject({
       id: 'b',

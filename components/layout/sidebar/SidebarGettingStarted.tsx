@@ -7,7 +7,6 @@ import { useGettingStarted } from '@/hooks/useGettingStarted';
 import { spaNavigate } from '@/utils/plcPath';
 import { SidebarNavRow } from './SidebarNavRow';
 
-/** The menu item below What's New; mounted only while the menu is open, so its listeners are too (D5, D16). */
 export const SidebarGettingStarted: React.FC<{ onOpen: () => void }> = ({
   onOpen,
 }) => {

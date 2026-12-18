@@ -15,7 +15,6 @@ import {
 
 type Call = [string, ...unknown[]];
 
-// Records every method call and property write so tests can assert on what was painted.
 const makeRecorder = () => {
   const calls: Call[] = [];
   const state: Record<string | symbol, unknown> = {};
@@ -90,7 +89,6 @@ describe('drawStartingPage', () => {
     expect(labels).toContain('-5');
     expect(labels).toContain('5');
     expect(labels.filter((l) => l === '0')).toHaveLength(1);
-    // The x axis crosses the y axis at the page centre for a symmetric range.
     expect(r.named('moveTo')).toContainEqual(['moveTo', W / 2, H - 72 + 24]);
   });
 

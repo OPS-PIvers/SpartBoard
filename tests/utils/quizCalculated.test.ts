@@ -133,7 +133,7 @@ describe('parseStudentNumber', () => {
 });
 
 describe('calcAnswerAccepted', () => {
-  const values = { d: 87.4, t: 2.3 }; // 38.0
+  const values = { d: 87.4, t: 2.3 };
   it('accepts within 1 percent and refuses outside it', () => {
     expect(calcAnswerAccepted(speed, values, '38')).toBe(true);
     expect(calcAnswerAccepted(speed, values, '38.37')).toBe(true);
@@ -146,7 +146,7 @@ describe('calcAnswerAccepted', () => {
       ...speed,
       tolerance: { kind: 'absolute', amount: 0 },
     };
-    const v = { d: 52.9, t: 3.6 }; // 14.6944...
+    const v = { d: 52.9, t: 3.6 };
     expect(formatCalcAnswer(tight, v)).toBe('14.69 km/h');
     expect(calcAnswerAccepted(tight, v, '14.69')).toBe(true);
     expect(calcAnswerAccepted(tight, v, '14.7')).toBe(false);

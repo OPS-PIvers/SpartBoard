@@ -1,4 +1,3 @@
-/** D10 banner label for the target's most recent activity. */
 export function formatLastActive(at: number, now: number): string {
   if (!at) return 'No recent activity';
   const mins = Math.floor((now - at) / 60_000);

@@ -15,14 +15,6 @@ import { callPlcMembership } from '@/utils/plcMembershipClient';
 
 const INVITATIONS_COLLECTION = 'plc_invitations';
 
-/**
- * Deterministic invitation doc id used by both the client and the Firestore
- * security rule (`plcInviteDocId` in firestore.rules). Keeps the rule's
- * accept-flow check `O(1)` — no enumeration required.
- *
- * Re-sending an invite to the same email overwrites the previous record,
- * which is the desired behavior (re-arms a declined invite).
- */
 export function plcInvitationDocId(plcId: string, emailLower: string): string {
   return `${plcId}_${emailLower}`;
 }
@@ -31,35 +23,17 @@ interface SendInviteArgs {
   plcId: string;
   plcName: string;
   inviteeEmail: string;
-  /**
-   * Same-org invite default (PRD §1.1, Decision 1.1). When the inviting PLC's
-   * root doc carries an `orgId`, the caller passes it here so the invite record
-   * is stamped with the same tenancy — making the invite discoverable/scoped to
-   * the org without an extra read of the PLC root. Omit / pass `null` for a
-   * legacy PLC that has no `orgId` yet (the field is then simply absent on the
-   * invite doc).
-   */
   orgId?: string | null;
 }
 
 interface UsePlcInvitationsResult {
-  /** Pending invites addressed to the current user's email. */
   pendingInvites: PlcInvitation[];
-  /** Invites the current user has sent (any status), grouped by the leader UI. */
   sentInvites: PlcInvitation[];
   loading: boolean;
-  /** Count of pending invites — drives the sidebar badge. */
   inviteCount: number;
-  /** Lead-only: send (or re-send) an invite to an email address. */
   sendInvite: (args: SendInviteArgs) => Promise<void>;
-  /**
-   * Invitee accepts an invitation. Atomically marks the invite accepted and
-   * adds the current user to the target PLC's memberUids + memberEmails.
-   */
   acceptInvite: (invite: PlcInvitation) => Promise<void>;
-  /** Invitee declines an invitation (kept in storage for audit). */
   declineInvite: (invite: PlcInvitation) => Promise<void>;
-  /** Lead-only: revoke a pending invite. */
   revokeInvite: (invite: PlcInvitation) => Promise<void>;
 }
 
@@ -101,25 +75,9 @@ function parseInvite(
 }
 
 interface UsePlcInvitationsOptions {
-  /**
-   * Skip the Firestore `onSnapshot` subscriptions when false. Mutators stay
-   * usable so callers can still send/accept/decline from a disabled state.
-   * Used by `Sidebar` to avoid keeping listeners alive while the drawer is
-   * closed. Defaults to true.
-   */
   enabled?: boolean;
 }
 
-/**
- * Live PLC invitation queries:
- *   - `pendingInvites` — addressed to the current user's email, status pending.
- *     Drives the "Invites" panel and sidebar badge.
- *   - `sentInvites` — sent by the current user. Drives the lead's "Outstanding"
- *     row in the PLC details panel.
- *
- * Mutations live alongside the queries because send/accept/decline all share
- * the deterministic doc id and email-normalization logic.
- */
 export const usePlcInvitations = (
   options?: UsePlcInvitationsOptions
 ): UsePlcInvitationsResult => {
@@ -134,8 +92,6 @@ export const usePlcInvitations = (
 
   useEffect(() => {
     if (!enabled || !user || isAuthBypass || !myEmailLower) {
-      // Defer so we don't trip react-hooks/set-state-in-effect. Same pattern as
-      // useRosters.ts for the signed-out branch.
       const timer = setTimeout(() => {
         setPendingInvites([]);
         setPendingLoaded(true);
@@ -169,7 +125,6 @@ export const usePlcInvitations = (
 
   useEffect(() => {
     if (!enabled || !user || isAuthBypass) {
-      // Defer so we don't trip react-hooks/set-state-in-effect.
       const timer = setTimeout(() => {
         setSentInvites([]);
         setSentLoaded(true);
@@ -216,11 +171,6 @@ export const usePlcInvitations = (
           ? trimmedDisplayName
           : (user.email ?? 'A teacher');
       const inviteId = plcInvitationDocId(plcId, emailLower);
-      // Same-org invite default: record the inviting PLC's orgId on the invite
-      // when present (only ever write a non-empty string — never `null`/`''`,
-      // so a legacy PLC without tenancy leaves the field absent rather than
-      // stamping a meaningless null). The create rule imposes no
-      // `keys().hasOnly()` lock, so this optional field is permitted.
       const hasOrg = typeof orgId === 'string' && orgId !== '';
       await setDoc(doc(db, INVITATIONS_COLLECTION, inviteId), {
         plcId,
@@ -242,13 +192,9 @@ export const usePlcInvitations = (
       if (invite.inviteeEmailLower !== myEmailLower) {
         throw new Error('Invitation is addressed to a different account');
       }
-      // Mirror the rules' status check client-side so a stale invite (e.g.
-      // already declined in another tab) surfaces a friendly message instead
-      // of a raw PERMISSION_DENIED from the rejected transaction.
       if (invite.status !== 'pending') {
         throw new Error('Invitation is no longer pending');
       }
-      // The server joins the PLC and closes the invite; an existing member just gets the invite closed.
       await callPlcMembership({ action: 'acceptInvite', inviteId: invite.id });
     },
     [user, myEmailLower]

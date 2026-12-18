@@ -1,13 +1,3 @@
-/**
- * The Assign gate for quizzes imported without a full answer key
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D6). The count comes off
- * `QuizMetadata.needsKeyCount`, which is written on save, so the library
- * answers this without loading the quiz body from Drive.
- *
- * Mocking mirrors QuizManager.assign.test.tsx: heavy hooks stubbed, library
- * primitives left real, rendered at the library tab.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@/i18n';

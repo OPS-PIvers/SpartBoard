@@ -1,4 +1,3 @@
-// Unit tests for the PLC goal coach: prompt context, response parsing, gating and refunds.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -75,7 +74,6 @@ const plcDoc = (): StubData => ({
   },
 });
 
-// Private fields seeded beside the team-level ones; none of them may reach the prompt.
 const seed = (): Record<string, StubData> => ({
   [`plcs/${PLC}`]: plcDoc(),
   [`plcs/${PLC}/assessments/a1`]: {

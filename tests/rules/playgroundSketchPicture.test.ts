@@ -1,8 +1,3 @@
-// Storage rules for Playground Sketch pictures: only admins read, write or delete them.
-// The emulator cannot resolve firestore.exists(), so the admin allow branch is pinned by source.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

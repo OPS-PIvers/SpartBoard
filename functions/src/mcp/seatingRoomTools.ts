@@ -1,4 +1,3 @@
-// Saved Seating Chart rooms: the teacher's own room list, the one the Room tab's Saved rooms shows on every board.
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -16,7 +15,6 @@ import {
 } from './seatingRoomPicture';
 import { CREATES, READ_ONLY, iso, run } from './toolKit';
 
-/** Matches MAX_SAVED_ROOMS in components/widgets/SeatingChart/v2/useSavedRooms.ts. */
 export const MAX_SAVED_ROOMS = 30;
 const UNITS_PER_FT = 40;
 const WHERE =
@@ -38,7 +36,6 @@ const profilePath = (uid: string) => `users/${uid}/userProfile/profile`;
 const isObject = (v: unknown): v is Doc =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Every entry of the saved list as stored, so a write keeps ones this tool can't read. */
 const rawRoomsOf = (profile: Doc | undefined): unknown[] => {
   const presets = profile?.savedWidgetPresets;
   const seating = isObject(presets) ? presets['seating-chart'] : undefined;
@@ -54,7 +51,6 @@ const roomsOf = (profile: Doc | undefined): SavedRoom[] =>
 
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
 
-/** A saved room as the room_plan Claude would send to make it again. */
 const asPlan = (r: SavedRoom) => ({
   width_ft: ft(r.room.w),
   length_ft: ft(r.room.h),

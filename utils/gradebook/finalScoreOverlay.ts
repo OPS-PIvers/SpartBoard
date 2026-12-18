@@ -12,7 +12,6 @@ import {
   type GradebookMark,
 } from '@/utils/gradebook/gradebookCore';
 
-/** The teacher's gradebook edits for one session, as the Results views and pushes read them (D9). */
 export interface FinalScoreOverlay {
   kind: GradebookKind;
   sessionId: string;
@@ -23,11 +22,9 @@ export interface FinalScoreOverlay {
   autoFlags: boolean;
   dueAt: number | null;
   closeAt: number | null;
-  /** Every saved attempt's score by student (quiz attempt history); absent means current attempt only. */
   attempts?: ReadonlyMap<string, readonly GradeAttempt[]>;
 }
 
-/** One student's live score as a Results view computes it; `max` is the view's own denominator. */
 export interface LiveRawScore {
   points: number | null;
   max: number | null;
@@ -35,7 +32,6 @@ export interface LiveRawScore {
   submittedAt: number | null;
 }
 
-/** Without saved attempts a Results view sees only the current one, so highest/average reads as latest. */
 export function liveRow(
   overlay: FinalScoreOverlay,
   studentUid: string,
@@ -84,7 +80,6 @@ export function finalScoreFor(
   );
 }
 
-/** True when highest/average could pick a score other than the student's latest. */
 export function attemptPolicyApplies(
   overlay: FinalScoreOverlay | null,
   studentUid: string
@@ -97,7 +92,6 @@ export function attemptPolicyApplies(
   return scored.length > 1;
 }
 
-/** True when the overlay could change any student's score; false keeps every consumer on its legacy path. */
 export function overlayHasEdits(overlay: FinalScoreOverlay | null): boolean {
   if (!overlay) return false;
   if (overlay.column?.maxPointsOverride != null) return true;
@@ -115,7 +109,6 @@ interface GradeEntry {
   pointsEarned: number;
 }
 
-/** D9 for LMS pushes: legacy students only, Excused dropped, overrides scaled; returns `entries` itself when nothing applies. */
 export function applyFinalScoresToEntries<E extends GradeEntry>(
   entries: E[],
   maxPoints: number,
@@ -166,7 +159,6 @@ export function applyFinalScoresToEntries<E extends GradeEntry>(
   return changed ? out : entries;
 }
 
-/** Short cell text for a final score in Results and CSV: a percent, "Excused" or "Awaiting grade". */
 export function finalScoreLabel(
   final: FinalScore,
   flagName: (id: string) => string
@@ -189,7 +181,6 @@ export function finalScoreLabel(
   }
 }
 
-/** Percent the Results pill shows under D9, or null to keep the view's own score; `policy` marks a highest/average pick. */
 export function finalPillPct(
   final: FinalScore | null,
   policy = false

@@ -1,4 +1,3 @@
-// Library page > Assigned: every kind's assigned work in one list; a row opens its assignment page.
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/context/useAuth';
@@ -13,9 +12,7 @@ import { useLibraryPageItem } from './useLibraryPageItem';
 import { AssignmentPageHost } from './AssignmentPageHost';
 
 export const AssignedSection: React.FC<{
-  /** Dev page only: fixture content in place of each assignment's widget. */
   pageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
-  /** An assignment to open on arrival, from Assign's live-class Edit. */
   initialOpenId?: string | null;
   onInitialOpened?: () => void;
 }> = ({ pageFixture, initialOpenId, onInitialOpened }) => {
@@ -31,7 +28,6 @@ export const AssignedSection: React.FC<{
   );
   const [openId, setOpenId] = useLibraryPageItem<string>();
   const close = useCallback(() => setOpenId(null), [setOpenId]);
-  // Opening pushes a history entry, so it waits for the rows in an effect.
   useEffect(() => {
     if (!initialOpenId || loading) return;
     if (rows.some((r) => r.id === initialOpenId)) setOpenId(initialOpenId);

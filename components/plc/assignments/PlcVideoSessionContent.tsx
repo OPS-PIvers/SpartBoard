@@ -1,30 +1,3 @@
-/**
- * PlcVideoSessionContent — the video-activity half of the PLC assignment
- * session modal. Mirrors `PlcQuizSessionContent` the way that file mirrors
- * the QuizWidget's wiring: it owns its own data hooks and renders the
- * existing `VideoActivityLiveMonitor` / `Results` presentational components
- * inside the shared light-theme shell.
- *
- * Wiring (authoritative source: `VideoActivityWidget.tsx`):
- *   - `useVideoActivitySessionTeacher()` — `subscribeToSession(assignmentId)`
- *     arms the responses + session-doc listeners; `liveSession` reflects
- *     pause/resume state in real time; `unlockStudentAttempt` unlocks a
- *     student's auto-submitted attempt.
- *   - `useVideoActivityAssignments(user?.uid)` — finds the assignment doc and
- *     supplies the assignment-level pause / resume / deactivate (= "End")
- *     callbacks the monitor's controls map to.
- *
- * Unlike the quiz path there is no per-question advance, no remove-student,
- * no reveal/hide answer, and no in-results export — the VA monitor/results
- * components don't expose those affordances, so they're simply absent here.
- *
- * `Results` reads `session.questions` to compute scores, so we fetch the full
- * session document up-front (mirroring `VideoActivityWidget`'s `onArchive*`
- * handlers) rather than relying on the responses listener alone. The
- * monotonic attempt token guards against a stale fetch resolving after the
- * modal has moved on.
- */
-
 import React, {
   useCallback,
   useEffect,
@@ -51,7 +24,6 @@ import { Spinner } from '@/components/common/Spinner';
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 
 interface PlcVideoSessionContentProps {
-  /** Assignment UUID — also the live video-activity-session doc id. */
   assignmentId: string;
   view: 'monitor' | 'results';
   onClose: () => void;
@@ -87,17 +59,11 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
     [assignments, assignmentId]
   );
 
-  // Full session document — `Results` reads `session.questions` to grade, so
-  // the responses-only listener isn't enough on its own. Fetched once per
-  // assignmentId; the live status is layered on from `liveSession` below.
   const [session, setSession] = useState<VideoActivitySession | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sessionMissing, setSessionMissing] = useState(false);
   const fetchAttemptRef = useRef(0);
 
-  // Reset transient fetch state during render when the target row changes —
-  // the "adjusting state while rendering" pattern, so we don't call setState
-  // synchronously inside the fetch effect (which cascades renders).
   const [prevAssignmentId, setPrevAssignmentId] = useState(assignmentId);
   if (assignmentId !== prevAssignmentId) {
     setPrevAssignmentId(assignmentId);
@@ -106,8 +72,6 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
     setSessionMissing(false);
   }
 
-  // Fetch the session doc + arm the live listeners. Tied to `assignmentId`
-  // so re-opening for a different row re-fetches and re-subscribes.
   useEffect(() => {
     const myAttempt = ++fetchAttemptRef.current;
 
@@ -136,17 +100,12 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
     };
   }, [assignmentId, subscribeToSession, unsubscribeFromSession, t]);
 
-  // Prefer the live snapshot when it's caught up to the assignment we opened
-  // for; otherwise fall back to the initial fetch so the view never flashes
-  // empty between subscribe and the first snapshot. Mirrors the
-  // `sessionForMonitor` selection in VideoActivityWidget.
   const sessionForView =
     liveSession && liveSession.id === assignmentId ? liveSession : session;
 
   const handleEnd = useCallback(async () => {
     try {
       await deactivateAssignment(assignmentId);
-      // An End is a Close, so the Assigned row keeps its grading hold (ASSIGNED_TAB D24).
       if (uid)
         await markVideoRunClosed(uid, assignmentId).catch((err: unknown) =>
           console.error('Close mark failed', err)
@@ -215,8 +174,6 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
 
   const notFound = !assignmentsLoading && !assignment && sessionMissing;
 
-  // Surface a listener failure (permission/network) the same way as a failed
-  // initial fetch — either is a terminal error, not a transient loading state.
   const errorMessage =
     loadError ??
     (listenerError
@@ -225,11 +182,6 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
         })
       : null);
 
-  // The assignment exists but its live session doc is confirmed missing (the
-  // `getDoc` resolved non-existent and there was no load error). Without this
-  // the component would fall through to a permanent spinner. The
-  // `fetchAttemptRef` stale-guard ensures `sessionMissing` only flips true
-  // after the fetch for the current row resolves.
   const sessionUnavailable =
     sessionMissing && !errorMessage && !notFound && !!assignment;
 
@@ -296,7 +248,6 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
   }
 
   if (view === 'monitor') {
-    // Live runs are board-paced: pausing would end the session for the class.
     const isLive = isLiveVideoActivitySession(sessionForView);
     return (
       <VideoActivityLiveMonitor

@@ -1,4 +1,3 @@
-// One student's shared accommodations as an editable draft: the single page editor and the stepper both use it.
 import { useEffect, useMemo, useState } from 'react';
 import type { StudentOverride } from '@/types';
 import {
@@ -19,9 +18,7 @@ export const ALL_CLASSES = '_all';
 
 export interface SharedAccommodationsDraftOptions {
   studentSourcedId: string;
-  /** A teacher sets each Class's adjustments, never the student-wide set. */
   classOnly?: boolean;
-  /** The Class to start on; defaults to all classes, or the first Class when classOnly. */
   initialScope?: string;
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
@@ -99,7 +96,6 @@ export function useSharedAccommodationsDraft({
   const update = (fn: (prev: StudentOverride) => StudentOverride) =>
     setDraft((prev) => fn(prev ?? saved));
 
-  /** Resolves true once saved, or when there was nothing to save. */
   const submit = async (): Promise<boolean> => {
     if (!dirty) return true;
     if (saving) return false;
@@ -118,7 +114,6 @@ export function useSharedAccommodationsDraft({
         await setStartHold({
           studentSourcedId,
           classlinkClassId: scopeClass.classlinkClassId,
-          // A teacher's own Class needs no teacher id.
           teacherUid: classOnly ? null : scopeClass.teacherUid,
           on: hold,
         });

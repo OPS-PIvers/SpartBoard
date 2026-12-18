@@ -1,4 +1,3 @@
-// Professional Learning Event Parts (docs/plans/PROFESSIONAL_LEARNING.md L9): the check-in and check-out codes a presenter shows.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { randomInt } from 'node:crypto';
 import './functionsInit';
@@ -21,11 +20,9 @@ const newCode = () =>
     )
   );
 
-/** An Event Part's codes for its module's editors, made on first ask or when they ask for new ones. */
 export const plEventCodesV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
-    // A view-as tab never counts as an editor, as in the rules' plSees.
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }

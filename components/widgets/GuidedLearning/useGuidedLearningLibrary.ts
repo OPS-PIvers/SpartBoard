@@ -1,4 +1,3 @@
-// The Guided Learning library's load, edit, save, duplicate and delete paths, shared by the widget and the Library page.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
@@ -52,10 +51,8 @@ export const useGuidedLearningLibrary = ({
     watchSetRevision,
   } = library;
 
-  // Prefetch cache keyed by set id, so rapid card-to-card clicks never race each other.
   const prefetchCacheRef = useRef(new SetPrefetchCache<GuidedLearningSet>());
 
-  // Fetch set data (building sets from Firestore, personal from Drive), deduped through the cache.
   const fetchSetCached = useCallback(
     async (
       setId: string,
@@ -74,7 +71,6 @@ export const useGuidedLearningLibrary = ({
         );
       }
       if (!driveFileId) return null;
-      // Version by the realtime metadata updatedAt so edits elsewhere refetch.
       const version = sets.find((s) => s.id === setId)?.updatedAt;
       return prefetchCacheRef.current.fetch(
         setId,
@@ -87,7 +83,6 @@ export const useGuidedLearningLibrary = ({
 
   const [loadingSet, setLoadingSet] = useState(false);
 
-  // Load set data with the loading pane and an error toast.
   const loadSet = useCallback(
     async (
       setId: string,
@@ -109,7 +104,6 @@ export const useGuidedLearningLibrary = ({
     [fetchSetCached, addToast]
   );
 
-  // Publish loads the set without the loading pane, which would unmount the open Publish dialog.
   const loadSetQuietly = useCallback(
     async (
       setId: string,
@@ -128,7 +122,6 @@ export const useGuidedLearningLibrary = ({
     [fetchSetCached, addToast]
   );
 
-  // ─── Editing ─────────────────────────────────────────────────────────────
   const [editingSet, setEditingSet] = useState<GuidedLearningSet | null>(null);
   const [editingMeta, setEditingMeta] =
     useState<GuidedLearningSetMetadata | null>(null);
@@ -142,7 +135,6 @@ export const useGuidedLearningLibrary = ({
     [watchSetRevision, editingSetId, editingBuilding]
   );
 
-  /** Loads a set and opens it in the editor; false when it couldn't load. */
   const openEditor = async (
     setId: string,
     driveFileId?: string,
@@ -179,19 +171,14 @@ export const useGuidedLearningLibrary = ({
     setEditingMeta(null);
   };
 
-  // Building sets go to Firestore only; personal sets go through Drive plus Firestore metadata.
   const handleSave = async (
     set: GuidedLearningSet,
     driveFileId?: string,
     guard?: GuidedLearningSaveGuard
   ) => {
-    // Saved content invalidates any prefetched copy.
     prefetchCacheRef.current.invalidate(set.id);
-    // The editor autosaves and shows its own save state, so no toast per write.
     if (set.isBuilding) await saveBuildingSet(set, guard);
     else {
-      // Adopt what was written. Without this a new set keeps autosaving with no
-      // drive file id, so every retitled write orphans another .gl.json file.
       const meta = await saveSet(set, driveFileId, guard);
       setEditingMeta(meta);
     }
@@ -205,7 +192,6 @@ export const useGuidedLearningLibrary = ({
   const handleEditorFolderChange = editingMeta
     ? async (folderId: string | null) => {
         try {
-          // No updatedAt bump: the open editor reads that as an edit elsewhere.
           if (!uid || isSandboxed(editingMeta.id)) return;
           await updateDoc(
             doc(db, 'users', uid, GL_PERSONAL_COLLECTION, editingMeta.id),
@@ -240,7 +226,6 @@ export const useGuidedLearningLibrary = ({
     [uid]
   );
 
-  // ─── Duplicate ───────────────────────────────────────────────────────────
   const personalDuplicate = useLibraryDuplicate({
     duplicate: (source: GuidedLearningSetMetadata) => duplicateSet(source),
     addToast,
@@ -251,8 +236,6 @@ export const useGuidedLearningLibrary = ({
     successMessage: (title) => `Duplicated building set as "${title}".`,
   });
 
-  // ─── Delete ──────────────────────────────────────────────────────────────
-  // Deleting a set students are still working on asks first; its files wait for those assignments.
   const openAssignmentIdsFor = (setId: string) =>
     assignments
       .filter((a) => a.setId === setId && a.status === 'active')

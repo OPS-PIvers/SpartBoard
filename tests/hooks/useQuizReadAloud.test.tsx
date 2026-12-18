@@ -1,7 +1,3 @@
-/**
- * Locale-aware read-aloud playback: switching the language chip mid-playback must
- * stop the audio, and a passage speaker stays English on a translated view.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import type { QuizPublicQuestion, QuizReadAloudManifest } from '@/types';

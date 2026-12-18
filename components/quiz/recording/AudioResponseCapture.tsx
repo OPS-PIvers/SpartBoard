@@ -49,30 +49,19 @@ export type CommitState = 'idle' | 'committing' | 'retrying' | 'archive-failed';
 
 export interface AudioResponseCaptureProps {
   config: RecordingConfig;
-  /** Committed takes already on the response for this question. */
   takesCommitted: number;
-  /** Notice acknowledgment for this assignment; null until the student acks. */
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
-  /** False when an admin turned the recording notice off. */
   noticeRequired?: boolean;
-  /** Resolves once the take is written; rejects to surface the failed state. */
   onCommit: (take: AudioTake) => Promise<void>;
-  /** Re-sends the failed take's own artifact; absent when the bytes are gone. */
   onRetryUpload?: () => Promise<void>;
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   onCaptureUnavailable?: () => void;
-  /** Archive state of the most recent committed take, for "not yet submitted". */
   latestArtifact?: ResponseArtifact;
-  /** Prep expiry already closed this slot; the recorder must stay locked. */
   slotClosed?: boolean;
-  /** The live (teacher-paced) quiz shell is dark; the self-paced one is light. */
   light?: boolean;
-  /** Local copy of the running take, offered back after a crash or reload (D17). */
   recovery?: { store: TakeRecoveryStore; key: string };
-  /** Injected by tests and the DEV harness only. */
   recorderDeps?: AudioRecordingDeps;
-  /** Forced state for the DEV harness; never set in the app. */
   commitStateOverride?: CommitState;
 }
 
@@ -113,11 +102,9 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
   const commitState = commitStateOverride ?? localCommitState;
 
   const acknowledged = !noticeRequired || noticeAckedAt !== null;
-  // Every recording is an attempt; a redo throws the last one away (Paul 2026-10-14).
   const [redos, addRedo] = useRedoCount(recovery?.key, takesCommitted);
   const attemptsUsed = takesCommitted + redos;
   const remaining = takesRemaining(config, attemptsUsed);
-  // Nothing turned in yet always leaves one recording, so redos alone never lock the student out.
   const takeBudgetReached =
     remaining !== null && remaining <= 0 && takesCommitted > 0;
   const canRedoInReview = remaining === null || remaining > 1;
@@ -165,7 +152,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     enabled: acknowledged && !takeBudgetReached && !slotClosed,
     onPrepExpired,
     onCaptureUnavailable,
-    // D5: with review off, a finished take commits the moment the recorder hands it over.
     onTakeReady: reviewOn ? undefined : (take) => void commitTake(take),
     deps: recorderDeps,
     recovery,
@@ -200,7 +186,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     if (restored) void commitTake(restored);
   });
 
-  // Reopening the question offers back a take a crash or reload interrupted.
   useEffect(() => {
     if (!recovery || !canRecover) return;
     if (checkedRecoveryKeyRef.current === recovery.key) return;
@@ -229,7 +214,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     };
   }, [canRecover, recovery]);
 
-  // D16: a cutoff stops the running take and commits it before its rule runs.
   const phaseRef = useRef(phase);
   const handleCommitRef = useRef(handleCommit);
   const stopRef = useRef(recorder.stop);
@@ -255,7 +239,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
               stopRef.current();
             });
           }
-          // Review off: the stop already handed the take to commitTake.
           if (commitInFlightRef.current) return commitInFlightRef.current;
           if (phaseRef.current !== 'reviewing') return;
           await handleCommitRef.current();
@@ -269,7 +252,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
   const reminderRef = useRef<HTMLButtonElement>(null);
   const focusAfterRetryRef = useRef<'retry' | 'banner' | null>(null);
 
-  // "Try again" unmounts itself; focus must not fall to <body>.
   useEffect(() => {
     const target = focusAfterRetryRef.current;
     if (!target) return;
@@ -301,7 +283,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     });
   }, [config.takeLimit, t, attemptsUsed]);
 
-  // A closed slot outranks everything: no notice, no mic, no controls.
   if (slotClosed) {
     return (
       <section className={cardCls} aria-live="polite">
@@ -329,7 +310,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     );
   }
 
-  // Tennessen notice comes first — the mic is never probed before it.
   if (!acknowledged) {
     return (
       <RecordingConsentNotice

@@ -1,15 +1,3 @@
-/**
- * Focused unit tests for the M4 bulk "Change role" and "Move to building"
- * actions in UsersView.
- *
- * Verifies:
- * - "Change role": picking a role calls onBulkUpdate(ids, { role }) and clears
- *   the selection.
- * - "Move to building": picking building(s) → Continue → confirm calls
- *   onBulkUpdate(ids, { buildingIds }) with REPLACE semantics and clears the
- *   selection.
- * - Both actions are hidden for building_admin (canManageUsers === false).
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { UsersView } from '@/components/admin/Organization/views/UsersView';
@@ -106,14 +94,11 @@ describe('UsersView — bulk Change role', () => {
     render(<UsersView {...makeProps({ onBulkUpdate })} />);
 
     selectAll();
-    // Open the bulk "Change role" picker.
     fireEvent.click(screen.getByRole('button', { name: /^change role$/i }));
 
-    // The role picker modal is open — pick "Building admin".
     const dialog = screen.getByRole('dialog', { name: /change role/i });
     fireEvent.click(within(dialog).getByText('Building admin'));
 
-    // Apply.
     fireEvent.click(
       within(dialog).getByRole('button', { name: /apply to 2 users/i })
     );
@@ -122,7 +107,6 @@ describe('UsersView — bulk Change role', () => {
     expect(onBulkUpdate).toHaveBeenCalledWith(['u1', 'u2'], {
       role: 'building_admin',
     });
-    // Selection cleared — toolbar gone.
     expect(screen.queryByText(/2 selected/i)).not.toBeInTheDocument();
   });
 });
@@ -137,18 +121,14 @@ describe('UsersView — bulk Move to building (REPLACE)', () => {
     selectAll();
     fireEvent.click(screen.getByRole('button', { name: /move to building/i }));
 
-    // Pick "Middle School" in the building picker.
     const pickerDialog = screen.getByRole('dialog', {
       name: /move to building/i,
     });
-    // The <label> wraps the checkbox + a grade badge, so its accessible name is
-    // "Middle School 6-8". Click the visible building name to toggle the row.
     fireEvent.click(within(pickerDialog).getByText('Middle School'));
     fireEvent.click(
       within(pickerDialog).getByRole('button', { name: /continue/i })
     );
 
-    // Confirm dialog spells out the replace impact.
     const confirmDialog = screen.getByRole('dialog', {
       name: /replace building assignments/i,
     });

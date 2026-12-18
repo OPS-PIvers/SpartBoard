@@ -1,4 +1,3 @@
-// DEV-only: Writing and Projects fixtures for /library-page-dev.
 import { useMemo, useState } from 'react';
 import type {
   LibraryFolder,
@@ -172,7 +171,6 @@ const useFixtureFolders = (initial: LibraryFolder[]): UseFoldersResult => {
   );
 };
 
-/** Items kept in state, so edits, duplicates and deletes show on the dev page. */
 const useFixtureItems = <T extends { id: string; title: string }>(
   initial: T[]
 ) => {

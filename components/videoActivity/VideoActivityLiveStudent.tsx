@@ -35,7 +35,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityLiveStudentProps {
   session: VideoActivitySession;
-  /** Public questions sorted by timestamp. */
   questions: VideoActivityPublicQuestion[];
   answers: VideoActivityAnswer[];
   checkAnswer: (
@@ -47,12 +46,9 @@ interface VideoActivityLiveStudentProps {
     answer: string,
     isCorrect?: boolean
   ) => Promise<void>;
-  /** True when the caller handled a failed check (a shut class period). */
   onCheckError: (err: unknown) => boolean;
-  /** View-only shares grade but never write. */
   readOnly: boolean;
   paused: boolean;
-  /** Tab-away and unlock overlays from the app shell. */
   children?: React.ReactNode;
 }
 
@@ -69,15 +65,12 @@ export const VideoActivityLiveStudent: React.FC<
   paused,
   children,
 }) => {
-  // Verdicts from this tab's checks; after a refresh the response's isCorrect stands in.
   const [results, setResults] = useState<
     Record<string, VideoActivityCheckResult>
   >({});
-  // Answers the server accepted before the response snapshot caught up.
   const [pending, setPending] = useState<Record<string, string>>({});
   const [closedQuestionId, setClosedQuestionId] = useState<string | null>(null);
 
-  // A new pacing step clears a local "closed" verdict, so a reopened question can be answered.
   const phaseKey = `${session.live?.currentQuestionId ?? ''}|${session.live?.questionPhase ?? ''}`;
   const [prevPhaseKey, setPrevPhaseKey] = useState(phaseKey);
   if (prevPhaseKey !== phaseKey) {
@@ -126,7 +119,6 @@ export const VideoActivityLiveStudent: React.FC<
     }
     setResults((prev) => ({ ...prev, [question.id]: result }));
     setPending((prev) => ({ ...prev, [question.id]: answer }));
-    // The check already recorded the answer server-side; this write is a no-op backstop.
     if (!readOnly) {
       await submitAnswer(
         question.id,
@@ -215,7 +207,6 @@ export const VideoActivityLiveStudent: React.FC<
         break;
       }
       const local = results[question.id];
-      // A short answer is marked later by the teacher, never right or wrong here.
       const verdict =
         question.type === 'SA'
           ? undefined
@@ -283,8 +274,6 @@ export const VideoActivityLiveStudent: React.FC<
     </div>
   );
 };
-
-// ─── Parts ─────────────────────────────────────────────────────────────────────
 
 const StatusCard: React.FC<{
   icon: React.ReactNode;
@@ -464,10 +453,8 @@ const LiveQuestionCard: React.FC<{
 const LockedAnswerCard: React.FC<{
   question: VideoActivityPublicQuestion;
   number: number;
-  /** Null when the student missed it. */
   answer: string | null;
   verdict?: boolean;
-  /** The key the teacher revealed on the board. */
   correctAnswer?: string | null;
   banner: React.ReactNode;
 }> = ({
@@ -480,7 +467,6 @@ const LockedAnswerCard: React.FC<{
 }) => {
   const type = question.type ?? 'MC';
   const options = useMemo(() => questionOptions(question), [question]);
-  // A missed choice question still shows the revealed key.
   const showChoices = answer !== null || key !== null;
   return (
     <QuestionShell question={question} number={number}>

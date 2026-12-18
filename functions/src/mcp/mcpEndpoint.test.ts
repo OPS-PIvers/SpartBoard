@@ -1,6 +1,3 @@
-// Coverage for the Claude connector's public HTTP entry point: the bearer-token
-// gate, the per-instance daily call cap, and the early-exit HTTP branches that
-// run before the (untestable-without-the-SDK) MCP transport takes over.
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { makeStubFirestore } from '../testing/stubFirestore';
 
@@ -14,10 +11,6 @@ vi.mock('firebase-functions/v2/https', () => ({
   onRequest: (_opts: unknown, handler: unknown) => handler,
 }));
 vi.mock('../functionsInit', () => ({}));
-// `isConnectorFeatureGranted` lazy-imports the heavy quizMediaArchive module
-// (ffmpeg, Drive, etc.) — irrelevant to this endpoint's own logic and not
-// worth dragging into a unit test of the auth gate. Stub it directly so
-// `isGrantActive`'s own caching/gating behavior is what's under test.
 vi.mock('./eligibility', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./eligibility')>()),
   isConnectorFeatureGranted: () => Promise.resolve(state.featureGranted),
@@ -119,10 +112,6 @@ beforeEach(() => {
 });
 
 describe('isGrantActive', () => {
-  // Each case uses its own uid/grantId: `isGrantActive` caches results in a
-  // module-level, process-lifetime map keyed on `${uid}/${grantId}`, so two
-  // cases sharing a key at the same `now` would read each other's cached
-  // answer instead of exercising their own scenario.
   it('is false when no grant document exists', async () => {
     const stub = seedDb();
     const ok = await isGrantActive(
@@ -237,8 +226,6 @@ describe('isGrantActive', () => {
         10_000
       )
     ).toBe(true);
-    // The grant is revoked out from under the cache; a call still inside the
-    // cache window must keep returning the stale (cached) answer.
     await stub.db
       .doc('users/cached/mcp_grants/g')
       .update({ revokedAt: 10_500 });
@@ -249,8 +236,6 @@ describe('isGrantActive', () => {
         10_500
       )
     ).toBe(true);
-    // Once the cache window (STATUS_CACHE_MS = 60s) has elapsed, the fresh
-    // revoked state must be picked up.
     expect(
       await isGrantActive(
         stub.db as unknown as Parameters<typeof isGrantActive>[0],

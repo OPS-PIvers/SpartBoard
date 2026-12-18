@@ -1,28 +1,3 @@
-/**
- * usePlcTrash — the PLC Trash aggregator + the shared soft-delete action hook
- * (Decision 3.1, §3.10, §6.1). Two cooperating pieces live here:
- *
- *   1. `usePlcTrash(plcId)` — subscribes directly to every member-deletable
- *      subcollection (notes, todos, docs, comments, quizzes, video_activities, rubrics)
- *      and surfaces ONLY the soft-deleted rows (`deletedAt != null`) as a single
- *      newest-deleted-first list, each carrying a `restore()` action. The normal
- *      section lists (and the `PlcProvider` slices) FILTER OUT `deletedAt != null`,
- *      so Trash must read Firestore itself rather than off the provider store.
- *
- *   2. `usePlcSoftDelete(plcId)` — the shared action hook every body component
- *      calls instead of the raw delete mutator. It performs the soft-delete via
- *      the right hook mutator, logs an `item_deleted` activity event, and shows
- *      an UNDO toast whose action restores the item (and logs `item_restored`).
- *      Restore from the Trash view goes through the same `restore*` mutators and
- *      logs `item_restored` too — the single place all delete/restore activity is
- *      emitted, so the mutators themselves stay pure Firestore writers (no toast
- *      / activity coupling).
- *
- * Comments already carried `deletedAt` from T5 (soft-delete shipped there); this
- * hook simply includes them in the aggregate + gives them a restore path (any
- * member may flip `deletedAt` back to null per the comments rules).
- */
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -56,35 +31,20 @@ import { parseComment } from '@/hooks/usePlcComments';
 
 const PLCS_COLLECTION = 'plcs';
 
-/**
- * The kinds of content the Trash view aggregates. `activityTargetType` is the
- * string carried on the `item_deleted` / `item_restored` activity event so a
- * future digest can group by kind; `subcollection` is the Firestore path
- * segment for the soft-delete/restore write.
- */
 export type PlcTrashItemType =
   'note' | 'doc' | 'comment' | 'quiz' | 'videoActivity' | 'rubric';
 
-/** One soft-deleted row, normalized across content types for the Trash list. */
 export interface PlcTrashItem {
-  /** Doc id within its subcollection. */
   id: string;
   type: PlcTrashItemType;
-  /** Human label for the row (falls back to a generic per-type label). */
   title: string;
-  /** Resolved soft-delete timestamp (ms); 0 only for an unresolved pending write. */
   deletedAt: number;
 }
 
 interface UsePlcTrashResult {
-  /** All soft-deleted items across content types, newest-deleted-first. */
   items: PlcTrashItem[];
   loading: boolean;
   error: Error | null;
-  /**
-   * Restore one item (clears its `deletedAt`) and log an `item_restored`
-   * activity event. Resolves once the write settles.
-   */
   restore: (item: PlcTrashItem) => Promise<void>;
 }
 
@@ -94,11 +54,6 @@ const LIBRARY_SUBCOLLECTION = {
   rubric: 'rubrics',
 } as const;
 
-/**
- * Resolve a stable author/display name for the signed-in user (prefer display
- * name, then email, then uid). Empty strings are treated as absent so a blank
- * display name still falls through to the email. Shared by the activity writers.
- */
 function resolveActorName(user: {
   displayName?: string | null;
   email?: string | null;
@@ -109,19 +64,12 @@ function resolveActorName(user: {
   return displayName || email || user.uid;
 }
 
-/** Truncate a comment body to a readable Trash-row label. */
 function commentLabel(body: string): string {
   const trimmed = body.trim();
   if (trimmed.length <= 60) return trimmed;
   return `${trimmed.slice(0, 60)}…`;
 }
 
-/**
- * Aggregate every soft-deleted item across the PLC's member-deletable
- * subcollections into one Trash list, newest-deleted-first. Subscribes directly
- * (the provider/hook lists filter tombstoned rows out), so it is meant to be
- * mounted only while the Trash view is open (inside Settings).
- */
 export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
   const { user } = useAuth();
   const [notes, setNotes] = useState<PlcNote[]>([]);
@@ -135,8 +83,6 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // Reset on PLC change (prev-prop pattern, not an effect) so a previous PLC's
-  // trash never flashes under a freshly opened one.
   const [prevPlcId, setPrevPlcId] = useState(plcId);
   if (plcId !== prevPlcId) {
     setPrevPlcId(plcId);
@@ -167,8 +113,6 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
       markSettled();
     };
 
-    // Each listener parses the whole subcollection and keeps only tombstoned
-    // rows. No orderBy: Trash sorts client-side on `deletedAt` after merging.
     const unsubNotes = onSnapshot(
       query(collection(db, PLCS_COLLECTION, plcId, 'notes')),
       (snap) => {
@@ -308,7 +252,6 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
         deletedAt: r.deletedAt ?? 0,
       });
     }
-    // Newest-deleted-first.
     merged.sort((a, b) => b.deletedAt - a.deletedAt);
     return merged;
   }, [notes, docs, comments, quizzes, videoActivities, rubrics]);
@@ -317,7 +260,6 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
     async (item: PlcTrashItem): Promise<void> => {
       if (!plcId || !user) throw new Error('Not signed in');
       await restorePlcItem(plcId, item.type, item.id, user.uid);
-      // Activity (Decision 2.2 / §3.10) — fire-and-forget; never blocks restore.
       void writePlcActivityEvent(plcId, {
         type: 'item_restored',
         actorUid: user.uid,
@@ -336,18 +278,6 @@ export function usePlcTrash(plcId: string | null): UsePlcTrashResult {
   );
 }
 
-/**
- * Write the restore patch (clear `deletedAt`) for any trash item type. Notes,
- * docs, quizzes and video activities also bump their time field so the row
- * resurfaces at the top of its list; comments and to-dos carry no extra
- * timestamp. A note that still carries a `version` would, on a strict reading of
- * the rules, need a +1 bump — but the restore path here clears `deletedAt` only;
- * for notes the undo/restore flows that must honor the version precondition go
- * through `usePlcSoftDelete` / the note hook, while a stale-trash restore of a
- * note is rare and the rules' both-absent rollout escape hatch covers
- * un-versioned notes. To keep restore robust for versioned notes too, the note
- * branch reads + bumps the version inline.
- */
 async function restorePlcItem(
   plcId: string,
   type: PlcTrashItemType,
@@ -370,20 +300,12 @@ async function restorePlcItem(
       await plcNotesUpdate(plcId, 'comments', id, { deletedAt: null });
       return;
     case 'note':
-      // Restore a note honoring the optimistic version precondition: clear the
-      // tombstone, re-stamp lastEditedAt, and bump version+1 when the doc is
-      // versioned (un-versioned notes take the rollout escape hatch — no
-      // version introduced). lastEditedBy is left untouched (it stays whoever
-      // last edited the note's content); the rule does NOT require restamping it
-      // on a deletedAt-only flip because the membership gate covers the writer.
       await plcNotesMutate(plcId, 'notes', id, (data) => {
         if (!data) throw new Error('Note not found');
         const currentVersion =
           typeof data.version === 'number' ? data.version : null;
         const fields: Record<string, unknown> = {
           deletedAt: null,
-          // The note update rule pins `lastEditedBy == request.auth.uid`, so the
-          // restorer must stamp themselves even on a deletedAt-only flip.
           lastEditedBy: uid,
           lastEditedAt: serverTimestamp(),
         };
@@ -394,40 +316,16 @@ async function restorePlcItem(
   }
 }
 
-// --- Soft-delete action hook ------------------------------------------------
-
-/**
- * The patch the soft-delete writers use, parameterized so a single hook handles
- * every content type. `restore` is the inverse write; both are async + reject on
- * failure so the caller can surface a toast.
- */
 export interface PlcSoftDeleteActions {
-  /**
-   * Soft-delete one item: write its `deletedAt` tombstone via the right
-   * mutator, log an `item_deleted` activity event, and show an UNDO toast whose
-   * action restores it (logging `item_restored`). Rejects if the soft-delete
-   * write itself fails (so the caller can surface an error); the undo toast is
-   * shown only after a successful soft-delete.
-   */
   softDelete: (input: {
     type: PlcTrashItemType;
     id: string;
-    /** Title snapshot for the activity event + (optionally) the toast copy. */
     title: string;
-    /** Perform the actual soft-delete write (the hook's `delete*` mutator). */
     runDelete: () => Promise<void>;
-    /** Perform the inverse restore write (the hook's `restore*` mutator). */
     runRestore: () => Promise<void>;
   }) => Promise<void>;
 }
 
-/**
- * Shared soft-delete-with-undo action hook. Body components call
- * `softDelete({...})` after confirming the delete; the hook fires the
- * `item_deleted` activity event and pops the undo toast wired to the supplied
- * `runRestore` (which then logs `item_restored`). Centralizing this keeps the
- * mutators pure (no toast/activity/i18n coupling) and the undo UX consistent.
- */
 export function usePlcSoftDelete(plcId: string | null): PlcSoftDeleteActions {
   const { user } = useAuth();
   const { addToast } = useDashboard();
@@ -439,7 +337,6 @@ export function usePlcSoftDelete(plcId: string | null): PlcSoftDeleteActions {
       await runDelete();
       const actorName = resolveActorName(user);
       const actorUid = user.uid;
-      // Activity (Decision 2.2 / §3.10) — fire-and-forget; never blocks.
       void writePlcActivityEvent(plcId, {
         type: 'item_deleted',
         actorUid,
@@ -448,7 +345,6 @@ export function usePlcSoftDelete(plcId: string | null): PlcSoftDeleteActions {
         targetId: id,
         targetTitle: title,
       });
-      // Undo toast — restores the item and logs `item_restored`.
       addToast(
         t('plcDashboard.trash.deletedToast', {
           defaultValue: 'Item moved to Trash',

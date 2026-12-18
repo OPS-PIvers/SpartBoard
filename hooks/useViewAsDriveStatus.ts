@@ -6,7 +6,6 @@ import {
   type ViewAsDriveStatus,
 } from '@/utils/viewAsDrive';
 
-/** Drive status in a View as tab; null everywhere else. */
 export function useViewAsDriveStatus(): ViewAsDriveStatus | null {
   const status = useSyncExternalStore(
     subscribeViewAsDrive,

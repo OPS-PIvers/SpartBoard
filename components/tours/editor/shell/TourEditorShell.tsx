@@ -84,7 +84,6 @@ const blockerText = (
   }
 };
 
-/** Saved state, Draft / Published / Changed since publish, and the one thing in the way. */
 export const TourShellStatus: React.FC<{ adapter: TourShellAdapter }> = ({
   adapter,
 }) => {
@@ -134,14 +133,12 @@ export const TourShellStatus: React.FC<{ adapter: TourShellAdapter }> = ({
   );
 };
 
-/** The main button: Write text, Check tour, Publish, then Published. */
 export const TourShellMainButton: React.FC<{ adapter: TourShellAdapter }> = ({
   adapter,
 }) => {
   const { t } = useTranslation();
   const { main, publishing, publish } = adapter;
   const Icon = publishing ? Loader2 : MAIN_ICON[main.state];
-  // Published reads as done: a quiet chip with a green tick, not a greyed-out button.
   const done = main.state === 'published' && !publishing;
   const label = publishing
     ? t('tours.shell.main_publishing')
@@ -173,7 +170,6 @@ export const TourShellMainButton: React.FC<{ adapter: TourShellAdapter }> = ({
   );
 };
 
-/** Title, status line, Play, the main button and ⋯; `chrome` holds the window's own buttons. */
 export const TourShellHeader: React.FC<{
   adapter: TourShellAdapter;
   chrome?: React.ReactNode;
@@ -266,7 +262,6 @@ export const TourShellHeader: React.FC<{
   );
 };
 
-/** Where steps are added: Add step and Record steps, plus a kind's extra (Live: Pause). */
 export const TourShellOutlineFoot: React.FC<{
   adapter: TourShellAdapter;
   extra?: React.ReactNode;
@@ -332,7 +327,6 @@ export const TourShellOutlineFoot: React.FC<{
 
 const NOTICE_MS = 10_000;
 
-/** A line that goes away by itself, with one action such as Undo. */
 const ShellNotice: React.FC<{ notice: TourShellNotice }> = ({ notice }) => {
   const { t } = useTranslation();
   const dismiss = useEffectEvent(() => notice.onDismiss());
@@ -370,7 +364,6 @@ const ShellNotice: React.FC<{ notice: TourShellNotice }> = ({ notice }) => {
   );
 };
 
-/** Every step, the selected one open as its card; rows drag to reorder when the kind allows. */
 export const TourShellOutline: React.FC<{ adapter: TourShellAdapter }> = ({
   adapter,
 }) => {
@@ -385,7 +378,6 @@ export const TourShellOutline: React.FC<{ adapter: TourShellAdapter }> = ({
   const list = useRef<HTMLOListElement>(null);
   const dragging = useRef(false);
   const selectedId = steps[adapter.selected]?.id;
-  // Keeps the selected row in view inside the outline, never while a row drags or a field has focus.
   useEffect(() => {
     const ol = list.current;
     if (!ol || !selectedId || dragging.current) return;
@@ -466,7 +458,6 @@ export const TourShellOutline: React.FC<{ adapter: TourShellAdapter }> = ({
   );
 };
 
-/** A thin strip between rows that adds a message there; its label shows on hover, focus and touch and never takes clicks from the rows. */
 const MessageGap: React.FC<{ index: number; adapter: TourShellAdapter }> = ({
   index,
   adapter,

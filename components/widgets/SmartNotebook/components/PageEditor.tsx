@@ -22,7 +22,6 @@ import {
   useNotebookZoomGestures,
 } from '../useNotebookZoom';
 
-/** Normalized hotspot box, in fractions of the page's intrinsic size. */
 export interface NormalizedBox {
   xFrac: number;
   yFrac: number;
@@ -35,27 +34,14 @@ export interface LinkRequest {
   box: NormalizedBox;
 }
 
-/**
- * Emitted after a copy-paste or duplicate that produced new linked objects.
- * Lets the host persist a fresh NotebookObjectLink per clone (host owns the
- * `id` and `sourcePage`, which the editor doesn't know about).
- */
 export interface ClonedLinkInfo {
   newObjectId: string;
   targetPage: number;
   box: NormalizedBox;
 }
 
-/**
- * Imperative handle the host can hold via a ref, so the editor toolbar can
- * trigger selection-scoped actions (layer reordering, background change)
- * without lifting all of PageEditor's selection state up to the parent.
- * The handle is reassigned whenever the underlying callbacks change.
- */
 export interface PageEditorImperativeApi {
-  /** Re-order the current selection within the page's foreground group. */
   reorder: (direction: 'forward' | 'backward' | 'front' | 'back') => void;
-  /** Replace the page background with a solid color, pattern, or image. */
   setBackground: (background: PageBackgroundChange) => void;
 }
 
@@ -65,65 +51,25 @@ export type PageBackgroundChange =
   | { kind: 'image'; dataUrl: string };
 
 interface ClipboardEntry {
-  /** Serialized outerHTML of the copied SVG object. */
   svg: string;
-  /** Target page if the original was linked, else null. */
   targetPage: number | null;
 }
 
 interface PageEditorProps {
-  /** Raw page SVG text (from a parsed notebook page). */
   svg: string;
   className?: string;
-  /**
-   * Tool/color/width are controlled by the host (PageEditorOverlay) so the
-   * toolbar can live in the workspace chrome instead of floating over the
-   * canvas. Optional with safe defaults so the dev harness and unit tests
-   * can mount PageEditor directly without wiring a toolbar.
-   */
   tool?: Tool;
   penColor?: string;
   penWidth?: number;
-  /** Font size for new text objects dropped via the Text tool. */
   textSize?: number;
-  /** Hit-radius (in screen px) for the eraser tool. */
   eraserSize?: number;
-  /**
-   * Map of objectId → target page for hotspot links on the *current* page.
-   * Used so a Ctrl/Cmd+click on a linked object can follow its hyperlink
-   * directly without opening the picker.
-   */
   linkedObjectTargets?: Record<string, number>;
-  /** Notifies the host which objects are selected (id + kind); empty when none. */
   onSelectionChange?: (selection: EditableObjectInfo[]) => void;
-  /** Fires (with the cleaned, persistable SVG) after any edit. */
   onChange?: (svg: string) => void;
-  /**
-   * Fires when the user clicks the link FAB on a single selected object.
-   * The host opens its own target-page picker and persists the link.
-   * Box is the object's AABB in page-fractional coordinates, captured at
-   * click time so the workspace can record a hotspot without re-reading
-   * the SVG.
-   */
   onRequestLink?: (request: LinkRequest) => void;
-  /**
-   * Fires when the user Ctrl/Cmd+clicks a linked object. The host should
-   * navigate to the target page.
-   */
   onFollowLink?: (targetPage: number) => void;
-  /**
-   * Fires after a paste or duplicate that produced new linked objects.
-   * The host should persist one NotebookObjectLink per entry, generating
-   * the link id and using the current page as the sourcePage.
-   */
   onClonedLinks?: (clones: ClonedLinkInfo[]) => void;
-  /**
-   * Lets the host call imperative editor actions (layer reorder, background
-   * change). Populated on mount and kept in sync via an effect — null when
-   * the editor isn't mounted yet, e.g. while the page is still fetching.
-   */
   imperativeApiRef?: React.MutableRefObject<PageEditorImperativeApi | null>;
-  /** Zoom/pan model owned by the host so its toolbar can drive the controls. */
   zoom?: NotebookZoom;
 }
 
@@ -135,20 +81,13 @@ interface DragState {
   startX: number;
   startY: number;
   moved: boolean;
-  // group move: each selected object's matrix captured at drag start
   items?: { id: string; m0: DOMMatrix }[];
-  // single-object resize
   id?: string;
   m0?: DOMMatrix;
   anchor?: { x: number; y: number };
   startCorner?: { x: number; y: number };
-  // marquee: start corner in root-svg user space + the selection to union onto
   startUser?: { x: number; y: number };
   baseSelection?: string[];
-  // rotate: object center in root user space + initial pointer angle (deg).
-  // We rotate around the captured pivot rather than recomputing the AABB
-  // centre each frame so the object pivots about a stable point instead of
-  // drifting as the bounding box reshapes during rotation.
   pivot?: { x: number; y: number };
   startAngleDeg?: number;
 }
@@ -160,7 +99,6 @@ interface Box {
   maxY: number;
 }
 
-/** AABB overlap test (touch/intersect semantics) in a shared coordinate space. */
 const boxesIntersect = (a: Box, b: Box): boolean =>
   a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
 
@@ -200,18 +138,8 @@ const applyEditMatrix = (obj: Element, m: DOMMatrix): void => {
   obj.setAttribute('transform', `matrix(${matrixString(m)}) ${orig}`.trim());
 };
 
-// How far (screen px) to search around a click for a hard-to-hit object.
 const HIT_TOLERANCE_PX = 8;
 
-/**
- * Resolve the foreground object nearest a client point, within a small
- * tolerance. Used as a fallback when an exact click misses the painted
- * geometry — e.g. a thin line whose stroke is only a couple of pixels wide, or
- * the whitespace inside a text block's box. Each object's screen-space bounding
- * box is expanded by the tolerance; among those containing the point, the
- * closest (topmost on ties) wins. Returns null when the point is in open canvas
- * so a marquee can still start there.
- */
 const objectNearClient = (
   svgEl: SVGSVGElement,
   cx: number,
@@ -236,7 +164,6 @@ const objectNearClient = (
     const dx = Math.max(r.left - cx, 0, cx - r.right);
     const dy = Math.max(r.top - cy, 0, cy - r.bottom);
     const dist = Math.hypot(dx, dy);
-    // <= lets a later (higher z-order) object win ties, matching paint order.
     if (dist <= bestDist) {
       bestDist = dist;
       best = id;
@@ -258,11 +185,6 @@ const makeSelectionRect = (): SVGRectElement => {
 
 const transformedBox = (svgEl: SVGSVGElement, obj: SVGGraphicsElement): Box => {
   const b = obj.getBBox();
-  // Map the object's local geometry into the ROOT svg's user space — the space
-  // the overlay highlight rect lives in. Going through screen space (root⁻¹ ·
-  // obj) is correct regardless of any intermediate viewport, viewBox, or
-  // preserveAspectRatio between the object and the root. (obj.getCTM() targets
-  // the *nearest* viewport, which drifts off-center when SMART nests content.)
   const rootCtm = svgEl.getScreenCTM();
   const objCtm = obj.getScreenCTM();
   const ctm =
@@ -288,11 +210,6 @@ const transformedBox = (svgEl: SVGSVGElement, obj: SVGGraphicsElement): Box => {
   };
 };
 
-/**
- * SVG-native page editor (Tier 2). Select / move / resize / delete / duplicate
- * / re-type existing objects, AND draw new ink (pen, highlighter) or erase it —
- * all by editing the live SVG tree, preserving import fidelity.
- */
 export const PageEditor: React.FC<PageEditorProps> = ({
   svg,
   className,
@@ -310,13 +227,9 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   imperativeApiRef,
   zoom: zoomProp,
 }) => {
-  // Hosts pass a zoom in; the dev harness and unit tests mount bare, so fall
-  // back to a local model rather than making every call site wire one.
   const localZoom = useNotebookZoom('page-editor');
   const zoom = zoomProp ?? localZoom;
   const containerRef = useRef<HTMLDivElement | null>(null);
-  // True while the last pointer-down landed inside this editor — see the
-  // paste handler, which only claims Ctrl+V when the teacher is working here.
   const engagedRef = useRef(false);
   const svgHostRef = useRef<HTMLDivElement>(null);
   const zoomPanRef = useRef<{ x: number; y: number } | null>(null);
@@ -326,34 +239,19 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   const reducedMotion = usePrefersReducedMotion();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
-  // Group holding one highlight rect per selected object.
   const selGroupRef = useRef<SVGGElement | null>(null);
-  // Rubber-band rect drawn while marquee-selecting.
   const marqueeRef = useRef<SVGRectElement | null>(null);
   const handlesRef = useRef<Map<Corner, SVGRectElement>>(new Map());
-  // Rotation handle is a small group (stem + dot) drawn above the top-centre
-  // of the selection box. Stored separately from the corner handles because
-  // its geometry and pointer semantics are different (rotation, not resize).
   const rotateHandleRef = useRef<{
     group: SVGGElement;
     stem: SVGLineElement;
     dot: SVGCircleElement;
   } | null>(null);
-  // Link FAB: small circular badge offset from the bbox's top-right corner.
-  // Click (not drag) on this group calls onRequestLink so the host can show a
-  // target-page picker. Separate from corner / rotate handles because the
-  // interaction is a click, not a drag-and-update.
-  // For LINKED objects the chain FAB means "manage link" (change/remove);
-  // for UNLINKED objects it means "add link". A separate followHandleRef
-  // appears next to it on linked objects for the primary "jump" action.
   const linkHandleRef = useRef<{
     group: SVGGElement;
     bg: SVGCircleElement;
     icon: SVGPathElement;
   } | null>(null);
-  // Follow-link FAB: arrow icon, only visible when the selected object has a
-  // link. Clicking jumps to the target page via onFollowLink. Sits next to
-  // the chain FAB so the two together communicate "go" vs. "manage".
   const followHandleRef = useRef<{
     group: SVGGElement;
     bg: SVGCircleElement;
@@ -380,12 +278,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   onClonedLinksRef.current = onClonedLinks;
   const objectsRef = useRef<EditableObjectInfo[]>([]);
   const dragRef = useRef<DragState | null>(null);
-  // Active freehand stroke (pen/highlighter) and eraser session.
   const strokeRef = useRef<{ path: SVGPathElement; d: string } | null>(null);
   const erasedRef = useRef(false);
-  // Active shape (rect/circle/line/arrow) drag — captures the start point
-  // and a reference to the SVG element being shaped so pointermove can
-  // update its dimensions live. The wrapping <g> carries the editable id.
   const shapeRef = useRef<{
     tool: 'rect' | 'circle' | 'line' | 'arrow';
     wrapper: SVGGElement;
@@ -394,40 +288,14 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     startX: number;
     startY: number;
   } | null>(null);
-  // The exact SVG string we last emitted upstream via onChange. When the
-  // host's autosave round-trips that same content back to us (as the new
-  // `svg` prop) we recognize it and skip resetting the DOM — otherwise the
-  // mid-flight drag would be wiped when its own resize's autosave lands a
-  // moment later. Reference equality is enough because the host stores and
-  // returns the same string instance via editedSvgsRef.
   const lastEmittedSvgRef = useRef<string | null>(null);
-  // First-load baseline string used as the initial undo target — captured
-  // from the prop on mount so Cmd+Z from the very first edit restores the
-  // page as it was loaded.
   const initialSvgRef = useRef<string | null>(null);
-  // Per-page undo / redo stacks. Cleared automatically when the editor
-  // remounts on a page change (key={currentPage} in the host). Capped so
-  // a long session of editing doesn't pin large SVG strings forever.
-  // Heavy entries (e.g. a page with an embedded data: URL background) blow
-  // the budget at the normal depth, so anything above LARGE_ENTRY_BYTES
-  // tightens the cap to LARGE_ENTRY_UNDO_DEPTH to keep heap bounded.
   const MAX_UNDO_DEPTH = 50;
   const LARGE_ENTRY_BYTES = 500_000;
   const LARGE_ENTRY_UNDO_DEPTH = 5;
   const pastSvgStackRef = useRef<string[]>([]);
   const futureSvgStackRef = useRef<string[]>([]);
-  // Per-editor-instance clipboard. Scoped to this PageEditor so two notebook
-  // widgets don't share state and copied content can't leak across sign-out
-  // within the SPA. Survives page-navigation remounts because PageEditor's
-  // host keys on currentPage and re-creates this ref fresh per page.
   const clipboardRef = useRef<ClipboardEntry[]>([]);
-  // Timestamp of the last text-edit commit (blur or Enter). The pointerdown
-  // that triggered the blur ALSO fires this component's onPointerDown a
-  // moment later — by then React has flushed the setEditing(null) from the
-  // blur handler, so the text-tool branch sees a stale `editing=null` and
-  // would happily drop a second text at the click point. This timestamp
-  // lets that branch recognize "we just closed an editor; this click is
-  // the same click that did it" and bail out.
   const lastEditingCloseAtRef = useRef<number>(0);
 
   const onSelRef = useRef(onSelectionChange);
@@ -439,11 +307,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   onChangeRef.current = onChange;
 
-  // Mirror controlled tool props into refs so the pointer handlers always see
-  // the latest value at fire time. Assigning in render body is the project's
-  // documented escape hatch for ref mirroring (CLAUDE.md "useEffect is an
-  // escape hatch"). The selection-clear on tool change is handled below,
-  // after selectedIds state is declared.
   const toolRef = useRef(tool);
   const penColorRef = useRef(penColor);
   const penWidthRef = useRef(penWidth);
@@ -476,29 +339,10 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     isPlaceholder: boolean;
   } | null>(null);
 
-  // Synchronous cancel flag: set to true in the Escape keyDown handler
-  // BEFORE setEditing(null) so that the stale onBlur={applyTextEdit} closure
-  // can see it and bail out without persisting the discarded text.
-  // A ref is used (not state) because the write must be visible to the blur
-  // handler that fires in the same synchronous event-processing microtask —
-  // a queued state update would not be committed in time.
-  // Identical pattern to RandomGroups.GroupDropZone (PR #1965).
   const cancellingRef = useRef(false);
   // eslint-disable-next-line react-hooks/refs -- cancel flag cleared whenever an editor is open
   if (editing) cancellingRef.current = false;
 
-  // PageEditor is purely write-only after mount: it reads the `svg` prop
-  // exactly once (in the mount effect below) and never reacts to subsequent
-  // prop changes. The host's autosave feedback (Storage URL bouncing back
-  // through Firestore → editedSvgsRef → cachedSvg → svg prop) used to flow
-  // back in here as a "round-trip" we tried to defensively skip, but the
-  // skip was reference-equality based and fragile — any mismatch tore down
-  // the live DOM. One-way data flow is simpler and safer: the host can
-  // hold whatever it wants, the editor doesn't care.
-
-  // Drop any active selection when the host switches off the select tool —
-  // otherwise the highlight rect / handles would linger over a pen or
-  // eraser canvas.
   const [prevTool, setPrevTool] = useState(tool);
   if (tool !== prevTool) {
     setPrevTool(tool);
@@ -507,8 +351,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     }
   }
 
-  // Draw one highlight rect per selected object (reusing rect nodes to avoid
-  // DOM churn during drags). Resize handles appear only for a single selection.
   const renderSelection = useCallback((ids: string[]) => {
     const svgEl = svgRef.current;
     const group = selGroupRef.current;
@@ -568,9 +410,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       h.style.display = '';
     });
 
-    // Rotation handle: stem rises from the top edge midpoint, dot sits above.
-    // Stem length scales with the handle size so it stays proportional on
-    // zoom / viewport changes.
     if (rotateHandleRef.current) {
       const { group, stem: rStem, dot: rDot } = rotateHandleRef.current;
       const midX = (box.minX + box.maxX) / 2;
@@ -586,11 +425,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       group.style.display = '';
     }
 
-    // FAB layout: chain FAB ("manage/add link") sits closest to the bbox
-    // top-right corner. When the object is linked, a follow-link FAB (arrow
-    // icon) sits next to it as the primary "jump" action. We always position
-    // the chain FAB first; when linked, we shift it left and place the arrow
-    // FAB to its right (further out from the corner).
     const fabRadius = hs * 0.95;
     const layoutFab = (
       handle: {
@@ -605,8 +439,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       bg.setAttribute('cx', String(cx));
       bg.setAttribute('cy', String(cy));
       bg.setAttribute('r', String(fabRadius));
-      // Icon paths are authored in a 24×24 box; translate + scale to fit
-      // inside the badge with a small margin.
       const iconScale = (fabRadius * 1.3) / 24;
       icon.setAttribute(
         'transform',
@@ -621,7 +453,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     }
     if (followHandleRef.current) {
       if (isLinked) {
-        // Arrow FAB sits to the right of the chain FAB, sharing the same y.
         const followCx = box.maxX + fabRadius * 3.4;
         const followCy = box.minY - fabRadius * 1.1;
         layoutFab(followHandleRef.current, followCx, followCy);
@@ -634,12 +465,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   const emitChange = useCallback(() => {
     if (!svgRef.current) return;
     const serialized = exportEditedSvg(svgRef.current);
-    // Snapshot the baseline that was in effect BEFORE this edit so the
-    // user can Cmd+Z back to it. The very first emit uses the initial
-    // prop string (page-as-loaded) since lastEmittedSvgRef hasn't been
-    // populated by a previous emit yet. Identical strings are skipped
-    // so a no-op pointerup (e.g. drag below the threshold) doesn't fill
-    // the stack with duplicates.
     const previousBaseline = lastEmittedSvgRef.current ?? initialSvgRef.current;
     if (previousBaseline !== null && previousBaseline !== serialized) {
       pastSvgStackRef.current.push(previousBaseline);
@@ -650,23 +475,12 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       while (pastSvgStackRef.current.length > cap) {
         pastSvgStackRef.current.shift();
       }
-      // Any new edit invalidates the redo branch — user has committed
-      // to a different future from this point.
       futureSvgStackRef.current = [];
     }
     lastEmittedSvgRef.current = serialized;
     onChangeRef.current?.(serialized);
   }, []);
 
-  // Cmd+Z restores the SVG to the most recent past baseline. Cmd+Shift+Z
-  // replays the next future. Both rebuild the DOM directly via
-  // rebuildEditorDom — emitting and waiting for the prop round-trip
-  // would be skipped by the isOwnRoundTrip guard above. We dispatch
-  // through rebuildEditorDomRef rather than a direct closure over
-  // rebuildEditorDom because that callback is declared further down
-  // the file (its useCallback can't be moved without ferrying around
-  // 150 lines of overlay-creation code), and a const-ref pattern is
-  // the cleanest way to break the forward-reference cycle.
   const rebuildEditorDomRef = useRef<((svgString: string) => void) | null>(
     null
   );
@@ -698,11 +512,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     onChangeRef.current?.(next);
   }, []);
 
-  // Rebuild the editor DOM from a serialized SVG string. Owns all overlay
-  // creation (selection group, corner handles, rotate handle, link FABs,
-  // marquee). Pulled out of the mount effect so undo / redo can re-init
-  // the DOM directly without needing the host to push a new svg prop
-  // through (the autosave round-trip skip would block that path).
   const rebuildEditorDom = useCallback((svgString: string) => {
     const container = svgHostRef.current;
     if (!container) return;
@@ -750,10 +559,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       handlesRef.current.set(corner, h);
     }
 
-    // Rotation handle: a short vertical stem above the top edge of the
-    // bounding box, capped with a small circle. The whole group carries
-    // data-edit-handle="rotate" so pointer events on either the stem or
-    // the dot enter the rotate branch of handlePointerDown.
     const rotateGroup = document.createElementNS(SVG_NS, 'g');
     rotateGroup.setAttribute(EDIT_OVERLAY_ATTR, '1');
     rotateGroup.setAttribute(HANDLE_ATTR, 'rotate');
@@ -774,9 +579,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     el.appendChild(rotateGroup);
     rotateHandleRef.current = { group: rotateGroup, stem, dot };
 
-    // Link FAB — circular badge offset above-right of the selection box.
-    // Uses a tinted background + lucide "link" icon path so the affordance
-    // reads at a glance. Only ever appears for single selections.
     const linkGroup = document.createElementNS(SVG_NS, 'g');
     linkGroup.setAttribute(EDIT_OVERLAY_ATTR, '1');
     linkGroup.setAttribute(HANDLE_ATTR, 'link');
@@ -792,9 +594,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     linkBg.setAttribute('stroke-width', '1.5');
     linkBg.setAttribute('vector-effect', 'non-scaling-stroke');
     linkGroup.appendChild(linkBg);
-    // Compact link-chain path (lucide "link" mark, simplified for small sizes).
-    // The transform attribute is set in renderSelection so it scales to fit
-    // the badge regardless of zoom.
     const linkIcon = document.createElementNS(SVG_NS, 'path');
     linkIcon.setAttribute(
       'd',
@@ -811,9 +610,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     el.appendChild(linkGroup);
     linkHandleRef.current = { group: linkGroup, bg: linkBg, icon: linkIcon };
 
-    // Follow-link FAB — arrow icon, emerald background so it visually
-    // separates from the chain "manage" FAB. Only shown when the selected
-    // object has a link; clicking jumps to the target page.
     const followGroup = document.createElementNS(SVG_NS, 'g');
     followGroup.setAttribute(EDIT_OVERLAY_ATTR, '1');
     followGroup.setAttribute(HANDLE_ATTR, 'follow-link');
@@ -825,7 +621,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     followBg.setAttribute('stroke-width', '1.5');
     followBg.setAttribute('vector-effect', 'non-scaling-stroke');
     followGroup.appendChild(followBg);
-    // Right-arrow path (lucide "arrow-right"), authored in a 24×24 box.
     const followIcon = document.createElementNS(SVG_NS, 'path');
     followIcon.setAttribute('d', 'M5 12h14M13 5l7 7-7 7');
     followIcon.setAttribute('fill', 'none');
@@ -859,11 +654,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   rebuildEditorDomRef.current = rebuildEditorDom;
 
-  // Mount-once initialization. Runs exactly when this PageEditor instance
-  // first appears (or remounts via a key change — currentPage is the host's
-  // key, so page navigation and notebook switches naturally trigger a fresh
-  // mount). Subsequent `svg` prop changes are intentionally ignored: the
-  // editor owns its own DOM state from here on and only writes upstream.
   useEffect(() => {
     rebuildEditorDom(svg);
     initialSvgRef.current = svg;
@@ -885,10 +675,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     // or disappears without needing to re-select the object.
   }, [selectedIds, renderSelection, linkedObjectTargets]);
 
-  // Compute a NormalizedBox in page-fraction coordinates from a freshly
-  // appended clone. Used by both duplicate and paste to construct the new
-  // link hotspot. Returns null if the viewBox is degenerate (treat the clone
-  // as un-linkable in that case rather than persisting bogus coordinates).
   const normalizedBoxFor = useCallback(
     (svgEl: SVGSVGElement, obj: SVGGraphicsElement): NormalizedBox | null => {
       const vb = svgEl.viewBox.baseVal;
@@ -925,9 +711,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       fg.appendChild(clone);
       applyEditMatrix(clone, new DOMMatrix().translateSelf(20, 20));
       newIds.push(newId);
-      // Carry the link forward so duplicates of a linked object are also
-      // linked. Compute the hotspot from the post-translate position so the
-      // link follows the duplicate to its offset location.
       const targetPage = linkMap[id];
       if (targetPage !== undefined) {
         const box = normalizedBoxFor(svgEl, clone);
@@ -959,9 +742,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     if (entries.length > 0) clipboardRef.current = entries;
   }, [selectedIds]);
 
-  // Insert a freshly built SVG element into the page foreground as a new
-  // editable object. Used by image / text paste from the OS clipboard.
-  // Returns the new edit id, or null if there's no live svg / foreground.
   const insertNewObject = useCallback(
     (innerEl: SVGElement): string | null => {
       const svgEl = svgRef.current;
@@ -982,10 +762,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     [emitChange]
   );
 
-  // Paste an OS-clipboard image. Reads the file as a base64 data URL so the
-  // SVG is self-contained (no Storage upload needed). We probe natural
-  // dimensions first so the image lands at its real aspect ratio, capped to
-  // ~half the page so a 4K screenshot doesn't dwarf the slide.
   const pasteImageFile = useCallback(
     (file: File) => {
       const svgEl = svgRef.current;
@@ -1010,9 +786,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           const y = (vb?.y ?? 0) + (pageH - h) / 2;
           const img = document.createElementNS(SVG_NS, 'image');
           img.setAttribute('href', dataUrl);
-          // Both the xlink:href and href attrs are recognized by SVG 2 /
-          // SVG 1.1 viewers respectively. Setting both keeps older renderers
-          // happy (e.g. some Firefox versions still favor xlink).
           img.setAttributeNS(
             'http://www.w3.org/1999/xlink',
             'xlink:href',
@@ -1032,9 +805,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     [insertNewObject]
   );
 
-  // Paste OS-clipboard text. Multi-line strings split into <tspan> rows so
-  // line breaks survive the round-trip; dblclick on the resulting object
-  // opens the existing text editor for follow-up edits.
   const pasteTextString = useCallback(
     (text: string) => {
       const svgEl = svgRef.current;
@@ -1070,10 +840,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     if (!svgEl || clipboardRef.current.length === 0) return;
     const fg = findForeground(svgEl);
     if (!fg) return;
-    // Parse via a temporary SVG host so each clipboard entry deserializes
-    // back into a real Element with the correct SVG namespace; appending
-    // the parsed node directly into the live foreground would otherwise
-    // miss the namespace and silently render nothing.
     const parser = new DOMParser();
     const newIds: string[] = [];
     const newLinks: ClonedLinkInfo[] = [];
@@ -1088,9 +854,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       const clone = sourceEl.cloneNode(true) as SVGGraphicsElement;
       const newId = `obj-paste-${crypto.randomUUID()}`;
       clone.setAttribute('data-edit-id', newId);
-      // Reset edit-bookkeeping so the pasted object starts fresh: its
-      // original transform becomes the new baseline, with no leftover
-      // edit-matrix from prior moves on the source page.
       clone.setAttribute(
         ORIG_TRANSFORM_ATTR,
         clone.getAttribute('transform') ?? ''
@@ -1117,12 +880,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     if (newLinks.length > 0) onClonedLinksRef.current?.(newLinks);
   }, [emitChange, normalizedBoxFor]);
 
-  // Layer ordering: SVG paint order is sibling order in the foreground group,
-  // so reordering data-edit-id'd children IS the z-order. Bring-forward /
-  // send-backward swap with the adjacent sibling; to-front / to-back move
-  // to the edge. Iteration direction matters for multi-select: when moving
-  // forward, iterate selection in REVERSE document order so each swap doesn't
-  // bump the next selected sibling out of place; mirrored for backward.
   const reorderSelected = useCallback(
     (direction: 'forward' | 'backward' | 'front' | 'back') => {
       const svgEl = svgRef.current;
@@ -1130,8 +887,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       const fg = findForeground(svgEl);
       if (!fg) return;
       const selectedSet = new Set(selectedIds);
-      // Snapshot the current sibling order so we can iterate stably even
-      // as we mutate fg's children below.
       const orderedSelected = Array.from(fg.children)
         .filter((c) => selectedSet.has(c.getAttribute('data-edit-id') ?? ''))
         .map((c) => c as SVGGraphicsElement);
@@ -1139,8 +894,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       if (direction === 'front') {
         for (const obj of orderedSelected) fg.appendChild(obj);
       } else if (direction === 'back') {
-        // Reverse so the first-selected ends up frontmost among the moved
-        // group, matching how "send to back" works in design tools.
         for (let i = orderedSelected.length - 1; i >= 0; i--) {
           const obj = orderedSelected[i];
           if (obj !== fg.firstChild) {
@@ -1175,13 +928,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     [selectedIds, emitChange]
   );
 
-  // Replace the page background with a solid color, repeating pattern, or
-  // uploaded image. Finds the existing g.background group (every imported
-  // .notebook/.spartnb page has one); if it's missing, we synthesize one
-  // and insert before the foreground so it paints behind editable objects.
-  // Pattern definitions are pushed into the page's <defs> so the bg rect
-  // can reference them by id; existing pattern defs with our prefix are
-  // cleaned up first to avoid orphans piling up across rounds of changes.
   const setBackground = useCallback(
     (change: PageBackgroundChange) => {
       const svgEl = svgRef.current;
@@ -1191,8 +937,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       const h = vb && vb.height > 0 ? vb.height : 750;
       const x = vb?.x ?? 0;
       const y = vb?.y ?? 0;
-      // Find or create the background group, positioned BEFORE the
-      // foreground so it paints behind editable content.
       let bg = svgEl.querySelector<SVGGElement>(
         'g.background, g[class~="background"]'
       );
@@ -1204,8 +948,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         else svgEl.appendChild(bg);
       }
       while (bg.firstChild) bg.removeChild(bg.firstChild);
-      // Clean up any previously-injected pattern definitions so old ones
-      // don't accumulate when the teacher cycles through patterns.
       svgEl
         .querySelectorAll('defs [id^="spartboard-bg-"]')
         .forEach((n) => n.remove());
@@ -1219,7 +961,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         rect.setAttribute('fill', change.color);
         bg.appendChild(rect);
       } else if (change.kind === 'pattern') {
-        // Ensure a <defs> exists at the root for the pattern reference.
         let defs = svgEl.querySelector('defs');
         if (!defs) {
           defs = document.createElementNS(SVG_NS, 'defs');
@@ -1249,7 +990,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           path.setAttribute('stroke-width', '1');
           pattern.appendChild(path);
         } else {
-          // dots
           const dot = document.createElementNS(SVG_NS, 'circle');
           dot.setAttribute('cx', String(cellSize / 2));
           dot.setAttribute('cy', String(cellSize / 2));
@@ -1258,8 +998,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           pattern.appendChild(dot);
         }
         defs.appendChild(pattern);
-        // Two rects: solid base color so the pattern reads against
-        // whatever the teacher picked, then the pattern overlay.
         const base = document.createElementNS(SVG_NS, 'rect');
         base.setAttribute('x', String(x));
         base.setAttribute('y', String(y));
@@ -1275,8 +1013,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         overlay.setAttribute('fill', `url(#${patternId})`);
         bg.appendChild(overlay);
       } else {
-        // image — embed the data URL directly so the page SVG remains
-        // self-contained (no Storage upload needed).
         const img = document.createElementNS(SVG_NS, 'image');
         img.setAttribute('href', change.dataUrl);
         img.setAttributeNS(
@@ -1296,9 +1032,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     [emitChange]
   );
 
-  // Publish the imperative handle so the host can drive layer-order and
-  // background changes from its toolbar. Re-runs whenever the underlying
-  // callbacks change so the handle always points at the latest closures.
   useEffect(() => {
     if (!imperativeApiRef) return;
     imperativeApiRef.current = {
@@ -1313,16 +1046,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (editing) return;
-      // Same window-capture reach as the paste handler below, so the same
-      // engagement gate: undo/redo consume the event whether or not anything
-      // is selected, which let a notebook on a background board swallow the
-      // active board's Ctrl+Z — and Delete, once that notebook held a
-      // selection, remove objects the teacher could not see.
       if (!engagedRef.current) return;
       if (isEditableTarget(e.target)) return;
-      // Undo / Redo land in their own branch so they fire whether or not
-      // anything is selected — the prior emit might've been a paste with
-      // selection still active, or a tool-mode action with no selection.
       if (
         (e.metaKey || e.ctrlKey) &&
         !e.altKey &&
@@ -1334,7 +1059,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         else undo();
         return;
       }
-      // Cmd+Y as the alternate redo binding (Windows convention).
       if ((e.metaKey || e.ctrlKey) && (e.key === 'y' || e.key === 'Y')) {
         e.preventDefault();
         e.stopPropagation();
@@ -1347,10 +1071,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       }
       if (selectedIds.length === 0) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        // Consume the event before it reaches the widget root — DraggableWindow
-        // also treats Delete as "remove this widget". This listener is in the
-        // capture phase (see below) so stopPropagation here actually beats
-        // React's root onKeyDown, which a window *bubble* listener cannot.
         e.preventDefault();
         e.stopPropagation();
         const svgEl = svgRef.current;
@@ -1377,20 +1097,15 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         e.stopPropagation();
         copySelected();
       } else if ((e.metaKey || e.ctrlKey) && e.key === ']') {
-        // Cmd+] / Ctrl+] — bring forward one layer.
-        // With Shift: bring all the way to the front.
         e.preventDefault();
         e.stopPropagation();
         reorderSelected(e.shiftKey ? 'front' : 'forward');
       } else if ((e.metaKey || e.ctrlKey) && e.key === '[') {
-        // Cmd+[ / Ctrl+[ — send backward one layer (Shift = to the back).
         e.preventDefault();
         e.stopPropagation();
         reorderSelected(e.shiftKey ? 'back' : 'backward');
       }
     };
-    // Capture phase: the window listener fires before React's root onKeyDown,
-    // so we can stop a selection-delete from also deleting the host widget.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [
@@ -1404,23 +1119,11 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     redo,
   ]);
 
-  // Tracks whether the teacher is working in this editor. Capture phase so a
-  // child that stops propagation can't leave the flag stale, and document-wide
-  // so a click anywhere else — another widget, the dock, a board switch —
-  // hands Ctrl+V back to the board. `focusin` covers reaching the canvas by
-  // Tab: it carries tabIndex={0}, so a pointer-only gate would lock a
-  // keyboard-only teacher out of pasting.
   useEffect(() => {
-    // Scope to the whole widget, not just the canvas, so picking a tool from
-    // the toolbar above it still counts as working in the notebook.
     const widgetScope = (): Element | null => {
       const container = containerRef.current;
       return container?.closest('[data-widget-id]') ?? container;
     };
-    // Seed from focus. The overlay keys this component on the page number, so
-    // turning a page remounts it and would otherwise drop the engagement the
-    // teacher had — she clicks Next (focusing a control inside the widget),
-    // lands on a blank page and pastes.
     const scopeAtMount = widgetScope();
     engagedRef.current =
       !!scopeAtMount && scopeAtMount.contains(document.activeElement);
@@ -1436,23 +1139,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     };
   }, []);
 
-  // Paste handler — runs on the native `paste` event so the browser
-  // populates clipboardData with whatever the OS clipboard has. Priority:
-  //   1. If the in-app clipboard has objects (a Cmd+C happened inside this
-  //      editor), paste those — most teachers Cmd+C → Cmd+V to duplicate
-  //      across pages and expect THEIR copy to win over whatever the OS
-  //      clipboard might also have lying around.
-  //   2. Image data on the OS clipboard → SVG <image> (screenshots).
-  //   3. Plain-text data on the OS clipboard → SVG <text>.
-  // The listener is on window so it fires without the canvas being a
-  // focused editable target; we early-return when editing a text node so
-  // a paste inside the textarea behaves natively.
-  //
-  // It also only claims the paste while the teacher is working in this
-  // editor (`engaged`). The listener is on window and consumes any plain
-  // text, so without that gate a notebook sitting on a board swallowed the
-  // Dock's smart paste — including from a board the teacher had switched
-  // away from, since the two most recent boards stay mounted.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if (editing) return;
@@ -1460,15 +1146,10 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       if (isEditableTarget(e.target)) return;
       const svgEl = svgRef.current;
       if (!svgEl) return;
-      // A dialog over the page, like Page background, takes its own paste.
       const dialogs = document.querySelectorAll(
         '[role="dialog"][aria-modal="true"]'
       );
       if (Array.from(dialogs).some((d) => !d.contains(svgEl))) return;
-      // In-app clipboard wins. Cross-page object copy/paste is the dominant
-      // editor workflow; falling through to the OS clipboard first meant a
-      // stale screenshot in the OS clipboard would silently override the
-      // teacher's just-issued Cmd+C in the notebook.
       if (clipboardRef.current.length > 0) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1502,18 +1183,9 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     return () => window.removeEventListener('paste', onPaste, true);
   }, [editing, pasteFromClipboard, pasteImageFile, pasteTextString]);
 
-  // When a text edit opens, focus the field and put the caret at the end —
-  // editing usually means appending, so starting at the far left is annoying.
-  // Keyed on the edited id so re-clicking mid-text within a session isn't reset.
   useEffect(() => {
     const ta = textareaRef.current;
     if (!editing || !ta) return;
-    // Defer focus by one animation frame. When the editor opens via the
-    // text-tool drop, the SAME pointerdown event is still in flight —
-    // calling focus() synchronously can race with the pointer-up landing
-    // on the canvas (which steals focus back to document.body in some
-    // browsers). One rAF lets the pointer event settle before we grab
-    // focus; the textarea is already in the DOM by render-commit time.
     const id = requestAnimationFrame(() => {
       ta.focus();
       const end = ta.value.length;
@@ -1523,7 +1195,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id]);
 
-  // ---- coordinate helpers -------------------------------------------------
   const toUserDelta = (cdx: number, cdy: number) => {
     const ctm = svgRef.current?.getScreenCTM();
     if (!ctm) return { ux: cdx, uy: cdy };
@@ -1531,7 +1202,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     return { ux: inv.a * cdx + inv.c * cdy, uy: inv.b * cdx + inv.d * cdy };
   };
 
-  // Client point -> root-svg user space (where selection overlays live).
   const toRootUser = (cx: number, cy: number): { x: number; y: number } => {
     const ctm = svgRef.current?.getScreenCTM();
     if (!ctm) return { x: cx, y: cy };
@@ -1542,7 +1212,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     };
   };
 
-  // Client point -> foreground-local coordinates (where new ink is appended).
   const toForegroundPoint = (cx: number, cy: number) => {
     const svgEl = svgRef.current;
     const base = svgEl ? (findForeground(svgEl) ?? svgEl) : null;
@@ -1555,22 +1224,14 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     };
   };
 
-  // ---- text editing -------------------------------------------------------
   const handleDoubleClick = (e: React.MouseEvent) => {
     if (tool !== 'select') return;
     const svgEl = svgRef.current;
     const container = containerRef.current;
     if (!svgEl || !container) return;
-    // Pointer capture (set on pointer-down to enable dragging) retargets this
-    // dblclick to the container, so e.target points outside the SVG. Hit-test
-    // by coordinates instead to find the object actually under the cursor.
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const id = hit ? objectIdForTarget(svgEl, hit) : null;
     if (!id) return;
-    // Open the text editor for any object that carries editable text runs —
-    // SMART often wraps a text block in a <g>, which classifies as a group, so
-    // gating on kind === 'text' would miss it. getTextLeaves finds the runs
-    // wherever they live, matching what read/writeTextLines operate on.
     const obj = findObjectById(svgEl, id);
     if (!obj || getTextLeaves(obj).length === 0) return;
     const c = container.getBoundingClientRect();
@@ -1590,8 +1251,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   };
 
   const applyTextEdit = () => {
-    // If the user pressed Escape just before this blur fired, bail out so
-    // the stale closure doesn't persist text the user intended to discard.
     if (cancellingRef.current) {
       cancellingRef.current = false;
       setEditing(null);
@@ -1611,26 +1270,18 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       }
       emitChange();
     }
-    // Stamp the close so the click that triggered this blur doesn't ALSO
-    // drop a new text in the text-tool branch — see the ref's docstring.
     lastEditingCloseAtRef.current = Date.now();
     setEditing(null);
   };
 
-  // ---- ink helpers --------------------------------------------------------
   const eraseAt = (cx: number, cy: number) => {
     const svgEl = svgRef.current;
     if (!svgEl) return;
-    // Eraser size is a screen-space radius. We sample the center plus
-    // eight points on the radius circle (cardinal + ordinal); any ink
-    // object hit by any of those points is removed. Cheap and good
-    // enough for whiteboard-style erasing — the radius is the visible
-    // cursor diameter so users get what they see.
     const radius = Math.max(0, eraserSizeRef.current / 2);
     const samples: Array<[number, number]> = [[cx, cy]];
     if (radius > 0) {
       const r = radius;
-      const d = r * 0.7071; // cos/sin 45deg
+      const d = r * 0.7071;
       samples.push(
         [cx + r, cy],
         [cx - r, cy],
@@ -1647,11 +1298,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       const target = document.elementFromPoint(sx, sy);
       if (!target) continue;
       const id = objectIdForTarget(svgEl, target);
-      // Eraser removes anything it touches (ink, text, shapes, images).
-      // The earlier ink-only restriction surprised teachers who expected
-      // it to behave like the SMART Notebook eraser — wipe whatever is
-      // under the cursor. They can still undo (Cmd+Z) if they erase
-      // something on purpose.
       if (id) hitIds.add(id);
     }
     if (hitIds.size === 0) return;
@@ -1662,9 +1308,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     erasedRef.current = true;
   };
 
-  // ---- pointer handlers ---------------------------------------------------
   const handlePointerDown = (e: React.PointerEvent) => {
-    // Space-drag / middle-drag pans before any tool sees the pointer.
     if (zoom.isZoomed && (e.button === 1 || spaceDownRef.current)) {
       e.preventDefault();
       zoomPanRef.current = { x: e.clientX, y: e.clientY };
@@ -1708,17 +1352,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     }
 
     if (t === 'text') {
-      // Suppress text-drop if we just closed a text editor in this same
-      // click sequence. Without this, the pointerdown that blurred the
-      // textarea ALSO ends up here with `editing` already cleared
-      // (React's setEditing(null) from onBlur committed between the
-      // blur and the pointerdown), and we'd drop a stray second text
-      // at the click location.
       if (Date.now() - lastEditingCloseAtRef.current < 250) return;
-      // If the user clicked an existing text object, open it for editing
-      // instead of dropping another text on top — matches the dblclick
-      // behavior and gives them a sane "click to edit" affordance while
-      // the text tool is active.
       const hitId =
         objectIdForTarget(svgEl, e.target as Element) ??
         objectNearClient(svgEl, e.clientX, e.clientY);
@@ -1745,17 +1379,11 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           return;
         }
       }
-      // Empty canvas — drop a new text object at the click point and
-      // immediately open the inline editor. Color follows pen-color so
-      // the active palette acts as a "current text color" too.
       const fg = findForeground(svgEl);
       if (!fg) return;
       const vb = svgEl.viewBox.baseVal;
       const pageH = vb && vb.height > 0 ? vb.height : 750;
       const p = toForegroundPoint(e.clientX, e.clientY);
-      // textSize is expressed in screen px (what the toolbar slider shows);
-      // convert it to user-space units so the rendered text matches the
-      // chosen size regardless of how the page SVG is zoomed.
       const ctm = svgEl.getScreenCTM();
       const userScale = ctm ? 1 / Math.abs(ctm.a) : pageH / 750;
       const fontSize = Math.max(8, textSizeRef.current) * userScale;
@@ -1769,16 +1397,11 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       textEl.setAttribute('font-family', 'sans-serif');
       textEl.setAttribute('font-size', String(fontSize));
       textEl.setAttribute('fill', penColorRef.current);
-      // Placeholder so the empty object is visible until the user types.
-      // Replaced when the editor commits; removed (along with the wrapper)
-      // if the user escapes or blurs without typing.
       const placeholder = 'Text';
       textEl.textContent = placeholder;
       wrapper.appendChild(textEl);
       fg.appendChild(wrapper);
       objectsRef.current = ensureObjectIds(svgEl);
-      // Open the inline text editor over the new element so the user can
-      // type immediately without an extra dblclick.
       const container = containerRef.current;
       if (container) {
         const c = container.getBoundingClientRect();
@@ -1821,9 +1444,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         shape.setAttribute('stroke', color);
         shape.setAttribute('stroke-width', String(width));
       } else if (t === 'circle') {
-        // Authored as an ellipse so width and height can differ — matches
-        // the "drag a bounding box" gesture more naturally than a perfect
-        // circle would. Holding shift could constrain it later.
         shape = document.createElementNS(SVG_NS, 'ellipse');
         shape.setAttribute('cx', String(p.x));
         shape.setAttribute('cy', String(p.y));
@@ -1833,8 +1453,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         shape.setAttribute('stroke', color);
         shape.setAttribute('stroke-width', String(width));
       } else {
-        // line or arrow — line element does the bulk; arrow adds a polygon
-        // head whose orientation is recomputed each pointermove.
         shape = document.createElementNS(SVG_NS, 'line');
         shape.setAttribute('x1', String(p.x));
         shape.setAttribute('y1', String(p.y));
@@ -1864,11 +1482,7 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       return;
     }
 
-    // select / move / resize / rotate
     const target = e.target as Element;
-    // Walk up to the nearest [data-edit-handle] ancestor — corner rects ARE
-    // the handle itself, but the rotation handle is a <g> with child <line>
-    // / <circle>, so an exact-target lookup would miss it.
     const handleEl = target.closest(`[${HANDLE_ATTR}]`);
     const handle = handleEl?.getAttribute(HANDLE_ATTR) ?? null;
 
@@ -1878,26 +1492,15 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         e.preventDefault();
         onFollowLinkRef.current?.(targetPage);
       }
-      // Click only — do not start a drag.
       return;
     }
 
     if (handle === 'link' && selectedIds.length === 1) {
-      // Stop the native event from bubbling to document. Otherwise the same
-      // pointerdown that mounts the LinkTargetPicker also fires
-      // useClickOutside's document listener (the picker's effect attaches it
-      // synchronously on mount, before this native event finishes bubbling),
-      // which then dismisses the picker as a "click outside". Both calls are
-      // required: React's stopPropagation only halts synthetic dispatch, while
-      // the native call halts the addEventListener-based listener at document.
       e.stopPropagation();
       e.nativeEvent.stopPropagation();
       const obj = findObjectById(svgEl, selectedIds[0]);
       if (!obj) return;
       const vb = svgEl.viewBox.baseVal;
-      // Need a populated viewBox to map AABB → normalized hotspot. Every
-      // page SVG gets one via prepareEditableSvg, so a missing/zero viewBox
-      // would be a real bug rather than an expected miss.
       if (vb && vb.width > 0 && vb.height > 0) {
         const box = transformedBox(svgEl, obj);
         onRequestLinkRef.current?.({
@@ -1910,7 +1513,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           },
         });
       }
-      // Click only — do not start a drag.
       return;
     }
 
@@ -1918,9 +1520,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       const obj = findObjectById(svgEl, selectedIds[0]);
       if (!obj) return;
       const box = transformedBox(svgEl, obj);
-      // Pivot is the AABB centre captured at drag start. We hold it fixed
-      // for the duration of the gesture so the object rotates around the
-      // same point even as the AABB reshapes.
       const pivot = {
         x: (box.minX + box.maxX) / 2,
         y: (box.minY + box.maxY) / 2,
@@ -1977,9 +1576,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       objectIdForTarget(svgEl, target) ??
       objectNearClient(svgEl, e.clientX, e.clientY);
 
-    // Modifier-click on a linked object follows its hyperlink directly,
-    // mirroring the present-mode hotspot behavior. Cmd on macOS, Ctrl
-    // everywhere else; we accept either so muscle memory works on any platform.
     if (id && (e.metaKey || e.ctrlKey)) {
       const targetPage = linkedObjectTargetsRef.current?.[id];
       if (targetPage !== undefined) {
@@ -1989,8 +1585,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       }
     }
 
-    // Empty canvas: begin a marquee (rubber-band) selection. Shift unions onto
-    // the current selection; otherwise the selection clears as the drag starts.
     if (!id) {
       dragRef.current = {
         mode: 'marquee',
@@ -2005,8 +1599,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       return;
     }
 
-    // Clicked an object. Shift toggles it in/out of the selection; a plain click
-    // on an unselected object replaces the selection.
     const nextSelection = e.shiftKey
       ? selectedIds.includes(id)
         ? selectedIds.filter((s) => s !== id)
@@ -2016,7 +1608,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         : [id];
     setSelectedIds(nextSelection);
 
-    // Don't start a move when a shift-click just deselected the pressed object.
     if (!nextSelection.includes(id)) return;
     const items = nextSelection
       .map((sid) => {
@@ -2041,7 +1632,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       zoomPanRef.current = { x: e.clientX, y: e.clientY };
       return;
     }
-    // Freehand drawing.
     const stroke = strokeRef.current;
     if (stroke) {
       const p = toForegroundPoint(e.clientX, e.clientY);
@@ -2054,10 +1644,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       return;
     }
 
-    // Shape drag — update the in-flight rect/ellipse/line dimensions on
-    // each pointermove. Negative widths/heights are flipped so dragging
-    // up-and-left still produces a positive-sized rect that selects + edits
-    // sanely afterward.
     const shape = shapeRef.current;
     if (shape) {
       const p = toForegroundPoint(e.clientX, e.clientY);
@@ -2079,20 +1665,15 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         el.setAttribute('rx', String(rx));
         el.setAttribute('ry', String(ry));
       } else {
-        // line or arrow
         el.setAttribute('x2', String(p.x));
         el.setAttribute('y2', String(p.y));
         if (arrowhead) {
           const angle = Math.atan2(p.y - startY, p.x - startX);
-          // Arrowhead size grows with stroke width so it stays proportional
-          // to the line's visual weight.
           const headLen = Math.max(
             12,
             Number(el.getAttribute('stroke-width') ?? 2) * 4
           );
           const headWidth = headLen * 0.6;
-          // Three points: tip at the line end, two base corners flared
-          // back along the line direction by (cos±sin) rotation.
           const tipX = p.x;
           const tipY = p.y;
           const baseX = p.x - headLen * Math.cos(angle);
@@ -2118,7 +1699,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     if (!drag.moved && Math.hypot(cdx, cdy) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
 
-    // Marquee: just size the rubber-band rect; hits are resolved on pointer-up.
     if (drag.mode === 'marquee') {
       const marquee = marqueeRef.current;
       const start = drag.startUser;
@@ -2190,8 +1770,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
         Math.atan2(userPt.y - drag.pivot.y, userPt.x - drag.pivot.x) *
         (180 / Math.PI);
       const deltaDeg = currentAngle - drag.startAngleDeg;
-      // Rotation around the captured pivot: translate→rotate→translate-back,
-      // then composed with the object's pre-drag matrix.
       const r = new DOMMatrix()
         .translateSelf(drag.pivot.x, drag.pivot.y)
         .rotateSelf(deltaDeg)
@@ -2212,14 +1790,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       }
       return;
     }
-    // releasePointerCapture throws NotFoundError when no active capture
-    // exists for this pointerId — and optional chaining short-circuits on
-    // null but does NOT swallow exceptions. Without this guard the throw
-    // aborts the rest of this handler (including `dragRef.current = null`)
-    // and the dragged object stays stuck to the cursor on every subsequent
-    // pointermove. Implicit capture can be released by browser-side
-    // pointercancel or by React reconciliation that briefly detaches the
-    // captured element, so we have to assume it may already be gone.
     try {
       containerRef.current?.releasePointerCapture(e.pointerId);
     } catch (err) {
@@ -2235,9 +1805,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
       emitChange();
       return;
     }
-    // Shape commit. Tiny drags (< 5px in both axes) are treated as
-    // accidental clicks and remove the placeholder shape instead of
-    // dropping a zero-size object that's annoying to select afterward.
     const shape = shapeRef.current;
     if (shape) {
       const svgEl = svgRef.current;
@@ -2300,7 +1867,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
 
   useNotebookZoomGestures(zoom);
 
-  // Space is the pan modifier while zoomed (kept out of text editing).
   useEffect(() => {
     const setSpace = (down: boolean) => {
       spaceDownRef.current = down;
@@ -2332,11 +1898,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           : 'default';
 
   return (
-    // data-no-drag opts this subtree out of DraggableWindow's drag-surface
-    // (DRAG_BLOCKING_SELECTOR). Without it, every pointerdown on an object —
-    // select, marquee, pen, eraser — also starts a widget drag, which fights
-    // with the editor's own setPointerCapture and leaves objects feeling
-    // "stuck" because both gestures are active at once.
     <div
       data-no-drag="true"
       className={`relative h-full w-full ${className ?? ''}`}
@@ -2381,10 +1942,6 @@ export const PageEditor: React.FC<PageEditorProps> = ({
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.preventDefault();
-              // Signal applyTextEdit (via onBlur) to bail out. This ref write
-              // is synchronous and is therefore visible to the blur handler
-              // that fires in the same microtask before React commits the
-              // setEditing(null) state update below.
               cancellingRef.current = true;
               if (
                 editing &&

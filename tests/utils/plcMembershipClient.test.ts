@@ -1,4 +1,3 @@
-// The client wrapper for plcMembershipV1 maps server refusal reasons to the messages the UI already showed.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { httpsCallable } from 'firebase/functions';
 import {

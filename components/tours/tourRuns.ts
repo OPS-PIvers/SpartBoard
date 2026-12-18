@@ -15,7 +15,6 @@ export * from './tourRunLog';
 const runsRef = (setId: string) =>
   collection(db, GL_TOURS_COLLECTION, setId, 'runs');
 
-/** Every teacher's latest run of a tour; admins only. */
 export async function loadTourRuns(setId: string): Promise<TourRun[]> {
   if (!isConfigured) return [];
   const snap = await getDocs(runsRef(setId));
@@ -28,7 +27,6 @@ export async function loadTourRuns(setId: string): Promise<TourRun[]> {
 export const writeTourRun = (setId: string, uid: string, run: TourRun) =>
   isConfigured ? setDoc(doc(runsRef(setId), uid), run) : Promise.resolve();
 
-/** Records one run to Firestore: writes at start, at most once per interval while running, and at the end. */
 export const startTourRunLog = (
   setId: string,
   uid: string,

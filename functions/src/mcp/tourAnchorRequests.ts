@@ -1,4 +1,3 @@
-// Admin-only tools that ask the tour-anchor-mapper routine to tag controls before any step uses them.
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -38,7 +37,6 @@ export type RequestOutcome =
   | { kind: 'exists'; anchor: string }
   | { kind: 'request'; fingerprint: string; context: Record<string, unknown> };
 
-/** Validates one control and returns its settings anchor, or the queue item to create. */
 export function planControlRequest(
   c: AnchorRequestInput,
   at: string
@@ -86,9 +84,7 @@ interface QueueData {
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 
-/** What Claude sees for a queue item: ready once this build knows the anchor the routine tagged. */
 export function requestStatus(data: QueueData) {
-  // Ignore the status gate: a rebound item's anchor is still the right ref.
   const ref = readyAnchorRef({ ...data, status: 'pr-open' });
   const anchorId = str(data.anchorId);
   const known = !!anchorId && KNOWN_ANCHORS.has(anchorId.split(/[:#]/)[0]);
@@ -156,7 +152,6 @@ export function registerAnchorRequestTools(
         const fresh = [...wanted.values()].filter(
           (p) => !stored.has(p.fingerprint)
         );
-        // A control a saved step already queued joins the list without changing its item.
         const adopt = [...stored].filter(([, d]) => d.requested !== true);
         if (fresh.length > 0 || adopt.length > 0) {
           const open = await ctx.db
@@ -192,7 +187,6 @@ export function registerAnchorRequestTools(
               ...(d.requestedAt ? {} : { requestedAt: now }),
             });
           }
-          // The batch doc wakes the routine (tourAnchorBatchTrigger).
           if (fresh.length > 0)
             batch.set(ctx.db.collection(TOUR_ANCHOR_BATCHES).doc(), {
               setId: null,

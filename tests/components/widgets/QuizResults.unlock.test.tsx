@@ -2,10 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 
-// Hook stub set mirrors QuizResults.regenerate.test.tsx — only the surface
-// QuizResults reaches during render + Students-tab interaction. The
-// QuizDriveService mock is unused here (no export click), but registering it
-// avoids the real module pulling in `googleapis` during the render pass.
 const addToast = vi.fn();
 const updateWidget = vi.fn();
 const addWidget = vi.fn();
@@ -18,7 +14,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -138,17 +133,12 @@ describe('QuizResults — Students tab results-lockout unlock control', () => {
       />
     );
 
-    // The results view opens on the calm home face — drill into the
-    // Students screen (session is over, so rows render immediately).
     fireEvent.click(screen.getByRole('button', { name: /students/i }));
 
-    // Badge: "Locked (3/3)" — currentWarnings/threshold from the response +
-    // session.protection. The aria-label is the stable selector.
     const badge = await screen.findByLabelText('Results locked');
     expect(badge).toBeInTheDocument();
     expect(badge.textContent).toMatch(/Locked\s*\(3\/3\)/);
 
-    // Button: amber CTA next to the row.
     const unlockButton = screen.getByRole('button', {
       name: /unlock results for/i,
     });
@@ -156,16 +146,11 @@ describe('QuizResults — Students tab results-lockout unlock control', () => {
 
     fireEvent.click(unlockButton);
 
-    // Callback must receive the deterministic doc key (_responseKey),
-    // NOT the studentUid — the unlock function in useQuizSession indexes
-    // into /quiz_sessions/{sessionId}/responses/{responseKey}.
     await waitFor(() => {
       expect(onUnlockResultsForStudent).toHaveBeenCalledTimes(1);
     });
     expect(onUnlockResultsForStudent).toHaveBeenCalledWith('pin-Period 1-1111');
 
-    // Success toast copy matches QuizLiveMonitor's so teachers see
-    // consistent messaging across the live and results surfaces.
     await waitFor(() => {
       expect(addToast).toHaveBeenCalledWith(
         expect.stringMatching(/can view results again.*re-lock/i),
@@ -229,9 +214,6 @@ describe('QuizResults — Students tab results-lockout unlock control', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /students/i }));
 
-    // The student row mounts (verify by looking for the score), but neither
-    // the badge nor the unlock button should be present — the lock UI is
-    // strictly gated on `resultsLockedOut === true`.
     expect(screen.queryByLabelText('Results locked')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /unlock results for/i })

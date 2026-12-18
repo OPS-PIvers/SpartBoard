@@ -1,22 +1,3 @@
-// Firestore rules regression coverage for the PLC *membership mutators*
-// added in Wave 1 / T2 (`hooks/usePlcs.ts`): role changes, leadership
-// transfer, member removal, and the members-map-aware leave path. These pin
-// the canonical `members` map (Decision 1.2) invariants on the root doc:
-//
-//   - isTransferringPlcLead: only the sitting lead may move `leadUid`, and
-//     only to an existing member; the membership SET is unchanged; the diff
-//     is limited to leadUid + members + the denormalized indexes + updatedAt.
-//     A non-lead transferring, or transferring to a non-member, is rejected.
-//   - Lead broad-update branch also carries `setMemberRole` (role flip in the
-//     members map, leadUid unchanged) and `removeMember` (drop a member from
-//     memberUids + flip their status to 'removed'). The lead must stay in
-//     memberUids; leadUid stays immutable on that branch.
-//   - isLeavingPlc now tolerates the `members` map in the diff (a leaver
-//     flips their own status to 'removed') but still pins the field-set and
-//     keeps leadUid immutable, so it can't be used to seize leadership.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -80,9 +61,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// Base root doc carries the canonical members map AND the denormalized
-// indexes in lockstep (the shape every T2 mutator writes). Lead + member +
-// other are all active members; the lead leads.
 const member = (
   uid: string,
   email: string,
@@ -119,10 +97,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// isTransferringPlcLead — the sitting lead hands leadership to a member
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId} update — transferLead', () => {
   it('client write refused (plcMembershipV1 does it): the lead can transfer leadership to an existing member', async () => {
@@ -227,9 +201,6 @@ describe('plcs/{plcId} update — transferLead', () => {
   });
 
   it('rejects a transfer that also re-roles a THIRD member in the same write (members-diff guard)', async () => {
-    // A valid transfer touches ONLY the two lead entries. Smuggling a third
-    // member's role change (OTHER member -> viewer) into the same write must be
-    // denied — role changes go through isChangingMemberRole, one at a time.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         leadUid: MEMBER_UID,
@@ -250,10 +221,6 @@ describe('plcs/{plcId} update — transferLead', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// setMemberRole / removeMember — ride the lead broad-update branch
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId} update — setMemberRole', () => {
   it('client write refused (plcMembershipV1 does it): the lead can promote a member to coLead (leadUid unchanged)', async () => {
     await assertFails(
@@ -263,9 +230,6 @@ describe('plcs/{plcId} update — setMemberRole', () => {
           [MEMBER_UID]: member(MEMBER_UID, MEMBER_EMAIL, 'coLead'),
           [OTHER_UID]: member(OTHER_UID, OTHER_EMAIL, 'member'),
         },
-        // Role changes ride isChangingMemberRole, which requires the
-        // transient roleChangeUid pointer naming the single changed member
-        // (the broad branch only permits removals — Wave-1 plcBroadMembersOk).
         roleChangeUid: MEMBER_UID,
         updatedAt: 2,
       })
@@ -280,7 +244,6 @@ describe('plcs/{plcId} update — setMemberRole', () => {
           [MEMBER_UID]: member(MEMBER_UID, MEMBER_EMAIL, 'viewer'),
           [OTHER_UID]: member(OTHER_UID, OTHER_EMAIL, 'member'),
         },
-        // setMemberRole requires the roleChangeUid pointer (see above).
         roleChangeUid: MEMBER_UID,
         updatedAt: 2,
       })
@@ -315,8 +278,6 @@ describe('plcs/{plcId} update — removeMember', () => {
           [LEAD_UID]: LEAD_EMAIL,
           [MEMBER_UID]: MEMBER_EMAIL,
         },
-        // The broad branch now requires a removal pointer naming the single
-        // member whose entry changes (plcBroadMembersOk — exactly-one-lead).
         removeMemberUid: OTHER_UID,
         updatedAt: 2,
       })
@@ -343,10 +304,6 @@ describe('plcs/{plcId} update — removeMember', () => {
   });
 
   it('rejects the lead minting a SECOND lead via the broad branch (no role pointer)', async () => {
-    // The broad sitting-lead branch cannot promote a teammate to 'lead' —
-    // plcBroadMembersOk() only permits a lone named removal, so role
-    // promotions must go through transferLead. This drives a plain broad
-    // update (no roleChangeUid, no removeMemberUid) that sets OTHER to 'lead'.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         members: {
@@ -366,11 +323,6 @@ describe('plcs/{plcId} update — removeMember', () => {
   });
 
   it('rejects the lead minting a SECOND lead even with a removeMemberUid pointer', async () => {
-    // A removal pointer cannot excuse a role promotion: plcBroadMembersOk
-    // requires the named member to flip to status 'removed' and be the ONLY
-    // changed entry. Setting OTHER to 'lead' (status active) while naming OTHER
-    // as the removal fails the status check; naming MEMBER fails the
-    // single-changed-entry check.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         members: {
@@ -391,15 +343,7 @@ describe('plcs/{plcId} update — removeMember', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// isChangingMemberRole — a co-lead changes a member's role via the dedicated
-// branch (T6). Co-leads gain membership-management rights; the branch requires
-// an explicit `roleChangeUid` pointer, pins the field-set, and refuses to mint
-// a second lead or demote the sitting lead.
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId} update — isChangingMemberRole (co-lead)', () => {
-  // Re-seed with MEMBER_UID promoted to co-lead so they can manage roles.
   const seedWithCoLead = async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
@@ -489,7 +433,6 @@ describe('plcs/{plcId} update — isChangingMemberRole (co-lead)', () => {
       updateDoc(doc(asMember(), `plcs/${PLC_ID}`), {
         members: {
           [LEAD_UID]: member(LEAD_UID, LEAD_EMAIL, 'lead'),
-          // Both MEMBER (coLead→member) and OTHER (member→viewer) change.
           [MEMBER_UID]: member(MEMBER_UID, MEMBER_EMAIL, 'member'),
           [OTHER_UID]: member(OTHER_UID, OTHER_EMAIL, 'viewer'),
         },
@@ -508,7 +451,6 @@ describe('plcs/{plcId} update — isChangingMemberRole (co-lead)', () => {
           [MEMBER_UID]: member(MEMBER_UID, MEMBER_EMAIL, 'coLead'),
           [OTHER_UID]: member(OTHER_UID, OTHER_EMAIL, 'viewer'),
         },
-        // Points at MEMBER_UID but the actually-changed entry is OTHER_UID.
         roleChangeUid: MEMBER_UID,
         updatedAt: 2,
       })
@@ -516,7 +458,6 @@ describe('plcs/{plcId} update — isChangingMemberRole (co-lead)', () => {
   });
 
   it('rejects a plain member (viewer/member) using the role-change branch', async () => {
-    // Base seed: MEMBER_UID is a plain 'member', not a manager.
     await assertFails(
       updateDoc(doc(asMember(), `plcs/${PLC_ID}`), {
         members: {
@@ -530,11 +471,6 @@ describe('plcs/{plcId} update — isChangingMemberRole (co-lead)', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// isTransferringPlcLead (co-lead) — a co-lead may also transfer leadership
-// (T6 widened the manager check from lead-only to lead OR coLead).
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId} update — transferLead (co-lead)', () => {
   const seedWithCoLead = async () => {
@@ -565,7 +501,6 @@ describe('plcs/{plcId} update — transferLead (co-lead)', () => {
       updateDoc(doc(asMember(), `plcs/${PLC_ID}`), {
         leadUid: OTHER_UID,
         members: {
-          // Outgoing lead demoted, incoming promoted, the co-lead actor stays.
           [LEAD_UID]: member(LEAD_UID, LEAD_EMAIL, 'member'),
           [MEMBER_UID]: member(MEMBER_UID, MEMBER_EMAIL, 'coLead'),
           [OTHER_UID]: member(OTHER_UID, OTHER_EMAIL, 'lead'),
@@ -603,10 +538,6 @@ describe('plcs/{plcId} update — transferLead (co-lead)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// isLeavingPlc with members map — a non-lead self-removes
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId} update — leavePlc (members-map aware)', () => {
   it('client write refused (plcMembershipV1 does it): a non-lead member can self-remove (flips own status, drops from indexes)', async () => {
     await assertFails(
@@ -640,8 +571,6 @@ describe('plcs/{plcId} update — leavePlc (members-map aware)', () => {
   });
 
   it('rejects the leave path being used to seize leadership', async () => {
-    // Even though the leaver drops themselves, flipping leadUid via the leave
-    // branch must be rejected (leadUid is immutable there).
     await assertFails(
       updateDoc(doc(asMember(), `plcs/${PLC_ID}`), {
         leadUid: MEMBER_UID,
@@ -722,10 +651,6 @@ describe('plcs/{plcId} update — leavePlc (members-map aware)', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Members who joined by invite sit in memberUids/memberEmails but not the map.
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId} — members known only to the arrays (invite accepted)', () => {
   const JOINED_UID = 'joined-uid';
@@ -861,10 +786,6 @@ describe('plcs/{plcId} — members known only to the arrays (invite accepted)', 
   });
 });
 
-// ---------------------------------------------------------------------------
-// A removed members entry carries no authority, whatever role it records.
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId} — removed entries keep no authority', () => {
   const seedForgedLead = (inMemberUids: boolean) =>
     testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -878,7 +799,6 @@ describe('plcs/{plcId} — removed entries keep no authority', () => {
         memberUids: inMemberUids
           ? [LEAD_UID, MEMBER_UID, OTHER_UID]
           : [LEAD_UID, OTHER_UID],
-        // A removal drops the address from the index, so the lead may invite it back.
         ...(inMemberUids
           ? {}
           : { [`memberEmails.${MEMBER_UID}`]: deleteField() }),
@@ -959,10 +879,6 @@ describe('plcs/{plcId} — removed entries keep no authority', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// The lead's broad update keeps memberUids in step with the members map (A5).
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId} update — broad lead branch keeps memberUids in step', () => {
   const plcRef = () => doc(asLead(), `plcs/${PLC_ID}`);

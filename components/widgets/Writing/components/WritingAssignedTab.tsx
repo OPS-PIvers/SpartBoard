@@ -80,7 +80,6 @@ import {
 
 type Grading = WritingGradingField;
 
-/** Writing's whole-run writes for the shared class actions, for the signed-in teacher. */
 function useWritingLifecycle(): {
   uid: string;
   lifecycle: AssignmentLifecycle;
@@ -97,7 +96,6 @@ function useWritingLifecycle(): {
 
 export interface WritingAssignedHandlers {
   onMonitor: (r: WritingAssignmentRecord) => void;
-  /** Results is also where pieces are graded and returned. */
   onResults: (r: WritingAssignmentRecord) => void;
   onDelete: (r: WritingAssignmentRecord) => void;
 }
@@ -107,9 +105,7 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
   loading: boolean;
   rosters: ClassRoster[];
   pinnedId?: string | null;
-  /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (records: WritingAssignmentRecord[]) => Promise<number>;
-  /** The `assignment-page` tab: Assignment | Class instead of the list. */
   split?: boolean;
 }
 
@@ -117,14 +113,12 @@ const TICK_MS = 30_000;
 const COUNT_MS = 60_000;
 const PIN_MS = 15 * 60_000;
 
-/** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
 const wantsLiveData = (r: WritingAssignmentRecord) =>
   !(r.status === 'ended' && r.doneAt != null) &&
   (r.status !== 'ended' ||
     r.closedAt != null ||
     Object.values(r.periodAccess ?? {}).some((p) => p.closedAt != null));
 
-/** The session fields the Assigned tab reads: grading, and the rules for the settings card. */
 type SessionRules = Pick<
   WritingAssignmentSession,
   | 'grading'
@@ -140,7 +134,6 @@ type SessionRules = Pick<
 
 const sessionCache = new Map<string, Promise<SessionRules | null>>();
 
-/** Reads a session once; it is fixed at assign time, and a failed read is retried next time. */
 function readSession(id: string): Promise<SessionRules | null> {
   let pending = sessionCache.get(id);
   if (!pending) {
@@ -162,7 +155,6 @@ function readSession(id: string): Promise<SessionRules | null> {
   return pending;
 }
 
-/** Each session's grading, read once; it is fixed at assign time. */
 function useGrading(ids: readonly string[]) {
   const fixture = useContext(WritingAssignedFixture);
   const key = fixture ? '' : ids.join('|');
@@ -185,7 +177,6 @@ function useGrading(ids: readonly string[]) {
   return fixture?.grading ?? byId;
 }
 
-/** One session's rules for the settings card; null until read, or under the harness fixture. */
 function useSessionRules(id: string | null): SessionRules | null {
   const fixture = useContext(WritingAssignedFixture);
   const key = fixture ? null : id;
@@ -205,13 +196,11 @@ function useSessionRules(id: string | null): SessionRules | null {
   return got && got.id === key ? got.rules : null;
 }
 
-/** Turned-in and returned counts per class, from count queries so no piece's text is downloaded. */
 function useCounts(records: readonly WritingAssignmentRecord[]) {
   const fixture = useContext(WritingAssignedFixture);
   const [byId, setById] = useState<
     Record<string, Record<string, WritingClassCounts>>
   >({});
-  // When each record was last counted and on which version, so one row's change recounts only that row.
   const [fetched] = useState(
     () => new Map<string, { sig: string; at: number }>()
   );
@@ -226,7 +215,6 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     if (fixture) return;
     const now = Date.now();
     for (const r of records) {
-      // Class keys can hold a colon (classlink:...), so the signature is JSON.
       const sig = JSON.stringify([
         r.updatedAt,
         Object.keys(r.periodAccess ?? {}),
@@ -235,7 +223,6 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
       const waiting = Object.values(byId[r.id] ?? {}).some(
         (c) => c.turnedIn > 0
       );
-      // An ended run takes no new pieces, so it is recounted only while some wait to be returned.
       const due =
         !last ||
         last.sig !== sig ||
@@ -293,16 +280,13 @@ interface RowModel {
   id: string;
   status: AssignedStatus;
   record: WritingAssignmentRecord;
-  /** The same record, under the name the split tab reads. */
   assignment: WritingAssignmentRecord;
   needsGrading: number | null;
   bells: Record<string, EpochWindow | null>;
   picked: PickedStudents | null;
-  /** The footer's close phrase; null when classes close at different times. */
   closes: string | null;
 }
 
-/** The Writing Assigned tab on the shared row and list (ASSIGNED_TAB.md slice 5). */
 export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   records,
   loading,
@@ -318,7 +302,6 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   const liveIds = useMemo(() => live.map((r) => r.id), [live]);
   const gradingById = useGrading(liveIds);
   const [asked, askCounts] = useAskedCounts();
-  // Finished rows are counted only once a class count is on screen.
   const counted = useMemo(
     () => records.filter((r) => wantsLiveData(r) || asked.has(r.id)),
     [records, asked]
@@ -343,7 +326,6 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
               submitted: true,
               ...(needsGrade == null ? {} : { needsGrade }),
             });
-            // A turned-in piece waits for its grade until it is returned.
             const graded = grading ? grading.grading.mode !== 'ungraded' : null;
             for (let i = 0; i < c.turnedIn; i++)
               responses.push(piece(graded ?? undefined));
@@ -352,7 +334,6 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           }
         }
         const ungraded = grading?.grading.mode === 'ungraded';
-        // Writing has no publish step: a grade reaches the student when the piece is returned.
         const needsGrading =
           responses == null || (isLive && !grading)
             ? null
@@ -418,7 +399,6 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
     [records, countsById, gradingById, rosters, featurePermissions, now, asked]
   );
 
-  // D17: only a just-assigned row that nothing has opened yet sits on top.
   const pinned = rows.find((r) => r.id === pinnedId);
   const freshPin =
     pinned &&
@@ -498,7 +478,6 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   );
 };
 
-/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 const WritingLeftOpenHost: React.FC<{
   row: RowModel;
   cls: AssignedClass;
@@ -540,7 +519,6 @@ interface RowHostProps extends WritingAssignedHandlers {
   index: number;
   now: number;
   rosters: ClassRoster[];
-  /** Set in the split tab: null is the whole item, a key one class. */
   classKey?: string | null;
 }
 
@@ -590,9 +568,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        // M1: the split tab's Close asks next about students who didn't submit.
         if (split && r.periodAccess) return setMakeUp({ key });
-        // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(() => actions.closeAll(), `${title} is closed.`);
         return void exec(() => actions.closeClass(key));
@@ -603,7 +579,6 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     }
   };
 
-  // Passes go through the server, which also moves the run's hold.
   const passDocs = useMemo(
     () =>
       runPassDocs(WRITING_CLASS_COLLECTIONS, {

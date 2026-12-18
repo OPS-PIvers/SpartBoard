@@ -1,6 +1,3 @@
-/**
- * The AI reader's matching section, numbered items over a lettered bank, comes in as one Matching question (E6).
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   readQuizDocumentWithAi,
@@ -44,7 +41,6 @@ const KEY_LINES: DocLine[] = [
   '11. A',
 ].map((text) => ({ text }));
 
-/** What the model returns: one MC per item over the whole bank. */
 const aiRead = (answers: readonly string[]): AiExtractedQuiz => ({
   title: 'Unit Test',
   questions: [

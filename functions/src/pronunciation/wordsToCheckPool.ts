@@ -1,7 +1,5 @@
-// Pure pooling for the admin Words to check list; no runtime imports, so client parity tests can load it.
 import type { FlashcardCardSpeak, SpeakLanguage } from './types';
 
-// Same cut-offs as the per-assignment list in utils/flashcardResults.ts (parity test guards them).
 export const SPEAK_WORDS_TO_CHECK_MIN_STUDENTS = 5;
 export const SPEAK_WORDS_TO_CHECK_FAIL_SHARE = 0.6;
 export const MAX_SPEAK_SESSIONS = 1000;
@@ -32,7 +30,6 @@ export interface SpeakWordToCheck {
   students: number;
   missed: number;
   assignments: number;
-  /** The card and stamp from the assignment with the most students, so an admin can try it as students did. */
   card: SpeakCheckCard;
   termLanguage: string;
   definitionLanguage: string;
@@ -49,7 +46,6 @@ export interface SpeakWordsToCheckResult {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// Progress is client-written, so every number is clamped to a small whole count.
 const count = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0
     ? Math.min(Math.round(value), 100000)
@@ -73,7 +69,6 @@ const SPEAK_DIALECTS: Record<SpeakLanguage, readonly string[]> = {
   en: ['en-US'],
 };
 
-/** Keeps a stored stamp playable: known dialects (or the language's first) and a groups map. */
 export const playableSpeakSettings = (
   raw: Record<string, unknown>,
   language: SpeakLanguage
@@ -92,7 +87,6 @@ export const playableSpeakSettings = (
 const wordKey = (language: SpeakLanguage, term: string): string =>
   `${language}:${term.normalize('NFC').trim().toLocaleLowerCase(language)}`;
 
-/** Only cards Speak can score; others are skipped for students too. */
 export const parseSpeakCards = (raw: unknown): SpeakCheckCard[] =>
   (Array.isArray(raw) ? raw : []).flatMap((card): SpeakCheckCard[] => {
     if (!isRecord(card) || !isRecord(card.speak)) return [];
@@ -117,13 +111,11 @@ export const parseSpeakCards = (raw: unknown): SpeakCheckCard[] =>
 
 interface WordTally {
   language: SpeakLanguage;
-  // Latest round per student across assignments: true when it was missed.
   latest: Map<string, { at: number; missed: boolean }>;
   sessions: Map<string, number>;
   best: { session: SpeakCheckSession; card: SpeakCheckCard; students: number };
 }
 
-/** Pools each student's last round per word; a student in two assignments counts once, by the one they used last. */
 export function poolSpeakWordsToCheck(
   sessions: readonly SpeakCheckSession[]
 ): SpeakWordToCheck[] {
@@ -146,7 +138,6 @@ export function poolSpeakWordsToCheck(
         if (!isRecord(progress)) continue;
         if (count(progress.c) + count(progress.w) === 0) continue;
         students += 1;
-        // A failed round resets the streak, so s 0 means the last round failed.
         const missed = count(progress.s) === 0;
         const prior = tally.latest.get(result.studentUid);
         if (!prior || result.lastActiveAt >= prior.at) {

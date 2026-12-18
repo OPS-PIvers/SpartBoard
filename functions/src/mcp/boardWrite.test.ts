@@ -22,7 +22,6 @@ vi.mock('../featureGrant', () => ({
 
 type Data = Record<string, unknown>;
 
-/** In-memory Firestore with update times, preconditions, batches and transactions. */
 function fakeDb(seed: Record<string, Data> = {}) {
   const docs = new Map<string, Data>(
     Object.entries(seed).map(([k, v]) => [k, structuredClone(v)])
@@ -251,7 +250,6 @@ function seed(): Record<string, Data> {
 const usageOf = (docs: Map<string, Data>) =>
   docs.get(`users/u1/claude_usage/${new Date().toISOString().slice(0, 10)}`);
 
-// First save conflicts after SpartBoard changed the board, so the retry meets `after`.
 const conflictThen = (
   fake: ReturnType<typeof fakeDb>,
   after: (docs: Map<string, Data>) => void
@@ -325,7 +323,6 @@ describe('create_board', () => {
       ...placeInZone(main, DEFAULT_SCREEN),
     });
     expect((text.config as Data).content).toBe('What is a cell?');
-    // Defaults fill what Claude left out.
     expect((text.config as Data).fontSize).toEqual(expect.any(Number));
     expect(timer).toMatchObject({ customTitle: 'Warm-up' });
     expect(timer.config).toMatchObject({ duration: 180, elapsedTime: 180 });
@@ -525,7 +522,6 @@ describe('edit_board', () => {
       startTime: null,
     });
     expect(w2).toMatchObject({ version: 3, ...zone('grid-2x2', 'top-right') });
-    // Class data Claude never saw is left exactly as it was.
     expect((w2.config as Data).firstNames).toBe('Ada\nGrace');
     expect(w3).toEqual((seed()[BOARD].widgets as Data[])[2]);
     expect(embed.config).toMatchObject({
@@ -661,7 +657,6 @@ describe('edit_board', () => {
     failNext.commits = 2;
     const call = await connect(db);
     failNext.code = 9;
-    // The second attempt fails with a refusal instead of a conflict.
     const original = db.batch;
     let n = 0;
     db.batch = () => {
@@ -760,7 +755,6 @@ describe('edit_board', () => {
       expect((await rename(id)).error).toMatch(
         /Another teacher owns this board/
       );
-    // Once the share is gone the guest's copy is theirs.
     docs.delete('shared_boards/sh3');
     expect((await rename('b3')).error).toBeUndefined();
     expect(docs.get('users/u1/dashboards/b3')?.name).toBe('X');
@@ -775,7 +769,6 @@ describe('edit_board', () => {
       linkedShareEnded: true,
       widgets: [],
     });
-    // sh4 predates its board; sh5 was made at the old id after the board.
     s['shared_boards/sh4'] = { originalAuthor: 'u2', widgets: [] };
     s['users/u1/dashboards/b4'] = guest('sh4');
     s['users/u1/dashboards/b5'] = guest('sh5');
@@ -853,11 +846,9 @@ describe('edit_board', () => {
     const share = docs.get('shared_boards/sh')!;
     const shared = share.widgets as Data[];
     expect(shared.map((w) => w.id)).toEqual(['w1', 'w2', 'w3', 'wc']);
-    // The co-teacher's timer length survives; Claude's title lands on top.
     expect(shared[0]).toMatchObject({ customTitle: 'Warm-up', version: 7 });
     expect((shared[0].config as Data).duration).toBe(120);
     expect(shared[0].lastUse).toBeUndefined();
-    // Student names never reach the share.
     expect(JSON.stringify(share)).not.toMatch(/Ada|Grace/);
     expect(share).toMatchObject({
       name: 'Period 2 (Tue)',
@@ -874,7 +865,6 @@ describe('edit_board', () => {
     expect(widgets[0].lastUse).toEqual({ uid: 'u1', at: 1 });
     expect((widgets[1].config as Data).firstNames).toBe('Ada\nGrace');
     expect(board.background).toBe('bg-slate-100');
-    // The share now says this teacher wrote it last, so their board carries the co-teacher's style and ink.
     expect(board.globalStyle).toEqual({ fontFamily: 'serif' });
     expect(board.annotationOverlay).toEqual({
       objects: [{ id: 'ink1' }],
@@ -1030,7 +1020,6 @@ describe('edit_board', () => {
         ...ref,
         get: async () => {
           const snap = await ref.get();
-          // The first read goes stale before the write.
           if (++reads === 1) touch(path);
           return snap;
         },
@@ -1195,7 +1184,6 @@ describe('edit_board', () => {
         { op: 'update_widget', widget_id: 'q', library_item_id: 'old' },
       ],
     });
-    // The quiz already on the widget stays live; only a different quiz resets it.
     expect(live.error).toBeUndefined();
     expect(widgetsOf(docs)[3].config).toMatchObject({ view: 'monitor' });
     await call('edit_board', {
@@ -1287,7 +1275,6 @@ describe('board revisions', () => {
     expect(widgets.map((w) => w.id)).toEqual(['w1', 'w2', 'w3']);
     expect(widgets[0].version).toBe(5);
     expect(widgets[1].version).toBe(3);
-    // Class data recorded since the revision stays as it is now.
     expect((widgets[1].config as Data).firstNames).toBe('Ada\nGrace\nLin');
     expect(restored.changes).toEqual([
       'Restored the board to the saved version.',
@@ -1404,7 +1391,6 @@ describe('tidy_board', () => {
     expect(after.map((w) => JSON.stringify(w.config))).toEqual(
       before.map((w) => JSON.stringify(w.config))
     );
-    // Only positions change, and only on widgets that moved.
     const strip = (w: Data) => {
       const rest: Data = { ...w };
       for (const k of [

@@ -1,8 +1,3 @@
-/**
- * A test and its optional answer key file, read the same way from every
- * screen that has the two drop zones (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R14).
- */
-
 import { mergeAnswerKey, readAnswerKeyFile } from './index';
 import { documentKind } from './fileKind';
 import { assertWithinByteLimitOf, byteLimitFor } from './limits';
@@ -20,7 +15,6 @@ export const KEY_FILE_UNREADABLE =
 
 const allPages = (doc: UploadedDocument): Blob[] => doc.pages ?? [doc.file];
 
-/** A key file is numbers and letters, which the plain reader handles (D8). */
 export async function readKeyDocument(
   key: UploadedDocument,
   multiAnswer = false
@@ -34,7 +28,6 @@ export async function readKeyDocument(
   });
 }
 
-/** A key that won't open is a note on the review, never a lost read of the test. */
 async function withAnswerKey(
   quiz: ExtractedQuiz,
   key: UploadedDocument,
@@ -64,7 +57,6 @@ export async function readTestAndKey(
   test: UploadedDocument,
   { key, ...options }: ReadTestAndKeyOptions = {}
 ): Promise<ExtractedQuiz> {
-  // D18's budget covers the import, not each file.
   assertWithinByteLimitOf(
     byteLimitFor(documentKind(test.file, test.fileName)),
     [...allPages(test), ...(key ? allPages(key) : [])]
@@ -73,13 +65,11 @@ export async function readTestAndKey(
     ...options,
     ...(test.pages ? { pages: test.pages } : {}),
   });
-  // Each version brings its own key from the document (QUIZ_IMPORT_VERSIONS V9).
   return key && !read.testSet
     ? withAnswerKey(read, key, options.multiAnswer === true)
     : read;
 }
 
-/** What a screen with the two drop zones is handed to read them. */
 export type ReadUploadedTest = (
   test: UploadedDocument,
   options?: { useAi?: boolean; key?: UploadedDocument | null }

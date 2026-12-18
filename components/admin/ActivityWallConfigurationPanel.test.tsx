@@ -4,7 +4,6 @@ import { ActivityWallConfigurationPanel } from './ActivityWallConfigurationPanel
 import { ActivityWallGlobalConfig } from '@/types';
 import type { Building } from '@/config/buildings';
 
-// useAdminBuildings() can return a legacy long-form id — see config/buildings.ts's BUILDING_ID_ALIASES.
 const mockUseAdminBuildings = vi.fn<() => Building[]>();
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockUseAdminBuildings(),
@@ -18,7 +17,6 @@ describe('ActivityWallConfigurationPanel', () => {
   });
 
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', () => {
-    // Saved config is canonically keyed ('schumann'); the org's building doc resolves to the legacy id.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'schumann-elementary',
@@ -46,7 +44,6 @@ describe('ActivityWallConfigurationPanel', () => {
       />
     );
 
-    // A raw-id lookup miss would fall back to the widget default of 0, not the saved 7.
     expect(screen.getByLabelText('Default Max Posts Per Student')).toHaveValue(
       7
     );

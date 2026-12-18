@@ -1,4 +1,3 @@
-// onCall wrappers for Support notes; the logic is in notes.ts and the Drive reads use each writer's stored token.
 import { onCall } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -23,7 +22,6 @@ import {
 import { SUPPORT_NOTE_MAX_TEXT } from './shared.gen';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
-// Four bytes a character at most, so no valid note is refused.
 const MAX_BYTES = SUPPORT_NOTE_MAX_TEXT * 4;
 const META_FIELDS = 'trashed,size,mimeType,ownedByMe,shared';
 
@@ -40,7 +38,6 @@ const driveGet = async (token: string, path: string) => {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20_000),
   });
-  // A missing file is expected; anything else is worth seeing in the logs.
   if (!res.ok && res.status !== 404)
     console.warn('[supportNotes] Drive read failed', res.status);
   return res;
@@ -63,13 +60,11 @@ const usable = (meta: NoteFileMeta | null): meta is NoteFileMeta =>
   meta.ownedByMe === true &&
   Number(meta.size ?? 0) <= MAX_BYTES;
 
-/** Null when the writer has no stored Drive access. */
 async function writerToken(uid: string): Promise<string | null> {
   const { driveTokenFor } = await import('../mcp/drive');
   return driveTokenFor(uid).catch(() => null);
 }
 
-/** Never logs or caches the text. */
 async function readNote(
   writerUid: string,
   fileId: string
@@ -141,7 +136,6 @@ export const listSupportNotesV1 = onCall(OPTIONS, async (request) => {
   );
 });
 
-// A note is shared with other people, so View as needs it unlocked (outward).
 export const saveSupportNoteV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   const db = admin.firestore();
@@ -159,7 +153,6 @@ export const getSupportNotesUnreadV1 = onCall(OPTIONS, async (request) => {
   return handleSupportNotesUnread(db, request.auth, deps(db));
 });
 
-// Changing a shared note reaches other people, so View as needs it unlocked (outward).
 export const editSupportNoteV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   const db = admin.firestore();
@@ -177,7 +170,6 @@ export const deleteSupportNoteV1 = onCall(OPTIONS, async (request) => {
   return handleDeleteSupportNote(db, request.auth, request.data, deps(db));
 });
 
-// Read-only: lists the newest note per student without marking anything opened.
 export const getSupportNotesLatestV1 = onCall(OPTIONS, async (request) => {
   const viewAs = await assertViewAsAllowed(request, { read: true });
   const db = admin.firestore();

@@ -13,11 +13,6 @@ const MAX_BYTES = 5 * 1024 * 1024;
 interface IconOrImageInputProps {
   iconName?: string;
   imageUrl?: string;
-  /**
-   * Always called with the next (iconName, imageUrl) pair. Caller is responsible
-   * for persisting via updateWidget. The component asks the caller to delete the
-   * old Drive file via `onRequestDeletePreviousImage` only AFTER this resolves.
-   */
   onChange: (next: { iconName?: string; imageUrl?: string }) => void;
   widgetId?: string;
   widgetType: string;
@@ -185,7 +180,6 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
           <ImagePicker
             value={imageUrl}
             maxBytes={MAX_BYTES}
-            // Every station editor is open in one drawer; a paste belongs to the one it lands in.
             pasteScope="element"
             tourScope={{ type: widgetType, field: fieldKey }}
             tourOverrides={{

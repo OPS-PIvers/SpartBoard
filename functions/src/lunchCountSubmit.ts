@@ -1,4 +1,3 @@
-// Lunch Count reports go through the server so the Apps Script URL and Sheet ids stay off every client.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -8,13 +7,11 @@ import { hasDeactivatedClaim } from './authz';
 import { DISTRICT_EMAIL } from './subShareAccess';
 import './functionsInit';
 
-// Same messages the widget showed before submit moved to the server.
 export const NO_URL_MESSAGE =
   'No submission URL configured. Contact your administrator.';
 export const NO_SHEET_MESSAGE =
   'No Google Sheet ID configured for this school site. Contact your administrator.';
 
-// A slow Apps Script still lands inside the 120 s function timeout.
 const FETCH_TIMEOUT_MS = 110_000;
 const MAX_TEXT = 1_000;
 const MAX_NOTES = 10_000;
@@ -36,7 +33,6 @@ const text = (v: unknown, field: string, max: number): string => {
   return v;
 };
 
-// The widget's JSON body turned NaN into null, so null still passes through.
 const count = (v: unknown, field: string): number | null => {
   if (v === null || v === undefined) return null;
   if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 100_000)
@@ -50,7 +46,6 @@ export function parseLunchReport(data: unknown): LunchReportInput {
     unknown
   >;
   return {
-    // A widget saved without a site has always reported to Schumann.
     schoolSite:
       d.schoolSite === null || d.schoolSite === undefined
         ? 'schumann-elementary'
@@ -65,7 +60,6 @@ export function parseLunchReport(data: unknown): LunchReportInput {
   };
 }
 
-/** The sheet for a school site, chosen exactly as the widget chose it. */
 export function sheetIdFor(
   config: Record<string, unknown>,
   schoolSite: string
@@ -83,7 +77,6 @@ export interface SubmitDeps {
   ) => Promise<{ ok: boolean; status: number; text: string }>;
 }
 
-/** Builds the Apps Script body from the private config and posts it. */
 export async function submitLunchReport(
   report: LunchReportInput,
   deps: SubmitDeps
@@ -154,7 +147,6 @@ export const submitLunchCountV1 = onCall(
       );
     const db = admin.firestore();
     const token = request.auth.token;
-    // District Google accounts only: teachers and substitutes, never students or PIN sessions.
     const allowed =
       isTeacherShapedToken(token) &&
       !hasDeactivatedClaim(token) &&

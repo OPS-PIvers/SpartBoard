@@ -1,4 +1,3 @@
-// Sample Activity Walls, one per layout, shared by the grader fixtures and the Playground wall views.
 import type {
   LibraryFolder,
   ActivityWallComment,
@@ -11,7 +10,6 @@ import { STRESS, range } from './stress';
 const T0 = Date.UTC(2026, 8, 1, 14, 0);
 const MIN = 60_000;
 
-/** A picture served with the app, so it shows with saving off. */
 export const samplePicture = (
   name: 'leaf' | 'cell' | 'mountains' | 'volcano'
 ): string =>
@@ -443,7 +441,6 @@ const stressPost = (
   ...extra,
 });
 
-/** Every sample wall again with long titles, long words and a crowd of posts. */
 export const STRESS_WALLS: readonly SampleWall[] = TYPICAL_WALLS.map(
   ({ entry }) => {
     const count = STRESS.itemCount + 6;
@@ -489,7 +486,6 @@ export const STRESS_WALLS: readonly SampleWall[] = TYPICAL_WALLS.map(
   }
 );
 
-/** Likes and comments on the typical photosynthesis wall, for the student and present views. */
 export const SAMPLE_LIKES: ReadonlyMap<string, number> = new Map([
   ['p-0', 6],
   ['p-1', 11],

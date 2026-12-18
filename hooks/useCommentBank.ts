@@ -21,18 +21,14 @@ import {
   tidyBank,
 } from '@/utils/commentBank';
 
-/** A teacher's Comment bank and its one write path; edits go through the pure helpers in utils/commentBank. */
 export interface CommentBankApi {
   bank: CommentBank;
   loading: boolean;
-  /** Applies an edit to the latest bank and saves it. */
   update: (edit: (bank: CommentBank) => CommentBank) => void;
 }
 
-/** Why an edit didn't reach the saved bank: it never loaded, or the save failed and was rolled back. */
 export type CommentBankProblem = 'load' | 'save';
 
-/** Set by the grader (or a harness) so popovers deep in the grading views can reach the bank. */
 export const CommentBankContext = createContext<CommentBankApi | null>(null);
 
 export const useCommentBankContext = (): CommentBankApi | null =>
@@ -48,13 +44,10 @@ const versionOf = (data: unknown): number => {
 interface PendingEdit {
   edit: (bank: CommentBank) => CommentBank;
   ids: string[];
-  /** The stored version this edit's transaction last read. */
   read?: number;
-  /** The bank version this edit's transaction wrote, once it commits. */
   version?: number;
 }
 
-/** Live Comment bank for a signed-in teacher; null while off. Copies paper saved comments in once (D-R2). */
 export function useCommentBankDoc(
   uid: string | undefined,
   enabled: boolean,
@@ -71,25 +64,21 @@ export function useCommentBankDoc(
     setBank(EMPTY_COMMENT_BANK);
     setLoading(on);
   }
-  // Last server copy (null before the first snapshot or after a listen error), plus this tab's unsaved edits.
   const server = useRef<{ bank: CommentBank; version: number } | null>(null);
   const pending = useRef<PendingEdit[]>([]);
   const shown = useRef<CommentBank>(EMPTY_COMMENT_BANK);
   const listenFailed = useRef(false);
-  // This tab's saves run one at a time so its own edits land in order.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const problemRef = useRef(onProblem);
   useLayoutEffect(() => {
     problemRef.current = onProblem;
   });
-  // Which uid's bank doc was seen missing, so the copy waits for snippets that load late.
   const [missingFor, setMissingFor] = useState<string | null>(null);
   const migratedFor = useRef<string | null>(null);
 
   const show = useCallback(() => {
     const base = server.current?.bank ?? EMPTY_COMMENT_BANK;
     const serverVersion = server.current?.version ?? 0;
-    // An edit whose read is older than the server copy may already be in it; it shows again if its save retries.
     const live = pending.current.filter(
       (p) => p.read === undefined || serverVersion <= p.read
     );
@@ -112,7 +101,6 @@ export function useCommentBankDoc(
       bankRef(key),
       (snap) => {
         const exists = snap.exists();
-        // A cache miss isn't proof; only copy once the server says it's missing.
         setMissingFor(exists || snap.metadata.fromCache ? null : key);
         const version = exists ? versionOf(snap.data()) : 0;
         const prev = server.current?.version ?? 0;
@@ -120,7 +108,6 @@ export function useCommentBankDoc(
           bank: exists ? tidyBank(snap.data()) : EMPTY_COMMENT_BANK,
           version,
         };
-        // A committed edit leaves the overlay once the server copy has it (or an older client rewrote the doc).
         pending.current = pending.current.filter(
           (p) =>
             p.version === undefined || (version < p.version && version >= prev)
@@ -157,7 +144,6 @@ export function useCommentBankDoc(
   const update = useCallback(
     (edit: (bank: CommentBank) => CommentBank) => {
       if (!key) return;
-      // Never write over a bank this tab couldn't read.
       if (!server.current) {
         if (listenFailed.current) problemRef.current?.('load');
         return;
@@ -169,7 +155,6 @@ export function useCommentBankDoc(
       pending.current = [...pending.current, entry];
       show();
       const ref = bankRef(key);
-      // The edit is replayed on the stored bank inside a transaction, so other tabs' changes survive.
       const save = queue.current.then(() =>
         runTransaction(db, async (tx) => {
           const snap = await tx.get(ref);
@@ -212,7 +197,6 @@ export function useCommentBankDoc(
   );
 }
 
-/** The signed-in teacher's bank when the comment-bank flag lets them in; a provider above wins. */
 export function useTeacherCommentBank(skip = false): CommentBankApi | null {
   const outer = useContext(CommentBankContext);
   const auth = useContext(AuthContext);

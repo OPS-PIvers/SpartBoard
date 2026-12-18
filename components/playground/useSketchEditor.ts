@@ -1,4 +1,3 @@
-// Live Sketch document with autosave and undo (UI_PLAYGROUND.md D6).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteField, doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -13,15 +12,12 @@ import { fitWidgetFrames, piecesFingerprint } from './sketchOps';
 import { tidyUnpackedFrames } from './frameLayers';
 import { capBases, utf8Bytes } from '@/utils/sketchChanges';
 
-/** Under Firestore's 1 MiB document limit, with room for its own overhead. */
 const MAX_STORED_BYTES = 950_000;
 import { logError } from '@/utils/logError';
 
 const SAVE_DELAY_MS = 600;
 const RETRY_DELAY_MS = 3000;
-// Firestore refuses a document past 1 MiB; this leaves room for the fields the editor doesn't write.
 const DOC_LIMIT_BYTES = 1_000_000;
-// A retry can't fix these, so the editor stops and says why.
 const REFUSED_CODES = new Set([
   'permission-denied',
   'unauthenticated',
@@ -29,7 +25,6 @@ const REFUSED_CODES = new Set([
   'failed-precondition',
 ]);
 
-/** Fields the page writes; status, the picture and the creator are written elsewhere and never overwritten here. */
 const EDITOR_FIELDS = [
   'schemaVersion',
   'title',
@@ -41,7 +36,6 @@ const EDITOR_FIELDS = [
   'chosenFrameId',
 ];
 
-/** The editor's own fields; one missing from the Sketch is removed, as a merge would. */
 export const editorUpdate = (s: Sketch): Record<string, unknown> => {
   const stored = toStored(s);
   return Object.fromEntries(
@@ -57,7 +51,6 @@ const errorCode = (err: unknown): string | null =>
     ? err.code
     : null;
 
-/** True when the Sketch's editor fields would pass the document size limit. */
 export const isOverDocLimit = (s: Sketch): boolean =>
   utf8Bytes(JSON.stringify(toStored(s))) > DOC_LIMIT_BYTES;
 
@@ -67,7 +60,6 @@ const isNotFound = (err: unknown): boolean =>
   'code' in err &&
   err.code === 'not-found';
 
-/** Fields other writers own, copied from the server into the open Sketch. */
 const withServerFields = (mine: Sketch, remote: Sketch): Sketch => ({
   ...mine,
   status: remote.status,
@@ -81,28 +73,23 @@ const HISTORY_LIMIT = 100;
 
 export type SaveState =
   'saved' | 'saving' | 'error' | 'too-big' | 'refused' | 'newer';
-/** `stale`: someone else saved the Sketch where this editor can't follow (the canvas in a Claude chat). */
 export type LoadState =
   'loading' | 'ready' | 'missing' | 'deleted' | 'stale' | 'error';
 
 export interface SketchSnapshot {
-  /** Null when no Sketch has this id. */
   sketch: Sketch | null;
   fromCache: boolean;
   hasPendingWrites: boolean;
 }
 
-/** gone: the Sketch was deleted; stale: a newer save exists that this editor can't load; refused: too large to save there. */
 export type SketchWriteResult = 'saved' | 'gone' | 'stale' | 'refused';
 
-/** Where an open Sketch is read and saved: Firestore here, the connector in a Claude chat. */
 export interface SketchStore {
   subscribe: (
     id: string,
     next: (snap: SketchSnapshot) => void,
     fail: (err: unknown) => void
   ) => () => void;
-  /** Throws when the save may work on a retry. */
   write: (s: Sketch) => Promise<SketchWriteResult>;
 }
 
@@ -125,7 +112,6 @@ export const firestoreSketchStore: SketchStore = {
     ),
   write: async (s) => {
     try {
-      // updateDoc, never setDoc: a save must fail on a deleted Sketch instead of recreating it.
       await updateDoc(doc(db, SKETCHES_COLLECTION, s.id), editorUpdate(s));
       return 'saved';
     } catch (err) {
@@ -135,12 +121,10 @@ export const firestoreSketchStore: SketchStore = {
   },
 };
 
-/** Firestore refuses undefined fields; a JSON round trip drops them. */
 export const toStored = (s: Sketch): Record<string, unknown> => {
   const { id: _id, ...rest } = s;
   const out = { ...rest, pieces: capPictures(rest.pieces) };
   const text = JSON.stringify(out);
-  // Change lists are the first thing a full Sketch gives up.
   const fits = utf8Bytes(text) <= MAX_STORED_BYTES;
   return JSON.parse(
     fits
@@ -155,15 +139,12 @@ export interface SketchEditor {
   save: SaveState;
   canUndo: boolean;
   canRedo: boolean;
-  /** One undoable edit. */
   commit: (fn: (s: Sketch) => Sketch) => void;
-  /** Start of a drag or resize: later previews collapse into one undo step. */
   beginGesture: () => void;
   preview: (fn: (s: Sketch) => Sketch) => void;
   endGesture: () => void;
   undo: () => void;
   redo: () => void;
-  /** Saves pending edits now; false when they couldn't be saved. */
   saveNow: () => Promise<boolean>;
 }
 
@@ -186,7 +167,6 @@ export function useSketchEditor(
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<unknown> | null>(null);
   const personRef = useRef(person);
-  // Set once another admin deletes the Sketch, so no save brings it back.
   const gone = useRef(false);
   const markGone = useCallback(() => {
     gone.current = true;
@@ -305,7 +285,6 @@ export function useSketchEditor(
           setLoad('ready');
           return;
         }
-        // Another admin's edit replaces ours; undo history would rewind past it.
         if (mine) {
           past.current = [];
           future.current = [];

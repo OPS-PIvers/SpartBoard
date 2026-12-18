@@ -26,7 +26,6 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 const NO_SIGN_IN_TITLE = 'Individual assignment needs a school sign-in';
 
-/** True when the picks hold every student in the class, each with a school sign-in. */
 function coversWholeClass(
   roster: ClassRoster,
   refs: StudentTargetRef[],
@@ -42,13 +41,10 @@ export interface StudentPickMenuProps {
   rosters: ClassRoster[];
   value: AssignClassesValue;
   onChange: (next: AssignClassesValue) => void;
-  /** Live-tour anchor for one class's student menu button, keyed by class id. */
   rowAnchor?: (classId: string, rowIndex: number) => TourAnchorAttrs;
-  /** Paper sheets need no sign-in, so the caller can make every student pickable. */
   refFor?: StudentRefFor;
 }
 
-/** Under the class picker, one "All students" menu per picked class (D5a). */
 export const StudentPickMenu: React.FC<StudentPickMenuProps> = ({
   rosters,
   value,
@@ -87,7 +83,6 @@ const ClassStudentRow: React.FC<{
   anchor?: TourAnchorAttrs;
   refFor?: StudentRefFor;
 }> = ({ roster, label, rowKey, refs, onChange, anchor, refFor }) => {
-  // Every student checked is the same as All students, so it saves as the whole class.
   const settle = () => {
     if (refs && coversWholeClass(roster, refs, refFor)) onChange(null);
   };
@@ -168,7 +163,6 @@ const StudentMenu: React.FC<{
   const [search, setSearch] = useState('');
   const rows = useRosterStudentRows(roster, search, refFor);
   const pickedKeys = new Set(refs.map(studentTargetRefKey));
-  // Tour keys count only the students who can be picked, so row-1 is the first checkbox.
   const pickableRowKeys = new Map(
     rows
       .filter(isTargetableRow)

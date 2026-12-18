@@ -1,4 +1,3 @@
-// `/section-labels-dev?site=…`: the real sites that use SectionLabel, for before and after screenshots.
 import React from 'react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { SettingsLabel } from '@/components/common/SettingsLabel';

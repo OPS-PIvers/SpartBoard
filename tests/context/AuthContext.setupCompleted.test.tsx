@@ -9,13 +9,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-/**
- * Tests for the `setupCompleted` resolution logic that gates the new-user
- * setup wizard. Covers the in-profile heuristic and the Firestore-based
- * returning-user probe added to handle legacy users whose profile doc is
- * missing or pre-dates the wizard.
- */
-
 vi.mock('firebase/auth', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/auth')>('firebase/auth');
@@ -228,7 +221,6 @@ describe('AuthContext — setupCompleted resolution', () => {
       await mountWithFakes({
         profile: {
           setupCompleted: false,
-          // Mixed garbage — no entry is a non-empty string.
           selectedBuildings: [null, '', 42],
         },
         rootUser: null,
@@ -287,11 +279,9 @@ describe('AuthContext — setupCompleted resolution', () => {
         rootUser: null,
         hasDashboard: false,
       });
-      // Give the probe a tick to run and fail to find anything.
       await waitFor(() => {
         expect(getCtx().profileLoaded).toBe(true);
       });
-      // Wait for any pending microtasks from the probe to settle.
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });

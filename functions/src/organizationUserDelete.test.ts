@@ -1,7 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Hoisted so each scenario can reconfigure the firestore/auth surface the
-// handler touches (caller role, target member doc, Auth lookup).
 const getUserByEmailMock = vi.fn();
 const deleteUserMock = vi.fn();
 const firestoreMock = vi.fn();
@@ -79,17 +77,12 @@ const SUPER = {
   token: { email: 'boss@orono.k12.mn.us', email_verified: true },
 };
 
-/**
- * Minimal firestore double. `docs` maps a path to its data (absent = missing);
- * queries resolve from `boards` / `plcs`, and counts from `counts`.
- */
 function makeDb(opts: {
   docs: Record<string, Record<string, unknown> | undefined>;
   boards?: Array<{ id: string; title?: string }>;
   plcs?: Array<{ id: string; name?: string }>;
   counts?: Record<string, number>;
   subcollections?: string[];
-  /** Org ids present on the platform; member docs come from `docs`. */
   orgs?: Array<{ id: string; name?: string }>;
 }) {
   const deleted: string[] = [];
@@ -271,9 +264,6 @@ describe('assertCallerMayDelete', () => {
   });
 
   it('ignores a super_admin roleId held in a NON-operator org', async () => {
-    // firestore.rules reads isMemberSuperAdmin() from `organizations/orono`
-    // by fixed path, so a super_admin roleId elsewhere grants nothing. This
-    // callable must not be the one place that honours it.
     const { db } = makeDb({
       docs: {
         'organizations/other/members/imposter@x': { roleId: 'super_admin' },
@@ -419,7 +409,6 @@ describe('deleteOrganizationUser — preflight and execution', () => {
   });
 
   it('refuses while the target still belongs to another organization', async () => {
-    // `/users/{uid}` is global, so deleting for org A would wipe org B's data.
     const { db, deleted } = makeDb({
       orgs: [{ id: 'orono' }, { id: 'other', name: 'Other District' }],
       docs: {
@@ -473,7 +462,6 @@ describe('deleteOrganizationUser — preflight and execution', () => {
       quizSessionsPreserved: 4,
     });
     expect(deleted).toContain('verified_classes/uid9');
-    // The member doc is the authorization anchor for a retry, so it goes last.
     expect(deleted[deleted.length - 1]).toBe(
       'organizations/orono/members/teacher@orono.k12.mn.us'
     );
@@ -495,7 +483,6 @@ describe('deleteOrganizationUser — preflight and execution', () => {
     const res = await handler({ auth: SUPER, data: target });
 
     expect(res.summary.quizSessionsPreserved).toBe(12);
-    // recursiveDelete is scoped to the user tree and nothing else.
     expect(recursiveDeleteMock).toHaveBeenCalledTimes(1);
   });
 
@@ -523,12 +510,9 @@ describe('deleteOrganizationUser — preflight and execution', () => {
     getUserByEmailMock.mockResolvedValue({ uid: 'uid9' });
     deleteUserMock.mockRejectedValue(new Error('auth down'));
 
-    // Reporting success here would leave an account that can still sign in
-    // while the row disappears from the roster — unrecoverable via the UI.
     await expect(handler({ auth: SUPER, data: target })).rejects.toMatchObject({
       code: 'internal',
     });
-    // The member doc is the retry anchor, so it must survive.
     expect(deleted).not.toContain(
       'organizations/orono/members/teacher@orono.k12.mn.us'
     );

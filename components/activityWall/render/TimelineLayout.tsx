@@ -47,7 +47,6 @@ const SortableRow: React.FC<{
   );
 };
 
-/** Timeline: a single ordered column with a free-text label per post. */
 export const TimelineLayout: React.FC<WallRenderProps> = ({
   submissions,
   mode,
@@ -60,7 +59,6 @@ export const TimelineLayout: React.FC<WallRenderProps> = ({
   const addSpots = showsAddSpots(mode, onAddAt);
   const sensors = useWallSensors();
   const items = sortForTimeline(visibleSubmissions(submissions, mode));
-  // Drag belongs to whoever was handed a move callback; only the read-only gallery is exempt.
   const sortable = mode !== 'gallery' && Boolean(onMove);
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -69,7 +67,6 @@ export const TimelineLayout: React.FC<WallRenderProps> = ({
     onMove(String(event.active.id), patch);
   };
 
-  // Gap spots live in their own <li> so the sortable rows stay a clean id list.
   const gap = (index: number) =>
     addSpots ? (
       <li

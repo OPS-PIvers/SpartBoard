@@ -1,5 +1,3 @@
-// "From Schoology" steps on the Import wizard's bulk tile (SCHOOLOGY_QUIZ_IMPORT PR 5).
-
 import React, { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -41,7 +39,6 @@ const Steps: React.FC<{ heading: string; steps: string[] }> = ({
 
 export const SchoologyExportGuide: React.FC<{
   kind: SchoologyExportKind;
-  /** The teacher has the extension route (schoology-quiz-import), not just the .imscc flags. */
   canSend: boolean;
 }> = ({ kind, canSend }) => {
   const [open, setOpen] = useState(false);

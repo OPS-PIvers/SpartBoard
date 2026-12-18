@@ -32,8 +32,6 @@ import { StudentLandingV2 } from './landing/StudentLandingV2';
 import type { LandingTab } from './landing/types';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
-// /my-assignments: the student's class list, Up next and per-class pages.
-
 const REFOCUS_RESELECT_MS = 10 * 60 * 1000;
 
 const MyAssignmentsPage: React.FC = () => {
@@ -45,7 +43,6 @@ const MyAssignmentsPage: React.FC = () => {
       ? parseMyAssignmentsPath('')
       : parseMyAssignmentsPath(window.location.pathname)
   );
-  // D18: a Course link opens the student's own class in that Course.
   const courseLink = useCourseLinkClass(initialPath.courseLinkId, classIds);
   const directory = useStudentClassDirectory({ classIds, pseudonymUid });
   const bell = useStudentBellSchedules(true);
@@ -75,17 +72,13 @@ const MyAssignmentsPage: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [loaded, checksReady]);
 
-  // M17 C2 — clock-skew guard for window enforcement (spec §3a-D): window
-  // comparisons use server-offset time, never raw Date.now().
   useEffect(() => {
     syncServerTime(pseudonymUid);
   }, [pseudonymUid]);
 
-  // Rules deny grade reads to a PIN sign-in token.
   const gradesEnabled = useStudentGradebookEnabled() && !pinLogin;
   const resultsOpen = useStudentFeatureOpen('student-results-overview');
 
-  // Active class selection — null = "All classes" overview.
   const [activeClassId, setActiveClassId] = useState<string | null>(
     initialPath.classId
   );
@@ -93,14 +86,12 @@ const MyAssignmentsPage: React.FC = () => {
     initialPath.tab === 'grades' ? 'completed' : 'assignments'
   );
 
-  // The link's answer is frozen once, so a later claim refresh never fights the student's view.
   const [courseLinkPick, setCourseLinkPick] = useState<{
     done: boolean;
     classId: string | null;
   }>({ done: initialPath.courseLinkId === null, classId: null });
   const courseLinkDone = courseLinkPick.done;
 
-  // A class from the URL or a tap is the student's pick; auto-select never overrides it.
   const [picked, setPicked] = useState(initialPath.classId !== null);
   if (!courseLinkDone && courseLink.status !== 'loading') {
     const classId = courseLink.status === 'found' ? courseLink.classId : null;
@@ -114,7 +105,6 @@ const MyAssignmentsPage: React.FC = () => {
   const linkPathClassId = gradesEnabled ? courseLinkPick.classId : null;
   useEffect(() => {
     if (!resolvedLink) return;
-    // Class in the URL only where the page keeps it in sync (syncPath).
     window.history.replaceState(
       null,
       '',
@@ -176,7 +166,6 @@ const MyAssignmentsPage: React.FC = () => {
     [syncPath]
   );
 
-  // A selected class that vanished from the student's claims falls back to the overview.
   const effectiveClassId =
     activeClassId && classIds.includes(activeClassId)
       ? (directory.byId[activeClassId]?.classId ?? null)
@@ -186,7 +175,6 @@ const MyAssignmentsPage: React.FC = () => {
     void signOut();
   }, [signOut]);
 
-  // ────────── Loading / no-classes / error gates (top-level guards) ──────────
   if (!loaded) {
     return (
       <StudentPageShell onDone={handleDone}>
@@ -269,10 +257,6 @@ const MyAssignmentsPage: React.FC = () => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// Partial-failure banner
-// ---------------------------------------------------------------------------
-
 const PartialFailureBanner: React.FC<{
   onRetry: () => void;
   className?: string;
@@ -304,10 +288,6 @@ const PartialFailureBanner: React.FC<{
     </button>
   </div>
 );
-
-// ---------------------------------------------------------------------------
-// Full-page empty state (used for no-classes / hard error gates)
-// ---------------------------------------------------------------------------
 
 interface FullEmptyProps {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;

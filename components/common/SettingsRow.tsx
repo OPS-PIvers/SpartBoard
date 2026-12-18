@@ -1,4 +1,3 @@
-// One setting: a label and optional hint on the left, its control on the right (switch, choice group or any field).
 import React, { useId } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { pieceMarker } from '@/utils/pieceMarker';
@@ -18,15 +17,10 @@ interface SettingsRowBase {
   label: React.ReactNode;
   hint?: React.ReactNode;
   disabled?: boolean;
-  /** Small uppercase brand-blue label used inside collapsible section bodies. */
   compact?: boolean;
-  /** Accessible name when the label is not plain text. */
   ariaLabel?: string;
-  /** Hairline under the row, for a list of settings. */
   divided?: boolean;
-  /** Layout only: padding, margins. */
   className?: string;
-  /** Text colour and weight of the label. */
   labelClassName?: string;
 }
 
@@ -57,13 +51,11 @@ interface ChoiceProps<T extends string> {
 }
 
 interface FieldProps {
-  /** Any control; given the row's id so the label can name it. */
   children: React.ReactNode | ((id: string) => React.ReactNode);
   toggle?: never;
   choice?: never;
 }
 
-/** The row's one control, for wrappers that pass it through. */
 export type SettingsRowControl<T extends string = string> =
   ToggleProps | ChoiceProps<T> | FieldProps;
 
@@ -74,7 +66,6 @@ export const SETTINGS_ROW_LABEL = 'text-sm font-bold text-brand-blue-dark';
 const COMPACT_LABEL =
   'text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest';
 
-/** The settings row every panel uses; the control wraps under the label when the row is narrow. */
 export const SettingsRow = <T extends string = string>(
   props: SettingsRowProps<T>
 ): React.ReactElement => {

@@ -39,7 +39,6 @@ const sampleLink: ShortLink = {
 describe('shortLinksApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // doc() returns a ref we can assert on; increment() returns a sentinel.
     mockDoc.mockImplementation((_db: unknown, ...segments: string[]) => ({
       __ref: segments.join('/'),
     }));
@@ -66,7 +65,6 @@ describe('shortLinksApi', () => {
         'short_links',
         'missing'
       );
-      // A non-existent code must never surface stale data.
       expect(mockGetDoc).toHaveBeenCalledTimes(1);
     });
 

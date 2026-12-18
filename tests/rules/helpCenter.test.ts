@@ -1,11 +1,3 @@
-// Firestore security-rules regression for the Help Center collections:
-//   - `/help_center/config` — authed read, super-admin-only write
-//   - `/help_resources/{itemId}` — admin writes scoped by org (orgId == null is
-//     global and super-admin-only), reads limited to email-bearing teachers on
-//     global or own-org items, and a teacher-only openCount increment of +1
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -33,7 +25,6 @@ const ORG_B = 'other-district';
 
 const SUPER_UID = 'super-admin-uid';
 const SUPER_EMAIL = 'super@example.com';
-// A super admin ONLY via an operator-org super_admin member doc — no /admins/{email} doc.
 const MEMBER_ONLY_SUPER_UID = 'member-only-super-admin-uid';
 const MEMBER_ONLY_SUPER_EMAIL = 'member-only-super@example.com';
 const ORG_ADMIN_UID = 'org-admin-uid';
@@ -72,8 +63,6 @@ const asOrgAdmin = () =>
       email_verified: true,
     })
     .firestore();
-// email_verified: true — isOrgMember() (helpReaderOk()'s org-scoped branch)
-// now requires it (see firestore.rules).
 const asTeacher = () =>
   testEnv
     .authenticatedContext(TEACHER_UID, {
@@ -85,7 +74,6 @@ const asTeacherB = () =>
   testEnv
     .authenticatedContext(TEACHER_B_UID, { email: TEACHER_B_EMAIL })
     .firestore();
-// Anon PIN and GIS students authenticate without an email claim.
 const asAnonStudent = () =>
   testEnv.authenticatedContext(ANON_STUDENT_UID).firestore();
 const asGisStudent = () =>
@@ -142,7 +130,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // isAdmin() reads /admins/{email}; isSuperAdmin() reads the operator-org member doc.
     await setDoc(doc(db, `admins/${SUPER_EMAIL}`), { addedAt: 1 });
     await setDoc(doc(db, `admins/${ORG_ADMIN_EMAIL}`), { addedAt: 1 });
     await setDoc(
@@ -216,9 +203,6 @@ describe('help_resources — create', () => {
     );
   });
 
-  // REGRESSION: a real super admin with no /admins doc used to be blocked by the
-  // outer isAdmin() conjunct even though helpReaderOk() already lets them
-  // read every item — write access was narrower than read access.
   it('a member-only super admin (no /admins doc) can create a global item', async () => {
     await assertSucceeds(
       setDoc(
@@ -256,7 +240,6 @@ describe('help_resources — create', () => {
     );
   });
 
-  // Same helpScopeOk() fallback this PR added also widens create, not just update/delete — a super admin can now create an item in an org they don't belong to.
   it('a super admin can create an item scoped to an org they are not a member of', async () => {
     await assertSucceeds(
       setDoc(
@@ -367,7 +350,6 @@ describe('help_resources — read', () => {
     await assertSucceeds(getDoc(doc(asTeacher(), 'help_resources/global-1')));
   });
 
-  // Students share the district domain, so a global item needs a staff member doc.
   it('a district Google account with no staff member doc cannot read or list global items', async () => {
     const student = testEnv
       .authenticatedContext('domain-student-uid', {
@@ -402,7 +384,6 @@ describe('help_resources — read', () => {
     await assertFails(getDoc(doc(asTeacher(), 'help_resources/org-b-1')));
   });
 
-  // Regression: helpReaderOk() used to bypass the org check via bare isAdmin() (see #3181 description).
   it("an org admin (not a super admin) cannot read another org's items", async () => {
     await assertFails(getDoc(doc(asOrgAdmin(), 'help_resources/org-b-1')));
   });
@@ -411,7 +392,6 @@ describe('help_resources — read', () => {
     await assertSucceeds(getDoc(doc(asSuper(), 'help_resources/org-b-1')));
   });
 
-  // Regression: prod denied the Help Center manager's unfiltered listener once the reader checked staff before isSuperAdmin().
   it('a super admin lists the whole collection with no filter', async () => {
     await assertSucceeds(getDocs(collection(asSuper(), 'help_resources')));
     await assertSucceeds(
@@ -456,7 +436,6 @@ describe('help_resources — update', () => {
     );
   });
 
-  // Regression: helpScopeOk()'s org-scoped branch had no isSuperAdmin() fallback, so a super admin could read but not write another org's item.
   it("a super admin (not a member of that org) CAN edit another org's item", async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
@@ -599,7 +578,6 @@ describe('help_resources — delete', () => {
     await assertFails(deleteDoc(doc(asTeacher(), 'help_resources/org-a-1')));
   });
 
-  // Same regression as the update describe block above, for delete.
   it("a super admin (not a member of that org) CAN delete another org's item", async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
@@ -623,7 +601,6 @@ describe('help_resources — delete', () => {
   });
 });
 
-// audience 'subs' marks a /subs portal tour; reads are the same as any item's.
 describe('help_resources — audience', () => {
   const subsTour = (id: string, overrides: Record<string, unknown> = {}) =>
     validItem(id, {
@@ -752,7 +729,6 @@ describe('help_resources — audience', () => {
   });
 });
 
-// audience 'students': students read only Published students items in their own org, and write nothing.
 describe('help_resources — students audience', () => {
   const STUDENT_UID = 'sso-student-uid';
   const asStudent = (orgId: string = ORG_A) =>

@@ -1,27 +1,3 @@
-// Unit tests for the hourly `finalizeIdleQuizAttempts` sweep.
-//
-// Regression coverage for the pagination-cliff bug fixed alongside
-// extracting the testable `runFinalizeIdleQuizAttempts` core (mirrors
-// `gcPlcOrphans.test.ts` / `expireActivityWallShares.test.ts`):
-//
-// The stale-response query is ordered oldest-`lastWriteAt`-first. 'paused'
-// sessions are skipped indefinitely (no write ever advances their
-// `lastWriteAt`), so they permanently occupy the oldest slots in that order.
-// Before the fix, a single un-paginated `.limit(MAX_READ_PER_RUN).get()`
-// fetched only the SAME oldest N docs every run — once the paused/skip-only
-// backlog exceeded that cap, any genuinely-idle ACTIVE response sorting
-// after it was pushed out of the query window on every future run and would
-// NEVER be auto-finalized. The fix paginates (`startAfter` cursor) up to a
-// much larger ceiling so a run can walk past an arbitrarily large skip-only
-// prefix and still reach real candidates.
-//
-// Stub Firestore mirrors the Admin SDK surface the sweep uses:
-//   db.collectionGroup('responses').where(...).where(...)
-//     .orderBy('lastWriteAt').orderBy(FieldPath.documentId())
-//     .limit(n).startAfter(docSnap).get()
-//   db.doc('quiz_sessions/{sid}') + db.getAll(...refs)
-//   db.runTransaction(tx => { tx.get(ref); tx.update(ref, data); })
-
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -58,10 +34,6 @@ const IDLE_MS = 90 * MIN;
 function tsVal(ms: number) {
   return { toMillis: () => ms };
 }
-
-// ===========================================================================
-// Stub Firestore
-// ===========================================================================
 
 interface StubResponse {
   id: string;
@@ -267,10 +239,6 @@ function makeStubDb(seed: {
   };
 }
 
-// ===========================================================================
-// Baseline behavior
-// ===========================================================================
-
 describe('runFinalizeIdleQuizAttempts', () => {
   it('finalizes a stale in-progress response on an active session', async () => {
     const { db, responses } = makeStubDb({
@@ -439,10 +407,6 @@ describe('runFinalizeIdleQuizAttempts', () => {
     expect(responses[0].data.status).toBe('in-progress');
   });
 });
-
-// ===========================================================================
-// After End: frozen and held rows are turned in once the run is over
-// ===========================================================================
 
 describe('runFinalizeIdleQuizAttempts - ended sessions', () => {
   const T = ENDED_SWEEP_SINCE_MS + 30 * 24 * 60 * MIN;
@@ -672,7 +636,6 @@ describe('runFinalizeIdleQuizAttempts - past a Scheduled close', () => {
       },
     });
 
-  // A Scheduled close (no `dueLocks`) keeps main's behavior: frozen and held work waits for End.
   it('keeps skipping paused-period and held rows past a Scheduled close', async () => {
     const { db, responses } = seed({ status: 'active', closeAt: CLOSE_AT });
     const result = await runFinalizeIdleQuizAttempts(db, T);
@@ -741,7 +704,6 @@ describe('runFinalizeIdleQuizAttempts - a class the teacher closed (ASSIGNED_TAB
     },
   });
 
-  // A let-in student is not frozen, so the plain idle rule turns them in like any idle row.
   it('turns in a closed class past the grace, but not a reopened or handed-back student', async () => {
     const { db, responses } = makeStubDb({
       responses: [
@@ -833,7 +795,6 @@ describe('runFinalizeIdleQuizAttempts - Manual due date', () => {
     for (const r of responses) {
       expect(r.data.status).toBe('completed');
       expect(r.data.submittedAt).toBe(LAST);
-      // The sweep vouches for its own backdated time, so the turn-in trigger keeps it on time.
       expect(r.data.turnIn).toEqual({ at: LAST, claimed: LAST });
     }
   });
@@ -954,10 +915,6 @@ describe('runFinalizeIdleQuizAttempts - Manual due date', () => {
   });
 });
 
-// ===========================================================================
-// Unresponded sweep-write (brief 2.2 / RR-08 sub-decisions 1 + 5)
-// ===========================================================================
-
 describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
   it('appends an abandoned marker for every publicQuestion with no answer', async () => {
     const { db, responses } = makeStubDb({
@@ -987,7 +944,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
     expect(result.finalized).toBe(1);
     const answers = responses[0].data.answers as Record<string, unknown>[];
     expect(answers).toHaveLength(3);
-    // The real answer is untouched apart from the draft promotion.
     const real = answers.find((a) => a.questionId === 'q1')!;
     expect(real.unresponded).toBeUndefined();
     expect(real.status).toBe('submitted');
@@ -1001,7 +957,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
         unresponded: 'abandoned',
       });
     }
-    // The student answered one real question, so the attempt slot is used.
     expect(responses[0].data.completedAttempts).toBe(1);
   });
 
@@ -1034,8 +989,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
     const answers = responses[0].data.answers as Record<string, unknown>[];
     expect(answers).toHaveLength(2);
     expect(answers.every((a) => a.unresponded === 'abandoned')).toBe(true);
-    // Critical regression: synthetic markers must NOT flip the
-    // "don't consume an attempt slot" rule for a student who never engaged.
     expect(responses[0].data.completedAttempts).toBeUndefined();
   });
 
@@ -1052,7 +1005,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
           },
         },
       ],
-      // Opted-in session, but no publicQuestions field at all.
       sessions: {
         sess1: {
           status: 'active',
@@ -1103,9 +1055,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
     );
   });
 
-  // Deploy gate: functions/ ships to the shared production project on every
-  // dev-paul push, so a session created by the OLD client (no marker) must be
-  // finalized exactly as it was before this feature landed.
   it('writes no synthetic entries for a legacy session with no completenessModel marker', async () => {
     const { db, responses } = makeStubDb({
       responses: [
@@ -1123,7 +1072,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
         sess1: {
           status: 'active',
           createdAt: NOW - 2 * IDLE_MS,
-          // No `completenessModel` — an old-client session with skipped questions.
           publicQuestions: [{ id: 'q1' }, { id: 'q2' }, { id: 'q3' }],
         },
       },
@@ -1133,7 +1081,6 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
 
     expect(result.finalized).toBe(1);
     const answers = responses[0].data.answers as Record<string, unknown>[];
-    // Pre-PR behaviour exactly: the draft is promoted, nothing is appended.
     expect(answers).toEqual([
       { questionId: 'q1', answer: 'a', status: 'submitted' },
     ]);
@@ -1171,19 +1118,8 @@ describe('runFinalizeIdleQuizAttempts — unresponded markers', () => {
   });
 });
 
-// ===========================================================================
-// Pagination regression — a genuinely-idle ACTIVE response that sorts past a
-// large permanently-paused backlog (by lastWriteAt ascending) must still be
-// read and finalized in the same run. Before the fix, a single un-paginated
-// `.limit(MAX_READ_PER_RUN).get()` silently dropped it from every run's
-// query window forever.
-// ===========================================================================
-
 describe('runFinalizeIdleQuizAttempts — pagination past the first page', () => {
   it('still finalizes an active-session response sorting past RESPONSE_PAGE_SIZE paused fillers', async () => {
-    // A backlog of permanently-paused responses, all older (smaller
-    // lastWriteAt) than the target — exceeds a single page size so the
-    // target is guaranteed to sort past the first `.get()` round trip.
     const fillerCount = RESPONSE_PAGE_SIZE + 5;
     const sessions: Record<string, Record<string, unknown>> = {};
     const responses: StubResponse[] = [];
@@ -1191,22 +1127,14 @@ describe('runFinalizeIdleQuizAttempts — pagination past the first page', () =>
       const sid = `paused-${String(i).padStart(6, '0')}`;
       sessions[sid] = { status: 'paused', createdAt: NOW - 5 * IDLE_MS };
       responses.push({
-        // Doc ids must be globally unique across sids — the stub's
-        // startAfter cursor (mirroring the production
-        // orderBy(FieldPath.documentId()) tiebreaker) resolves the cursor
-        // doc by id alone, same as a real Firestore document reference.
         id: sid,
         sid,
         data: {
           status: 'joined',
-          // Oldest-first: every filler predates the target so it always
-          // sorts ahead of it in the orderBy('lastWriteAt') query.
           lastWriteAt: tsVal(NOW - IDLE_MS - 10 * MIN - i),
         },
       });
     }
-    // The target: an ACTIVE session, genuinely idle past the threshold,
-    // whose lastWriteAt sorts AFTER every filler above.
     sessions['active-target'] = {
       status: 'active',
       createdAt: NOW - 5 * IDLE_MS,
@@ -1246,10 +1174,6 @@ describe('finalizeIdleQuizAttempts — scheduled wrapper', () => {
     expect(typeof mod.finalizeIdleQuizAttempts).toBe('function');
   });
 });
-
-// ===========================================================================
-// M17 served-subset override (INT-A)
-// ===========================================================================
 
 describe('runFinalizeIdleQuizAttempts - served-subset abandoned markers', () => {
   it('falls back to the whole session list when no subset was recorded', () => {

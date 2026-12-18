@@ -1,15 +1,9 @@
-/** Shared CSV reading for every importer: one RFC 4180 parser and one header-row rule. */
-
 export interface CsvLine {
-  /** Unquoted cells, untrimmed. */
   cells: string[];
-  /** 1-based physical line the record starts on. */
   line: number;
-  /** The record's source text without its line ending, for error messages. */
   raw: string;
 }
 
-/** RFC 4180 parser that keeps each record's starting line and raw text. */
 export function parseCsvLines(text: string): CsvLine[] {
   const src = text.startsWith('﻿') ? text.slice(1) : text;
   const out: CsvLine[] = [];
@@ -44,7 +38,6 @@ export function parseCsvLines(text: string): CsvLine[] {
       i += 1;
       continue;
     }
-    // A quote opens a quoted field only at its start; mid-field it is literal (5" ruler).
     if (ch === '"' && field.trim() === '') {
       quoted = true;
       field = '';
@@ -73,23 +66,18 @@ export function parseCsvLines(text: string): CsvLine[] {
   return out;
 }
 
-/** RFC 4180 parser: returns rows of fields, handling quoted commas/newlines and "" escapes. */
 export function parseCsvRecords(text: string): string[][] {
   return parseCsvLines(text).map((r) => r.cells);
 }
 
-/** True when every cell is blank. */
 export const isBlankCsvLine = (cells: string[]): boolean =>
   cells.every((c) => c.trim() === '');
 
 export interface CsvDataRow {
-  /** Trimmed cells. */
   cells: string[];
-  /** 1-based line the record starts on, header included. */
   line: number;
 }
 
-/** The one header rule: drops the first row when `isDataRow` says it is not data. */
 export function withoutHeaderRow<T>(
   rows: T[],
   isDataRow: (row: T) => boolean
@@ -97,7 +85,6 @@ export function withoutHeaderRow<T>(
   return rows.length > 0 && !isDataRow(rows[0]) ? rows.slice(1) : rows;
 }
 
-/** Trimmed non-blank records, minus a header row. */
 export function csvDataRows(
   text: string,
   isDataRow: (cells: string[]) => boolean

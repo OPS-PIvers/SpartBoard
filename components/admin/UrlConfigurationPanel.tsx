@@ -27,7 +27,6 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
 }) => {
   const BUILDINGS = useAdminBuildings();
   const [activeTab, setActiveTab] = useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeTab);
 
   const typedConfig = config as UrlGlobalConfig;

@@ -102,7 +102,6 @@ type PeriodSession = PeriodAccessSessionFields & {
   teacherUid: string;
 };
 
-/** The per-period fields the chips read, or null on a session without them. */
 function toPeriodSession(
   sessionId: string,
   data: (PeriodAccessSessionFields & { teacherUid?: string }) | undefined
@@ -121,16 +120,13 @@ interface Props {
   set: GuidedLearningSet;
   sessionId: string;
   onClose: () => void;
-  /** Share-link session: no responses; shows views and Engagement, else `viewOnlyFallback`. */
   viewOnly?: boolean;
   viewOnlyFallback?: ReactNode;
-  /** The assignment is archived; the monitor shows it as Ended. */
   ended?: boolean;
 }
 
 type GlFirstAnswer = { stepId: string; answer: string | string[] };
 
-/** Per-question correct counts and answer bars over the given students' first answers. */
 function buildQuestionStats(
   qSteps: GuidedLearningStep[],
   stats: readonly { firstAnswers: GlFirstAnswer[] }[]
@@ -195,7 +191,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   } = useGuidedLearningSessionTeacher(undefined);
   const [classTargets, setClassTargets] = useState('');
   const [sessionLoaded, setSessionLoaded] = useState(false);
-  // A class removed from the assignment drops out of Results; its docs stay.
   const responses = useMemo(() => {
     if (!viewOnly && !sessionLoaded) return NO_RESPONSES;
     const keep = sessionClassPredicate(targetsFromKey(classTargets));
@@ -209,11 +204,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     return unsub;
   }, [sessionId, subscribeToResponses, viewOnly]);
 
-  // Fetch the session doc once to learn the targeted ClassLink class ids.
-  // Prefer `classIds` (multi-class sessions) so an assignment targeted at
-  // multiple periods resolves names for students from every targeted class,
-  // not just `classIds[0]`. Falls back to the legacy single `classId` for
-  // older sessions written before multi-class support.
   const { addToast, rosters } = useDashboard();
   const [sessionClassIds, setSessionClassIds] = useState<string[]>([]);
   const [periodSession, setPeriodSession] = useState<PeriodSession | null>(
@@ -302,11 +292,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         }
       } catch (err) {
         if (cancelled) return;
-        // Log for ops AND surface to the teacher. Without the toast, a
-        // permissions regression on guided_learning_sessions/{id} silently
-        // degrades name resolution to anonymous — observationally
-        // identical to a legacy code+PIN session — and the teacher has no
-        // way to know what changed.
         logError('GuidedLearningResults.fetchSessionClassIds', err, {
           sessionId,
         });
@@ -323,7 +308,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       cancelled = true;
     };
   }, [sessionId, addToast, viewOnly]);
-  // Per-period sessions keep the chips live; others read the session once above.
   const perPeriod = !viewOnly && periodSession !== null;
   useEffect(() => {
     if (!perPeriod) return;
@@ -361,7 +345,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   );
 
   const { orgId, canAccessFeature, user } = useAuth();
-  // One student's Pause (flag student-let-in), read live from the session.
   const pauseOn = !viewOnly && !ended && canAccessFeature('student-let-in');
   const [pauseSession, setPauseSession] = useState<{
     id: string;
@@ -388,7 +371,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     letIn: perPeriod ? periodActions.letIn : undefined,
     logTag: 'GuidedLearningResults',
   });
-  // Reopen or Let in now for one unfinished student whose class is shut (flag student-let-in).
   const glRowAction = (
     uid: string,
     classId: string | null,
@@ -430,7 +412,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
       let qCorrect = 0;
       const seen = new Set<string>();
       const firstAnswers: GlFirstAnswer[] = [];
-      // First answer per step counts, matching the CSV export and published scores.
       for (const a of r.answers) {
         const step = qStepMap.get(a.stepId);
         if (!step || seen.has(a.stepId)) continue;
@@ -527,9 +508,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           })
       )
     : [];
-  // Opens on the first class, like the Quiz monitor; '' is All classes.
   const [pickedClass, setPickedClass] = useState<string | null>(null);
-  // Per-period sessions always pick a class, so a lone class still gets its Start.
   const selectedClass =
     classKeys.length > (periodAccess ? 0 : 1)
       ? pickedClass === null
@@ -550,7 +529,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     staffResultsLabel(r) ??
     (formatStudentName(byStudentUid.get(uid)) ||
       (r?.pin ? `PIN: ${r.pin}` : 'Anonymous'));
-  // A response's own class wins, so a student in two picked classes shows once.
   const inPickedClass = (uid: string, r?: GuidedLearningResponse) =>
     !selectedClass ||
     (r?.classId
@@ -573,7 +551,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         qCorrect,
       });
     }
-    // Opened the set but answered nothing yet.
     for (const uid of progressByUid?.keys() ?? []) {
       if (seen.has(uid)) continue;
       seen.add(uid);
@@ -586,7 +563,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         qCorrect: 0,
       });
     }
-    // The class roster; per-student assignments only target some of it.
     if (!individualTargeting) {
       for (const uid of byStudentUid.keys()) {
         if (seen.has(uid) || formerStudentUids?.has(uid) || !inPickedClass(uid))
@@ -607,7 +583,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   const periodStates = Object.values(periodAccess ?? {}).map((a) =>
     effectivePeriodState(a, statusNow)
   );
-  // A 'closed' period is waiting for Start, not over.
   const monitorStatus: GlMonitorStatus =
     ended ||
     pastClose ||
@@ -756,7 +731,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
             pauseOn &&
             monitorStatus !== 'ended' &&
             typeof r.completedAt !== 'number';
-          // A shut class shows Resume on the row, which lets this one student back in.
           const doorResume = pauseShown && gl.action === 'let-in';
           const pausedNow =
             isPausedAlone(pauseSession, r.studentAnonymousId) || doorResume;
@@ -968,7 +942,6 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   );
 };
 
-// Keyed by session so a new session never shows old targets.
 export const GuidedLearningResults: React.FC<Props> = (props) => (
   <GuidedLearningResultsBody key={props.sessionId} {...props} />
 );

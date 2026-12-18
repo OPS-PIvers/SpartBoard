@@ -1,11 +1,9 @@
-// The student's in-app volume for audio SpartBoard plays, kept per device.
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
 
 export const STUDENT_VOLUME_STORAGE_KEY = 'student_audio_volume';
 export const STUDENT_MUTED_STORAGE_KEY = 'student_audio_muted';
 
 export interface StudentVolume {
-  /** 0 to 1, the slider position. */
   level: number;
   muted: boolean;
 }
@@ -42,7 +40,6 @@ const listeners = new Set<() => void>();
 
 export const getStudentVolume = (): StudentVolume => state;
 
-/** The value to give an audio element's `volume`. */
 export const effectiveStudentVolume = (v: StudentVolume = state): number =>
   v.muted ? 0 : v.level;
 
@@ -53,7 +50,6 @@ export const subscribeStudentVolume = (fn: () => void): (() => void) => {
 
 export function setStudentVolume(next: Partial<StudentVolume>): void {
   const level = next.level === undefined ? state.level : clamp(next.level);
-  // Dragging up from silence unmutes, as a system volume slider does.
   const muted =
     next.muted ?? (next.level !== undefined && level > 0 ? false : state.muted);
   if (level === state.level && muted === state.muted) return;
@@ -63,7 +59,6 @@ export function setStudentVolume(next: Partial<StudentVolume>): void {
   for (const l of listeners) l();
 }
 
-/** Test-only: drop the cached value and read storage again. */
 export function resetStudentVolumeForTests(): void {
   state = initial();
   for (const l of listeners) l();
@@ -76,7 +71,6 @@ export const useStudentVolume = (): StudentVolume =>
     getStudentVolume
   );
 
-/** Keeps a mounted audio element at the student's volume as it changes. */
 export function useStudentVolumeOn(
   ref: RefObject<HTMLMediaElement | null>,
   enabled = true

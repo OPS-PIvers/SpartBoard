@@ -89,7 +89,6 @@ export const CROP = {
   mimeType: 'image/webp',
 };
 
-/** The written box of a question on the fixture's sheet. */
 export function boxOf(questionId: string) {
   for (const map of PAGE_MAPS) {
     for (const item of map.items) {
@@ -101,7 +100,6 @@ export function boxOf(questionId: string) {
   throw new Error(`no box for ${questionId}`);
 }
 
-/** A few marks inside the first written box. */
 export function markupFor(): PaperMarkupItem[] {
   const b = boxOf('w1');
   return [
@@ -132,15 +130,12 @@ export function markupFor(): PaperMarkupItem[] {
 }
 
 export interface FixtureOptions {
-  /** Markup items by written question id. */
   markup?: Record<string, PaperMarkupItem[]>;
   imageMarkup?: boolean;
   overallComment?: string;
-  /** A text highlight on the first answer's transcript, as the grader makes. */
   annotate?: boolean;
 }
 
-/** One paper student with two handwritten answers on a v2 sheet, plus one online student. */
 export function fixtureJob(opts: FixtureOptions = {}): ResultsPrintJob {
   const done = {
     answer: '<p>Plants need light to make food</p>',

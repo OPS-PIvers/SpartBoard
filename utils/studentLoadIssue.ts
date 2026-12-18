@@ -33,7 +33,6 @@ function flush(): void {
   });
 }
 
-/** Queues one failure report per (source, collection, channel, outcome) for this page load. */
 export function reportStudentLoadIssue(issue: StudentLoadIssueInput): void {
   if (isAuthBypass) return;
   const key = `${issue.source}:${issue.collection}:${issue.channel ?? ''}:${issue.gaveUp ? 'gave-up' : 'failed'}`;
@@ -43,7 +42,6 @@ export function reportStudentLoadIssue(issue: StudentLoadIssueInput): void {
   timer ??= setTimeout(flush, FLUSH_DELAY_MS);
 }
 
-/** Test-only: clears the per-page dedupe and cap. */
 export function resetStudentLoadIssuesForTest(): void {
   queue = [];
   sent = 0;

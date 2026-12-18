@@ -12,16 +12,8 @@ import { Spinner } from '@/components/common/Spinner';
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useDashboard();
-  // The wrapper is a positioning container only — live-region semantics live on
-  // each toast (role="status"/aria-live="polite" for normal updates, role="alert"
-  // for errors). Keeping the live region on the individual toast avoids nesting
-  // an assertive region inside a polite one, which some screen readers announce
-  // unpredictably or drop entirely.
   return (
     <div
-      // Toasts sit outside every widget's DOM subtree, so clicking one (e.g. an
-      // "Undo" action) would otherwise register as a click outside an open
-      // SettingsPanel and close it. Exclude the whole stack from that check.
       data-settings-exclude
       data-toast-stack=""
       className="fixed z-toast flex w-[min(26rem,calc(100vw-3rem))] flex-col items-end gap-3 pointer-events-none"
@@ -67,9 +59,6 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            // Errors announce assertively via role="alert"; normal updates use
-            // role="status" (implicit aria-live="polite") so they don't
-            // interrupt screen-reader output.
             role={isError ? 'alert' : 'status'}
             aria-live={isError ? undefined : 'polite'}
             onClick={() => removeToast(toast.id)}

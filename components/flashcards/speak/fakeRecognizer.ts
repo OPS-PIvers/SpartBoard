@@ -1,4 +1,3 @@
-// A scripted recognizer for tests and the DEV harness; never loaded by the app itself.
 import type {
   RecognizeResult,
   Recognizer,
@@ -14,7 +13,6 @@ export interface FakeTake {
 
 export interface FakeRecognizer extends Recognizer {
   setState: (state: RecognizerState) => void;
-  /** Takes answered in order; the last one repeats. */
   queue: (...takes: FakeTake[]) => void;
   readonly heard: number;
 }

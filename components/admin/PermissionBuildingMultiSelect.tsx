@@ -1,5 +1,3 @@
-// Building limit for a feature permission; nothing picked means every building.
-
 import React from 'react';
 import { useAdminBuildingsState } from '@/hooks/useAdminBuildings';
 import {
@@ -12,7 +10,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 interface Props {
   selectedIds: string[];
   onChange: (next: string[]) => void;
-  /** Optional label shown above the control. */
   label?: string;
 }
 
@@ -22,9 +19,7 @@ export const PermissionBuildingMultiSelect: React.FC<Props> = ({
   label,
 }) => {
   const { buildings, isLoading } = useAdminBuildingsState();
-  // selectedIds may hold a legacy long-form id that would never match a canonical building id.
   const canonicalSelectedIds = canonicalizeBuildingIds(selectedIds);
-  // Deleted buildings stay listed so admins can clear them; hidden while loading so valid ones never read as unknown.
   const orphans = isLoading
     ? []
     : canonicalSelectedIds.filter((id) => !buildings.some((b) => b.id === id));

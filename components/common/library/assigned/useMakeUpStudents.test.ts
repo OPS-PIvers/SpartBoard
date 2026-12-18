@@ -35,7 +35,6 @@ vi.mock('@/hooks/useAssignmentPseudonyms', async (importOriginal) => ({
     ]),
   }),
 }));
-// Mini App status is keyed by pseudonym, every other kind by uid; Bo has submitted.
 vi.mock('@/hooks/useAssignmentRosterStatus', () => ({
   useAssignmentRosterStatus: (kind: string) => ({
     loading: false,

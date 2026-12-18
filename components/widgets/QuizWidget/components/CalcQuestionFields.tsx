@@ -1,4 +1,3 @@
-// Random-number questions in the quiz editor: the numbers under the prompt and the formula answer.
 import { TextField } from '@/components/common/TextField';
 import React from 'react';
 import { RefreshCw, X } from 'lucide-react';
@@ -34,7 +33,6 @@ const VarName: React.FC<{ name: string }> = ({ name }) => (
 
 const SAMPLE_KEYS = Array.from({ length: 12 }, (_, i) => `sample-${i + 1}`);
 
-/** Sample numbers the editor previews with; never a real student's. */
 const sampleValues = (q: QuizQuestion, sample: number) =>
   q.calc
     ? drawCalcValues(
@@ -43,7 +41,6 @@ const sampleValues = (q: QuizQuestion, sample: number) =>
       )
     : {};
 
-/** Under the prompt: a sample of what a student sees, then one row per random number. */
 export const CalcNumbersSection: React.FC<{
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
@@ -156,13 +153,11 @@ export const CalcNumbersSection: React.FC<{
   );
 };
 
-/** Keeps From at or below To: the field just edited wins. */
 function fixRange(v: CalcVariable, patch: Partial<CalcVariable>): CalcVariable {
   if (v.min <= v.max) return v;
   return patch.min !== undefined ? { ...v, max: v.min } : { ...v, min: v.max };
 }
 
-/** Correct Answer for a random-number question: the formula, how close counts, rounding and unit. */
 export const CalcAnswerField: React.FC<{
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
@@ -180,7 +175,6 @@ export const CalcAnswerField: React.FC<{
   const needsModified = calcModifiedNeedsAnswer(q.modifiedText, calc, q.text);
   const modifiedProblem = calcModifiedProblem(calc, q.modifiedText, q.text);
   const level2 = q.modifiedLevel2;
-  // Level 2 needs its own answer only when its own wording types numbers.
   const needsLevel2 =
     !!level2?.text?.trim() &&
     calcModifiedNeedsAnswer(level2.text, calc, q.text);

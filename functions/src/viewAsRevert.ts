@@ -1,4 +1,3 @@
-// Revert one logged View as change with the Admin SDK (docs/plans/shipped/ADMIN_VIEW_AS.md D16).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -28,7 +27,6 @@ export interface RevertTarget {
   widgetId: string | null;
 }
 
-/** `users/{targetUid}/...` doc path, optionally `#widgets/{widgetId}`; never `private`. */
 export function parseRevertPath(
   path: unknown,
   targetUid: string
@@ -74,7 +72,6 @@ function isTimestampLike(v: unknown): v is { toMillis: () => number } {
   );
 }
 
-/** JSON-safe, key-stable form used for comparison and for the client's side-by-side view. */
 export function normalizeValue(value: unknown): unknown {
   if (value === undefined || value === null) return null;
   if (isTimestampLike(value)) return { __timestamp: value.toMillis() };
@@ -98,7 +95,6 @@ function sameValue(a: unknown, b: unknown): boolean {
   );
 }
 
-/** Drops the config keys utils/dashboardPII.ts widgetPiiKeys marks as student names for this widget type. */
 export function stripPii(key: string, value: unknown, type = ''): unknown {
   const config = key === 'config' ? asFieldMap(value) : null;
   if (!config) return value;
@@ -111,7 +107,6 @@ export function stripPii(key: string, value: unknown, type = ''): unknown {
   return out;
 }
 
-/** Keys the logged change touched, and the current value of each (absent keys omitted). */
 export function compareToLogged(
   keys: string[],
   current: FieldMap,
@@ -201,7 +196,6 @@ export async function revertViewAsChange(
       'This entry has no change to revert.'
     );
   }
-  // Only entries a real session wrote: rules bind sid, by and targetUid to the minted claim.
   const sessionSnap = sid.includes('/')
     ? null
     : await db.doc(`view_as_sessions/${sid}`).get();
@@ -317,7 +311,6 @@ export async function revertViewAsChange(
 export const revertViewAsChangeV1 = onCall(
   { cors: ALLOWED_ORIGINS },
   async (request): Promise<RevertResult> => {
-    // Revert runs from the admin's own session, never from a View as tab.
     if (await assertViewAsAllowed(request)) {
       throw new HttpsError(
         'permission-denied',

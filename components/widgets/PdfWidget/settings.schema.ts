@@ -12,7 +12,6 @@ export default defineSettings<PdfConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: pdfLibrarySelection
         {
           key: 'activePdfId',
           type: 'custom',

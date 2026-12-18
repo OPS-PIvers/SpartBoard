@@ -1,5 +1,3 @@
-// Team shell views on the mockup's fixtures at /teams-shell-dev (auth-bypass builds only), for side-by-side screenshots.
-
 import React, { useMemo, useState } from 'react';
 import { Target } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

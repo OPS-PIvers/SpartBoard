@@ -1,8 +1,3 @@
-// Rules for super admin "View as" (docs/plans/shipped/ADMIN_VIEW_AS.md D7, D16).
-// A view-as tab is signed in as its target with a server-minted `viewAs`
-// claim. It reads until exp and writes only while unlocked; admin powers
-// never write from it. Requires the emulators; run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -28,7 +23,6 @@ import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { storageRulesWithTestStaff } from './storageStaffGate';
 import { seedDistrictStaff } from './districtStaffSeed';
 
-// The emulator's own project (test:rules --project): Storage rules read Firestore only there, so only this suite may use it.
 const PROJECT_ID = 'demo-spartboard-rules';
 const TEACHER_UID = 'jane-uid';
 const TEACHER_EMAIL = 'jane@orono.k12.mn.us';
@@ -65,7 +59,6 @@ const token = (
   email,
   email_verified: true,
   studentRole: false,
-  // Stands in for the staff lookup storageRulesWithTestStaff swaps out of userFileUpload.
   testStaff: true,
   classIds: [],
   firebase: { sign_in_provider: viewAs ? 'custom' : 'google.com' },
@@ -276,7 +269,6 @@ describe('top-level collections keyed on the caller uid', () => {
         originalAuthor: TEACHER_UID,
         participants: {},
       });
-      // Joining a board share takes a staff account.
       await seedDistrictStaff(ctx.firestore(), [TEACHER_EMAIL]);
     });
   });
@@ -300,7 +292,6 @@ describe('top-level collections keyed on the caller uid', () => {
   });
 
   it('the real teacher and an unlocked tab can write their own share', async () => {
-    // Joining goes through shareMembershipV1, never a client write.
     await assertFails(join(asTeacher()));
     await assertSucceeds(rename(asTeacher()));
     await assertSucceeds(rename(asViewAs({ ro: false })));
@@ -589,7 +580,6 @@ describe('storage under a view-as token', () => {
     await assertFails(getBytes(ref(asViewAs({ exp: PAST() }).storage(), path)));
   });
 
-  // The view-as guard sits ahead of the admin lookup, so admin powers never write.
   it("an admin target cannot write another user's files", async () => {
     const other = `users/${TEACHER_UID}/backgrounds/b.png`;
     await assertFails(
@@ -604,7 +594,6 @@ describe('storage under a view-as token', () => {
 
 describe('storage writes once View as has ended', () => {
   const sticker = `users/${TEACHER_UID}/stickers/a.png`;
-  // Crops are create-only, so each case writes its own scan.
   const crop = (scan: string) =>
     `paper_written_crops/${TEACHER_UID}/${scan}/1/a.webp`;
   const wall = `${TEACHER_UID}_wall`;
@@ -668,7 +657,6 @@ describe('storage writes once View as has ended', () => {
   });
 });
 
-// These rules already read two Firestore docs, so the session read would be a third: View as never writes there.
 describe('storage paths at the two-read cap', () => {
   const plcAudio = 'plc_meeting_audio/plc-1/rec-1/0/0.webm';
   const quizMedia = 'quiz_response_media/qs-1/resp-1/a.webm';
@@ -713,7 +701,6 @@ describe('storage paths at the two-read cap', () => {
   });
 });
 
-// The view_as read, the wall and the post check would be three reads, so View as never posts media on another teacher's wall.
 describe("View as on another teacher's wall", () => {
   const wall = 'other-uid_wall';
   const mine = `activity_wall_media/${wall}/${TEACHER_UID}__p1/a.png`;

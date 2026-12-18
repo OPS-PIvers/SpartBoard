@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Root app ESLint pass: lints everything, or with --shard=I/N one size-balanced slice of the same files.
 import { spawnSync, execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -38,7 +37,6 @@ const ROOT_CONFIG = 'eslint.config.js';
 /** Tracked files `eslint .` would lint: ESLint reports unmatched and ignored files alike as ignored. */
 export async function lintableFiles() {
   const { ESLint } = await import('eslint');
-  // ESLint 10 looks up the nearest config per file; pin the root one so functions/ and extension/ stay ignored.
   const eslint = new ESLint({ overrideConfigFile: ROOT_CONFIG });
   const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
     .split('\0')
@@ -66,10 +64,8 @@ async function main() {
     );
     if (targets.length === 0) return;
   }
-  // `eslint/bin` is not in the package's exports map, so resolve it from the main entry (lib/api.js).
   const eslintApi = createRequire(import.meta.url).resolve('eslint');
   const eslintBin = join(dirname(eslintApi), '../bin/eslint.js');
-  // A heap size already set in NODE_OPTIONS (CI's lint shards) wins over the 6 GB default.
   const heapFlag = /--max-old-space-size/.test(process.env.NODE_OPTIONS ?? '')
     ? []
     : ['--max-old-space-size=6144'];

@@ -11,7 +11,6 @@ import {
   type GradingPeriodSet,
 } from '@/utils/gradebook/gradingPeriods';
 
-/** Every grading period set in the signed-in user's org (D18). */
 export function useGradingPeriodSets(enabled = true): {
   sets: GradingPeriodSet[];
   loading: boolean;
@@ -48,7 +47,6 @@ export function useGradingPeriodSets(enabled = true): {
   return { sets: current ? state.sets : [], loading: live && !current };
 }
 
-/** The teacher's building periods, oldest first; empty when no set targets their building. */
 export function useGradingPeriods(enabled = true) {
   const { selectedBuildings } = useAuth();
   const { sets, loading } = useGradingPeriodSets(enabled);

@@ -84,27 +84,21 @@ const RAIL_STATUS: Record<
   paused: { tone: 'quiet', icon: Pause },
 };
 
-/** Full page for Support staff: a rail of their students, and each student's work, accommodations and activity log (CASELOAD_REDESIGN.md C1 to C6). */
 export const CaseloadPage: React.FC<{
   source: CaseloadSource;
   enabled: boolean;
   onClose: () => void;
-  /** Fixed clock for fixtures; defaults to the time the page opened. */
   now?: number;
 }> = ({ source, enabled, onClose, now: fixedNow }) => {
   const { canAccessFeature } = useAuth();
   const { state, reload } = useCaseload(source, enabled);
-  // One open-work poll feeds All students and the rail's status on every tab.
   const live = useCaseloadNow(source, enabled && state.status === 'ready');
   const [openedAt] = useState(() => Date.now());
   const now = fixedNow ?? openedAt;
-  // Status words follow the clock: Working turns Idle once activity stops.
   const statusNow = useMinuteClock();
-  // No student picked shows All students.
   const [picked, setPicked] = useState<string | null>(null);
   const [openWork, setOpenWork] = useState<string | null>(null);
   const [pickedTab, setTab] = useState<Tab>('work');
-  // Support notes ride their own flag (C24); without it the tab is not offered.
   const notesOn = useSupportNotesEnabled() && enabled;
   const tabs = useMemo(
     () => (notesOn ? TABS : TABS.filter((t) => t.id !== 'notes')),

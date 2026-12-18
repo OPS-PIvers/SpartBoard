@@ -30,8 +30,6 @@ const board = (id: string): Dashboard => ({
   collectionId: null,
 });
 
-// Helper to satisfy the MountedBoardsLayer prop interface without making
-// the test file declare the entire WidgetRenderer callback surface.
 const noopProps = {
   isMinimized: false,
   animationClass: '',
@@ -84,8 +82,6 @@ describe('MountedBoardsLayer', () => {
         {...noopProps}
       />
     );
-    // Switch to 'a' — board 'b' should stay mounted because it is pinned
-    // (in sessions), even though it is no longer active.
     rerender(
       <MountedBoardsLayer
         activeId="a"

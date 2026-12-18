@@ -1,4 +1,3 @@
-// Editor-side answer key rows and the save-time app check (docs/plans/shipped/MINI_APP_RESULTS.md D5, D12).
 import type {
   MiniAppAnswerKey,
   MiniAppAnswerKeyEntry,
@@ -7,7 +6,6 @@ import type {
 } from '@/types';
 import { checkMiniAppSource } from '@/utils/miniAppGrading';
 
-/** One question as the editor holds it; numbers and lists stay text until save. */
 export interface MiniAppQuestionDraft {
   id: string;
   type: MiniAppQuestionType;
@@ -146,7 +144,6 @@ export function fromDrafts(rows: MiniAppQuestionDraft[]): {
   return { manifest, key: { questions } };
 }
 
-/** D12 static check, shared with the connector's save. */
 export const checkMiniApp = (
   html: string,
   manifest: MiniAppManifest,

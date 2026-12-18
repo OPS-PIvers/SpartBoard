@@ -16,7 +16,6 @@ const rect = (x: number, y: number, w: number, h: number) =>
     toJSON: () => ({}),
   }) as DOMRect;
 
-// The bar spans the phone's width just above where the tip sits.
 let barBox = rect(6, 12, 378, 44);
 let sparty = rect(0, 24, 64, 64);
 let chip: Element | null = null;

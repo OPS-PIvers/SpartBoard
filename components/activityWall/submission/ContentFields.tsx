@@ -44,7 +44,6 @@ interface TextFieldProps {
   body: string;
   onTitleChange: (next: string) => void;
   onBodyChange: (next: string) => void;
-  /** Upload posts carry a caption title only. */
   hideBody?: boolean;
 }
 

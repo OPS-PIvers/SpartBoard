@@ -74,53 +74,33 @@ import { IconButton } from '@/components/common/IconButton';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
-  /** Every student the Results list shows in the current period filter. */
   responses: QuizResponse[];
-  /** Response keys ticked on open; null ticks everyone. */
   initialSelection: readonly string[] | null;
-  /** Real name, or the PIN / "Student" fallback when none resolves. */
   resolveName: (response: QuizResponse) => string;
-  /** What the board shows: a "Student n" label while names are hidden. */
   resolveShownName: (response: QuizResponse) => string;
-  /** Family name first, for the print order. */
   sortNameFor: (response: QuizResponse) => string;
   targetsFor: (response: QuizResponse) => StudentReportTarget[];
   gradeFn: QuestionGradeFn;
-  /** Assignment overrides; a modified student's random-number answer is their typed-number one. */
   modified?: ModifiedSource | null;
   rubricFor: (
     response: QuizResponse,
     question: QuizQuestion
   ) => Rubric | undefined;
-  /** Bank session: list each student's questions in the order they drew them. */
   drawOrder?: boolean;
   periodOrder: readonly string[];
-  /** The assignment is still taking answers. */
   sessionLive: boolean;
-  /** Paper answer sheets are on for this teacher, so reprints are offered (D26). */
   sheetsAvailable?: boolean;
-  /** Leads with a Full report / Missed only choice, other settings folded away. */
   reportChoice?: boolean;
   teacherUid: string | null;
-  /** Session the responses belong to; crops are fetched by it. */
   sessionId?: string;
-  /** The published written-answers mode; the print starts from it. */
   writtenReturnMode?: WrittenReturnMode;
-  /** Fetches handwriting crops; without it paper written answers print typed only. */
   resolvePaperCrop?: PaperCropResolver;
-  /** Earlier finished attempts by response key, oldest first; offers "Every attempt" when any exist. */
   earlierAttempts?: ReadonlyMap<string, readonly QuizResponse[]>;
-  /** Switches that don't apply here, hidden and printed off (Flashcards has no targets or written answers). */
   hiddenOptions?: readonly ResultsPrintToggle[];
-  /** The session's rosters; a student's class period is matched to one by name. */
   rosters?: readonly Pick<ClassRoster, 'id' | 'name'>[];
-  /** Courses to group classes by; the teacher's own when absent and Courses are on. */
   courses?: readonly Course[];
-  /** Student list label, "Last, First"; the shown name when absent. */
   listNameFor?: (response: QuizResponse) => string;
-  /** Loads a kept scan page; the teacher's Drive and `getPaperPageV1` when absent. */
   loadKeptPage?: KeptPageLoader;
-  /** Reads a paper stack; the teacher's own store when absent. */
   loadPaperBatch?: typeof getPaperBatch;
   onClose: () => void;
   onError: (message: string) => void;
@@ -185,10 +165,8 @@ const WRITTEN_MODES: { id: WrittenReturnMode; label: string }[] = [
   { id: 'both', label: 'Both' },
 ];
 
-/** Parallel crop fetches, so a class set does not flood the callable. */
 const CROP_FETCH_LIMIT = 6;
 
-/** The print window and the sandboxed preview can't read this page's `blob:` URLs. */
 async function toDataUrl(url: string, keep = false): Promise<string> {
   if (!url.startsWith('blob:')) return url;
   try {
@@ -204,7 +182,6 @@ async function toDataUrl(url: string, keep = false): Promise<string> {
   }
 }
 
-/** Kept page object URLs outlive the modal this long, so a print window still decoding them keeps its pictures. */
 const KEPT_PAGE_URL_GRACE_MS = 60_000;
 
 const keptPageKey = (responseKey: string, page: number) =>
@@ -217,7 +194,6 @@ type PaperAnswer = Pick<
   'answer' | 'paperTranscript' | 'artifacts'
 >;
 
-/** A response's handwritten paper answers, by question id. */
 function paperAnswersOf(response: QuizResponse): Map<string, PaperAnswer> {
   const out = new Map<string, PaperAnswer>();
   if (!response.paperBatchId) return out;
@@ -235,7 +211,6 @@ const KEY_MODES: { id: ResultsKeyMode; label: string }[] = [
   { id: 'all', label: 'Every question' },
 ];
 
-/** Print quiz results to hand back, for one student or the whole list (docs/plans/shipped/QUIZ_RESULTS_PRINT.md). */
 export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   quiz,
   responses,
@@ -275,11 +250,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     teacherUid,
     reportChoice ? 'full-report' : undefined,
     (saved: SavedResultsPrintChoice): SavedResultsPrintChoice => {
-      // Without the report choice, a saved missed-only scope would have no visible control.
       if (!reportChoice && saved.options.questionScope === 'missed') {
         return { preset: 'student-copy', options: applyPreset('student-copy') };
       }
-      // Full report and Missed only aren't listed without the report choice, so show Custom.
       if (
         !reportChoice &&
         saved.preset &&
@@ -287,7 +260,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       ) {
         return { ...saved, preset: null };
       }
-      // Without paper sheets the picker offers Report only (D26).
       return !sheetsAvailable && saved.options.layout !== 'report'
         ? { preset: 'student-copy', options: applyPreset('student-copy') }
         : saved;
@@ -324,7 +296,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     () => new Set(initialSelection ?? responses.map(keyOf))
   );
 
-  // Paper students' options print in their batch's lettered order (D14).
   const batchIds = useMemo(
     () =>
       Array.from(
@@ -340,7 +311,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     byId: Map<string, PaperBatch>;
   } | null>(null);
   useEffect(() => {
-    // Keyed on the joined ids, since `batchIds` is rebuilt on every snapshot.
     const ids = batchIdsKey ? batchIdsKey.split('|') : [];
     if (ids.length === 0 || !teacherUid) return undefined;
     let cancelled = false;
@@ -386,7 +356,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
           choiceOrder: batch
             ? printedChoiceOrder(batch, quiz.questions)
             : undefined,
-          // An older responses-only stack's recorded order never printed, so it can't match by position.
           recordedChoices:
             batch && !readsThroughEditorOrder(batch)
               ? batch.choiceOrder
@@ -425,7 +394,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   ]);
 
   const chosen = students.filter((s) => selected.has(s.student.key));
-  // Each student's earlier attempts print ahead of the latest, headed "Attempt n".
   const printed =
     !everyAttempt || !earlierAttempts
       ? chosen
@@ -473,13 +441,11 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const online = wantsSheets
     ? chosen.filter((s) => !s.response.paperBatchId).length
     : 0;
-  // Until the batches load, every paper student would read as a lost sheet.
   const lostSheets =
     wantsSheets && batchesReady
       ? chosen.filter((s) => s.response.paperBatchId && !s.student.sheet).length
       : 0;
 
-  // Handwritten paper answers, by response key (D41).
   const paperByKey = useMemo(() => {
     const out = new Map<string, Map<string, PaperAnswer>>();
     for (const r of responses) {
@@ -567,7 +533,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     (c) => crops.has(c.key) && crops.get(c.key) === null
   ).length;
 
-  // Kept scan pages: only the live response's sheet, only with the flag (K8, K19).
   const neededPages = useMemo(() => {
     const out: KeptPageRef[] = [];
     if (!keptPagesOn || !wantsSheets) return out;
@@ -598,7 +563,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     const urls = madeUrls.current;
     return () => {
       urlsMounted.current = false;
-      // StrictMode remounts at once in dev; only a modal that stayed closed frees its pages.
       setTimeout(() => {
         if (urlsMounted.current) return;
         for (const url of urls) URL.revokeObjectURL(url);
@@ -646,7 +610,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     return out;
   };
 
-  // One line under the layout: how many sheets print on the student's own scan.
   const sheetStudents = neededPages.length
     ? chosen.filter((s) => s.student.sheet).length
     : 0;
@@ -668,7 +631,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     }
   }
 
-  // The sandboxed preview can't read object URLs, so its one student gets data URLs.
   const previewKey = printed[0]?.student.key ?? null;
   const previewUrlsKey = previewKey
     ? Object.values(keptPagesFor(previewKey) ?? {})
@@ -733,7 +695,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     compactMarks: true,
   });
 
-  // The board may be projected, so the preview wears the on-screen name (D10).
   const first = printed[0];
   let previewDoc: string | null = null;
   if (first) {

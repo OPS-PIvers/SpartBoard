@@ -198,7 +198,6 @@ describe('Schedule settings drawer fields', () => {
     const ctx = makeCtx(
       {
         items: [],
-        // A board already carrying the sentinel from the shipped bug.
         schedules: [
           schedule('default', 'Default Schedule', [
             item('math', 'Math', '09:00'),

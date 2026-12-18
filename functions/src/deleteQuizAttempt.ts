@@ -1,4 +1,3 @@
-// Teacher deletes one of a student's quiz attempts; deleting the latest puts the one before it back as submitted.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import * as logger from 'firebase-functions/logger';
@@ -33,7 +32,6 @@ export interface DeleteAttemptCaller {
 }
 
 export interface DeleteAttemptResult {
-  /** The attempt the student is on now. */
   current: number;
 }
 
@@ -46,7 +44,6 @@ const isId = (v: unknown): v is string =>
 const count = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
-/** The number of the attempt the live response holds: a finished one, or the retake in progress. */
 export function liveAttemptNumber(live: Doc): number {
   const done = count(live.completedAttempts);
   return live.status === 'completed' ? Math.max(done, 1) : done + 1;
@@ -124,7 +121,6 @@ export async function handleDeleteQuizAttempt(
     let keep: (n: number) => boolean;
     let nowOn: number;
     if (attempt === latest) {
-      // The attempt before it comes back as the submitted one; the deleted attempt gives its slot back.
       const back = copies
         .filter((c) => c.data.closed === true && c.n < latest)
         .sort((a, b) => b.n - a.n)[0];
@@ -136,13 +132,11 @@ export async function handleDeleteQuizAttempt(
       tx.update(liveRef, {
         ...restorePatch(back.data, back.n),
         unlockKind: admin.firestore.FieldValue.delete(),
-        // The redo of the deleted attempt reuses its number, so it can be scored on submit again.
         ...(typeof live.scoredOnSubmitAttempt === 'number' &&
         live.scoredOnSubmitAttempt > back.n
           ? { scoredOnSubmitAttempt: back.n }
           : {}),
       });
-      // The copy is the live attempt's again, so later grades follow it.
       tx.update(back.ref, {
         closed: admin.firestore.FieldValue.delete(),
         eventAt: now,
@@ -151,7 +145,6 @@ export async function handleDeleteQuizAttempt(
       keep = (n) => n <= back.n;
       nowOn = back.n;
     } else if (attempt < latest) {
-      // Numbers stay put: questions with random values are seeded by the attempt number.
       const gone = copies.find(
         (c) => c.n === attempt && c.data.closed === true
       );

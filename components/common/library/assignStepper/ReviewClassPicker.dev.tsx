@@ -1,5 +1,3 @@
-// DEV-only: Review's Start dialog with the class menu (D19), for /assign-stepper-dev.
-
 import React from 'react';
 import { StartReviewModal } from '@/components/widgets/QuizWidget/components/StartReviewModal';
 import { DEFAULT_REVIEW_LAUNCH_SETTINGS } from '@/utils/reviewLaunch';

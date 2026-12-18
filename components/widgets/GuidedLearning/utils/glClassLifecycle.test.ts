@@ -47,7 +47,6 @@ const setAssignmentTargets = vi.fn(() =>
   Promise.resolve({ written: 0, removed: 0, skipped: [] })
 );
 const archiveAssignment = vi.fn(() => {
-  // Mirrors archiveAssignment: a close that has not passed becomes now.
   const c = docs[SESSION]?.closeAt;
   if (!(typeof c === 'number' && c <= NOW)) {
     docs[SESSION] = { ...docs[SESSION], closeAt: NOW };

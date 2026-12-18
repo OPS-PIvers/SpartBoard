@@ -75,7 +75,6 @@ for (const run of runs.docs) {
     counts.grades++;
     if (!('overridesByUid' in grade.data())) continue;
     counts.migrated++;
-    // One transaction per grade; counted after it, since a retried callback reruns.
     const moved = await db.runTransaction(async (tx) => {
       const snap = await tx.get(grade.ref);
       const data = snap.data();

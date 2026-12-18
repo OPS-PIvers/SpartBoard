@@ -1,4 +1,3 @@
-// One student's accommodations panel, shared by Caseload and Edit Class so the two never drift.
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
@@ -10,16 +9,11 @@ import {
 
 export interface AccommodationsPanelProps {
   title: string;
-  /** A link above the title back to the list the panel opened from. */
   back?: { label: string; onClick: () => void; anchor: TourAnchorAttrs };
-  /** Right side of the header, such as the Applies to select. */
   headerEnd?: React.ReactNode;
-  /** A line between the header and the settings. */
   notice?: React.ReactNode;
   rules: Omit<StandingAccommodationRulesProps, 'only'>;
-  /** Below the settings: extra switches and who last changed what. */
   children?: React.ReactNode;
-  /** The bottom bar, centered: Save or Done. */
   footer: React.ReactNode;
 }
 

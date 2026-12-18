@@ -24,11 +24,6 @@ const ASSIGNMENT_INDEX_SUBCOLLECTION = 'assignment_index';
 interface UsePlcAssignmentIndexResult {
   entries: PlcAssignmentIndexEntry[];
   loading: boolean;
-  /**
-   * Snapshot subscription error. Non-null means the empty `entries`
-   * array is "couldn't load," not "no items yet" — consumers should
-   * distinguish so the UI doesn't render a misleading empty state.
-   */
   error: Error | null;
 }
 
@@ -50,16 +45,9 @@ function parseEntry(
   ) {
     return null;
   }
-  // PR3a widened the type union to include 'video-activity'. Pre-PR3a
-  // entries lack the `kind` field; default to 'quiz' for backward compat.
-  // VA index writes (PR3b) will set `kind: 'video-activity'` explicitly.
   const rawKind = data.kind;
   const kind: PlcAssignmentIndexEntry['kind'] =
     rawKind === 'video-activity' ? 'video-activity' : 'quiz';
-  // Phase 3 added `status`. Legacy entries (created pre-Phase-3) lack the
-  // field — default to `'active'` so they surface in the In-progress
-  // sub-tab until their owner deactivates them. An invalid value is also
-  // coerced to `'active'` so a single corrupt write can't hide a row.
   const rawStatus = data.status;
   const status: QuizAssignmentStatus =
     typeof rawStatus === 'string' &&
@@ -79,11 +67,6 @@ function parseEntry(
   };
 }
 
-/**
- * Live subscription to a single PLC's assignment index. Returns entries
- * sorted newest-first. Pass `null` for `plcId` to disable the listener
- * (e.g. while the dashboard is closed).
- */
 export const usePlcAssignmentIndex = (
   plcId: string | null,
   options?: { limit?: number }
@@ -94,11 +77,6 @@ export const usePlcAssignmentIndex = (
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // Reset state when the target PLC changes so the UI never flashes the
-  // previous PLC's entries while the new snapshot is in flight. This is the
-  // "adjusting state while rendering" pattern used elsewhere in the repo
-  // (see `useQuizAssignments.ts` lines 523-526) — preferred over an effect
-  // because it avoids an extra render pass.
   const [prevPlcId, setPrevPlcId] = useState(plcId);
   if (plcId !== prevPlcId) {
     setPrevPlcId(plcId);
@@ -115,8 +93,6 @@ export const usePlcAssignmentIndex = (
       }, 0);
       return () => clearTimeout(t);
     }
-    // Server-side ordering by `createdAt desc` so the snapshot already
-    // arrives newest-first — no client-side `.sort()` pass needed.
     const ref = collection(
       db,
       PLCS_COLLECTION,
@@ -152,15 +128,6 @@ export const usePlcAssignmentIndex = (
   );
 };
 
-/**
- * One-shot write of an index entry. Called from the quiz assignment
- * creation flow when the new assignment opts into PLC mode. Failures are
- * non-fatal — the assignment itself has already committed; the dashboard
- * can recover via a manual reindex later. We log + swallow so a transient
- * Firestore hiccup doesn't break the user's "Assign" action — but a
- * `spartboard:plc-write-failed` event is dispatched so the UI layer can
- * surface a toast.
- */
 export async function writePlcAssignmentIndexEntry(
   plcId: string,
   entry: PlcAssignmentIndexEntry
@@ -181,20 +148,6 @@ export async function writePlcAssignmentIndexEntry(
   }
 }
 
-/**
- * Mirror a status change to the PLC index entry. Called fire-and-forget
- * from `pauseAssignment` / `deactivateAssignment` / `reopenAssignment`
- * whenever the canonical assignment carries `settings.plc`. Failures log
- * but never reject — the canonical assignment update is the primary write
- * and must not be blocked by the mirror.
- *
- * `not-found` here is benign: it means the index entry was deleted (or
- * the PLC was) between the canonical write and this mirror call. The
- * In-progress / Completed sub-tabs will simply not show the entry — same
- * end state as a successful mirror to a deleted row. Quiz assignments made
- * since quiz rows left the index (#2955) have no entry at all; rules deny
- * that update, so a denial on a missing entry is benign too.
- */
 export async function mirrorPlcAssignmentStatus(
   plcId: string,
   assignmentId: string,
@@ -217,7 +170,6 @@ export async function mirrorPlcAssignmentStatus(
   } catch (err) {
     const code = errorCode(err);
     if (code === 'not-found') return;
-    // Rules deny an update to a missing doc, so quizzes assigned since the index stopped taking quiz rows land here.
     if (code === 'permission-denied' && !(await indexEntryExists(ref))) return;
     logError('mirrorPlcAssignmentStatus.write', err, {
       plcId,
@@ -234,7 +186,6 @@ function errorCode(err: unknown): string | undefined {
     : undefined;
 }
 
-// False when the entry is missing or the caller can no longer read the PLC (left or removed).
 async function indexEntryExists(ref: ReturnType<typeof doc>): Promise<boolean> {
   try {
     return (await getDoc(ref)).exists();

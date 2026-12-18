@@ -1,9 +1,3 @@
-/**
- * DEV-only fixture for the per-question recording controls and the editor's
- * live advisory. Mounts the REAL components (no forks) with the media gate
- * granted — the gate itself lives in `QuizEditorDetailPane` and cannot be
- * granted on the auth-bypass dev server, which has no permission record.
- */
 import React, { useMemo, useState } from 'react';
 import { ResponseFormatSection } from '@/components/widgets/QuizWidget/components/ResponseFormatSection';
 import { QuizAuthoringAdvisory } from '@/components/widgets/QuizWidget/components/QuizAuthoringAdvisory';
@@ -23,11 +17,8 @@ const SAMPLE_IMAGE: WhiteboardStartingImage = {
   height: 500,
 };
 
-// Uploads nothing; returns the sample so the image states can be shown.
 const fakeUpload = (): Promise<WhiteboardStartingImage> =>
   Promise.resolve(SAMPLE_IMAGE);
-
-// Prefixed so no key collides with AUDIO_CAPTURE_STATES in the harness picker.
 
 const baseQuestion = (): QuizQuestion => ({
   id: 'dev-q1',
@@ -42,7 +33,6 @@ function seedQuestion(state: RecordingControlStateKey): QuizQuestion {
   const q = baseQuestion();
   if (state === 'rc-typed') return { ...q, timeLimit: 45 };
   if (state === 'rc-clamped-limit') {
-    // Over the audio ceiling, as an imported quiz can be.
     return {
       ...q,
       recording: { ...DEFAULT_RECORDING_CONFIG, limitSeconds: 420 },
@@ -87,7 +77,6 @@ export const RecordingControlsDevView: React.FC<{
     seedQuestion(state)
   );
 
-  // Adjusting state while rendering — the state picker replaces the fixture.
   const [lastState, setLastState] = useState(state);
   if (lastState !== state) {
     setLastState(state);

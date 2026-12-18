@@ -16,7 +16,6 @@ import type { TourRecording } from '@/components/widgets/GuidedLearning/componen
 import { GuidedLearningStudio } from '@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio';
 import type { EngagementSummary } from '@/components/widgets/GuidedLearning/utils/progress';
 
-// DEV-only: Guided Learning surfaces with mock data, for light/dark chrome screenshots.
 const VIEWS = [
   'player',
   'question',
@@ -129,7 +128,6 @@ const PLAYER_SET: GuidedLearningSet = {
   updatedAt: now,
 };
 
-// Studio: an old step without a tone (Dark) and a new Light step on one slide.
 const STUDIO_SET: GuidedLearningSet = {
   ...PLAYER_SET,
   id: 'gl-dev-studio',
@@ -250,7 +248,6 @@ const resolved = () => Promise.resolve();
 
 const fill = 'absolute inset-0 @container-size';
 
-// Drops the saved place first so no Resume prompt covers the step.
 const FreshPlayer: React.FC<{ start: string }> = ({ start }) => {
   useState(() => {
     try {

@@ -1,4 +1,3 @@
-// Resolves the assign stepper's Mini App choices into what the session, archive row and callable write (docs/plans/shipped/ASSIGN_STEPPER.md D20).
 import type { AssignmentAudience, ClassRoster } from '@/types';
 import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import type { AssignWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
@@ -23,22 +22,16 @@ export interface MiniAppStepperChoices {
   kind: AssignKind;
   classes: AssignClassesValue;
   when: AssignWhenValue;
-  /** Modifications and skips from the Modifications view. */
   targeting: AssignTargetingValue;
-  /** Staff: no classes; the link needs district Google sign-in. */
   audience?: AssignmentAudience;
-  /** The picked students the When step offered a time each. */
   students?: readonly AvailabilityStudent[];
 }
 
 export interface MiniAppStepperAssignPlan {
-  /** Picked classes whose students loaded. */
   selectedRosters: ClassRoster[];
-  /** Windows, work kind and per-student targets resolved for saving. */
   targeting: AssignTargetingValue;
   periodGate: ReturnType<typeof buildPeriodGate>;
   payload: SetAssignmentTargetsPayload;
-  /** Each class's own due date by class id, when the classes differ. */
   dueAtByClassId?: Record<string, number>;
 }
 
@@ -86,7 +79,6 @@ export function planMiniAppStepperAssign(
     },
     rosters
   );
-  // A per-period session's pointers carry no shared window.
   const payload = buildMixedTargetsPayload(
     undefined,
     periodGate

@@ -14,7 +14,6 @@ interface CoreCase {
   expected: unknown;
 }
 
-// Float noise (6.999999999999998) must not fail a parity case.
 const rounded = (v: unknown): unknown =>
   typeof v === 'number'
     ? Math.round(v * 1e9) / 1e9

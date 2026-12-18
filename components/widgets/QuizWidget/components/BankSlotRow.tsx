@@ -106,8 +106,6 @@ export const BankSlotRow = React.memo(function BankSlotRow({
   );
 }, bankSlotRowPropsEqual);
 
-// ─── Detail pane body for a selected slot ────────────────────────────────────
-
 interface BankSlotDetailProps {
   slot: QuizBankSlot;
   bankApi?: QuizEditorBankApi;
@@ -132,7 +130,6 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
   const sourceKey = source?.key ?? null;
   const [load, setLoad] = useState<LoadState>({ status: 'idle' });
 
-  // Bank content comes from Drive / Firestore: fetched once per source key.
   useEffect(() => {
     if (!bankApi || !source) return;
     let cancelled = false;

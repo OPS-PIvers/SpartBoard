@@ -6,7 +6,6 @@ export const GRADUATED_SWITCHES_DOC = 'graduated_switches';
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** District switch keys an admin moved from Previews to Features, plus a setter. */
 export const useGraduatedSwitches = () => {
   const [keys, setKeys] = useState<ReadonlySet<string> | null>(null);
   const [saving, setSaving] = useState<string | null>(null);

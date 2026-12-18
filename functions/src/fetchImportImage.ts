@@ -1,4 +1,3 @@
-// Copies an externally hosted image for the Quiz question-bank importer, which the browser can't fetch due to CORS.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import axios from 'axios';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -20,7 +19,6 @@ const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_ENTRIES = 5_000;
 const GLOBAL_RATE_LIMIT_MAX_CALLS = 3_000;
 
-// SVG is deliberately excluded: it can carry script.
 const ALLOWED_CONTENT_TYPES = new Set([
   'image/png',
   'image/jpeg',
@@ -38,7 +36,6 @@ export interface FetchImportImageResult {
   bytes: number;
 }
 
-// Best-effort per-instance rate limit, not shared across instances.
 const callCounts = new Map<string, number[]>();
 let globalCallTimes: number[] = [];
 
@@ -46,7 +43,6 @@ function isRateLimited(uid: string, now: number): boolean {
   globalCallTimes = globalCallTimes.filter(
     (t) => now - t < RATE_LIMIT_WINDOW_MS
   );
-  // Rejected calls don't count, so a blocked caller can't keep the window full.
   if (globalCallTimes.length >= GLOBAL_RATE_LIMIT_MAX_CALLS) {
     return true;
   }
@@ -83,7 +79,6 @@ export function sniffImageType(buf: Buffer): ImportImageContentType | null {
     return 'image/png';
   }
   if (startsWith(buf, [0xff, 0xd8, 0xff])) return 'image/jpeg';
-  // "GIF87a" / "GIF89a"
   if (
     startsWith(buf, [0x47, 0x49, 0x46, 0x38]) &&
     (buf[4] === 0x37 || buf[4] === 0x39) &&
@@ -91,7 +86,6 @@ export function sniffImageType(buf: Buffer): ImportImageContentType | null {
   ) {
     return 'image/gif';
   }
-  // "RIFF" .... "WEBP"
   if (
     startsWith(buf, [0x52, 0x49, 0x46, 0x46]) &&
     startsWith(buf, [0x57, 0x45, 0x42, 0x50], 8)
@@ -106,7 +100,6 @@ function isTooLargeError(error: unknown): boolean {
   return /maxContentLength|maxBodyLength/i.test(error.message ?? '');
 }
 
-/** Fetches a public https image through the SSRF guard; errors are HttpsErrors with readable messages. */
 export async function downloadPublicImage(
   rawUrl: string
 ): Promise<{ contentType: ImportImageContentType; body: Buffer }> {
@@ -141,7 +134,6 @@ export async function downloadPublicImage(
         maxRedirects: 0,
         timeout: FETCH_TIMEOUT_MS,
         responseType: 'arraybuffer',
-        // Only 2xx resolves; 3xx rejects with error.response so redirects are handled below.
         validateStatus: (status) => status < 300,
         headers: { 'User-Agent': 'SpartBoardImageImport/1.0' },
         httpsAgent: createPinnedAgent(addresses),

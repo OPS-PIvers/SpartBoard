@@ -39,7 +39,6 @@ export interface LunchStudent {
 
 export type LunchZoneId = 'hot' | 'bento' | 'home';
 
-// State and handlers for the elementary Lunch Count face.
 export function useLunchCountModel(widget: WidgetData) {
   const { updateWidget, addToast, rosters, activeDashboard } = useDashboard();
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
@@ -150,7 +149,6 @@ export function useLunchCountModel(widget: WidgetData) {
     return { total, hotLunch, bentoBox, homeLunch, remaining };
   }, [groupedStudents]);
 
-  // Counted over the whole class, never the pool, so the cafeteria is never under-reported.
   const reportStats = useMemo(() => {
     let hotLunch = 0;
     let bentoBox = 0;
@@ -183,7 +181,6 @@ export function useLunchCountModel(widget: WidgetData) {
     [widget.id, config, updateWidget]
   );
 
-  // Several drops can land before a re-render, so each builds on the last write.
   const assignmentsRef = useRef(assignments);
   useLayoutEffect(() => {
     assignmentsRef.current = assignments;
@@ -281,7 +278,6 @@ export function useLunchCountModel(widget: WidgetData) {
     }
   };
 
-  // Opens at once; notes another device sent today load behind it for Review and Resend.
   const openReportModal = () => {
     setIsModalOpen(true);
     loadSentDetails();

@@ -1,15 +1,3 @@
-// The AI reader for quiz document import
-// (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D1, D3, D18, D19, D20).
-//
-// The browser reader handles a tidy numbered test. This one reads the PDF
-// itself rather than a transcription of it, so layout, bold and a key laid
-// out in a table all count. It returns the same shape the browser reader
-// does, so the review table never learns which one ran.
-//
-// It extracts and never invents: no question the document does not contain,
-// no rewording, and no guessed answer. A question it cannot place comes back
-// as a written response with a note, which the teacher fixes in the review
-// table — an invented answer key would be marked wrong on a student's paper.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { usageDistrict } from './usageDistrict';
 import { withDistrictCaller } from './districtScope';
@@ -36,24 +24,19 @@ export { MAX_CRITERIA, type AiRubricCriterion } from './rubricRows';
 
 export const QUIZ_DOCUMENT_IMPORT_FEATURE_ID = 'quiz-document-import';
 export const GEMINI_FEATURE_ID = 'gemini-functions';
-/** D19: one import is one use; the AI reader row has its own daily limit. */
 export const QUIZ_QUOTA_FEATURE_ID = 'quiz-document-ai-reader';
 export const DEFAULT_QUIZ_DAILY_LIMIT = 20;
-/** D18, matching the browser reader's `utils/quizDocumentImport/limits.ts`. */
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 export const MAX_DOCUMENT_PAGES = 20;
 export const EXTRACT_DEADLINE_MS = 110_000;
-/** Gemini occasionally runs long on a dense test; more than this is a bug. */
 export const MAX_QUESTIONS = 200;
 export const MAX_OPTIONS = 6;
-/** Per question. A stem needing more pictures than this misread the page. */
 export const MAX_FIGURES = 4;
 
 const PDF_MIME = 'application/pdf';
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** Question types the quiz supports; anything else becomes a written response. */
 const QUESTION_TYPES = [
   'MC',
   'FIB',
@@ -61,7 +44,6 @@ const QUESTION_TYPES = [
   'Ordering',
   'free-response',
 ] as const;
-/** Choose all that apply; only offered when the request asks for it. */
 const MULTI_ANSWER_TYPE = 'MA';
 export type QuestionType =
   (typeof QUESTION_TYPES)[number] | typeof MULTI_ANSWER_TYPE;
@@ -69,11 +51,8 @@ export type QuestionType =
 export interface ExtractDocumentRequest {
   fileName: string;
   mimeType: string;
-  /** The document itself, base64. Held in memory and never stored (D20). */
   bytes: Buffer;
-  /** The teacher has choose-all-that-apply, so the model may return MA. */
   multiAnswer?: boolean;
-  /** Look for versions first (QUIZ_IMPORT_VERSIONS V7); only honoured with the flag. */
   versions?: boolean;
 }
 
@@ -82,13 +61,7 @@ export interface AiExtractedOption {
   text: string;
 }
 
-/**
- * Where a figure sits on the page, as fractions of it from the top-left
- * (D13). Fractions rather than points so the client can crop from a render at
- * whatever scale it chose.
- */
 export interface AiFigureBox {
-  /** 1-based. */
   page: number;
   x: number;
   y: number;
@@ -98,16 +71,12 @@ export interface AiFigureBox {
 
 export interface AiExtractedQuestion {
   number: number;
-  /** The section heading as printed, e.g. "Section 2"; absent when none. */
   section?: string;
-  /** The question's number as printed, e.g. "3" or "5A"; absent when unknown. */
   label?: string;
   text: string;
   type: QuestionType;
   options: AiExtractedOption[];
-  /** '' when the document gave no answer — never a guess (D5). */
   correctAnswer: string;
-  /** Pictures the question cannot be answered without (D13). */
   figures: AiFigureBox[];
   warnings: string[];
 }
@@ -123,34 +92,27 @@ export interface ExtractDocumentDeps {
   isImportGranted: (uid: string, email: string | null) => Promise<boolean>;
   isGeminiGranted: (uid: string, email: string | null) => Promise<boolean>;
   isAiReaderGranted: (uid: string, email: string | null) => Promise<boolean>;
-  /** Throws `resource-exhausted` past the teacher's daily quiz allowance. */
   chargeQuiz: (
     uid: string,
     email: string | null,
     district: { orgId?: string }
   ) => Promise<void>;
-  /** PDFs only; a Word file has no fixed page count. */
   pdfPageCount: (bytes: Buffer) => Promise<number>;
   extract: (
     bytes: Buffer,
     mimeType: string,
     multiAnswer: boolean
   ) => Promise<string>;
-  /** One model call over a document with its own prompt and schema (V11). */
   generate: (
     bytes: Buffer,
     mimeType: string,
     prompt: string,
     schema: Schema
   ) => Promise<string>;
-  /** A new PDF holding just these 1-based pages, in order. */
   slicePdf: (bytes: Buffer, pages: number[]) => Promise<Buffer>;
   now: () => number;
 }
 
-// ── Pure helpers ───────────────────────────────────────────────────────────
-
-/** What the file is, by declared type then by name; null when neither. */
 export function documentMimeType(
   mimeType: string,
   fileName: string
@@ -177,8 +139,6 @@ export function parseExtractDocumentRequest(
     );
   const data = typeof d.data === 'string' ? d.data : '';
   if (!data) throw new HttpsError('invalid-argument', 'data is required.');
-  // Base64 inflates by 4/3, so the encoded length bounds the decode before it
-  // allocates — a caller cannot spend the function's memory to learn the cap.
   if (data.length > Math.ceil((MAX_DOCUMENT_BYTES * 4) / 3) + 4)
     throw new HttpsError(
       'invalid-argument',
@@ -201,12 +161,6 @@ export function parseExtractDocumentRequest(
   };
 }
 
-/**
- * The structured shape Gemini must answer in. Making every field required
- * is what stops a half-filled question arriving as `undefined` downstream;
- * `correctAnswer` is required but may be empty, which is how the model says
- * the document gave no key rather than inventing one.
- */
 export function buildDocumentResponseSchema(multiAnswer = false): Schema {
   const types: string[] = multiAnswer
     ? [...QUESTION_TYPES, MULTI_ANSWER_TYPE]
@@ -329,7 +283,6 @@ const MULTI_ANSWER_PROMPT = [
   '"Whale|Bat"), or an empty string when the document does not say.',
 ].join('\n');
 
-/** The prompt, with choose-all-that-apply only when the request asks for it. */
 export function buildExtractPrompt(multiAnswer = false): string {
   return multiAnswer
     ? `${EXTRACT_PROMPT}\n${MULTI_ANSWER_PROMPT}`
@@ -360,11 +313,6 @@ function coerceOptions(value: unknown): AiExtractedOption[] {
   return options;
 }
 
-/**
- * A box is only usable if it is on a real page and encloses something. A
- * model that answers with a zero-width box or a page that isn't there would
- * otherwise become a crop of nothing.
- */
 function coerceBox(raw: unknown): AiFigureBox | null {
   const f = (raw ?? {}) as Record<string, unknown>;
   const page = Number(f.page);
@@ -391,7 +339,6 @@ function coerceFigures(value: unknown): AiFigureBox[] {
   return figures;
 }
 
-/** Each `|` part matched to a choice (case-insensitively); '' if any part has no match. */
 function matchMultiAnswer(
   answer: string,
   options: readonly AiExtractedOption[]
@@ -406,14 +353,6 @@ function matchMultiAnswer(
   return [...new Set(hits.map((o) => o.text))].join('|');
 }
 
-/**
- * Turns whatever Gemini returned into the shape the client expects, dropping
- * anything unusable rather than trusting the schema to have been honoured.
- *
- * An answer the document's own choices do not contain is the important case:
- * the model paraphrasing a choice would silently mark the wrong option
- * correct, so it becomes a keyless question with a note instead.
- */
 export function normalizeAiQuiz(
   parsed: unknown,
   fallbackTitle: string,
@@ -437,7 +376,6 @@ export function normalizeAiQuiz(
         : isMulti
           ? coerceOptions(q.options).map((o) => ({
               ...o,
-              // `|` separates the stored right options, so it can't sit inside one.
               text: o.text.replace(/\|/g, '/'),
             }))
           : [];
@@ -470,7 +408,6 @@ export function normalizeAiQuiz(
         );
       }
     }
-    // A written response is graded by hand and never carries a key.
     if (type === 'free-response') correctAnswer = '';
 
     const number = Number.isInteger(q.number)
@@ -520,8 +457,6 @@ async function withDeadline<T>(
   }
 }
 
-// ── Versioned tests (docs/plans/shipped/QUIZ_IMPORT_VERSIONS.md V7, V11, V12) ────
-
 export type DocumentSectionKind = 'version' | 'rubric' | 'answer-key' | 'other';
 export type VersionGroupKind = 'parallel' | 'retake' | 'split';
 
@@ -537,43 +472,34 @@ const GROUP_KINDS: readonly VersionGroupKind[] = [
   'split',
 ];
 
-/** 1-based, inclusive. */
 export interface PageRange {
   start: number;
   end: number;
 }
 
 export interface ExtractedVersion {
-  /** The heading as printed, e.g. "Version A" or "Unit 3 REASSESSMENT". */
   label: string;
-  /** Absent for a Word file, which has no fixed pages. */
   pages?: PageRange;
   title: string;
-  /** Figure pages are the original file's, not the slice's. */
   questions: AiExtractedQuestion[];
   warnings: string[];
 }
 
-/** A rubric as printed; pairing it with a version is the client's job (V14). */
 export interface ExtractedRubric {
   label: string;
   pages?: PageRange;
   title: string;
-  /** The total the rubric prints, when it prints one (V16 checks the sum). */
   printedTotal?: number;
   criteria: AiRubricCriterion[];
   warnings: string[];
 }
 
-/** The AI's proposed relationship between versions, confirmed in review (V8). */
 export interface VersionGroup {
   kind: VersionGroupKind;
   name: string;
-  /** Indexes into `ExtractedTestSet.versions`. */
   versions: number[];
 }
 
-/** A picture pass 1 saw, with every version that prints it. */
 export interface SharedFigure extends AiFigureBox {
   label?: string;
   versions: number[];
@@ -589,7 +515,6 @@ export interface ExtractedTestSet {
   warnings: string[];
 }
 
-/** V12: 26-page reference file plus headroom (not latency-measured); each pass-2 call still holds MAX_DOCUMENT_PAGES. */
 export const MAX_VERSIONED_DOCUMENT_PAGES = 40;
 export const VERSIONED_DEADLINE_MS = 230_000;
 export const MAX_VERSIONS = 12;
@@ -601,12 +526,10 @@ export interface MappedSection {
   pages?: PageRange;
 }
 
-/** Pass 1's answer, cleaned up. */
 export interface DocumentMap {
   title: string;
   versions: MappedSection[];
   rubrics: MappedSection[];
-  /** Answer keys; `forVersion` absent means the key covers every version. */
   keys: (MappedSection & { forVersion?: number })[];
   groups: VersionGroup[];
   figures: SharedFigure[];
@@ -708,7 +631,6 @@ export const DOCUMENT_MAP_PROMPT = [
   'title is the test’s name as printed, or empty when it prints none.',
 ].join('\n');
 
-/** Pass 2, one version: today's prompt, scoped to the version (V1). */
 export function buildVersionPrompt(
   label: string,
   multiAnswer: boolean,
@@ -750,7 +672,6 @@ export function buildRubricSchema(): Schema {
   };
 }
 
-/** Pass 2, one rubric: a transcription, never a summary (V3). */
 export function buildRubricPrompt(
   label: string,
   wholeDocument: boolean
@@ -782,7 +703,6 @@ export function buildRubricPrompt(
 const labelKey = (label: string): string =>
   label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-/** Two sections can't share a label, or groups and keys couldn't find them. */
 function uniqueLabel(label: string, taken: Set<string>): string {
   let out = label;
   for (let n = 2; taken.has(labelKey(out)); n++) out = `${label} (${n})`;
@@ -790,12 +710,6 @@ function uniqueLabel(label: string, taken: Set<string>): string {
   return out;
 }
 
-/**
- * Pass 1's answer as sections with page ranges. A range runs to the page
- * before the next section starts, so a model that only names start pages
- * still gives every page to exactly one section. `pageCount` is null for a
- * Word file, whose sections keep the model's order and have no pages.
- */
 export function normalizeDocumentMap(
   parsed: unknown,
   pageCount: number | null,
@@ -826,7 +740,6 @@ export function normalizeDocumentMap(
     });
   }
   if (pageCount !== null) {
-    // Stable sort, then one section per start page: the first one named wins.
     raws = raws
       .map((r, i) => ({ r, i }))
       .sort((a, b) => a.r.start - b.r.start || a.i - b.i)
@@ -936,7 +849,6 @@ export function normalizeDocumentMap(
   };
 }
 
-/** A version's pass-2 pages: its own, then its keys, held to the per-call cap (V12). */
 export function versionCallPages(
   map: DocumentMap,
   index: number
@@ -964,7 +876,6 @@ function rangePages(range: PageRange): number[] {
   return pages;
 }
 
-/** Figure pages in a slice back to the original file's; a page outside the slice is dropped. */
 export function remapFigurePages(
   questions: AiExtractedQuestion[],
   pages: readonly number[]
@@ -994,11 +905,8 @@ export function normalizeAiRubric(
   };
 }
 
-// ── Core ───────────────────────────────────────────────────────────────────
-
 const TOO_LONG = 'Reading the document took too long. Try a shorter file.';
 
-/** One model call held to the time left, parsed; a failure is the error the teacher sees. */
 async function runCall(
   work: () => Promise<string>,
   ms: number,
@@ -1024,11 +932,6 @@ async function runCall(
   }
 }
 
-/**
- * Pass 1 maps the file, then pass 2 reads every version and rubric in its
- * own call, all at once (V11). Null when the map finds fewer than two
- * versions, so the caller imports the file the way it always has (V7).
- */
 async function extractTestSet(
   request: ExtractDocumentRequest,
   pageCount: number | null,
@@ -1054,7 +957,6 @@ async function extractTestSet(
   if (map.versions.length < 2) return null;
 
   const multi = request.multiAnswer === true;
-  // A Word file has no pages to slice, so each call reads it whole.
   const whole = pageCount === null;
   const read = async (
     pages: number[],
@@ -1187,8 +1089,6 @@ export async function extractQuizFromDocument(
 ): Promise<AiExtractedQuiz | ExtractedTestSet> {
   if (caller.studentRole)
     throw new HttpsError('permission-denied', 'Teacher account required.');
-  // An unverified (self-reported) email must never reach the admin bypass
-  // inside either gate.
   const email = caller.emailVerified ? caller.email : null;
 
   const [importGranted, geminiGranted, aiReaderGranted] = await Promise.all([
@@ -1226,7 +1126,6 @@ export async function extractQuizFromDocument(
         'That PDF could not be opened. It may be password protected.'
       );
     }
-    // Checked before anything is sent, so an over-long file costs nothing.
     const limit = versioned ? MAX_VERSIONED_DOCUMENT_PAGES : MAX_DOCUMENT_PAGES;
     if (pageCount > limit)
       throw new HttpsError(
@@ -1235,14 +1134,10 @@ export async function extractQuizFromDocument(
       );
   }
 
-  // Checked before the charge: a request that bails out here never reaches
-  // Gemini, so it must not spend one of the teacher's daily uses either.
   const deadline = versioned ? VERSIONED_DEADLINE_MS : EXTRACT_DEADLINE_MS;
   const left = () => deadline - (deps.now() - startedAt);
   if (left() <= 0) throw new HttpsError('deadline-exceeded', TOO_LONG);
 
-  // Charged once the request is going to be sent, and once per import
-  // whatever the page count or the number of calls (D19, V11).
   await deps.chargeQuiz(caller.uid, email, usageDistrict(caller));
 
   const fallbackTitle =
@@ -1257,7 +1152,6 @@ export async function extractQuizFromDocument(
       deps
     );
     if (set) return set;
-    // No versions, so the file imports as today and today's cap applies.
     if (pageCount !== null && pageCount > MAX_DOCUMENT_PAGES)
       throw new HttpsError(
         'invalid-argument',
@@ -1287,8 +1181,6 @@ export async function extractQuizFromDocument(
   return quiz;
 }
 
-// ── Default deps ───────────────────────────────────────────────────────────
-
 async function pdfPageCountOf(bytes: Buffer): Promise<number> {
   const { PDFDocument } = await import('pdf-lib');
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -1315,10 +1207,8 @@ async function geminiGenerate(
   schema: Schema
 ): Promise<string> {
   const { generateAi } = await import('./aiRouter');
-  // A .docx goes to Gemini even when Claude is chosen; Claude reads PDFs only.
   const result = await generateAi(admin.firestore(), {
     integration: 'quiz-document-import',
-    // Leaves a long PDF's Gemini retry room inside the function timeout.
     claudeTimeoutMs: 45_000,
     parts: [
       { text: prompt },
@@ -1342,7 +1232,6 @@ async function slicePdfPages(bytes: Buffer, pages: number[]): Promise<Buffer> {
   return Buffer.from(await out.save());
 }
 
-/** Mirrors generateWithAI's per-feature counter; admins are uncapped. */
 export async function chargeQuizQuota(
   db: Firestore,
   uid: string,
@@ -1418,12 +1307,9 @@ export function buildDefaultExtractDocumentDeps(): ExtractDocumentDeps {
   };
 }
 
-// ── Callable ───────────────────────────────────────────────────────────────
-
 export const extractQuizFromDocumentV1 = onCall(
   {
     memory: '1GiB',
-    // A versioned import runs two passes (VERSIONED_DEADLINE_MS).
     timeoutSeconds: 240,
     cors: ALLOWED_ORIGINS,
     invoker: 'public',

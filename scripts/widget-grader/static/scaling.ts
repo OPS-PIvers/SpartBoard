@@ -49,7 +49,6 @@ export interface ScalingScan {
   fixedInline: number;
   fixedIconProps: number;
   iconsTotal: number;
-  /** String literals that carry a container-query unit. */
   scaledLiterals: number;
 }
 
@@ -141,7 +140,6 @@ export function scanScaling(files: SourceFileText[]): ScalingScan {
   return scan;
 }
 
-/** At or below this share of fixed sizing (or this many fixed sizes) the face counts as level 3. */
 export const S4_MAX_FIXED_SHARE_L3 = 0.1;
 export const S4_MAX_FIXED_COUNT_L3 = 3;
 export const S4_MAX_FIXED_SHARE_L2 = 0.6;
@@ -154,7 +152,6 @@ export const fixedTotal = (s: ScalingScan): number =>
   s.fixedInline +
   s.fixedIconProps;
 
-/** Level 4 needs the hero/secondary/tertiary check, so the script stops at 3. */
 export function impliedScalingLevel(
   s: ScalingScan,
   skipScaling: boolean | null

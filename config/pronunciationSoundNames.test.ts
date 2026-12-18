@@ -16,7 +16,6 @@ import {
   speakSoundName,
 } from './pronunciationSoundNames';
 
-// Tokens in espeak-ng 1.51 `--ipa=3` references for the top 15,000 wordfreq words (es-419 + es, de, en-us), via tokenizeIpa, seen at least twice.
 const MEASURED_REFERENCE_TOKENS: Record<SpeakLanguage, readonly string[]> = {
   es: [
     'a',

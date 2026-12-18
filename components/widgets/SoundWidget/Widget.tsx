@@ -62,14 +62,10 @@ import {
 } from './scoreboardAward';
 import { SessionSummary } from './components/SessionSummary';
 
-// Add type definition for webkitAudioContext
 interface CustomWindow extends Window {
   webkitAudioContext: typeof AudioContext;
 }
 
-// After the Board has been hidden this long, fully release the mic +
-// AudioContext instead of keeping them alive for fast resume. Shorter hides
-// still hit the fast-resume path below.
 const RELEASE_AFTER_HIDDEN_MS = 2 * 60 * 1000;
 
 const EMPTY_WIDGETS: WidgetData[] = [];
@@ -91,7 +87,6 @@ export const SoundWidget: React.FC<{
   const streamRef = useRef<MediaStream | null>(null);
   const animationRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
-  // Timer that releases the mic + AudioContext after a long hide (see effect below).
   const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
@@ -110,13 +105,11 @@ export const SoundWidget: React.FC<{
     quietGoalTeamId,
     quietGoalScoreboardId,
   } = widget.config as SoundConfig;
-  // Level name is a pro visual; without the flag it falls back to the default.
   const visual = savedVisual === 'level' && !pro ? 'thermometer' : savedVisual;
   const floor = pro && typeof noiseFloor === 'number' ? noiseFloor : 0;
   const calibrating =
     pro && isActive && isCalibrating(widget.config as SoundConfig);
 
-  // Follows win: this meter Follows one Expectations, Traffic Lights Follow it; the old toggles apply unless this widget was migrated.
   const connectionsOn = useConnectionsEnabled();
   const useLegacy = usesLegacyToggles(connectionsOn, widget.config);
   const boardWidgets = activeDashboard?.widgets ?? EMPTY_WIDGETS;
@@ -151,15 +144,11 @@ export const SoundWidget: React.FC<{
     legacyAutoTrafficLight,
   ]);
 
-  // Use ref for sensitivity to prevent audio stream restart on sensitivity changes
   const sensitivityRef = useRef(sensitivity);
-  // Pro smooths the reading so the meter and the alert don't flicker.
   const smoothRef = useRef(pro);
   const smoothedRef = useRef(0);
-  // Pro sync sets the target, so the sensitivity the old sync saved stays out of it.
   const effectiveSensitivity = pro && syncExpectations ? 1 : sensitivity;
   const floorRef = useRef(floor);
-  // Latest analyser average before the floor, read by calibration.
   const rawAverageRef = useRef<number | null>(null);
   useLayoutEffect(() => {
     sensitivityRef.current = effectiveSensitivity;
@@ -170,7 +159,6 @@ export const SoundWidget: React.FC<{
   const expectationsWidgets = boardWidgets.filter(
     (w) => w.type === 'expectations'
   );
-  // Prefer the Expectations widget the teacher synced, as its settings intend.
   const expectationsVoiceLevel = (
     (
       followedExpectations ??
@@ -185,9 +173,7 @@ export const SoundWidget: React.FC<{
     : null;
   const limit = targetLimit(targetInForce);
 
-  // Nexus Connection: Sync with Expectations
   useEffect(() => {
-    // With pro, the voice level sets the target instead of the sensitivity.
     if (pro || !syncExpectations || !activeDashboard) return;
 
     const expectationsWidget =
@@ -199,12 +185,6 @@ export const SoundWidget: React.FC<{
     const { voiceLevel } = expectationsConfig;
     if (voiceLevel === null || voiceLevel === undefined) return;
 
-    // Map Voice Level (0-4) to Sensitivity (5.0 - 0.5)
-    // 0 -> 5.0 (Silent/Very sensitive)
-    // 1 -> 3.5
-    // 2 -> 2.0
-    // 3 -> 1.0
-    // 4 -> 0.5 (Loud/Less sensitive)
     const mapping: Record<number, number> = {
       0: 5.0,
       1: 3.5,
@@ -234,24 +214,6 @@ export const SoundWidget: React.FC<{
     updateWidget,
   ]);
 
-  // Two cooperating effects so the suspend/resume seam works as intended:
-  //
-  //   (1) Per-`isActive` effect: controls the RAF loop and suspends/resumes
-  //       the running AudioContext when the host Board is hidden/shown.
-  //       On hide it suspends (keeping the mic alive for fast resume) AND
-  //       arms a release timer; only if the Board stays hidden past
-  //       RELEASE_AFTER_HIDDEN_MS does it close the AudioContext and stop
-  //       the mic tracks (clearing the refs so the next activation re-acquires
-  //       via the first-activation path). Re-show within the window cancels
-  //       the timer and hits the "resume existing context" path. (Cleanup that
-  //       closed on every toggle made the resume branch dead code; the next
-  //       activation would always re-prompt the mic icon.)
-  //
-  //   (2) Mount-only effect: owns full teardown — stops the stream and
-  //       closes the AudioContext. Runs exactly once on unmount.
-  //
-  // The mic indicator stays visible during a short hide (stream still live)
-  // for instant resume; after a long hide the mic is released automatically.
   useEffect(() => {
     const measure = (
       analyser: AnalyserNode,
@@ -277,9 +239,6 @@ export const SoundWidget: React.FC<{
       }
       void audioContextRef.current?.suspend();
 
-      // Arm a one-shot timer to release the mic + AudioContext if the Board
-      // stays hidden long enough that fast-resume no longer justifies holding
-      // the resources (and the live mic indicator) open.
       releaseTimerRef.current ??= setTimeout(() => {
         releaseTimerRef.current = null;
         streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -293,16 +252,11 @@ export const SoundWidget: React.FC<{
       return undefined;
     }
 
-    // Re-shown before the release timer fired: keep the existing context, so
-    // cancel the pending release.
     if (releaseTimerRef.current !== null) {
       clearTimeout(releaseTimerRef.current);
       releaseTimerRef.current = null;
     }
 
-    // If we already have a running AudioContext (board was hidden then
-    // shown again), just resume and restart the RAF loop without
-    // re-acquiring the mic.
     if (audioContextRef.current && analyserRef.current) {
       void audioContextRef.current.resume();
       smoothedRef.current = 0;
@@ -318,8 +272,6 @@ export const SoundWidget: React.FC<{
         animationRef.current = requestAnimationFrame(resumeLoop);
       };
       resumeLoop();
-      // Cleanup limited to cancelling the RAF — the AudioContext + stream
-      // outlive the isActive toggle.
       return () => {
         if (animationRef.current !== null) {
           cancelAnimationFrame(animationRef.current);
@@ -328,7 +280,6 @@ export const SoundWidget: React.FC<{
       };
     }
 
-    // First activation: acquire the mic and set up AudioContext fresh.
     let cancelled = false;
     const startAudio = async () => {
       try {
@@ -382,7 +333,6 @@ export const SoundWidget: React.FC<{
     };
   }, [isActive]);
 
-  // Mount-only teardown: release the mic and AudioContext on unmount.
   useEffect(() => {
     return () => {
       if (releaseTimerRef.current !== null) {
@@ -400,7 +350,6 @@ export const SoundWidget: React.FC<{
 
   const level = getLevelData(volume);
 
-  // An empty sample list ends the request and keeps the saved floor.
   const finishCalibration = useEffectEvent((samples: number[]) => {
     const config = widget.config as SoundConfig;
     updateWidget(
@@ -416,7 +365,6 @@ export const SoundWidget: React.FC<{
     );
   });
 
-  // Calibrate: sample the quiet room for a few seconds, then save its level as the zero point.
   useEffect(() => {
     if (!calibrating) return undefined;
     let sampler: ReturnType<typeof setInterval> | undefined;
@@ -429,8 +377,6 @@ export const SoundWidget: React.FC<{
     const listen = () => {
       const samples: number[] = [];
       sampler = setInterval(() => {
-        // Null until the mic is live, so a pending permission prompt adds no zeros.
-        // A hidden tab pauses the meter loop, so its frozen reading is skipped.
         if (
           rawAverageRef.current !== null &&
           document.visibilityState !== 'hidden'
@@ -454,7 +400,6 @@ export const SoundWidget: React.FC<{
   }, [calibrating]);
 
   const goalMs = limit === null ? 0 : quietGoalMs(quietGoalMinutes);
-  // The level freezes while the tab is hidden, so it can't count as too loud.
   const pageVisible = usePageVisible();
   const isOver =
     pageVisible &&
@@ -467,7 +412,6 @@ export const SoundWidget: React.FC<{
     goalMs,
     () => {
       if (!quietGoalTeamId || !activeDashboard) return;
-      // A late report after a board switch must not score on the new board.
       if (!activeDashboard.widgets.some((w) => w.id === widget.id)) return;
       const scoreboard = findTeamScoreboard(
         activeDashboard.widgets,
@@ -511,19 +455,16 @@ export const SoundWidget: React.FC<{
     }
   );
 
-  // Nexus Connection: Auto Traffic Light
   useEffect(() => {
     if (trafficTargets.length === 0) return;
 
     const levelIndex = POSTER_LEVELS.indexOf(level);
     const thresholdIndex = trafficLightThreshold ?? 4;
 
-    // Stable Delay: Only act if the level holds for 1s
     const timer = setTimeout(() => {
       const desiredState = levelIndex >= thresholdIndex ? 'red' : 'green';
       for (const trafficLight of trafficTargets) {
         const trafficConfig = trafficLight.config as TrafficConfig;
-        // Only update if state is different to avoid spamming Firestore
         if (trafficConfig.active !== desiredState) {
           updateWidget(trafficLight.id, {
             config: { ...trafficConfig, active: desiredState },
@@ -548,7 +489,6 @@ export const SoundWidget: React.FC<{
       }}
     >
       {pro ? (
-        // All labels share one cell, so the pill and Summary button keep still.
         <span className="grid justify-items-center">
           {POSTER_LEVELS.map((l) => (
             <span
@@ -774,7 +714,6 @@ export const SoundWidget: React.FC<{
             <span className="relative inline-block">
               {/* The level name view already shows the level in large type. */}
               {visual === 'level' ? (
-                // Holds the pill's space so the Summary button keeps its place.
                 <span className="invisible" aria-hidden="true">
                   {levelPill}
                 </span>

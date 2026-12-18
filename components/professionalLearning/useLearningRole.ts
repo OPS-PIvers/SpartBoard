@@ -6,15 +6,11 @@ import { OPERATOR_ORG_ID } from '@/config/organization';
 import { readOwnLearningRole } from './data/learningRoles';
 
 export interface LearningRoleState {
-  /** False until the role is known. */
   ready: boolean;
-  /** Site admins count as Managers (L17); everyone else needs a list entry. */
   role: LearningRole | null;
-  /** A building admin sees their buildings' required training with no role (L17). */
   buildingAdmin: boolean;
 }
 
-/** The signed-in person's Author or Manager role, read once per email. */
 export function useLearningRole(): LearningRoleState {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? null;

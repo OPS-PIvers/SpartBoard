@@ -1,20 +1,10 @@
 import { OPERATOR_ORG_ID } from '@/config/organization';
 
-/**
- * Client mirror of `firestore.rules` isSuperAdmin(): an operator-org member doc
- * with `roleId === 'super_admin'`. Any UI that gates on super-admin status must
- * use this, or it offers writes the rules will refuse.
- *
- * `memberOrgId` is required because isMemberSuperAdmin() reads
- * `organizations/orono/members/{email}` by fixed path — a `super_admin` roleId
- * in any other org is meaningless server-side.
- */
 export const isSuperAdminActor = (
   email: string | null | undefined,
   memberRoleId: string | null | undefined,
   memberOrgId: string | null | undefined
 ): boolean => {
-  // The rules read the member doc by email, so mirror that first.
   if (!email) return false;
   return memberRoleId === 'super_admin' && memberOrgId === OPERATOR_ORG_ID;
 };
@@ -25,7 +15,6 @@ const ORG_ADMIN_ROLE_IDS: readonly string[] = [
   'building_admin',
 ];
 
-// An admin of their own org without an /admins doc: Admin Settings shows them only the Organization tab.
 export const isOrgOnlyAdmin = (
   isAdmin: boolean | null,
   memberRoleId: string | null | undefined,
@@ -36,14 +25,12 @@ export const isOrgOnlyAdmin = (
   !!memberRoleId &&
   ORG_ADMIN_ROLE_IDS.includes(memberRoleId);
 
-/** Provenance fields on an /admins doc that the rules' siteAdminDoc() reads. */
 export interface AdminDocProvenance {
   source?: string;
   orgId?: string;
   roleId?: string;
 }
 
-// Client mirror of the rules' isSiteAdmin(): an /admins doc counts unless organizationMembersSync made it for a non-district-admin role.
 export const isSiteAdminActor = (
   isAdmin: boolean | null,
   adminDoc: AdminDocProvenance | null | undefined

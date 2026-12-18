@@ -3,7 +3,6 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// The app has one scrollbar style (index.css) and vertical scrollers never grow a sideways bar.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const css = readFileSync(join(repoRoot, 'index.css'), 'utf8');
 

@@ -34,24 +34,17 @@ describe('normalizeEditorBlocks — default wrapTag (div, TextWidget)', () => {
   });
 
   it('drops whitespace-only top-level text nodes instead of wrapping them', () => {
-    // Sanitized HTML often has newlines between tags. Wrapping them would
-    // create stray empty paragraph blocks that the user can see as blank
-    // lines in the widget.
     const editor = buildEditor('<div>First</div>\n  <div>Second</div>');
     normalizeEditorBlocks(editor);
 
     expect(editor.children.length).toBe(2);
     expect(editor.textContent?.replace(/\s+/g, '')).toBe('FirstSecond');
-    // No empty <div> should have been inserted between the two blocks.
     expect(
       Array.from(editor.children).every((c) => (c.textContent ?? '').length > 0)
     ).toBe(true);
   });
 
   it('leaves inline-only content untouched (no spurious <div> wrap)', () => {
-    // A widget configured for a one-line bold headline must not gain a
-    // wrapping <div> — the extra line-box can shift baselines and break
-    // tight centered layouts the author intentionally created.
     const editor = buildEditor('<b>Bold headline</b>');
     normalizeEditorBlocks(editor);
 
@@ -95,9 +88,6 @@ describe('normalizeEditorBlocks — default wrapTag (div, TextWidget)', () => {
 
 describe('normalizeEditorBlocks — wrapTag: p (WrittenResponseEditor)', () => {
   it('wraps mixed bare-text-then-<div> content into uniform <p> blocks', () => {
-    // Mirrors what Chrome produces after pressing Enter in a fresh
-    // contenteditable: the first line stays as bare text and subsequent
-    // lines get wrapped in <div>. The fix must produce <p> for both.
     const editor = buildEditor('First line<div>Second line</div>Third line');
     normalizeEditorBlocks(editor, { wrapTag: 'p' });
 
@@ -109,10 +99,6 @@ describe('normalizeEditorBlocks — wrapTag: p (WrittenResponseEditor)', () => {
   });
 
   it('coerces existing <div> paragraph blocks to <p>', () => {
-    // The naturally Chrome-produced DOM after a few Enter presses is
-    // all-<div>. The sanitizer would strip those (they aren't in
-    // `sanitizeQuizResponse`'s allowlist), losing paragraph structure
-    // on save. Normalization to <p> preserves it round-trip.
     const editor = buildEditor('<div>One</div><div>Two</div>');
     normalizeEditorBlocks(editor, { wrapTag: 'p' });
 
@@ -132,8 +118,6 @@ describe('normalizeEditorBlocks — wrapTag: p (WrittenResponseEditor)', () => {
   });
 
   it('preserves lists and other non-paragraph blocks', () => {
-    // Lists and headings are NOT paragraph containers; coercing them
-    // would destroy the user's intentional structure. Only DIV/P swap.
     const editor = buildEditor(
       '<p>Intro</p><ul><li>a</li><li>b</li></ul><div>Outro</div>'
     );
@@ -141,22 +125,18 @@ describe('normalizeEditorBlocks — wrapTag: p (WrittenResponseEditor)', () => {
 
     expect(editor.children.length).toBe(3);
     expect(editor.children[0].tagName).toBe('P');
-    expect(editor.children[1].tagName).toBe('UL'); // preserved
-    expect(editor.children[2].tagName).toBe('P'); // div → p
+    expect(editor.children[1].tagName).toBe('UL');
+    expect(editor.children[2].tagName).toBe('P');
     expect((editor.children[1] as HTMLElement).innerHTML).toBe(
       '<li>a</li><li>b</li>'
     );
   });
 
   it('survives the sanitizeQuizResponse round trip without losing structure', () => {
-    // The actual round trip the WrittenResponseEditor performs on every
-    // keystroke: read innerHTML → sanitize → save. If sanitization
-    // strips the wrap tag, the structural fix is useless.
     const editor = buildEditor('First line<div>Second line</div>Third line');
     normalizeEditorBlocks(editor, { wrapTag: 'p' });
     const sanitized = sanitizeQuizResponse(editor.innerHTML);
 
-    // <p> survives, paragraph breaks survive, no <div> leaks through.
     expect(sanitized).toContain('<p>First line</p>');
     expect(sanitized).toContain('<p>Second line</p>');
     expect(sanitized).toContain('<p>Third line</p>');
@@ -184,8 +164,6 @@ describe('needsBlockNormalization', () => {
   });
 
   it('treats whitespace-only text nodes as not-meaningful', () => {
-    // Whitespace between blocks (newlines from sanitized HTML) should not
-    // trigger normalization — there's nothing real to wrap.
     expect(
       needsBlockNormalization(buildEditor('<div>a</div>\n  <div>b</div>'))
     ).toBe(false);
@@ -208,8 +186,6 @@ describe('needsBlockNormalization', () => {
   });
 
   it('treats lists as non-paragraph blocks even with wrapTag "p"', () => {
-    // A <ul> doesn't trigger coercion (it's not a paragraph), so an
-    // editor containing only lists and matching <p> blocks is uniform.
     expect(
       needsBlockNormalization(buildEditor('<p>intro</p><ul><li>a</li></ul>'), {
         wrapTag: 'p',
@@ -228,7 +204,6 @@ describe('ensureTopLevelBlocks', () => {
   });
 
   it('wraps a single top-level inline element', () => {
-    // normalizeEditorBlocks deliberately skips this shape; ensure does not.
     const editor = buildEditor('<b>headline</b>');
     ensureTopLevelBlocks(editor);
     expect(editor.children.length).toBe(1);
@@ -237,13 +212,6 @@ describe('ensureTopLevelBlocks', () => {
   });
 
   it('keeps text node identity after wrapping (caret/selection survival)', () => {
-    // Live Ranges anchored to a moved node's *parent* collapse per
-    // the DOM spec, but the text node itself survives intact — it's
-    // just reparented. `toggleList` re-reads `window.getSelection()`
-    // after the wrap and works with the live range's new (collapsed)
-    // position, so the only thing this helper has to guarantee is
-    // that the text characters are preserved verbatim and the node
-    // identity stays the same.
     const editor = buildEditor('hello world');
     const textNode = editor.firstChild as Text;
 

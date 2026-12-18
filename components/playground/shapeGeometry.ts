@@ -1,4 +1,3 @@
-// Geometry for wireframe shape Pieces: stroke shapes and where a line or arrow runs.
 import type { ShapeDirection, ShapePiece } from '@/types/sketch';
 
 export const DEFAULT_SHAPE_THICKNESS = 2;
@@ -8,7 +7,6 @@ export const isStrokeShape = (shape: ShapePiece['shape']): boolean =>
 
 export type Point = [number, number];
 
-/** Start and end of a line or arrow crossing a w x h box, inset by pad. */
 export function shapeEnds(
   direction: ShapeDirection,
   w: number,

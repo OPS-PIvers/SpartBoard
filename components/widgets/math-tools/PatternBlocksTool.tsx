@@ -18,9 +18,8 @@ interface PlacedBlock {
   rotation: number;
 }
 
-const UNIT = 28; // base unit in px
+const UNIT = 28;
 
-/** Delegates to the shared getPatternBlockPoints helper in mathToolUtils */
 function shapePoints(shape: ShapeType): string {
   return getPatternBlockPoints(shape, UNIT);
 }
@@ -51,7 +50,6 @@ export const PatternBlocksTool: React.FC = () => {
 
   const addBlock = useCallback((shape: ShapeType) => {
     const newId = crypto.randomUUID();
-    // Spread new blocks across the canvas in a deterministic offset pattern
     setBlocks((prev) => {
       const idx = prev.length;
       const cols = 3;

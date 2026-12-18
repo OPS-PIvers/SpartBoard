@@ -107,7 +107,6 @@ export const SoundboardConfigurationPanel: React.FC<
     };
   }, []);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
   );
@@ -206,8 +205,6 @@ export const SoundboardConfigurationPanel: React.FC<
     let audioSrc: string;
     let blobUrl: string | null = null;
 
-    // For Google Drive URLs, download via the authenticated API to avoid
-    // CORS / redirect issues with the public uc?export=download endpoint.
     if (validation.isGoogleDriveUrl && validation.driveFileId) {
       if (!googleAccessToken) {
         setPlayingId(null);
@@ -225,10 +222,6 @@ export const SoundboardConfigurationPanel: React.FC<
         );
         audioSrc = blobUrl;
       } catch {
-        // The token only covers files the app created or the user picked
-        // (drive.file scope), so pasted Drive links can 403 here. Fall back
-        // to the public download URL, which works for link-shared files —
-        // the same path the widget uses when no token is available.
         audioSrc = validation.normalizedUrl;
       }
     } else {
@@ -238,8 +231,6 @@ export const SoundboardConfigurationPanel: React.FC<
     const audio = new Audio(audioSrc);
     audioRef.current = audio;
 
-    // Revoke the blob URL only after playback finishes or fails — not on the
-    // 1s UI-reset timeout, which would cut off longer audio mid-stream.
     if (blobUrl) {
       const revoke = () => URL.revokeObjectURL(blobUrl);
       audio.addEventListener('ended', revoke, { once: true });

@@ -10,7 +10,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { FeaturesPanel } from './FeaturesPanel';
 import { AccessSearchProvider } from './AccessSearchProvider';
 
-// Minimal lucide-react stub — avoids loading the full ~25,000-line bundle.
 vi.mock('lucide-react', () => {
   function icon(name: string) {
     const Stub = (props: React.HTMLAttributes<HTMLSpanElement>) =>
@@ -115,7 +114,6 @@ describe('FeaturesPanel', () => {
     expect(screen.queryByTestId('wrap-up-live-session')).toBeNull();
   });
 
-  // A pre-existing legacy mixed-case entry must not produce a duplicate on re-add.
   it('does not re-add a beta user whose email differs only by case from an existing entry', async () => {
     render(<FeaturesPanel />);
 
@@ -134,7 +132,6 @@ describe('FeaturesPanel', () => {
     fireEvent.change(input, { target: { value: 'teacher@school.org' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    // Still exactly one chip for this user — no duplicate was added.
     expect(screen.getAllByText(/teacher@school\.org/i)).toHaveLength(1);
   });
 

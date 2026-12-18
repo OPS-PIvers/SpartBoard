@@ -1,12 +1,6 @@
 import React from 'react';
 import { Eye } from 'lucide-react';
 
-/**
- * Banner shown atop student route lobbies when the URL carries `?preview=1`.
- * Lets a teacher verify what students will see without their teacher Firebase
- * session being replaced by `signInAnonymously` or contaminating a session
- * via the SSO auto-join path. Pure visual — reads no auth state.
- */
 export const TeacherPreviewBanner: React.FC = () => (
   <div
     role="status"

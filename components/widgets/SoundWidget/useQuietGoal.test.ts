@@ -58,7 +58,6 @@ describe('useQuietGoal', () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    // Retyping 10 as 15 passes through 1 on the way.
     rerender({ goal: 1000 });
     rerender({ goal: 15_000 });
     expect(onReached).not.toHaveBeenCalled();

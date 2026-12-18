@@ -59,7 +59,6 @@ describe('widget config schemas', () => {
       expect(WIDGET_CONFIG_SCHEMAS.widgets[type], type).toBeDefined();
   });
 
-  // Default keys no config type declares; the widget never reads them.
   const DEAD_DEFAULT_KEYS: Record<string, string[]> = {
     stickers: ['cardColor', 'cardOpacity'],
     'syntax-framer': ['fontSize'],

@@ -8,7 +8,6 @@ import type { DockItem } from '@/types';
 import { logError } from '@/utils/logError';
 import { viewAsBlocksWrite } from '@/utils/viewAsTab';
 
-/** Under Getting Started, setup finishes on its own with the default dock instead of the wizard (D2). */
 export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
   fallback,
 }) => {
@@ -19,7 +18,6 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
     const dockItems: DockItem[] = DEFAULT_DOCK_TYPES.filter((type) =>
       canAccessWidget(type)
     ).map((type) => ({ type: 'tool', toolType: type }));
-    // Dock and setup land in one write, as the wizard does, so the empty-dock recovery never seeds over them.
     if (user && !isAuthBypass && !viewAsBlocksWrite()) {
       try {
         await setDoc(
@@ -32,7 +30,6 @@ export const FirstRunSetup: React.FC<{ fallback: React.ReactNode }> = ({
       }
     }
     if (signal.cancelled) return;
-    // Dock before setup, for the same reason the wizard orders them this way.
     reorderDockItems(dockItems);
     await completeSetup();
   });

@@ -1,11 +1,3 @@
-/**
- * M17 C3/C4: publishAssignmentScores must compute each student's denominator
- * from their served subset (`override.questionIds`), read off the teacher's
- * own assignment doc as `overridesByStudentUid`. Before the fix, questions
- * outside a targeted student's subset counted as unanswered and deflated the
- * published score.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -78,7 +70,6 @@ const ASSIGNMENT_ID = 'assign-subset-1';
 const SUBSET_UID = 'student-subset-uid';
 const FULL_UID = 'student-full-uid';
 
-// Four MC questions, 1 point each. `q0`/`q1` form the served subset.
 const quizData = {
   id: 'quiz-subset-1',
   title: 'Subset Quiz',
@@ -194,16 +185,12 @@ describe('useQuizAssignments — publishAssignmentScores served-subset denominat
   });
 
   it('keeps a submitted subset score after the override is removed (response snapshot wins)', async () => {
-    // The live map no longer has the student — only the response doc's
-    // served-subset snapshot proves what they were actually asked.
     const scores = await publish({}, { servedQuestionIds: ['q0', 'q1'] });
     expect(scores.subset).toBe(100);
     expect(scores.full).toBe(50);
   });
 
   it('prefers the response snapshot over a conflicting live override', async () => {
-    // Teacher retargeted after submission; historical answers still score
-    // against the subset that was served at answer time.
     const scores = await publish(
       { [SUBSET_UID]: { questionIds: ['q2', 'q3'] } },
       { servedQuestionIds: ['q0', 'q1'] }

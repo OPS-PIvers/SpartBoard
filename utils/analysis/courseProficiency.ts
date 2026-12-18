@@ -10,11 +10,9 @@ import {
 export interface CourseProficiencyValue {
   scale: GradebookScaleChoice;
   method: ProficiencyMethod;
-  /** False while the class still reads its configuration's scale and method (D13 seed). */
   saved: boolean;
 }
 
-/** A class's Course setting: its saved value, else its configuration's scale and method. */
 export function courseProficiencyFor(
   rosterId: string,
   saved: ReadonlyMap<string, CourseProficiency>,
@@ -30,7 +28,6 @@ export function courseProficiencyFor(
   return { scale, method, saved: own !== null };
 }
 
-/** Every class that shares the Course setting with this one: its Course's classes, or the class alone. */
 export function courseRosterIds(
   rosterId: string,
   courses: readonly { name: string; rosterIds: string[] }[],
@@ -52,7 +49,6 @@ export function courseRosterIds(
 export const buildAnalysisPath = (rosterId?: string): string =>
   rosterId ? `/analysis?class=${encodeURIComponent(rosterId)}` : '/analysis';
 
-/** The scale a choice names, from the teacher's scale options; the district scale when it can't be found. */
 export function scaleForChoice(
   choice: GradebookScaleChoice,
   options: readonly { value: string; scale: ProficiencyScale | null }[],

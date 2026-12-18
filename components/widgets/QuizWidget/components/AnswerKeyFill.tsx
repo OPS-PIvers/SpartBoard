@@ -1,9 +1,3 @@
-/**
- * "Add answer key": read a key file on its own and fill the questions that
- * still need an answer (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R17, R26, R31).
- * Nothing is written until the teacher has seen what will and won't go in.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { KeyRound, X } from 'lucide-react';
@@ -20,7 +14,6 @@ import { countQuestionsNeedingKey } from '@/utils/quizNeedsKey';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-/** The answer as the teacher will recognise it: its letter on the paper, then its text. */
 function answerShown(before: QuizQuestion, after: QuizQuestion): string {
   const picked =
     after.type === 'MA'
@@ -28,7 +21,6 @@ function answerShown(before: QuizQuestion, after: QuizQuestion): string {
       : [after.correctAnswer];
   return picked
     .map((text) => {
-      // A stub's choices are the letters themselves, so only imported rows get one added.
       const at = before.needsKey ? before.incorrectAnswers.indexOf(text) : -1;
       const letter = at === -1 ? '' : String.fromCharCode(65 + at);
       return letter && letter !== text ? `${letter} (${text})` : text;
@@ -41,7 +33,6 @@ interface KeyFillReviewProps {
   result: SavedKeyFill;
 }
 
-/** What the key will fill, and every entry that won't go in with its reason. */
 export const KeyFillReview: React.FC<KeyFillReviewProps> = ({
   before,
   result,
@@ -118,12 +109,10 @@ export const KeyFillReview: React.FC<KeyFillReviewProps> = ({
 
 interface AnswerKeyFillModalProps {
   quiz: QuizData;
-  /** Writes the fill; the caller decides whether that is a save or an editor change. */
   onApply: (result: SavedKeyFill) => Promise<void> | void;
   onPickFromDrive?: () => Promise<File | null>;
   onClose: () => void;
   onError: (message: string) => void;
-  /** Test seam. */
   readKey?: ReadKeyFile;
 }
 

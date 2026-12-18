@@ -9,27 +9,19 @@ import { hasPeriodAccess, studentCanEnter } from '@/utils/periodAccess';
 import { resumePassUntil } from '@/utils/perClassConversion';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 
-/** Is this student paused alone in the monitor? */
 export const isPausedAlone = (
   session: { pausedStudents?: Record<string, number> } | null | undefined,
   uid: string | null | undefined
 ): boolean => !!uid && typeof session?.pausedStudents?.[uid] === 'number';
 
 interface StudentPauseOptions {
-  /** e.g. `video_activity_sessions`. */
   sessionCollection: string;
   session: (PeriodAccessSessionFields & { id: string }) | null | undefined;
-  /** Kinds whose session no client writes (Writing) save it through their callable. */
   commit?: (patch: PeriodAccessPatch) => Promise<unknown>;
-  /** Resume also lets the student in past their closed class (when the row knows it), as in Quiz. */
   letIn?: (uid: string, untilMs: number) => Promise<unknown>;
   logTag: string;
 }
 
-/**
- * Pause or Resume one student on any assignment kind but Quiz, through the session's
- * `pausedStudents` map; the rules refuse their saves 15 s after the pause.
- */
 export function useStudentPause({
   sessionCollection,
   session,

@@ -7,10 +7,8 @@ import {
 } from '@/hooks/useLastAssignSettings';
 import { isFocusLevel } from '@/utils/pageProtections';
 
-/** Profile field holding this teacher's last-used Quiz assign settings (plan D11). */
 export const LAST_QUIZ_ASSIGN_SETTINGS_FIELD = 'lastQuizAssignSettings';
 
-/** Keeps only well-typed option values so a malformed profile can't reach an assignment. */
 export function parseLastQuizAssignSettings(
   raw: unknown
 ): QuizBehaviorSettings | null {
@@ -53,14 +51,12 @@ const QUIZ_SPEC: LastAssignSettingsSpec<QuizBehaviorSettings> = {
   logTag: 'useLastQuizAssignSettings',
 };
 
-/** Test hook: forget cached reads between cases. */
 export function resetLastQuizAssignSettingsCache(): void {
   resetLastAssignSettingsCache(LAST_QUIZ_ASSIGN_SETTINGS_FIELD);
 }
 
 export type LastQuizAssignSettings = LastAssignSettings<QuizBehaviorSettings>;
 
-/** Reads and writes the teacher's last-used Quiz assign settings; inert when `enabled` is false. */
 export function useLastQuizAssignSettings(
   uid: string | null | undefined,
   enabled: boolean

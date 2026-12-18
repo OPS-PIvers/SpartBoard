@@ -1,5 +1,3 @@
-// Per-period VA sessions: a locked card (no video) until the period opens or the student is
-// let in, and a paused overlay over the held player when the period closes mid-activity.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

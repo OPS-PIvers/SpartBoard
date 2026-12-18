@@ -1,4 +1,3 @@
-// The next step a Tours error offers: Try again, Sign in or Update now.
 import React, { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { chromeMuted, secondaryBtn } from '@/components/common/lightChrome';

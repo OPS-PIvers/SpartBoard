@@ -16,15 +16,11 @@ import {
 
 interface SetStudentTimeDialogProps {
   studentName: string;
-  /** The time already set for this student, if any. */
   current: StudentTime | null;
-  /** The quiz's due date; a time past it gets the Late line. */
   dueAt?: number | null;
-  /** Fixed clock for tests; the dialog reads server time when it opens. */
   now?: number;
   onClose: () => void;
   onSave: (time: StudentTime | null) => Promise<void>;
-  /** Shows this student's own quiz password (flag `assignment-passwords`). */
   password?: {
     sessionId: string;
     teacherUid: string;
@@ -35,7 +31,6 @@ interface SetStudentTimeDialogProps {
 
 const FIVE_MIN = 5 * 60 * 1000;
 
-/** Sets when one student can take the quiz, apart from their class. */
 export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   studentName,
   current,
@@ -47,7 +42,6 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
 }) => {
   const liveNow = useServerNow(30_000);
   const passwordId = useId();
-  // undefined while the saved password loads; the field shows once it is known.
   const [savedPassword, setSavedPassword] = useState<string | undefined>(
     undefined
   );

@@ -56,7 +56,6 @@ const LinkIcon: React.FC<{ id?: string; style: React.CSSProperties }> = ({
 const PRESS_CLASS =
   'cursor-pointer outline-hidden transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset [-webkit-tap-highlight-color:transparent]';
 
-/** One link as a square-ish tile: icon and label, or a background image with a label plate. */
 export const LinkTile: React.FC<LinkProps> = ({ link, widgetType }) => {
   const label = getDisplayLabel(link.title, link.url);
   const isCircle = link.shape === 'circle';
@@ -135,7 +134,6 @@ export const LinkTile: React.FC<LinkProps> = ({ link, widgetType }) => {
   );
 };
 
-/** One link as a compact row: the label alone, kept readable when tiles would be too small. */
 export const LinkRow: React.FC<LinkProps> = ({ link, widgetType }) => {
   const label = getDisplayLabel(link.title, link.url);
   const image = linkImage(link);
