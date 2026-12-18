@@ -5998,6 +5998,8 @@ export interface PeriodAccessSessionFields {
   studentTimes?: boolean;
   /** Marked Absent in the monitor: auth uid → epoch ms the block lasts until (end of the teacher's day). */
   absentUntil?: Record<string, number>;
+  /** Paused alone in the monitor: auth uid → epoch ms of the pause; Resume deletes the entry. */
+  pausedStudents?: Record<string, number>;
 }
 
 /** Students whose Let in or Schedule pass kept a fully closed run live, and when the last pass ends. */

@@ -4850,6 +4850,7 @@
     },
     "pausedOverlay": {
       "title": "Für deine Klasse pausiert",
+      "aloneTitle": "Vorerst gestoppt",
       "body": "Lass diesen Tab offen, damit deine Antworten erhalten bleiben."
     }
   },

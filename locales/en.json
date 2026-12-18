@@ -6179,6 +6179,7 @@
     },
     "pausedOverlay": {
       "title": "Paused for your class",
+      "aloneTitle": "Stopped for now",
       "body": "Keep this tab open to keep your answers."
     }
   },

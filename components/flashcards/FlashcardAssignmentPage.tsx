@@ -254,6 +254,8 @@ export const TrackedPlayer: React.FC<{
   classId: string;
   /** The student's period is shut: cover the player and hold progress writes. */
   paused?: boolean;
+  /** The teacher paused this one student, not the class. */
+  pausedAlone?: boolean;
   /** Bumps each time a teacher reset deletes this student's progress doc. */
   resetCount: number;
   /** A Staff-audience joiner, named on their progress doc. */
@@ -266,6 +268,7 @@ export const TrackedPlayer: React.FC<{
   studentUid,
   classId,
   paused = false,
+  pausedAlone = false,
   resetCount,
   staff,
   override,
@@ -559,7 +562,9 @@ export const TrackedPlayer: React.FC<{
             className="mb-4 h-12 w-12 text-white/80"
           />
           <h2 className="mb-2 text-2xl font-black text-white">
-            {t('flashcards.assignment.periodPausedTitle')}
+            {pausedAlone
+              ? t('glStudent.pausedOverlay.aloneTitle')
+              : t('flashcards.assignment.periodPausedTitle')}
           </h2>
           <p className="max-w-sm text-sm text-slate-200">
             {t('flashcards.assignment.periodPausedBody')}
@@ -653,7 +658,11 @@ export const FlashcardAssignmentPage: React.FC<{
       uid: pseudonymUid,
     });
   // The seat reducer below owns entering; the gate gives the clock and the open check.
-  const { now: periodNow, canEnter } = usePeriodGate({
+  const {
+    now: periodNow,
+    canEnter,
+    reason: gateReason,
+  } = usePeriodGate({
     session: rawSession,
     periodKeys,
     uid: pseudonymUid,
@@ -931,6 +940,7 @@ export const FlashcardAssignmentPage: React.FC<{
             periodKeys[0] ?? resolveClassId(session, pointer ?? null, classIds)
           }
           paused={view.paused}
+          pausedAlone={gateReason === 'student-paused'}
           resetCount={listen.resetCount}
           staff={staff}
           override={override}

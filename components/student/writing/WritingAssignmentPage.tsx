@@ -6,6 +6,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useStudentAuth } from '@/context/useStudentAuth';
 import { studentPeriodKeys } from '@/utils/periodAccess';
+import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import type { WritingAssignmentSession } from '@/types';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
 import {
@@ -256,6 +257,11 @@ const WritingPiecePage: React.FC<{
           ),
         }}
       />
+      {writing && typeof session.pausedStudents?.[studentUid] === 'number' && (
+        <div className="fixed inset-0 z-50">
+          <StudentPeriodPausedOverlay alone />
+        </div>
+      )}
       {writing && (
         <PageProtectionGuards
           protections={{ ...protections, blockClipboard: false }}

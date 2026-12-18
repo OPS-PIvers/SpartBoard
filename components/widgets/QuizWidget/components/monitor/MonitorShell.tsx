@@ -1319,7 +1319,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         getServerNow()
       )
     )
-      await runPeriod(() => periodActions.letIn(r.studentUid));
+      await runPeriod(() =>
+        periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+      );
   };
 
   const handleReleasePaperRow = useCallback(

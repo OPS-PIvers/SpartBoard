@@ -71,7 +71,7 @@ function openMenu(
 }
 
 const closedClass = {
-  periodAccess: { 'class-a': { state: 'closed' } },
+  periodAccess: { 'class-a': { state: 'closed', closedAt: 500 } },
 } as unknown as Partial<QuizSession>;
 
 describe('RosterList one Let in now', () => {
@@ -101,6 +101,16 @@ describe('RosterList one Let in now', () => {
     );
     fireEvent.click(screen.getByText('Reopen'));
     expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'door', 'Student, Alex');
+  });
+
+  it('offers Let in now, not Reopen, for a class never opened', () => {
+    openMenu(
+      { status: 'in-progress', completedAttempts: 0 },
+      { periodAccess: { 'class-a': { state: 'closed' } } } as never,
+      vi.fn()
+    );
+    expect(screen.getByText('Let in now')).toBeInTheDocument();
+    expect(screen.queryByText('Reopen')).not.toBeInTheDocument();
   });
 
   it('offers one Let in now for a paused class, never two', () => {

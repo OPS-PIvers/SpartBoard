@@ -15,6 +15,14 @@ import {
 } from '@/components/common/TabExitsPopover';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { studentCanEnter } from '@/utils/periodAccess';
+import { needsLetInToResume } from '@/utils/perClassConversion';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import {
   getEffectiveTabWarningThreshold,
   hasReachedTabWarningThreshold,
@@ -22,6 +30,8 @@ import {
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 import {
+  RosterDoorNote,
+  RosterPauseButton,
   RosterRow,
   RosterRowMenu,
   RosterScorePill,
@@ -29,6 +39,7 @@ import {
   type RosterMenuItem,
   type RosterToolbarAnchors,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
 
 const TYPE = 'video-activity';
@@ -56,7 +67,48 @@ interface VaRosterListProps {
   onUnlock?: (key: string, name: string) => void;
   /** Per-period sessions: let one student in past their class's state. */
   onLetIn?: (studentUid: string) => void;
+  /** One Unlock, Unsubmit, Reopen or Let in now in place of the items above. */
+  onRowAction?: (student: VaMonitorStudent, action: StudentRowAction) => void;
+  /** Pause or Resume one working student. */
+  onPause?: (
+    studentUid: string,
+    paused: boolean,
+    classId: string | null
+  ) => void;
 }
+
+const focusLocked = (s: VaMonitorStudent, session: VideoActivitySession) =>
+  !s.response.unlocked &&
+  s.bucket === 'done' &&
+  hasReachedTabWarningThreshold(
+    s.tabWarnings,
+    getEffectiveTabWarningThreshold(session.sessionOptions?.tabWarningThreshold)
+  );
+
+/** The one row action for this student, or null when they can already work. */
+const rowAction = (
+  s: VaMonitorStudent,
+  session: VideoActivitySession,
+  now: number,
+  canLetIn: boolean,
+  canUnlock: boolean
+): StudentRowAction | null => {
+  const r = s.response;
+  const doorShut =
+    s.bucket !== 'done' &&
+    !!r.studentUid &&
+    needsLetInToResume(session, r.classId, r.studentUid, now);
+  return studentRowAction({
+    submitted: s.bucket === 'done',
+    focusLocked: focusLocked(s, session),
+    doorShut,
+    doorClosed:
+      doorShut && doorClosedFor({ ...session }, r.studentUid, r.classId, now),
+    canUnlock,
+    canUnsubmit: canUnlock,
+    canLetIn,
+  });
+};
 
 const isLocked = (s: VaMonitorStudent, session: VideoActivitySession) => {
   const r = s.response;
@@ -102,6 +154,28 @@ const rowMenuItems = (
   return items;
 };
 
+const oneActionItems = (
+  student: VaMonitorStudent,
+  action: StudentRowAction | null,
+  onRowAction: (student: VaMonitorStudent, action: StudentRowAction) => void
+): RosterMenuItem[] =>
+  action
+    ? [
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: tourFieldAttr(
+            action === 'let-in' || action === 'reopen'
+              ? 'video-activity.monitor-let-in'
+              : 'video-activity.monitor-unlock',
+            TYPE,
+            student.response.studentUid
+          ),
+          closes: true,
+          onClick: () => onRowAction(student, action),
+        },
+      ]
+    : [];
+
 /** One status group's students, in the Quiz monitor's row style with each question's mark. */
 export const VaRosterList: React.FC<VaRosterListProps> = ({
   bucket,
@@ -111,8 +185,10 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
   onUpdatePrefs,
   onUnlock,
   onLetIn,
+  onRowAction,
+  onPause,
 }) => {
-  const now = useServerNow(onLetIn ? 30_000 : null);
+  const now = useServerNow(onLetIn || onRowAction ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const tabsAllowed = session.sessionOptions?.tabWarningsEnabled !== false;
   const tabsOn = (prefs.monitorShowTabWarnings ?? false) && tabsAllowed;
@@ -167,6 +243,16 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
             r.studentUid,
             now
           );
+        const act = onRowAction
+          ? rowAction(s, session, now, !!onLetIn, !!onUnlock)
+          : null;
+        // A shut class shows Resume on the row, which lets this one student back in.
+        const doorResume = !!onPause && s.bucket !== 'done' && act === 'let-in';
+        const pausedNow = isPausedAlone(session, r.studentUid) || doorResume;
+        const doorNoteText =
+          act === 'let-in' || act === 'reopen'
+            ? doorNote({ ...session }, r.studentUid, r.classId, now)
+            : null;
         return (
           <RosterRow
             key={s.key}
@@ -265,6 +351,29 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 awaitingGrade={s.awaitingGrade}
               />
             )}
+            {doorNoteText && <RosterDoorNote text={doorNoteText} />}
+            {onPause && s.bucket !== 'done' && (
+              <RosterPauseButton
+                name={s.name}
+                paused={pausedNow}
+                onToggle={() =>
+                  onPause(r.studentUid, !pausedNow, r.classId ?? null)
+                }
+                anchor={
+                  pausedNow
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        TYPE,
+                        r.studentUid
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        TYPE,
+                        r.studentUid
+                      )
+                }
+              />
+            )}
             <RosterRowMenu
               ariaLabel={`Actions for ${s.name}`}
               triggerAnchor={tourFieldAttr(
@@ -272,7 +381,11 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 TYPE,
                 r.studentUid
               )}
-              items={rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)}
+              items={
+                onRowAction
+                  ? oneActionItems(s, doorResume ? null : act, onRowAction)
+                  : rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)
+              }
             />
           </RosterRow>
         );

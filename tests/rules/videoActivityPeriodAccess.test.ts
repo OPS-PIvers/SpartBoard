@@ -408,6 +408,29 @@ describe('answer writes on a per-period video activity', () => {
     );
   });
 
+  it('refuses answers from a student paused alone, after the 15 s grace', async () => {
+    const now = Date.now();
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: now - 60_000 } });
+    await assertFails(writeAnswer());
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: now } });
+    await assertSucceeds(writeAnswer());
+    await withPeriod({}, { pausedStudents: { [OTHER_UID]: now - 60_000 } });
+    await assertSucceeds(
+      updateDoc(resp(), { answers: [answer, { ...answer, questionId: 'q2' }] })
+    );
+  });
+
+  it('keeps a paused student out even with a Let in now pass', async () => {
+    await withPeriod(
+      { state: 'closed' },
+      {
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        pausedStudents: { [STUDENT_UID]: PAST },
+      }
+    );
+    await assertFails(writeAnswer());
+  });
+
   it('refuses answers before a scheduled pass starts', async () => {
     await withPeriod(
       { state: 'closed' },
@@ -543,6 +566,14 @@ describe('content and seats', () => {
     await assertFails(getDoc(doc(asStudent(), contentPath)));
     await withPeriod({ openAt: FUTURE });
     await assertFails(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('hides it from a seated student paused alone', async () => {
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: PAST } });
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+    await withPeriod({}, { pausedStudents: { [OTHER_UID]: PAST } });
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
   });
 
   it('shows it to a student once the teacher ends the activity, for their review', async () => {

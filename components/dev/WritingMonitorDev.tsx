@@ -135,9 +135,16 @@ export const WritingMonitorScene: React.FC = () => {
   const rosterUids = NAMES.map(([uid]) => uid).filter(
     (uid) => !classId || uid !== 's8'
   );
+  const manual =
+    new URLSearchParams(window.location.search).get('classes') === 'manual';
   return (
     <WritingMonitorView
-      session={SESSION}
+      session={
+        manual ? { ...SESSION, periodAccess: PERIOD_BAR.periodAccess } : SESSION
+      }
+      onRowAction={() => undefined}
+      onPause={() => undefined}
+      canLetIn={manual}
       pageViews={
         new URLSearchParams(window.location.search).has('page') ? (
           <AssignmentPageViews
@@ -147,11 +154,7 @@ export const WritingMonitorScene: React.FC = () => {
           />
         ) : undefined
       }
-      periodBar={
-        new URLSearchParams(window.location.search).get('classes') === 'manual'
-          ? PERIOD_BAR
-          : null
-      }
+      periodBar={manual ? PERIOD_BAR : null}
       fallbackClasses={{ classIds: [], periodNames: [] }}
       responses={RESPONSES}
       names={names}

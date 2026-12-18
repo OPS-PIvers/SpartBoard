@@ -1,3 +1,4 @@
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
@@ -29,6 +30,8 @@ import { BucketBar, BucketSummary } from './resultsShared';
 import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
+  RosterPauseButton,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -38,6 +41,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { FlashcardCheckRoster } from './FlashcardCheckRoster';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import {
+  type FlashcardRowAction,
   FLASHCARD_TOOLBAR_ANCHORS,
   cardLabel,
   flashcardMenuItems,
@@ -73,7 +77,7 @@ interface FlashcardMonitorProps {
   /** Unlock results for a student locked out of them. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
   /** Unlock attempt for a submitted student who has none left. */
-  unlockAttemptFor?: (studentUid: string) => (() => void) | undefined;
+  unlockAttemptFor?: (studentUid: string) => FlashcardRowAction | undefined;
   /** Lowers a raised hand. */
   onClearHand?: (studentUid: string) => void;
   onResolveFlag: (
@@ -81,7 +85,9 @@ interface FlashcardMonitorProps {
     cardId: string,
     accept: boolean
   ) => Promise<void>;
-  letInFor: (studentUid: string) => (() => void) | undefined;
+  letInFor: (studentUid: string) => FlashcardRowAction | undefined;
+  /** Pause or Resume one student; undefined hides the button. */
+  onPause?: (studentUid: string, paused: boolean) => void;
   /** Confirms, then ends the assignment for every class; `onConfirmed` fires once the teacher agrees. */
   onEnd?: (onConfirmed: () => void) => Promise<void>;
   /** Class picker row, or null with a single class. */
@@ -173,6 +179,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   onClearHand,
   onResolveFlag,
   letInFor,
+  onPause,
   onEnd,
   classControls,
   pageViews,
@@ -301,6 +308,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   const renderStudyRow = (row: FlashcardStudyRow, rowIndex: number) => {
     const open = openStudent === row.studentUid;
     const name = nameFor(row.studentUid);
+    const letIn = letInFor(row.studentUid);
+    // A shut class shows Resume on the row, which lets this one student back in.
+    const doorResume = !!onPause && !!letIn?.resumes;
+    const pausedNow = isPausedAlone(session, row.studentUid) || doorResume;
     const studentTests = (tests[row.studentUid] ?? [])
       .slice()
       .sort((a, b) => b.at - a.at)
@@ -353,6 +364,27 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               score={Math.round(row.masteredPercent)}
               suffix="%"
             />
+            {letIn?.note && <RosterDoorNote text={letIn.note} />}
+            {onPause && (
+              <RosterPauseButton
+                name={name}
+                paused={pausedNow}
+                onToggle={() => onPause(row.studentUid, !pausedNow)}
+                anchor={
+                  pausedNow
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        'flashcards',
+                        `row-${rowIndex + 1}`
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        'flashcards',
+                        `row-${rowIndex + 1}`
+                      )
+                }
+              />
+            )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(
@@ -360,7 +392,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 'flashcards',
                 `row-${rowIndex + 1}`
               )}
-              items={flashcardMenuItems(letInFor(row.studentUid), () =>
+              items={flashcardMenuItems(doorResume ? undefined : letIn, () =>
                 onResetStudent(row.studentUid)
               )}
             />
@@ -594,6 +626,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 prefs={prefs}
                 onUpdatePrefs={onUpdatePrefs}
                 letInFor={letInFor}
+                onPause={onPause}
                 onRemove={onResetStudent}
                 unlockFor={unlockFor}
                 unlockAttemptFor={unlockAttemptFor}

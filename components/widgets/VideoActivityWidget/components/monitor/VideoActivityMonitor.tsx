@@ -16,6 +16,7 @@ import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
+import { useStudentPause } from '@/hooks/useStudentPause';
 import {
   needsLetInToResume,
   resumePassUntil,
@@ -52,6 +53,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 import type { VideoActivityLiveMonitorProps } from '../VideoActivityLiveMonitor';
 import { VaRosterList } from './VaRosterList';
+import type { StudentRowAction } from '@/utils/studentRowAction';
 import {
   buildVaStudent,
   vaResponsePeriod,
@@ -99,7 +101,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
   const { addToast, rosters } = useDashboard();
-  const { orgId } = useAuth();
+  const { orgId, canAccessFeature } = useAuth();
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
@@ -311,6 +313,61 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
     ]
   );
 
+  // One row action (flag student-let-in): Unlock, Unsubmit, Reopen or Let in now, each past any close for the day.
+  const rowActionOn =
+    canAccessFeature('student-let-in') && session.status !== 'ended';
+  const handlePause = useStudentPause({
+    sessionCollection: 'video_activity_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'VideoActivityMonitor',
+  });
+  const handleRowAction = async (
+    s: VaMonitorStudent,
+    action: StudentRowAction
+  ) => {
+    const r = s.response;
+    if (action === 'let-in' || action === 'reopen') {
+      await runPeriod(() =>
+        periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+      );
+      return;
+    }
+    if (!onUnlockStudent) return;
+    const unlock = action === 'unlock';
+    const ok = await showConfirm(
+      unlock
+        ? 'This student will be able to continue their attempt. Their answers are saved. One tab warning is removed.'
+        : 'This student will be able to change their answers and submit again. Their score is cleared until they submit.',
+      unlock
+        ? { title: 'Unlock activity?', confirmLabel: 'Unlock' }
+        : { title: 'Unsubmit activity?', confirmLabel: 'Unsubmit' }
+    );
+    if (!ok) return;
+    try {
+      await onUnlockStudent(session.id, s.key, { takeBackWarning: unlock });
+      const now = getServerNow();
+      if (
+        perPeriod &&
+        r.studentUid &&
+        needsLetInToResume(session, r.classId, r.studentUid, now)
+      )
+        await periodActions.letIn(r.studentUid, resumePassUntil(now));
+      addToast(
+        unlock ? `Unlocked ${s.name}.` : `Unsubmitted ${s.name}.`,
+        'success'
+      );
+    } catch (err) {
+      logError('VideoActivityMonitor.rowAction', err);
+      addToast(
+        unlock
+          ? 'Could not unlock the student. Try again.'
+          : 'Could not unsubmit the activity. Try again.',
+        'error'
+      );
+    }
+  };
+
   const onHome = screen.name === 'home';
   const headerTitle = onHome
     ? session.assignmentName
@@ -445,6 +502,17 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 onLetIn={
                   perPeriod
                     ? (uid) => void runPeriod(() => periodActions.letIn(uid))
+                    : undefined
+                }
+                onRowAction={
+                  rowActionOn
+                    ? (s, action) => void handleRowAction(s, action)
+                    : undefined
+                }
+                onPause={
+                  rowActionOn
+                    ? (uid, paused, classId) =>
+                        void handlePause(uid, paused, classId)
                     : undefined
                 }
               />

@@ -186,7 +186,10 @@ function doorOf(
   if (session.status === 'ended') return { door: 'closed', reason: 'ended' };
   if (session.status === 'paused')
     return { door: 'paused', reason: 'run-paused' };
-  if (numOf(a?.pausedAt) !== null)
+  if (
+    numOf(a?.pausedAt) !== null ||
+    (uid !== null && numOf(recOf(session.pausedStudents)[uid]) !== null)
+  )
     return { door: 'paused', reason: 'student-paused' };
   const letIn = passRunning(session, uid, now);
   const absentUntil = uid ? numOf(recOf(session.absentUntil)[uid]) : null;

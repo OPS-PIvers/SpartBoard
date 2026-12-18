@@ -1,3 +1,19 @@
+import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
+import {
+  RosterDoorNote,
+  RosterPauseButton,
+  StudentActionMenu,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import {
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+} from '@/utils/studentRowAction';
+import { getServerNow } from '@/utils/serverTime';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import { BarChart2, X, Eye } from 'lucide-react';
@@ -78,7 +94,7 @@ import {
 } from '@/utils/studentResultsPublish';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
 type PeriodSession = PeriodAccessSessionFields & {
@@ -345,6 +361,57 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   );
 
   const { orgId, canAccessFeature, user } = useAuth();
+  // One student's Pause (flag student-let-in), read live from the session.
+  const pauseOn = !viewOnly && !ended && canAccessFeature('student-let-in');
+  const [pauseSession, setPauseSession] = useState<{
+    id: string;
+    pausedStudents?: Record<string, number>;
+  } | null>(null);
+  useEffect(() => {
+    if (!pauseOn) return;
+    return onSnapshot(
+      doc(db, 'guided_learning_sessions', sessionId),
+      (snap) =>
+        setPauseSession({
+          id: sessionId,
+          pausedStudents: snap.data()?.pausedStudents as
+            Record<string, number> | undefined,
+        }),
+      (err) => logError('GuidedLearningResults.pauseListener', err)
+    );
+  }, [pauseOn, sessionId]);
+  const handlePause = useStudentPause({
+    sessionCollection: 'guided_learning_sessions',
+    session: pauseSession
+      ? { ...pauseSession, ...(periodSession ?? {}), id: sessionId }
+      : null,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'GuidedLearningResults',
+  });
+  // Reopen or Let in now for one unfinished student whose class is shut (flag student-let-in).
+  const glRowAction = (
+    uid: string,
+    classId: string | null,
+    completed: boolean,
+    now: number
+  ) => {
+    if (!pauseOn || !perPeriod || !periodSession || completed)
+      return { action: null, note: null };
+    const s = { ...periodSession, closeAt: sessionOwner?.closeAt ?? null };
+    const doorShut = needsLetInToResume(s, classId, uid, now);
+    return {
+      action: studentRowAction({
+        submitted: false,
+        focusLocked: false,
+        doorShut,
+        doorClosed: doorShut && doorClosedFor({ ...s }, uid, classId, now),
+        canUnlock: false,
+        canUnsubmit: false,
+        canLetIn: true,
+      }),
+      note: doorShut ? doorNote({ ...s }, uid, classId, now) : null,
+    };
+  };
   const showStudentProgress = !viewOnly;
   const progressByUid = useGuidedLearningStudentProgress(
     sessionId,
@@ -679,6 +746,20 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           if (!r) return null;
           const final = finalFor(r, overlayNow);
           const finalPct = finalPillPct(final);
+          const gl = glRowAction(
+            r.studentAnonymousId,
+            r.classId ?? null,
+            typeof r.completedAt === 'number',
+            statusNow
+          );
+          const pauseShown =
+            pauseOn &&
+            monitorStatus !== 'ended' &&
+            typeof r.completedAt !== 'number';
+          // A shut class shows Resume on the row, which lets this one student back in.
+          const doorResume = pauseShown && gl.action === 'let-in';
+          const pausedNow =
+            isPausedAlone(pauseSession, r.studentAnonymousId) || doorResume;
           return (
             <>
               {questionSteps.length > 0 && (
@@ -725,6 +806,57 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                   triggerClassName="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
                 />
               )}
+              {gl.note && <RosterDoorNote text={gl.note} />}
+              {pauseOn &&
+                monitorStatus !== 'ended' &&
+                typeof r.completedAt !== 'number' && (
+                  <RosterPauseButton
+                    name={row.name}
+                    paused={pausedNow}
+                    onToggle={() =>
+                      void handlePause(
+                        r.studentAnonymousId,
+                        !pausedNow,
+                        r.classId ?? null
+                      )
+                    }
+                    anchor={
+                      pausedNow
+                        ? tourFieldAttr(
+                            'assignment-monitor.student-resume',
+                            'guided-learning',
+                            `row-${rowIndex + 1}`
+                          )
+                        : tourFieldAttr(
+                            'assignment-monitor.student-pause',
+                            'guided-learning',
+                            `row-${rowIndex + 1}`
+                          )
+                    }
+                  />
+                )}
+              <StudentActionMenu
+                name={row.name}
+                action={doorResume ? null : gl.action}
+                onAction={() =>
+                  void runPeriod(() =>
+                    periodActions.letIn(
+                      r.studentAnonymousId,
+                      resumePassUntil(getServerNow())
+                    )
+                  )
+                }
+                triggerAnchor={tourFieldAttr(
+                  'assignment-monitor.row-actions',
+                  'guided-learning',
+                  `row-${rowIndex + 1}`
+                )}
+                itemAnchor={tourFieldAttr(
+                  'assignment-monitor.student-action',
+                  'guided-learning',
+                  `row-${rowIndex + 1}`
+                )}
+              />
               <ViewAsStudentButton
                 kind="guided-learning"
                 sessionId={sessionId}

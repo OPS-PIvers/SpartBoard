@@ -2114,8 +2114,15 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'One Let in now for a student',
     icon: DoorOpen,
     description:
-      "A student's row in the Quiz monitor shows Unlock, Unsubmit, Reopen or Let in now, whichever fits. Each one gets the student past any close until the end of the day.",
-    previewWidgets: ['quiz'],
+      "A student's row in every assignment monitor shows Unlock, Unsubmit, Reopen or Let in now, whichever fits. Each one lets the student back in to work. A Pause button stops one student.",
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'flashcards',
+      'writing',
+      'miniApp',
+      'guided-learning',
+    ],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

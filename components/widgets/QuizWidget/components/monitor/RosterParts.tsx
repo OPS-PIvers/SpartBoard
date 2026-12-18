@@ -4,6 +4,8 @@ import {
   Clock,
   HandHeart,
   MoreVertical,
+  Pause,
+  Play,
   Timer,
 } from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
@@ -15,6 +17,10 @@ import {
   type OverflowMenuItem,
 } from '@/components/common/OverflowMenu';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import type { BucketKey } from './StatusBuckets';
 import type { MonitorFilterBy, MonitorSortBy } from './monitorUtils';
 import {
@@ -335,6 +341,70 @@ export const RosterRow: React.FC<{
     </div>
   );
 };
+
+const pauseIconSize = {
+  width: 'min(14px, 4.5cqmin)',
+  height: 'min(14px, 4.5cqmin)',
+};
+
+/** A row's one Unlock, Unsubmit, Reopen or Let in now in the shared row menu; nothing when there is none. */
+export const StudentActionMenu: React.FC<{
+  name: string;
+  action: StudentRowAction | null;
+  onAction: (action: StudentRowAction) => void;
+  triggerAnchor: TourAnchorAttrs;
+  itemAnchor: TourAnchorAttrs;
+}> = ({ name, action, onAction, triggerAnchor, itemAnchor }) =>
+  action ? (
+    <RosterRowMenu
+      ariaLabel={`Actions for ${name}`}
+      triggerAnchor={triggerAnchor}
+      items={[
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: itemAnchor,
+          closes: true,
+          onClick: () => onAction(action),
+        },
+      ]}
+    />
+  ) : null;
+
+/** A short gray reason a student can't get in right now, e.g. "Class paused". */
+export const RosterDoorNote: React.FC<{ text: string }> = ({ text }) => (
+  <span
+    className="shrink-0 font-sans text-brand-gray-primary"
+    style={{
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
+  >
+    {text}
+  </span>
+);
+
+/** One-tap Pause or Resume for one student, beside the row's other buttons. */
+export const RosterPauseButton: React.FC<{
+  name: string;
+  paused: boolean;
+  onToggle: () => void;
+  anchor: TourAnchorAttrs;
+}> = ({ name, paused, onToggle, anchor }) => (
+  <button
+    type="button"
+    {...anchor}
+    onClick={onToggle}
+    title={paused ? 'Resume' : 'Pause'}
+    aria-label={`${paused ? 'Resume' : 'Pause'} ${name}`}
+    className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
+    style={{ padding: 'min(3px, 1cqmin)' }}
+  >
+    {paused ? (
+      <Play aria-hidden style={pauseIconSize} />
+    ) : (
+      <Pause aria-hidden style={pauseIconSize} />
+    )}
+  </button>
+);
 
 export interface RosterProgressSegment {
   key: string;

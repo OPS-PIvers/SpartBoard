@@ -61,6 +61,8 @@ export interface PeriodAccessPatch {
   studentAccess?: Record<string, number | null>;
   /** A Schedule's start; null clears it. */
   studentAccessFrom?: Record<string, number | null>;
+  /** One student paused at a time; null resumes them. */
+  pausedStudents?: Record<string, number | null>;
 }
 
 type PeriodSession = PeriodAccessSessionFields & {

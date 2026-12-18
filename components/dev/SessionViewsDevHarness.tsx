@@ -899,7 +899,13 @@ export const SessionView: React.FC<{
         : multi
           ? makeVaMultiClassResponses()
           : makeVaResponses();
-    return <VaMonitorDev session={session} responses={responses} />;
+    // One working student paused alone, for the Pause and Resume row buttons.
+    const working = responses.find((r) => r.completedAt == null);
+    const shown =
+      state === 'student-paused' && working
+        ? { ...session, pausedStudents: { [working.studentUid]: 1_000 } }
+        : session;
+    return <VaMonitorDev session={shown} responses={responses} />;
   }
 
   if (view === 'va-live') return <VaPresentScene />;
