@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { eventCodeUrl } from '@/config/professionalLearning';
 import {
   assignmentReaches,
   catalogFits,
@@ -189,5 +190,37 @@ describe('part sessions', () => {
     expect(partSessionUrl(cards, sessions.get('p4'), 'https://x')).toBeNull();
     expect(partNeedsWork(quiz)).toBe(true);
     expect(partNeedsWork(video)).toBe(false);
+  });
+});
+
+describe('Event Parts', () => {
+  it('are never locked and keep their check-in time', () => {
+    const parts = [
+      {
+        id: 'a',
+        kind: 'link' as const,
+        title: '',
+        requirement: { kind: 'view' as const },
+      },
+      {
+        id: 'b',
+        kind: 'reflection' as const,
+        title: '',
+        requirement: { kind: 'submit' as const },
+      },
+      {
+        id: 'e',
+        kind: 'event' as const,
+        title: '',
+        requirement: { kind: 'submit' as const },
+      },
+    ];
+    expect(partStates(parts, undefined)).toEqual(['open', 'locked', 'open']);
+    expect(
+      parseProgress('m', { checkedIn: { e: 5, x: 'no' } }).checkedIn
+    ).toEqual({ e: 5 });
+    expect(eventCodeUrl('https://x.app', 'm 1', 'AB2345')).toBe(
+      'https://x.app/learning?module=m%201&code=AB2345'
+    );
   });
 });

@@ -182,20 +182,36 @@ export function watchMyMember(
   );
 }
 
-/** Marks one Part done; the server checks the order, the module and any activity work. */
+/** Marks one Part done, or records an Event code; the server checks the order, the module and any activity work. */
 export async function completePart(
   moduleId: string,
   partId: string,
-  text?: string
+  reply: { text?: string; code?: string } = {}
 ): Promise<'in-progress' | 'completed'> {
   const call = httpsCallable<
-    { moduleId: string; partId: string; text?: string },
+    { moduleId: string; partId: string; text?: string; code?: string },
     { state: 'in-progress' | 'completed' }
   >(functions, 'plProgressV1');
-  const res = await call(
-    text === undefined ? { moduleId, partId } : { moduleId, partId, text }
-  );
+  const res = await call({ moduleId, partId, ...reply });
   return res.data.state;
+}
+
+export interface EventCodes {
+  checkIn: string;
+  checkOut: string;
+}
+
+/** An Event Part's codes for its presenter; fresh replaces them. */
+export async function loadEventCodes(
+  moduleId: string,
+  partId: string,
+  fresh = false
+): Promise<EventCodes> {
+  const call = httpsCallable<
+    { moduleId: string; partId: string; fresh: boolean },
+    EventCodes
+  >(functions, 'plEventCodesV1');
+  return (await call({ moduleId, partId, fresh })).data;
 }
 
 /** The staff session for each activity Part of a module. */

@@ -12416,6 +12416,32 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.module-event-codes': {
+    label:
+      'Event codes button on a published module with an Event Part on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.event-codes-back': {
+    label: 'Back button on the Event codes screen on Professional Learning',
+    panel: true,
+  },
+  'learning.event-codes-part': {
+    label:
+      'Event select on the Event codes screen, for a module with more than one Event Part',
+    panel: true,
+  },
+  'learning.event-codes-stage': {
+    label:
+      'Check-in and Check-out switch on the Event codes screen on Professional Learning',
+    panel: true,
+  },
+  'learning.event-codes-new': {
+    label:
+      'New codes button on the Event codes screen on Professional Learning',
+    panel: true,
+    persists: true,
+  },
   'learning.path-report': {
     label:
       'Report button on a published path on the Manage tab of Professional Learning',
@@ -12747,6 +12773,19 @@ export const TOUR_ANCHORS = {
   'learning.part-open-link': {
     label:
       "A Link Part's Open link button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-event-code': {
+    label:
+      "An Event Part's check-in or check-out code box in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-event-submit': {
+    label:
+      "An Event Part's Check in or Check out button in an open module on Professional Learning",
     perField: true,
     panel: true,
     persists: true,

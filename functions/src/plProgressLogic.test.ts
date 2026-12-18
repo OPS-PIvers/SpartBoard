@@ -3,8 +3,12 @@ import {
   assignmentReaches,
   certificateCode,
   CODE_LENGTH,
+  checkInEvent,
   completePart,
   completionDocs,
+  eventCode,
+  eventStage,
+  readEventCodes,
   moduleScore,
   readModuleInfo,
   responseSubmitted,
@@ -336,5 +340,47 @@ describe('completion record and certificate', () => {
     const p = run(['read', 'think', 'quiz']);
     expect(moduleScore(p)).toBe(90);
     expect(moduleScore({ ...p, parts: { a: { at: 1 } } })).toBeNull();
+  });
+});
+
+describe('Event Parts', () => {
+  const withEvent: PlModule = {
+    ...module,
+    parts: [
+      ...module.parts,
+      { id: 'pd', kind: 'event', itemId: '', requirement: req('submit') },
+    ],
+  };
+  const codes = { checkIn: 'ABC234', checkOut: 'XYZ789' };
+
+  it('reads the typed code as check-in, check-out or neither', () => {
+    expect(eventStage(codes, ' abc-234 ')).toBe('in');
+    expect(eventStage(codes, 'XYZ789')).toBe('out');
+    expect(eventStage(codes, 'XYZ78')).toBe(null);
+    expect(eventStage(null, 'ABC234')).toBe(null);
+    expect(readEventCodes({ pd: codes }, 'pd')).toEqual(codes);
+    expect(readEventCodes({ pd: { checkIn: 'A' } }, 'pd')).toBe(null);
+    expect(eventCode(new Uint8Array(6))).toBe('222222');
+  });
+
+  it('needs the check-in before the check-out, and is never locked', () => {
+    expect(completePart(withEvent, null, input('pd'), 100)).toBe(
+      'not-checked-in'
+    );
+    const inside = checkInEvent(withEvent, null, input('pd'), 100);
+    if (typeof inside === 'string') throw new Error(inside);
+    expect(inside).toMatchObject({
+      state: 'in-progress',
+      parts: {},
+      checkedIn: { pd: 100 },
+    });
+    expect(readProgress(inside)).toEqual(inside);
+    const out = completePart(withEvent, inside, input('pd'), 200);
+    if (typeof out === 'string') throw new Error(out);
+    expect(out.parts.pd).toEqual({ at: 200 });
+    expect(out.checkedIn).toEqual({ pd: 100 });
+    expect(checkInEvent(withEvent, null, input('read'), 1)).toBe(
+      'not-self-serve'
+    );
   });
 });

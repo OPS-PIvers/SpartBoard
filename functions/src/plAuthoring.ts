@@ -41,6 +41,7 @@ export const PL_PART_KINDS = [
   'link',
   'upload',
   'reflection',
+  'event',
 ] as const;
 export type PlPartKind = (typeof PL_PART_KINDS)[number];
 export type PlActivityKind = (typeof PL_ACTIVITY_KINDS)[number];
@@ -57,6 +58,7 @@ export const PL_REQUIREMENTS: Record<PlPartKind, readonly PlRequirementKind[]> =
     link: ['none', 'view'],
     upload: ['none', 'submit'],
     reflection: ['none', 'submit'],
+    event: ['none', 'submit'],
   };
 
 /** Where each activity kind lives in the author's Library. */
@@ -244,6 +246,7 @@ export function buildParts(
       if (prompt) part.prompt = prompt;
       else problems.push(`Part ${n} needs a prompt.`);
     }
+    if (input.kind === 'event' && prompt) part.prompt = prompt;
     return part;
   });
   return { parts, problems };

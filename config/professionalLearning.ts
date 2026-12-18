@@ -19,6 +19,14 @@ export function readCertificateCode(raw: string): string {
   return CODE_PATTERN.test(code) ? code : '';
 }
 
+/** Where an Event code's QR leads: the module on Professional Learning, with the code filled in (L9). */
+export const eventCodeUrl = (
+  origin: string,
+  moduleId: string,
+  code: string
+): string =>
+  `${origin}${PROFESSIONAL_LEARNING_PATH}?module=${encodeURIComponent(moduleId)}&code=${encodeURIComponent(code)}`;
+
 /** A QR picture of a link, from the service the board's QR codes use. */
 export const qrImageUrl = (data: string, size = 240): string =>
   `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=0&data=${encodeURIComponent(data)}`;

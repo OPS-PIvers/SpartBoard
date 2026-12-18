@@ -16,7 +16,10 @@ import {
   CODE_ALPHABET_SIZE,
   CODE_LENGTH,
   certificateCode,
+  checkInEvent,
   completionDocs,
+  eventStage,
+  readEventCodes,
   isFoldedModule,
   readModuleInfo,
   SESSION_KINDS,
@@ -109,6 +112,7 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
     'Your score isn’t ready yet. Check back after it is graded.',
   ],
   'score-low': ['failed-precondition', 'Your score is below the minimum.'],
+  'not-checked-in': ['failed-precondition', 'Enter the check-in code first.'],
 };
 
 const str = (v: unknown, max: number): string =>
@@ -136,7 +140,9 @@ export async function recordPart(
   who: PlLearner,
   moduleId: string,
   partId: string,
-  text: string
+  text: string,
+  /** The code typed for an Event Part (L9). */
+  code = ''
 ): Promise<RecordOutcome> {
   const { email } = who;
   const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
@@ -170,6 +176,39 @@ export async function recordPart(
   }
 
   const part = module.parts.find((p) => p.id === partId);
+  const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
+  if (part?.kind === 'event') {
+    const stage = eventStage(
+      readEventCodes(
+        (await db.doc(`pl_event_codes/${moduleId}`).get()).data(),
+        partId
+      ),
+      code
+    );
+    if (!stage) {
+      return fail(
+        'failed-precondition',
+        'That code doesn’t match. Check it and try again.'
+      );
+    }
+    if (stage === 'in') {
+      const checkedIn = await db.runTransaction(async (tx) => {
+        const next = checkInEvent(
+          module,
+          readProgress((await tx.get(ref)).data()),
+          { moduleId, partId, assignmentId },
+          Date.now()
+        );
+        if (typeof next !== 'string') tx.set(ref, next);
+        return next;
+      });
+      if (typeof checkedIn === 'string') {
+        const [c, message] = MESSAGES[checkedIn];
+        return fail(c, message);
+      }
+      return { ok: true, state: checkedIn.state };
+    }
+  }
   const checks =
     !!part &&
     SESSION_KINDS.includes(part.kind) &&
@@ -181,7 +220,6 @@ export async function recordPart(
     return fail('failed-precondition', 'This activity isn’t ready yet.');
   }
 
-  const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
   const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const prior = readProgress(snap.data());
@@ -292,7 +330,8 @@ export const plProgressV1 = onCall(
       { email, uid: auth.uid, name: str(auth.token.name, 200) },
       moduleId,
       partId,
-      str(data.text, 20000)
+      str(data.text, 20000),
+      str(data.code, 40)
     );
     if (!outcome.ok) throw new HttpsError(outcome.code, outcome.message);
     return { state: outcome.state };

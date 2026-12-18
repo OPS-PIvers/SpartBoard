@@ -48,7 +48,7 @@ export const BUILDING_LEVELS: readonly { id: BuildingType; label: string }[] = [
 export type ActivityPartKind =
   'quiz' | 'video-activity' | 'guided-learning' | 'mini-app' | 'flashcards';
 /** Parts written in the module itself. */
-export type StaffPartKind = 'link' | 'upload' | 'reflection';
+export type StaffPartKind = 'link' | 'upload' | 'reflection' | 'event';
 export type PartKind = ActivityPartKind | StaffPartKind;
 
 export const ACTIVITY_PART_KINDS: readonly ActivityPartKind[] = [
@@ -62,6 +62,7 @@ export const STAFF_PART_KINDS: readonly StaffPartKind[] = [
   'link',
   'upload',
   'reflection',
+  'event',
 ];
 
 export const PART_KIND_LABELS: Record<PartKind, string> = {
@@ -73,6 +74,7 @@ export const PART_KIND_LABELS: Record<PartKind, string> = {
   link: 'Link',
   upload: 'Upload',
   reflection: 'Reflection',
+  event: 'Event',
 };
 
 /** Requirements a Part's kind can carry (L8). */
@@ -90,6 +92,7 @@ export const REQUIREMENT_OPTIONS: Record<PartKind, RequirementOptions> = {
   link: { view: true, submit: false, score: false },
   upload: { view: false, submit: true, score: false },
   reflection: { view: false, submit: true, score: false },
+  event: { view: false, submit: true, score: false },
 };
 
 export type PartRequirement =
@@ -106,7 +109,7 @@ export interface ModulePart {
   itemId?: string;
   /** A link Part's address. */
   url?: string;
-  /** What a reflection or upload Part asks for. */
+  /** What a reflection or upload Part asks for, or when and where an Event meets. */
   prompt?: string;
   requirement: PartRequirement;
 }

@@ -1,4 +1,4 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) the path report (?view=path-report) the district report (?view=district-report) and the certificate check page (?view=certificate-check), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) the path report (?view=path-report) the district report (?view=district-report) the certificate check page (?view=certificate-check) and Event codes (?view=event-codes), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
@@ -10,6 +10,7 @@ import type {
 } from '@/config/professionalLearningReports';
 import { DistrictReport } from '@/components/professionalLearning/manage/DistrictReport';
 import { CertificateCheckPage } from '@/components/professionalLearning/check/CertificateCheckPage';
+import { EventCodes } from '@/components/professionalLearning/manage/EventCodes';
 import { PathView } from '@/components/professionalLearning/learn/PathView';
 import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import {
@@ -72,6 +73,13 @@ const module: LearningModule = {
       kind: 'video-activity',
       title: 'Watch the case study',
       itemId: 'v1',
+      requirement: { kind: 'submit' },
+    },
+    {
+      id: 'workshop',
+      kind: 'event',
+      title: 'In-person workshop',
+      prompt: 'Oct 14, 3:30 PM, Orono High School media center',
       requirement: { kind: 'submit' },
     },
   ],
@@ -218,6 +226,12 @@ const group = (
   assigned,
   finished,
 });
+const loadSampleEventCodes = (_m: string, _p: string, fresh?: boolean) =>
+  Promise.resolve(
+    fresh
+      ? { checkIn: 'R7KD2M', checkOut: 'W4PZ9T' }
+      : { checkIn: 'H3QX8N', checkOut: 'B6TJ5V' }
+  );
 const readSampleCertificate = (code: string) =>
   Promise.resolve(
     code === 'ABCDEFGHJKMN'
@@ -410,6 +424,19 @@ export const LearningModuleDevHarness: React.FC = () => {
       </div>
     );
   }
+  if (params.get('view') === 'event-codes') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8">
+          <EventCodes
+            module={module}
+            onClose={() => undefined}
+            load={loadSampleEventCodes}
+          />
+        </main>
+      </div>
+    );
+  }
   if (params.get('view') === 'certificate-check') {
     return <CertificateCheckPage read={readSampleCertificate} />;
   }
@@ -477,12 +504,17 @@ export const LearningModuleDevHarness: React.FC = () => {
     const at = NOW - (5 - i) * DAY;
     parts[p.id] = p.kind === 'quiz' ? { at, score: 92 } : { at };
   });
+  const checkedIn = params.get('checked-in')
+    ? { workshop: NOW - 3600_000 }
+    : {};
   return (
     <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
       <main className="mx-auto max-w-3xl px-4 py-8">
         <ModuleParts
           module={module}
-          progress={step ? parseProgress(module.id, { parts }) : undefined}
+          progress={
+            step ? parseProgress(module.id, { parts, checkedIn }) : undefined
+          }
           dueAt={null}
           now={NOW}
           onClose={() => undefined}
