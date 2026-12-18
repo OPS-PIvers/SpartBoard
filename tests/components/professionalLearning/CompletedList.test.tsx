@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
 import { parseRecord } from '@/config/professionalLearningRecords';
+import { newPath } from '@/config/professionalLearningPaths';
 import type { LearnerData } from '@/components/professionalLearning/useLearnerData';
 
 const { copyText, printHtmlDocument } = vi.hoisted(() => ({
@@ -47,7 +48,9 @@ const data = (records: LearnerData['records']): LearnerData => ({
 
 describe('CompletedList', () => {
   it('shows an empty state with no records', () => {
-    render(<CompletedList data={data([])} onOpen={vi.fn()} />);
+    render(
+      <CompletedList data={data([])} onOpen={vi.fn()} onOpenPath={vi.fn()} />
+    );
     expect(screen.getByText('Nothing completed yet')).toBeInTheDocument();
   });
 
@@ -56,6 +59,7 @@ describe('CompletedList', () => {
       <CompletedList
         data={data([record('a', 'Older', 1000), record('b', 'Newer', 5000)])}
         onOpen={vi.fn()}
+        onOpenPath={vi.fn()}
       />
     );
     const titles = screen
@@ -69,6 +73,7 @@ describe('CompletedList', () => {
       <CompletedList
         data={data([record('a', 'Data privacy', 1000)])}
         onOpen={vi.fn()}
+        onOpenPath={vi.fn()}
       />
     );
     fireEvent.click(
@@ -91,6 +96,7 @@ describe('CompletedList', () => {
       <CompletedList
         data={data([record('a', 'Data privacy', 1000)])}
         onOpen={vi.fn()}
+        onOpenPath={vi.fn()}
       />
     );
     fireEvent.click(
@@ -99,5 +105,31 @@ describe('CompletedList', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Couldn’t copy. Try again.'
     );
+  });
+
+  it('shows a path record and opens its path', () => {
+    const base = record('p', 'New teacher onboarding', 1000);
+    const pathRecord = {
+      ...base,
+      moduleId: 'path-1',
+      hours: 0,
+      kind: 'path' as const,
+      moduleTitles: ['Classroom routines', 'Data privacy'],
+    };
+    const onOpenPath = vi.fn();
+    const withPath = {
+      ...data([pathRecord]),
+      paths: new Map([
+        ['path-1', newPath('path-1', 'a@orono.k12.mn.us', 'A', 1)],
+      ]),
+    };
+    render(
+      <CompletedList data={withPath} onOpen={vi.fn()} onOpenPath={onOpenPath} />
+    );
+    expect(
+      screen.getByText(/^Path · 2 modules · Completed/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText('New teacher onboarding'));
+    expect(onOpenPath).toHaveBeenCalledWith('path-1');
   });
 });

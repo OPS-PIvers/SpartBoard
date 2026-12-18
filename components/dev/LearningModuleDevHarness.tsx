@@ -1,8 +1,9 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed) and the path editor (?view=path), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path) and a learner's path (?view=learner-path), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
 import { PathEditor } from '@/components/professionalLearning/manage/PathEditor';
+import { PathView } from '@/components/professionalLearning/learn/PathView';
 import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import {
   parseRecord,
@@ -121,6 +122,16 @@ const records = [
     null
   ),
   sampleRecord('r3', 'Mandated reporter', 1, 40, 100),
+  parseRecord('r4', {
+    ...sampleRecord('r4', 'New teacher onboarding', 0, 3, null),
+    kind: 'path',
+    moduleTitles: [
+      'Classroom management pretest',
+      'Classroom management refresher',
+      'Student data privacy',
+      'Morning meeting routines',
+    ],
+  }),
 ].filter((r): r is LearningRecord => r !== null);
 
 const pathModule = (
@@ -207,6 +218,48 @@ export const LearningModuleDevHarness: React.FC = () => {
               error: false,
             }}
             onOpen={() => undefined}
+            onOpenPath={() => undefined}
+          />
+        </main>
+      </div>
+    );
+  }
+  if (params.get('view') === 'learner-path') {
+    const done = (id: string, score?: number) =>
+      parseProgress(id, {
+        state: 'completed',
+        parts: {
+          q: score === undefined ? { at: NOW - DAY } : { at: NOW - DAY, score },
+        },
+        startedAt: NOW - 2 * DAY,
+        completedAt: NOW - DAY,
+      });
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+          <PathView
+            path={samplePath}
+            modules={new Map(pathModules.map((m) => [m.id, m]))}
+            progress={
+              new Map([
+                ['pre', done('pre', 92)],
+                ['short', done('short')],
+                [
+                  'dev-module',
+                  parseProgress('dev-module', { parts: { read: { at: NOW } } }),
+                ],
+              ])
+            }
+            facts={{
+              email: 'tess@orono.k12.mn.us',
+              positionId: 'teacher',
+              buildingIds: [],
+              buildingLevels: ['elementary'],
+            }}
+            dueAt={NOW + 9 * DAY}
+            now={NOW}
+            onClose={() => undefined}
+            onOpenModule={() => undefined}
           />
         </main>
       </div>

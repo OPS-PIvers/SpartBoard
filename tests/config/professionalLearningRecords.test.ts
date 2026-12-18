@@ -90,3 +90,23 @@ describe('a record with no hours', () => {
     expect(certificateDocument(r).body).not.toContain('Clock hours');
   });
 });
+
+describe('a path record', () => {
+  it('reads its kind and lists the route modules on the certificate', () => {
+    const r = parseRecord('r1', {
+      ...raw,
+      kind: 'path',
+      moduleTitles: ['Classroom routines', 'Data <privacy>', 3],
+    });
+    if (!r) throw new Error('no record');
+    expect(r.kind).toBe('path');
+    expect(r.moduleTitles).toEqual(['Classroom routines', 'Data <privacy>']);
+    expect(certificateDocument(r).body).toContain(
+      '<b>Includes:</b> Classroom routines, Data &lt;privacy&gt;'
+    );
+    expect(parseRecord('r2', raw)).toMatchObject({
+      kind: 'module',
+      moduleTitles: [],
+    });
+  });
+});

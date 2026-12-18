@@ -1,11 +1,11 @@
 import React from 'react';
+import { Route } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   LEARNER_STATE_LABELS,
   hoursText,
   type LearnerState,
 } from '@/config/professionalLearningDelivery';
-import type { LearningModule } from '@/config/professionalLearningModules';
 
 const STATE_TONE: Record<LearnerState, string> = {
   'not-started': 'bg-slate-100 text-slate-700',
@@ -23,34 +23,54 @@ export const StateBadge: React.FC<{ state: LearnerState }> = ({ state }) => (
 );
 
 interface Props {
-  module: LearningModule;
+  module: { id: string; title: string; hours: number };
+  /** A path row gets a path mark and opens the path. */
+  path?: boolean;
   state: LearnerState;
   /** Extra facts after the hours, such as the due date. */
   meta?: string[];
   onOpen: () => void;
 }
 
-/** One module in a learner list: its title, hours and state. */
-export const ModuleRow: React.FC<Props> = ({ module, state, meta, onOpen }) => (
-  <li>
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 [-webkit-tap-highlight-color:transparent]"
-      {...tourFieldAttr('learning.module-open', 'learning', module.id)}
-    >
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold text-slate-900">
-          {module.title || 'Untitled module'}
+/** One module or path in a learner list: its title, hours and state. */
+export const ModuleRow: React.FC<Props> = ({
+  module,
+  path = false,
+  state,
+  meta,
+  onOpen,
+}) => {
+  const facts = path
+    ? ['Path', ...(module.hours > 0 ? [hoursText(module.hours)] : [])]
+    : [hoursText(module.hours)];
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 [-webkit-tap-highlight-color:transparent]"
+        {...(path
+          ? tourFieldAttr('learning.path-open', 'learning', module.id)
+          : tourFieldAttr('learning.module-open', 'learning', module.id))}
+      >
+        {path && (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-blue-lighter text-brand-blue-primary">
+            <Route className="h-4 w-4" aria-hidden />
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-semibold text-slate-900">
+            {module.title || (path ? 'Untitled path' : 'Untitled module')}
+          </span>
+          <span className="truncate text-xs text-slate-600">
+            {[...facts, ...(meta ?? [])].join(' · ')}
+          </span>
         </span>
-        <span className="truncate text-xs text-slate-600">
-          {[hoursText(module.hours), ...(meta ?? [])].join(' · ')}
-        </span>
-      </span>
-      <StateBadge state={state} />
-    </button>
-  </li>
-);
+        <StateBadge state={state} />
+      </button>
+    </li>
+  );
+};
 
 export const ModuleList: React.FC<{ children: React.ReactNode }> = ({
   children,
