@@ -217,6 +217,12 @@ export function miniAppSessionDoc(args: {
     status: 'active',
     submissionsEnabled: true,
     mode: 'submissions',
+    // Results v2 gives the frame the SpartBoard.submit helper; old apps' posts still save.
+    resultsVersion: 2,
+    showCorrectAnswers: true,
+    ...(app.manifest && typeof app.manifest === 'object'
+      ? { manifest: app.manifest }
+      : {}),
     createdAt: args.now,
   };
 }

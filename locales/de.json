@@ -2320,7 +2320,8 @@
       "responseSubmitted": "Antwort abgegeben. Deine Lehrkraft bewertet sie.",
       "backToAssignments": "Zurück zu meinen Aufgaben",
       "backToModule": "Zurück zum Modul",
-      "pin": "PIN"
+      "pin": "PIN",
+      "continueModule": "Weiter"
     },
     "join": {
       "joining": "Quiz wird betreten…",
@@ -5256,5 +5257,62 @@
   },
   "quizHighlights": {
     "tools": "Textwerkzeuge"
+  },
+  "staffCopy": {
+    "quizStudent": {
+      "common": {
+        "responseSubmitted": "Antwort abgegeben.",
+        "drawRefused": "Du hast keinen Zugriff mehr auf dieses Quiz."
+      },
+      "closed": {
+        "submitFailed": "Abgabe fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut."
+      },
+      "password": {
+        "intro": "Frag die Person, die das Modul erstellt hat, nach dem Passwort."
+      },
+      "results": {
+        "submitted": "Deine Antworten wurden abgegeben.",
+        "lockedBody": "Deine Ergebnisse sind gesperrt. Du hast die Ergebnisseite zu oft verlassen.",
+        "scoreOnly": "Deine Punktzahl ist da. Einzelne Antworten werden bei diesem Teil nicht gezeigt."
+      },
+      "written": {
+        "notGradedByTeacher": "Noch nicht bewertet.",
+        "teacherComment": "Kommentar"
+      }
+    },
+    "flashcards": {
+      "settings": {
+        "lockedNote": "Diese Optionen sind für diesen Teil festgelegt.",
+        "studyLockedNote": "Diese Optionen sind für diesen Teil festgelegt."
+      },
+      "speak": {
+        "player": {
+          "lockedSettings": "Diese Optionen sind für diesen Teil festgelegt."
+        },
+        "unavailable": {
+          "tellTeacher": "Dieses Gerät kann nicht aufnehmen."
+        }
+      },
+      "write": {
+        "flagged": "Zur Überprüfung markiert"
+      },
+      "check": {
+        "flagged_one": "{{count}} Antwort zur Überprüfung markiert",
+        "flagged_other": "{{count}} Antworten zur Überprüfung markiert",
+        "readyFlashcards": "Jede Karte hat das Ziel erreicht. Gib ab, um diesen Teil abzuschließen."
+      },
+      "assignment": {
+        "unavailableBody": "Prüfe den Link und versuche es erneut.",
+        "closedBanner": "Dieser Teil wurde am {{date}} geschlossen. Du kannst weiterlernen. Dein Fortschritt zählt nicht mehr.",
+        "endedBanner": "Dieser Teil ist beendet. Du kannst weiterlernen. Dein Fortschritt zählt nicht mehr.",
+        "checkClosedBody": "Sie kann nicht mehr abgegeben werden.",
+        "resultsHidden": "Ergebnisse werden bei diesem Teil nicht gezeigt.",
+        "forcedTab": "Du hast die Seite zu oft verlassen. Deine Arbeit wurde abgegeben."
+      }
+    },
+    "studentTab": {
+      "body": "Die Person, die das Modul erstellt hat, kann das sehen.",
+      "strikes": "Du hast die Seite zu oft verlassen. Deine Arbeit wurde abgegeben."
+    }
   }
 }

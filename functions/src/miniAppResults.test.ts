@@ -446,6 +446,17 @@ describe('handleSubmitMiniAppResult staff audience', () => {
     });
   });
 
+  it('takes a staff session made before it carried resultsVersion', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION]: { ...staffSession(), resultsVersion: undefined },
+      [`${SESSION}/private/key`]: KEY,
+    };
+    await submit(docs, result('B', true), staff);
+    expect(docs[`${SESSION}/submissions/staff-1`]).toMatchObject({
+      studentUid: 'staff-1',
+    });
+  });
+
   it('adds no staff fields on a student session', async () => {
     const docs: Record<string, Doc> = {
       [SESSION]: session(),

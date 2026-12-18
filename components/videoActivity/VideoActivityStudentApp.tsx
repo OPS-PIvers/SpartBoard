@@ -33,6 +33,7 @@ import {
   Trophy,
   Unlock as UnlockIcon,
   ShieldAlert,
+  ArrowRight,
 } from 'lucide-react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
@@ -1050,7 +1051,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                   ) : (
                     <div className="flex items-center justify-center gap-2 text-emerald-600 text-sm font-bold">
                       <CheckCircle2 className="w-4 h-4" />
-                      Results submitted to your teacher
+                      {moduleHref
+                        ? 'Results submitted'
+                        : 'Results submitted to your teacher'}
                     </div>
                   )}
 
@@ -1069,11 +1072,12 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       <a
                         {...tourAttr('student.video-activity.back-link')}
                         href={moduleHref ?? '/my-assignments'}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-2xl bg-brand-blue-primary py-3 font-bold text-white hover:bg-brand-blue-dark"
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-3 font-bold text-white hover:bg-brand-blue-dark"
                       >
-                        {moduleHref
-                          ? 'Back to module'
-                          : 'Back to my assignments'}
+                        {moduleHref ? 'Continue' : 'Back to my assignments'}
+                        {moduleHref && (
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        )}
                       </a>
                     )}
                 </div>

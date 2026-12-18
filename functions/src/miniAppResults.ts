@@ -113,7 +113,8 @@ export async function handleSubmitMiniAppResult(
     throw new HttpsError('not-found', 'Assignment not found.');
   const session: Record<string, unknown> = sessionSnap.data() ?? {};
 
-  if (session.resultsVersion !== 2)
+  // Staff sessions made before they carried resultsVersion still use the helper.
+  if (session.resultsVersion !== 2 && session.audience !== 'staff')
     throw new HttpsError(
       'failed-precondition',
       'This assignment saves results directly.'

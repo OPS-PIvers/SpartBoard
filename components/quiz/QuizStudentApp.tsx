@@ -7782,7 +7782,7 @@ export const PublishedScoreReview: React.FC<{
           </p>
         )}
         {learningReturnHref(session) && (
-          <div className="flex justify-center">
+          <div className="mt-6 flex justify-center">
             <ReturnToAssignmentsButton session={session} variant="standalone" />
           </div>
         )}

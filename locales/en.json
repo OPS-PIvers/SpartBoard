@@ -3641,7 +3641,8 @@
       "responseSubmitted": "Response submitted. Your teacher will grade this.",
       "backToAssignments": "Back to my assignments",
       "backToModule": "Back to module",
-      "pin": "PIN"
+      "pin": "PIN",
+      "continueModule": "Continue"
     },
     "join": {
       "joining": "Joining quiz…",
@@ -6810,5 +6811,62 @@
   },
   "quizHighlights": {
     "tools": "Stimulus tools"
+  },
+  "staffCopy": {
+    "quizStudent": {
+      "common": {
+        "responseSubmitted": "Response submitted.",
+        "drawRefused": "You no longer have access to this quiz."
+      },
+      "closed": {
+        "submitFailed": "Couldn't submit. Check your connection and try again."
+      },
+      "password": {
+        "intro": "Ask the module's author for the password."
+      },
+      "results": {
+        "submitted": "Your answers have been submitted.",
+        "lockedBody": "Your results are locked. You left the results page too many times.",
+        "scoreOnly": "Your score is ready. Detailed responses aren't shared for this Part."
+      },
+      "written": {
+        "notGradedByTeacher": "Not graded yet.",
+        "teacherComment": "Comment"
+      }
+    },
+    "flashcards": {
+      "settings": {
+        "lockedNote": "These options are set for this Part.",
+        "studyLockedNote": "These options are set for this Part."
+      },
+      "speak": {
+        "player": {
+          "lockedSettings": "These options are set for this Part."
+        },
+        "unavailable": {
+          "tellTeacher": "This device can't record."
+        }
+      },
+      "write": {
+        "flagged": "Flagged for review"
+      },
+      "check": {
+        "flagged_one": "{{count}} answer flagged for review",
+        "flagged_other": "{{count}} answers flagged for review",
+        "readyFlashcards": "Every card has reached the goal. Submit to finish this Part."
+      },
+      "assignment": {
+        "unavailableBody": "Check the link and try again.",
+        "closedBanner": "This Part closed on {{date}}. You can keep studying. Your progress no longer counts.",
+        "endedBanner": "This Part has ended. You can keep studying. Your progress no longer counts.",
+        "checkClosedBody": "It can't be submitted anymore.",
+        "resultsHidden": "Results aren't shown for this Part.",
+        "forcedTab": "You left the page too many times. Your work has been submitted."
+      }
+    },
+    "studentTab": {
+      "body": "The module's author can see this.",
+      "strikes": "You left the page too many times. Your work has been submitted."
+    }
   }
 }

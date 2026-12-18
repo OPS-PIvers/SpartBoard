@@ -508,7 +508,9 @@ export const AppViewer: React.FC<{
   // submissionsEnabled flag stored on the session doc.
   const submissionsEnabled = !isViewOnly && session.submissionsEnabled === true;
   // Results v2 (MINI_APP_RESULTS.md): every write goes through submitMiniAppResultV1.
-  const isV2 = session.resultsVersion === 2 && !isViewOnly;
+  const isV2 =
+    (session.resultsVersion === 2 || session.audience === 'staff') &&
+    !isViewOnly;
   // Student pages block right-click inside the app too; fixed at mount so it never reloads mid-work.
   const [menuGuardInjected] = useState(() =>
     isStudentFacingPath(window.location.pathname)

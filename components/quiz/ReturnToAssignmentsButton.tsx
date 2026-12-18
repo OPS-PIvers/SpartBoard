@@ -26,7 +26,7 @@ export const ReturnToAssignmentsButton: React.FC<{
       }
     >
       {moduleHref
-        ? t('quizStudent.common.backToModule')
+        ? t('quizStudent.common.continueModule')
         : t('quizStudent.common.backToAssignments')}{' '}
       <ArrowRight className="w-4 h-4" />
     </button>

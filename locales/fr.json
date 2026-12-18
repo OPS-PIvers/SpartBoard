@@ -2320,7 +2320,8 @@
       "responseSubmitted": "Réponse envoyée. Ton enseignant va la corriger.",
       "backToAssignments": "Retour à mes devoirs",
       "backToModule": "Retour au module",
-      "pin": "PIN"
+      "pin": "PIN",
+      "continueModule": "Continuer"
     },
     "join": {
       "joining": "Connexion au quiz…",
@@ -5256,5 +5257,62 @@
   },
   "quizHighlights": {
     "tools": "Outils du texte"
+  },
+  "staffCopy": {
+    "quizStudent": {
+      "common": {
+        "responseSubmitted": "Réponse envoyée.",
+        "drawRefused": "Tu n'as plus accès à ce quiz."
+      },
+      "closed": {
+        "submitFailed": "Envoi impossible. Vérifie ta connexion et réessaie."
+      },
+      "password": {
+        "intro": "Demande le mot de passe à la personne qui a créé le module."
+      },
+      "results": {
+        "submitted": "Tes réponses ont été envoyées.",
+        "lockedBody": "Tes résultats sont verrouillés. Tu as quitté la page des résultats trop de fois.",
+        "scoreOnly": "Ton score est prêt. Les réponses détaillées ne sont pas partagées pour cette partie."
+      },
+      "written": {
+        "notGradedByTeacher": "Pas encore corrigé.",
+        "teacherComment": "Commentaire"
+      }
+    },
+    "flashcards": {
+      "settings": {
+        "lockedNote": "Ces options sont fixées pour cette partie.",
+        "studyLockedNote": "Ces options sont fixées pour cette partie."
+      },
+      "speak": {
+        "player": {
+          "lockedSettings": "Ces options sont fixées pour cette partie."
+        },
+        "unavailable": {
+          "tellTeacher": "Cet appareil ne peut pas enregistrer."
+        }
+      },
+      "write": {
+        "flagged": "Signalée pour relecture"
+      },
+      "check": {
+        "flagged_one": "{{count}} réponse signalée pour relecture",
+        "flagged_other": "{{count}} réponses signalées pour relecture",
+        "readyFlashcards": "Toutes les cartes ont atteint l'objectif. Envoie pour terminer cette partie."
+      },
+      "assignment": {
+        "unavailableBody": "Vérifie le lien et réessaie.",
+        "closedBanner": "Cette partie a été fermée le {{date}}. Tu peux continuer à réviser. Ta progression ne compte plus.",
+        "endedBanner": "Cette partie est terminée. Tu peux continuer à réviser. Ta progression ne compte plus.",
+        "checkClosedBody": "Elle ne peut plus être envoyée.",
+        "resultsHidden": "Les résultats ne sont pas affichés pour cette partie.",
+        "forcedTab": "Tu as quitté la page trop de fois. Ton travail a été envoyé."
+      }
+    },
+    "studentTab": {
+      "body": "La personne qui a créé le module peut voir ceci.",
+      "strikes": "Tu as quitté la page trop de fois. Ton travail a été envoyé."
+    }
   }
 }
