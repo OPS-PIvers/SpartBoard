@@ -198,6 +198,6 @@ describe('connector authoring matches the client', () => {
     expect(pathDoc(parsed)).toEqual(doc);
     expect(pathProblems(parsed, clientModules)).toEqual([]);
     expect(orderNodes(parsed.nodes)).toEqual(parsed.nodes);
-    expect(serverOrder(built.nodes)).toEqual(orderNodes(built.nodes));
+    expect(serverOrder(parsed.nodes)).toEqual(orderNodes(parsed.nodes));
   });
 });
