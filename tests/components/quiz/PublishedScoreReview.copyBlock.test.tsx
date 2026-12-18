@@ -114,7 +114,7 @@ describe('PublishedScoreReview fullscreen and school profile', () => {
       />
     );
     expect(
-      screen.getByRole('heading', { name: 'Viewing results uses fullscreen' })
+      screen.getByRole('heading', { name: 'This page requires fullscreen' })
     ).toBeInTheDocument();
   });
 

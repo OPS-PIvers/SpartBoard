@@ -96,11 +96,9 @@ const PopOutCover: React.FC = () => {
 let fullscreenHolds = 0;
 
 /** Covers the page until the student is in fullscreen; skipped where fullscreen isn't available. */
-export const FullscreenCover: React.FC<{
-  required: boolean;
-  /** Published results wording instead of the activity's. */
-  results?: boolean;
-}> = ({ required, results = false }) => {
+export const FullscreenCover: React.FC<{ required: boolean }> = ({
+  required,
+}) => {
   const isFullscreen = useSyncExternalStore(
     subscribeFullscreen,
     isFullscreenNow,
@@ -148,18 +146,12 @@ export const FullscreenCover: React.FC<{
         id="fullscreen-cover-title"
         className="text-2xl font-black text-slate-800"
       >
-        {started
-          ? 'Return to fullscreen'
-          : results
-            ? 'Viewing results uses fullscreen'
-            : 'This activity uses fullscreen'}
+        {started ? 'Return to fullscreen' : 'This page requires fullscreen'}
       </h2>
       <p className="max-w-sm text-sm text-slate-600">
         {started
-          ? results
-            ? 'Your teacher asked for fullscreen while you view results.'
-            : 'Your teacher asked for fullscreen during this activity.'
-          : 'Select Start to open it in fullscreen.'}
+          ? 'Your teacher asked for fullscreen on this page.'
+          : 'Select Open to view it in fullscreen.'}
       </p>
       {failed && (
         <p className="text-sm font-semibold text-brand-red-primary">
@@ -174,7 +166,7 @@ export const FullscreenCover: React.FC<{
         size="lg"
         shape="xl"
       >
-        {started ? 'Return to fullscreen' : 'Start'}
+        {started ? 'Return to fullscreen' : 'Open'}
       </Button>
     </div>
   );
@@ -248,10 +240,7 @@ export const ResultsPageGuards: React.FC<{
   schoolProfile: boolean;
 }> = ({ protection, schoolProfile }) => (
   <>
-    <FullscreenCover
-      required={protection?.fullscreenRequired === true}
-      results
-    />
+    <FullscreenCover required={protection?.fullscreenRequired === true} />
     <SchoolProfileCover required={schoolProfile} />
   </>
 );

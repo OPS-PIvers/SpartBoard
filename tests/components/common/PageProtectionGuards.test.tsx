@@ -114,10 +114,10 @@ describe('PageProtectionGuards clipboard block', () => {
 describe('FullscreenCover', () => {
   it('covers the page until Start opens fullscreen, then asks to return', async () => {
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
-    expect(screen.getByText('This activity uses fullscreen')).toBeTruthy();
+    expect(screen.getByText('This page requires fullscreen')).toBeTruthy();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     expect(requestFullscreen).toHaveBeenCalled();
@@ -143,7 +143,7 @@ describe('FullscreenCover', () => {
       <PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     await act(async () => {
@@ -158,7 +158,7 @@ describe('FullscreenCover', () => {
       <PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     await act(async () => {
@@ -186,7 +186,7 @@ describe('FullscreenCover', () => {
     );
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     expect(screen.getByText("Fullscreen didn't open. Try again.")).toBeTruthy();
@@ -284,7 +284,7 @@ describe('FullscreenCover', () => {
     });
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
     expect(
-      screen.getByRole('dialog', { name: 'This activity uses fullscreen' })
+      screen.getByRole('dialog', { name: 'This page requires fullscreen' })
     ).toBeTruthy();
   });
 
@@ -298,7 +298,7 @@ describe('FullscreenCover', () => {
     });
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
     expect(
-      screen.getByRole('dialog', { name: 'This activity uses fullscreen' })
+      screen.getByRole('dialog', { name: 'This page requires fullscreen' })
     ).toBeTruthy();
   });
 
@@ -404,10 +404,10 @@ describe('ResultsPageGuards', () => {
       />
     );
     expect(
-      screen.getByRole('heading', { name: 'Viewing results uses fullscreen' })
+      screen.getByRole('heading', { name: 'This page requires fullscreen' })
     ).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     expect(screen.queryByRole('dialog')).toBeNull();
