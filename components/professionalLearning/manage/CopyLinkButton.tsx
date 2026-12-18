@@ -11,8 +11,9 @@ export const CopyLinkButton: React.FC<{
   kind: 'module' | 'path';
   id: string;
   title: string;
-  onFail: (message: string) => void;
-}> = ({ kind, id, title, onFail }) => {
+  /** An error line for the page, or null to clear it. */
+  onMessage: (message: string | null) => void;
+}> = ({ kind, id, title, onMessage }) => {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
   useEffect(
@@ -27,9 +28,10 @@ export const CopyLinkButton: React.FC<{
       (err) => logError('ProfessionalLearning copy link', err, { kind, id })
     );
     if (!ok) {
-      onFail("The link couldn't be copied. Try again.");
+      onMessage("The link couldn't be copied. Try again.");
       return;
     }
+    onMessage(null);
     setCopied(true);
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 2000);

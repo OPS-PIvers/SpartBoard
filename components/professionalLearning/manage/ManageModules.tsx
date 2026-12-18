@@ -263,7 +263,7 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     kind="module"
                     id={m.id}
                     title={m.title || 'Untitled module'}
-                    onFail={setRemoveError}
+                    onMessage={setRemoveError}
                   />
                 )}
                 {m.status === 'published' && (
@@ -356,7 +356,7 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     kind="path"
                     id={path.id}
                     title={title}
-                    onFail={setRemoveError}
+                    onMessage={setRemoveError}
                   />
                 )}
                 {path.status === 'published' && (

@@ -7814,6 +7814,11 @@ export const PublishedScoreReview: React.FC<{
             {t('quizStudent.results.scoreOnly')}
           </p>
         )}
+        {learningReturnHref(session) && (
+          <div className="flex justify-center">
+            <ReturnToAssignmentsButton session={session} variant="standalone" />
+          </div>
+        )}
       </div>
     </div>
   );
