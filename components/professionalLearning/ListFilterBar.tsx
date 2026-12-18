@@ -21,15 +21,9 @@ export const ListFilterBar: React.FC<{
   clearAnchor: TourAnchorAttrs;
   filters?: ListFilter[];
 }> = ({ search, onSearch, placeholder, anchor, clearAnchor, filters = [] }) => (
-  <div
-    className={`grid gap-3 sm:grid-cols-2 ${
-      filters.length >= 3 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
-    }`}
-  >
+  <div className="flex flex-wrap gap-3">
     <SearchField
-      className={
-        filters.length >= 3 ? 'sm:col-span-2 lg:col-span-1' : 'sm:col-span-2'
-      }
+      className="min-w-64 flex-[2_1_16rem]"
       value={search}
       onChange={onSearch}
       placeholder={placeholder}
@@ -46,6 +40,7 @@ export const ListFilterBar: React.FC<{
         aria-label={f.label}
         disabled={f.disabled}
         anchor={f.anchor}
+        className="min-w-44 flex-[1_1_11rem]"
       />
     ))}
   </div>
