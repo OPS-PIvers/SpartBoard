@@ -24,6 +24,8 @@ import { ModuleEditor } from './ModuleEditor';
 import { ModuleReport } from './ModuleReport';
 import { EventCodes } from './EventCodes';
 import { CopyLinkButton } from './CopyLinkButton';
+import { matchesSearch } from '@/config/professionalLearning';
+import { ListFilterBar } from '../ListFilterBar';
 import { PathReport } from './PathReport';
 import { PathEditor } from './PathEditor';
 
@@ -37,6 +39,9 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
   const { showConfirm } = useDialog();
   const { modules, paths, error } = useModules(role, email);
   const { config } = useLearningConfig(true);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [author, setAuthor] = useState('');
   const [editing, setEditing] = useState<{
     module: LearningModule;
     isNew: boolean;
@@ -185,8 +190,51 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     }
   };
 
+  const fits = (m: LearningModule | LearningPath) =>
+    (!status || m.status === status) &&
+    (!author || (author === 'mine') === (m.ownerEmail === email)) &&
+    matchesSearch(search, m.title, m.objective);
+  const shownModules = (modules ?? []).filter(fits);
+  const shownPaths = (paths ?? []).filter(fits);
+  const noMatch = (
+    <p className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-6 text-center text-sm text-slate-600">
+      Nothing matches. Change the search or filters to see more.
+    </p>
+  );
+
   return (
     <div className="flex flex-col gap-4">
+      <ListFilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search modules and paths"
+        anchor={tourAttr('learning.manage-search')}
+        clearAnchor={tourAttr('learning.manage-search-clear')}
+        filters={[
+          {
+            value: status,
+            onChange: setStatus,
+            options: [
+              { value: '', label: 'Drafts and published' },
+              { value: 'draft', label: 'Drafts' },
+              { value: 'published', label: 'Published' },
+            ],
+            label: 'Status',
+            anchor: tourAttr('learning.manage-status'),
+          },
+          {
+            value: author,
+            onChange: setAuthor,
+            options: [
+              { value: '', label: 'All authors' },
+              { value: 'mine', label: 'Made by me' },
+              { value: 'others', label: 'Made by others' },
+            ],
+            label: 'Author',
+            anchor: tourAttr('learning.manage-author'),
+          },
+        ]}
+      />
       <div className="flex items-center gap-3">
         <h2 className="flex-1 text-base font-semibold text-slate-900">
           Modules
@@ -219,9 +267,11 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
             Select New module to build one.
           </p>
         </div>
+      ) : shownModules.length === 0 ? (
+        noMatch
       ) : (
         <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-          {modules.map((m) => {
+          {shownModules.map((m) => {
             const byOther = m.ownerEmail !== email;
             const meta = [
               partsText(m.parts.length),
@@ -325,9 +375,11 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
             Select New path to put modules in order.
           </p>
         </div>
+      ) : shownPaths.length === 0 ? (
+        noMatch
       ) : (
         <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-          {paths.map((path) => {
+          {shownPaths.map((path) => {
             const title = path.title || 'Untitled path';
             const meta = [
               `${path.nodes.length} ${path.nodes.length === 1 ? 'module' : 'modules'}`,

@@ -217,3 +217,14 @@ export function parsePositionsCsv(
     skipped,
   };
 }
+
+/** True when every word of the search appears in one of the texts. */
+export function matchesSearch(
+  search: string,
+  ...texts: (string | null | undefined)[]
+): boolean {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const hay = texts.filter(Boolean).join(' ').toLowerCase();
+  return words.every((w) => hay.includes(w));
+}

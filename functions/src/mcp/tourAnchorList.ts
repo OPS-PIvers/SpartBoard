@@ -52951,6 +52951,223 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.required-search",
+    "label": "Search box on the Required tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.required-search-clear",
+    "label": "Clear search button on the Required tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.required-status",
+    "label": "Status filter on the Required tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-search",
+    "label": "Search box on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-search-clear",
+    "label": "Clear search button on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-type",
+    "label": "Modules or paths filter on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.completed-category",
+    "label": "Category filter on the Completed tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-search",
+    "label": "Search box on the Manage tab of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-search-clear",
+    "label": "Clear search button on the Manage tab of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-status",
+    "label": "Drafts or published filter on the Manage tab of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.manage-author",
+    "label": "Author filter on the Manage tab of Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-search",
+    "label": "Search box over the Assigned list in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-search-clear",
+    "label": "Clear search button over the Assigned list in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required-search",
+    "label": "Search box over Required training on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required-search-clear",
+    "label": "Clear search button over Required training on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required-type",
+    "label": "Modules or paths filter over Required training on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.catalog-search",
     "label": "Search box on the Catalog tab of Professional Learning",
     "scope": "board",

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
-import { Select } from '@/components/common/Select';
-import { SearchField } from '@/components/common/SearchField';
+import { ListFilterBar } from '../ListFilterBar';
 import {
   MANDATORY_TOPICS,
   PELSB_CATEGORIES,
@@ -64,61 +63,59 @@ export const CatalogList: React.FC<Props> = ({
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <SearchField
-          className="sm:col-span-2 lg:col-span-1"
-          value={f.search}
-          onChange={(search) => set({ search })}
-          placeholder="Search modules and paths"
-          ariaLabel="Search modules and paths"
-          anchor={tourAttr('learning.catalog-search')}
-          clearAnchor={tourAttr('learning.catalog-search-clear')}
-        />
-        <Select
-          value={f.category}
-          onChange={(category) => set({ category })}
-          options={[
-            { value: '', label: 'All categories' },
-            ...PELSB_CATEGORIES.map((c) => ({
-              value: c.id,
-              label: `${c.id} · ${c.label}`,
-            })),
-          ]}
-          aria-label="Category"
-          anchor={tourAttr('learning.catalog-category')}
-        />
-        <Select
-          value={f.topic}
-          onChange={(topic) => set({ topic })}
-          options={[
-            { value: '', label: 'All topics' },
-            ...(needed && needed.length > 0
-              ? [{ value: NEEDED_TOPICS, label: 'Topics I still need' }]
-              : []),
-            ...MANDATORY_TOPICS.map((t) => ({ value: t.id, label: t.label })),
-          ]}
-          aria-label="Mandatory topic"
-          anchor={tourAttr('learning.catalog-topic')}
-        />
-        <Select
-          value={f.tag}
-          onChange={(tag) => set({ tag })}
-          options={[
-            { value: '', label: 'All tags' },
-            ...tags.map((t) => ({ value: t, label: t })),
-          ]}
-          aria-label="Tag"
-          disabled={tags.length === 0}
-          anchor={tourAttr('learning.catalog-tag')}
-        />
-        <Select
-          value={f.sort}
-          onChange={(sort) => set({ sort })}
-          options={SORTS}
-          aria-label="Sort"
-          anchor={tourAttr('learning.catalog-sort')}
-        />
-      </div>
+      <ListFilterBar
+        search={f.search}
+        onSearch={(search) => set({ search })}
+        placeholder="Search modules and paths"
+        anchor={tourAttr('learning.catalog-search')}
+        clearAnchor={tourAttr('learning.catalog-search-clear')}
+        filters={[
+          {
+            value: f.category,
+            onChange: (category) => set({ category }),
+            options: [
+              { value: '', label: 'All categories' },
+              ...PELSB_CATEGORIES.map((c) => ({
+                value: c.id,
+                label: `${c.id} · ${c.label}`,
+              })),
+            ],
+            label: 'Category',
+            anchor: tourAttr('learning.catalog-category'),
+          },
+          {
+            value: f.topic,
+            onChange: (topic) => set({ topic }),
+            options: [
+              { value: '', label: 'All topics' },
+              ...(needed && needed.length > 0
+                ? [{ value: NEEDED_TOPICS, label: 'Topics I still need' }]
+                : []),
+              ...MANDATORY_TOPICS.map((t) => ({ value: t.id, label: t.label })),
+            ],
+            label: 'Mandatory topic',
+            anchor: tourAttr('learning.catalog-topic'),
+          },
+          {
+            value: f.tag,
+            onChange: (tag) => set({ tag }),
+            options: [
+              { value: '', label: 'All tags' },
+              ...tags.map((t) => ({ value: t, label: t })),
+            ],
+            label: 'Tag',
+            disabled: tags.length === 0,
+            anchor: tourAttr('learning.catalog-tag'),
+          },
+          {
+            value: f.sort,
+            onChange: (sort) => set({ sort: sort as CatalogSort }),
+            options: SORTS,
+            label: 'Sort',
+            anchor: tourAttr('learning.catalog-sort'),
+          },
+        ]}
+      />
       {shown.length === 0 ? (
         <EmptyState
           title="No matching modules"

@@ -381,3 +381,12 @@ describe('Professional Learning links', () => {
     expect(learningReturnHref({ plModuleId: 42 })).toBeNull();
   });
 });
+
+describe('matchesSearch', () => {
+  it('needs every word somewhere in the texts', async () => {
+    const { matchesSearch } = await import('@/config/professionalLearning');
+    expect(matchesSearch('', 'Anything')).toBe(true);
+    expect(matchesSearch('timer basics', 'Timer', 'The basics')).toBe(true);
+    expect(matchesSearch('timer quiz', 'Timer basics', null)).toBe(false);
+  });
+});

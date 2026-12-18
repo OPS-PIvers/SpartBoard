@@ -12801,6 +12801,70 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
   },
+  'learning.required-search': {
+    label: 'Search box on the Required tab of Professional Learning',
+  },
+  'learning.required-search-clear': {
+    label: 'Clear search button on the Required tab of Professional Learning',
+  },
+  'learning.required-status': {
+    label: 'Status filter on the Required tab of Professional Learning',
+  },
+  'learning.completed-search': {
+    label: 'Search box on the Completed tab of Professional Learning',
+  },
+  'learning.completed-search-clear': {
+    label: 'Clear search button on the Completed tab of Professional Learning',
+  },
+  'learning.completed-type': {
+    label:
+      'Modules or paths filter on the Completed tab of Professional Learning',
+  },
+  'learning.completed-category': {
+    label: 'Category filter on the Completed tab of Professional Learning',
+  },
+  'learning.manage-search': {
+    label: 'Search box on the Manage tab of Professional Learning',
+    panel: true,
+  },
+  'learning.manage-search-clear': {
+    label: 'Clear search button on the Manage tab of Professional Learning',
+    panel: true,
+  },
+  'learning.manage-status': {
+    label:
+      'Drafts or published filter on the Manage tab of Professional Learning',
+    panel: true,
+  },
+  'learning.manage-author': {
+    label: 'Author filter on the Manage tab of Professional Learning',
+    panel: true,
+  },
+  'learning.assign-search': {
+    label:
+      'Search box over the Assigned list in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-search-clear': {
+    label:
+      'Clear search button over the Assigned list in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required-search': {
+    label:
+      'Search box over Required training on the district report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required-search-clear': {
+    label:
+      'Clear search button over Required training on the district report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required-type': {
+    label:
+      'Modules or paths filter over Required training on the district report on Professional Learning',
+    panel: true,
+  },
   'learning.catalog-search': {
     label: 'Search box on the Catalog tab of Professional Learning',
   },
