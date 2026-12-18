@@ -125,17 +125,22 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   onLetIn,
 }) => {
   const now = useServerNow(onLetIn ? 30_000 : null);
-  const pauseButton = (id: string, name: string, field: string) => {
+  // doorResume: a shut class shows Resume, which lets this one student back in.
+  const pauseButton = (
+    id: string,
+    name: string,
+    field: string,
+    doorResume = false
+  ) => {
     const uid = uidOf(id);
+    const pausedNow = isPausedAlone(session, uid) || doorResume;
     return onPause && uid ? (
       <RosterPauseButton
         name={name}
-        paused={isPausedAlone(session, uid)}
-        onToggle={() =>
-          onPause(uid, !isPausedAlone(session, uid), shownClassId)
-        }
+        paused={pausedNow}
+        onToggle={() => onPause(uid, !pausedNow, shownClassId)}
         anchor={
-          isPausedAlone(session, uid)
+          pausedNow
             ? tourFieldAttr(
                 'assignment-monitor.student-resume',
                 'miniApp',
@@ -173,13 +178,15 @@ export const MiniAppSubmissionsMonitor: React.FC<{
       action && shownClassId
         ? doorNote({ ...session }, uid, shownClassId, now)
         : null;
-    if (!uid || !onLetIn) return { note: null, menu: null };
+    if (!uid || !onLetIn) return { note: null, menu: null, doorResume: false };
+    const doorResume = !!onPause && action === 'let-in';
     return {
+      doorResume,
       note: note ? <RosterDoorNote text={note} /> : null,
       menu: (
         <StudentActionMenu
           name={name}
-          action={action}
+          action={doorResume ? null : action}
           onAction={() => onLetIn(uid)}
           triggerAnchor={tourFieldAttr(
             'assignment-monitor.row-actions',
@@ -453,7 +460,12 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                           {pauseButton(
                             id,
                             formatStudentName(name),
-                            `not-started-${i + 1}`
+                            `not-started-${i + 1}`,
+                            actionMenu(
+                              id,
+                              formatStudentName(name),
+                              `not-started-${i + 1}`
+                            ).doorResume
                           )}
                           {
                             actionMenu(

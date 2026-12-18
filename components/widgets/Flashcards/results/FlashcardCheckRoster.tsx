@@ -122,6 +122,10 @@ export const FlashcardCheckRoster: React.FC<{
         )}
       {rows.map((s, rowIndex) => {
         const name = nameFor(s.studentUid);
+        const letIn = letInFor(s.studentUid);
+        // A shut class shows Resume on the row, which lets this one student back in.
+        const doorResume = !!onPause && bucket !== 'done' && !!letIn?.resumes;
+        const pausedNow = isPausedAlone(session, s.studentUid) || doorResume;
         const field = `row-${rowIndex + 1}`;
         const rounded = s.score === null ? null : Math.round(s.score);
         const band =
@@ -185,18 +189,14 @@ export const FlashcardCheckRoster: React.FC<{
               />
             )}
             {showScores && <RosterScorePill score={rounded} suffix="%" />}
-            {letInFor(s.studentUid)?.note && (
-              <RosterDoorNote text={letInFor(s.studentUid)?.note ?? ''} />
-            )}
+            {letIn?.note && <RosterDoorNote text={letIn.note} />}
             {onPause && bucket !== 'done' && (
               <RosterPauseButton
                 name={name}
-                paused={isPausedAlone(session, s.studentUid)}
-                onToggle={() =>
-                  onPause(s.studentUid, !isPausedAlone(session, s.studentUid))
-                }
+                paused={pausedNow}
+                onToggle={() => onPause(s.studentUid, !pausedNow)}
                 anchor={
-                  isPausedAlone(session, s.studentUid)
+                  pausedNow
                     ? tourFieldAttr(
                         'assignment-monitor.student-resume',
                         'flashcards',
@@ -218,7 +218,7 @@ export const FlashcardCheckRoster: React.FC<{
                 field
               )}
               items={flashcardMenuItems(
-                letInFor(s.studentUid),
+                doorResume ? undefined : letIn,
                 () => onRemove(s.studentUid),
                 unlockFor?.(s.studentUid),
                 unlockAttemptFor?.(s.studentUid)

@@ -243,6 +243,16 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
             r.studentUid,
             now
           );
+        const act = onRowAction
+          ? rowAction(s, session, now, !!onLetIn, !!onUnlock)
+          : null;
+        // A shut class shows Resume on the row, which lets this one student back in.
+        const doorResume = !!onPause && s.bucket !== 'done' && act === 'let-in';
+        const pausedNow = isPausedAlone(session, r.studentUid) || doorResume;
+        const doorNoteText =
+          act === 'let-in' || act === 'reopen'
+            ? doorNote({ ...session }, r.studentUid, r.classId, now)
+            : null;
         return (
           <RosterRow
             key={s.key}
@@ -341,28 +351,16 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 awaitingGrade={s.awaitingGrade}
               />
             )}
-            {onRowAction &&
-              (() => {
-                const act = rowAction(s, session, now, !!onLetIn, !!onUnlock);
-                const note =
-                  act === 'let-in' || act === 'reopen'
-                    ? doorNote({ ...session }, r.studentUid, r.classId, now)
-                    : null;
-                return note ? <RosterDoorNote text={note} /> : null;
-              })()}
+            {doorNoteText && <RosterDoorNote text={doorNoteText} />}
             {onPause && s.bucket !== 'done' && (
               <RosterPauseButton
                 name={s.name}
-                paused={isPausedAlone(session, r.studentUid)}
+                paused={pausedNow}
                 onToggle={() =>
-                  onPause(
-                    r.studentUid,
-                    !isPausedAlone(session, r.studentUid),
-                    r.classId ?? null
-                  )
+                  onPause(r.studentUid, !pausedNow, r.classId ?? null)
                 }
                 anchor={
-                  isPausedAlone(session, r.studentUid)
+                  pausedNow
                     ? tourFieldAttr(
                         'assignment-monitor.student-resume',
                         TYPE,
@@ -385,11 +383,7 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
               )}
               items={
                 onRowAction
-                  ? oneActionItems(
-                      s,
-                      rowAction(s, session, now, !!onLetIn, !!onUnlock),
-                      onRowAction
-                    )
+                  ? oneActionItems(s, doorResume ? null : act, onRowAction)
                   : rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)
               }
             />

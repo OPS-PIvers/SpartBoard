@@ -308,6 +308,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   const renderStudyRow = (row: FlashcardStudyRow, rowIndex: number) => {
     const open = openStudent === row.studentUid;
     const name = nameFor(row.studentUid);
+    const letIn = letInFor(row.studentUid);
+    // A shut class shows Resume on the row, which lets this one student back in.
+    const doorResume = !!onPause && !!letIn?.resumes;
+    const pausedNow = isPausedAlone(session, row.studentUid) || doorResume;
     const studentTests = (tests[row.studentUid] ?? [])
       .slice()
       .sort((a, b) => b.at - a.at)
@@ -360,21 +364,14 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               score={Math.round(row.masteredPercent)}
               suffix="%"
             />
-            {letInFor(row.studentUid)?.note && (
-              <RosterDoorNote text={letInFor(row.studentUid)?.note ?? ''} />
-            )}
+            {letIn?.note && <RosterDoorNote text={letIn.note} />}
             {onPause && (
               <RosterPauseButton
                 name={name}
-                paused={isPausedAlone(session, row.studentUid)}
-                onToggle={() =>
-                  onPause(
-                    row.studentUid,
-                    !isPausedAlone(session, row.studentUid)
-                  )
-                }
+                paused={pausedNow}
+                onToggle={() => onPause(row.studentUid, !pausedNow)}
                 anchor={
-                  isPausedAlone(session, row.studentUid)
+                  pausedNow
                     ? tourFieldAttr(
                         'assignment-monitor.student-resume',
                         'flashcards',
@@ -395,7 +392,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 'flashcards',
                 `row-${rowIndex + 1}`
               )}
-              items={flashcardMenuItems(letInFor(row.studentUid), () =>
+              items={flashcardMenuItems(doorResume ? undefined : letIn, () =>
                 onResetStudent(row.studentUid)
               )}
             />

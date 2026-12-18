@@ -303,14 +303,20 @@ describe('VideoActivityLiveMonitor — Quiz monitor layout', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
     fireEvent.click(bucket('Not started'));
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for 1111' }));
-    const menuItem = screen.getByRole('menuitem', { name: 'Let in now' });
-    fireEvent.click(menuItem);
-    await waitFor(() => expect(updateDoc).toHaveBeenCalledTimes(1));
-    const [ref, path] = (updateDoc as unknown as ReturnType<typeof vi.fn>).mock
-      .calls[0] as [string, { segments: string[] }];
-    expect(ref).toBe('video_activity_sessions/s1');
-    expect(path.segments).toEqual(['studentAccess', 'u1']);
+    // The row's Resume lets a student in past a class that isn't open yet.
+    expect(
+      screen.queryByRole('button', { name: 'Actions for 1111' })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume 1111' }));
+    await waitFor(() =>
+      expect(
+        (updateDoc as unknown as ReturnType<typeof vi.fn>).mock.calls.some(
+          (c) =>
+            (c[1] as { segments?: string[] }).segments?.join('.') ===
+            'studentAccess.u1'
+        )
+      ).toBe(true)
+    );
     fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
       target: { value: '' },
     });

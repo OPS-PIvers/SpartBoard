@@ -143,17 +143,20 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
     const note = rowActionOn
       ? doorNote({ ...session }, studentUid, result.classId, periodNow)
       : null;
+    const closed = doorClosedFor(
+      { ...session },
+      studentUid,
+      result.classId,
+      periodNow
+    );
     return labelled(
       Object.assign(
         () => void runPeriod(() => periodActions.letIn(studentUid)),
-        note ? { note } : {}
+        note ? { note } : {},
+        rowActionOn && !closed ? { resumes: true } : {}
       ),
       rowActionOn
-        ? STUDENT_ROW_ACTION_LABEL[
-            doorClosedFor({ ...session }, studentUid, result.classId, periodNow)
-              ? 'reopen'
-              : 'let-in'
-          ]
+        ? STUDENT_ROW_ACTION_LABEL[closed ? 'reopen' : 'let-in']
         : null
     );
   };

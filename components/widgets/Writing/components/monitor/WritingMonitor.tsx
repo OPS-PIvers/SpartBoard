@@ -662,6 +662,12 @@ const WritingRosterList: React.FC<{
       {rows.map((row, index) => {
         const canWatch =
           !!onLiveView && watchable.some((w) => w.key === row.key);
+        const act = onRowAction ? actionFor(row) : { action: null, note: null };
+        const pauseShown =
+          !!onPause && (row.status === 'draft' || row.status === 'revising');
+        // A shut class shows Resume on the row, which lets this one student back in.
+        const doorResume = pauseShown && act.action === 'let-in';
+        const pausedNow = isPausedAlone(session, row.key) || doorResume;
         return (
           <RosterRow key={row.key} name={row.name} muted={!row.response}>
             {row.status === 'revising' && (
@@ -694,19 +700,15 @@ const WritingRosterList: React.FC<{
                 {row.wordCount} {row.wordCount === 1 ? 'word' : 'words'}
               </span>
             )}
-            {onRowAction && actionFor(row).note && (
-              <RosterDoorNote text={actionFor(row).note ?? ''} />
-            )}
+            {act.note && <RosterDoorNote text={act.note} />}
             {onPause &&
               (row.status === 'draft' || row.status === 'revising') && (
                 <RosterPauseButton
                   name={row.name}
-                  paused={isPausedAlone(session, row.key)}
-                  onToggle={() =>
-                    onPause(row, !isPausedAlone(session, row.key))
-                  }
+                  paused={pausedNow}
+                  onToggle={() => onPause(row, !pausedNow)}
                   anchor={
-                    isPausedAlone(session, row.key)
+                    pausedNow
                       ? tourFieldAttr(
                           'assignment-monitor.student-resume',
                           TYPE,
@@ -746,7 +748,7 @@ const WritingRosterList: React.FC<{
             {onRowAction && (
               <StudentActionMenu
                 name={row.name}
-                action={actionFor(row).action}
+                action={doorResume ? null : act.action}
                 onAction={(action) => onRowAction(row, action)}
                 triggerAnchor={tourFieldAttr(
                   'assignment-monitor.row-actions',

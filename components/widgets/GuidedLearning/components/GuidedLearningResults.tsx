@@ -746,6 +746,20 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           if (!r) return null;
           const final = finalFor(r, overlayNow);
           const finalPct = finalPillPct(final);
+          const gl = glRowAction(
+            r.studentAnonymousId,
+            r.classId ?? null,
+            typeof r.completedAt === 'number',
+            statusNow
+          );
+          const pauseShown =
+            pauseOn &&
+            monitorStatus !== 'ended' &&
+            typeof r.completedAt !== 'number';
+          // A shut class shows Resume on the row, which lets this one student back in.
+          const doorResume = pauseShown && gl.action === 'let-in';
+          const pausedNow =
+            isPausedAlone(pauseSession, r.studentAnonymousId) || doorResume;
           return (
             <>
               {questionSteps.length > 0 && (
@@ -792,38 +806,22 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                   triggerClassName="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
                 />
               )}
-              {glRowAction(
-                r.studentAnonymousId,
-                r.classId ?? null,
-                typeof r.completedAt === 'number',
-                statusNow
-              ).note && (
-                <RosterDoorNote
-                  text={
-                    glRowAction(
-                      r.studentAnonymousId,
-                      r.classId ?? null,
-                      typeof r.completedAt === 'number',
-                      statusNow
-                    ).note ?? ''
-                  }
-                />
-              )}
+              {gl.note && <RosterDoorNote text={gl.note} />}
               {pauseOn &&
                 monitorStatus !== 'ended' &&
                 typeof r.completedAt !== 'number' && (
                   <RosterPauseButton
                     name={row.name}
-                    paused={isPausedAlone(pauseSession, r.studentAnonymousId)}
+                    paused={pausedNow}
                     onToggle={() =>
                       void handlePause(
                         r.studentAnonymousId,
-                        !isPausedAlone(pauseSession, r.studentAnonymousId),
+                        !pausedNow,
                         r.classId ?? null
                       )
                     }
                     anchor={
-                      isPausedAlone(pauseSession, r.studentAnonymousId)
+                      pausedNow
                         ? tourFieldAttr(
                             'assignment-monitor.student-resume',
                             'guided-learning',
@@ -839,14 +837,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                 )}
               <StudentActionMenu
                 name={row.name}
-                action={
-                  glRowAction(
-                    r.studentAnonymousId,
-                    r.classId ?? null,
-                    typeof r.completedAt === 'number',
-                    statusNow
-                  ).action
-                }
+                action={doorResume ? null : gl.action}
                 onAction={() =>
                   void runPeriod(() =>
                     periodActions.letIn(

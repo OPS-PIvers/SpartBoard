@@ -84,7 +84,8 @@ describe('WritingMonitorView row actions', () => {
   const view = (
     over: Partial<WritingAssignmentSession>,
     status: string,
-    canLetIn: boolean
+    canLetIn: boolean,
+    onPause?: () => void
   ) => {
     const onRowAction = vi.fn();
     render(
@@ -110,6 +111,7 @@ describe('WritingMonitorView row actions', () => {
         onClassChange={vi.fn()}
         onBack={vi.fn()}
         onRowAction={onRowAction}
+        onPause={onPause}
         canLetIn={canLetIn}
       />
     );
@@ -159,5 +161,33 @@ describe('WritingMonitorView row actions', () => {
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
     expect(screen.getByText('Ava Ng')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+  });
+
+  it('shows Resume instead of Let in now when the row can pause', () => {
+    const onPause = vi.fn();
+    view(
+      {
+        periodAccess: {
+          c1: {
+            state: 'paused',
+            openAt: null,
+            closeAt: null,
+            bellPeriodId: null,
+            verified: false,
+            label: 'P1',
+          },
+        },
+      },
+      'draft',
+      true,
+      onPause
+    );
+    fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume Ava Ng' }));
+    expect(onPause).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'u1' }),
+      false
+    );
   });
 });

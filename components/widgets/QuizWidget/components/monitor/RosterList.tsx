@@ -196,7 +196,10 @@ const RowMenu: React.FC<{
   targetRefKeyByStudentUid?: Map<string, string> | null;
   /** 1-based position in the roster, for the tour anchor. */
   tourRow: number;
+  /** The row's Resume lets this student in, so the menu leaves Let in now out. */
+  hideLetIn?: boolean;
 }> = ({
+  hideLetIn = false,
   student,
   tourRow,
   session,
@@ -268,7 +271,7 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
       onClick: () => onAllowAnyBrowser(student.key),
     });
-  if (onLetInNow && action && letInMode)
+  if (onLetInNow && action && letInMode && !(hideLetIn && action === 'let-in'))
     items.push({
       label: STUDENT_ROW_ACTION_LABEL[action],
       closes: true,
@@ -575,6 +578,15 @@ export const RosterList: React.FC<RosterListProps> = ({
 
       {rest.map((s, restIndex) => {
         const r = s.response;
+        // A shut class (not closed) shows Resume on the row, which lets this one student back in.
+        const doorResume =
+          !!onPauseStudent &&
+          !!onLetInNow &&
+          !!onLetIn &&
+          r.status !== 'completed' &&
+          !!r.studentUid &&
+          needsLetInToResume(session, r.classId, r.studentUid, now) &&
+          !doorClosedFor({ ...session }, r.studentUid, r.classId, now);
         const tint = showProf && s.band ? BAND_TINT[s.band] : 'bg-white';
         const tabThreshold = resolveStudentTabWarningThreshold(
           session.tabWarningThreshold,
@@ -835,10 +847,12 @@ export const RosterList: React.FC<RosterListProps> = ({
             {onPauseStudent && r.status !== 'completed' && (
               <RosterPauseButton
                 name={s.name}
-                paused={isStudentPaused(r)}
-                onToggle={() => onPauseStudent(s.key, !isStudentPaused(r))}
+                paused={isStudentPaused(r) || doorResume}
+                onToggle={() =>
+                  onPauseStudent(s.key, !(isStudentPaused(r) || doorResume))
+                }
                 anchor={
-                  isStudentPaused(r)
+                  isStudentPaused(r) || doorResume
                     ? tourFieldAttr(
                         'quiz-monitor.student-resume',
                         'quiz',
@@ -876,6 +890,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               </button>
             )}
             <RowMenu
+              hideLetIn={doorResume}
               student={s}
               tourRow={restIndex + 1}
               session={session}

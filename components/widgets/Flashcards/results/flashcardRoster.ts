@@ -73,6 +73,8 @@ export type FlashcardRowAction = (() => void) & {
   label?: string;
   /** Why the student can't get in, e.g. "Class paused". */
   note?: string;
+  /** The class is shut but not closed: the row's Resume lets the student in. */
+  resumes?: boolean;
 };
 
 /** Let in now, Unlock attempt, Unlock results and Remove student, as in the Quiz monitor's student menu. */
