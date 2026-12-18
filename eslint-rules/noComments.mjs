@@ -48,6 +48,7 @@ const rule = {
     },
   },
   create(context) {
+    if (context.filename.endsWith('.d.ts')) return {};
     const file = relative(root, context.filename).split(sep).join('/');
     return {
       'Program:exit'(node) {
