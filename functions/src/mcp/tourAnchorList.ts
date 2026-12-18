@@ -53484,21 +53484,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.part-rail-requirement",
-    "label": "A Part's requirement, or its result once done, in the list beside an open module on Professional Learning",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.part-next",
     "label": "Next part button on a finished Part in an open module on Professional Learning",
     "scope": "board",

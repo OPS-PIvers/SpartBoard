@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
+import { PageNavButton, PageNavRail } from '@/components/common/PageNavRail';
 import { LoaderMark } from '@/components/common/PageLoader';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
@@ -42,7 +43,6 @@ import {
   RETURN_PART_PARAM,
 } from '@/config/professionalLearning';
 import { completePart, watchPartSessions } from '../data/learningDelivery';
-import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
 
 /** A Part's line in the rail: its requirement, or its result once done. */
@@ -567,7 +567,6 @@ export const ModuleParts: React.FC<
   const items = [
     {
       id: OVERVIEW,
-      icon: null as (typeof PART_ICONS)[keyof typeof PART_ICONS] | null,
       title: 'Overview',
       sub: '',
       req: '',
@@ -576,21 +575,16 @@ export const ModuleParts: React.FC<
     },
     ...module.parts.map((p, i) => ({
       id: p.id,
-      icon: PART_ICONS[p.kind],
       title: p.title || PART_KIND_LABELS[p.kind],
-      sub:
-        states[i] === 'locked'
-          ? `${PART_KIND_LABELS[p.kind]} · Locked`
-          : PART_KIND_LABELS[p.kind],
+      sub: PART_KIND_LABELS[p.kind],
       req: railRequirement(p, states[i], progress?.parts[p.id]?.score),
       state: states[i],
       n: i + 1,
     })),
     {
       id: FINISH,
-      icon: null as (typeof PART_ICONS)[keyof typeof PART_ICONS] | null,
       title: 'Finish',
-      sub: allDone ? '' : 'Locked',
+      sub: '',
       req: '',
       state: (allDone ? 'done' : 'locked') as PartState,
       n: -1,
@@ -600,7 +594,7 @@ export const ModuleParts: React.FC<
   const marker = (it: (typeof items)[number], isSelected: boolean) => (
     <span
       aria-hidden
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
         it.state === 'done'
           ? 'bg-emerald-100 text-emerald-700'
           : it.state === 'locked'
@@ -627,55 +621,32 @@ export const ModuleParts: React.FC<
   const itemButton = (it: (typeof items)[number]) => {
     const isSelected = selected === it.id;
     const locked = it.state === 'locked';
+    const line = [it.sub, it.req].filter(Boolean).join(' · ');
     return (
-      <button
-        type="button"
+      <PageNavButton
+        key={it.id || 'overview'}
+        label={it.title}
+        leading={marker(it, isSelected)}
+        selected={isSelected}
         disabled={locked}
-        aria-current={isSelected ? 'step' : undefined}
-        aria-label={
+        nowrapOnPhone
+        onClick={() => setSelected(it.id)}
+        ariaLabel={
           it.n > 0
             ? `Part ${it.n}: ${it.title}${it.state === 'done' ? ', done' : locked ? ', locked' : ''}`
             : `${it.title}${locked ? ', locked' : ''}`
         }
-        onClick={() => setSelected(it.id)}
-        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors [-webkit-tap-highlight-color:transparent] ${
-          isSelected
-            ? 'bg-brand-blue-primary text-white'
-            : locked
-              ? 'cursor-not-allowed text-slate-400'
-              : 'text-slate-900 hover:bg-slate-50'
-        }`}
-        {...(it.n < 0
-          ? tourAttr('learning.module-finish-select')
-          : tourFieldAttr('learning.part-select', 'learning', String(it.n)))}
-      >
-        {marker(it, isSelected)}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-semibold break-words">{it.title}</span>
-          {it.sub && (
-            <span
-              className={`flex items-center gap-1.5 text-xs ${isSelected ? 'text-white/80' : locked ? 'text-slate-400' : 'text-slate-600'}`}
-            >
-              {it.icon && (
-                <it.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              )}
-              {it.sub}
-            </span>
-          )}
-          {it.req && (
-            <span
-              className={`text-xs ${isSelected ? 'text-white/80' : locked ? 'text-slate-400' : it.state === 'done' ? 'font-medium text-emerald-700' : 'font-medium text-slate-700'}`}
-              {...tourFieldAttr(
-                'learning.part-rail-requirement',
-                'learning',
-                String(it.n)
-              )}
-            >
-              {it.req}
-            </span>
-          )}
-        </span>
-      </button>
+        status={
+          line
+            ? { label: line, tone: it.state === 'done' ? 'done' : 'quiet' }
+            : undefined
+        }
+        anchor={
+          it.n < 0
+            ? tourAttr('learning.module-finish-select')
+            : tourFieldAttr('learning.part-select', 'learning', String(it.n))
+        }
+      />
     );
   };
 
@@ -771,24 +742,21 @@ export const ModuleParts: React.FC<
       data-module-player="rail"
       className="flex min-h-full flex-1 flex-col md:flex-row"
     >
-      <nav
-        aria-label="Parts"
-        className="flex shrink-0 flex-col border-b border-slate-200 bg-white md:w-72 md:border-r md:border-b-0"
+      <PageNavRail
+        label="Parts"
+        header={
+          <div className="flex flex-col gap-1 border-b border-slate-200 px-4 py-3">
+            <p className="text-sm font-bold break-words text-slate-900">
+              {module.title || 'Untitled module'}
+            </p>
+            <p className="text-xs text-slate-600">
+              {`${doneCount} of ${module.parts.length} parts done`}
+            </p>
+          </div>
+        }
       >
-        <div className="flex flex-col gap-2 border-b border-slate-200 px-4 py-3">
-          <p className="text-sm font-bold break-words text-slate-900">
-            {module.title || 'Untitled module'}
-          </p>
-          <p className="text-xs text-slate-600">
-            {`${doneCount} of ${module.parts.length} parts done`}
-          </p>
-        </div>
-        <ol className="flex flex-col divide-y divide-slate-100">
-          {items.map((it) => (
-            <li key={it.id || 'overview'}>{itemButton(it)}</li>
-          ))}
-        </ol>
-      </nav>
+        {items.map(itemButton)}
+      </PageNavRail>
       <div className="flex min-w-0 flex-1 flex-col bg-slate-50">{panel}</div>
     </div>
   );

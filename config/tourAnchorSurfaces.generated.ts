@@ -2910,7 +2910,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'learning.part-activity': ['board.professional-learning'],
     'learning.part-requirement-line': ['board.professional-learning'],
     'learning.part-select': ['board.professional-learning'],
-    'learning.part-rail-requirement': ['board.professional-learning'],
     'learning.part-next': ['board.professional-learning'],
     'learning.module-start': ['board.professional-learning'],
     'learning.module-finish-select': ['board.professional-learning'],

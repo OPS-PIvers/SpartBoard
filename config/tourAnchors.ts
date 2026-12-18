@@ -12981,13 +12981,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
-  'learning.part-rail-requirement': {
-    label:
-      "A Part's requirement, or its result once done, in the list beside an open module on Professional Learning",
-    perField: true,
-    panel: true,
-    persists: true,
-  },
   'learning.part-next': {
     label:
       'Next part button on a finished Part in an open module on Professional Learning',
