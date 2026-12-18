@@ -20,6 +20,14 @@ const PIN_TESTS = [
   'tests/ci.functionCodebases.test.ts',
 ];
 
+// Generated lists that fail CI when a widget setting or anchor changes without a regenerate.
+const MCP_LIST_TESTS = [
+  'tests/mcpTourAnchorList.test.ts',
+  'tests/mcpWidgetConfigSchemas.test.ts',
+  'tests/mcpWidgetCatalogue.test.ts',
+];
+const WIDGET_SCHEMA = /^components\/widgets\/[^/]+\/settings\.schema\.ts$/;
+
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8' })
     .trim()
@@ -158,7 +166,16 @@ export function planChecks(
     deleted.some((f) => f.startsWith('backlog/'))
   )
     steps.push({ name: 'backlog', cmd: pnpm('run', 'backlog', 'check') });
-  if (any(SHARED_TYPES) || goneApp)
+  if (
+    any(
+      /^(components\/widgets\/[^/]+\/(settings\.schema)\.tsx?|locales\/|types\.ts|config\/tourAnchors)/
+    )
+  )
+    steps.push({
+      name: 'generated MCP lists',
+      cmd: pnpm('exec', 'vitest', 'run', ...MCP_LIST_TESTS),
+    });
+  if (any(SHARED_TYPES) || any(WIDGET_SCHEMA) || goneApp)
     steps.push({ name: 'type-check (app)', cmd: pnpm('run', 'type-check') });
   if (fns.length || goneIn('functions/'))
     steps.push({

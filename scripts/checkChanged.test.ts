@@ -24,6 +24,12 @@ describe('planChecks', () => {
     ]);
   });
 
+  it('checks generated MCP lists and types when a widget settings schema changes', () => {
+    expect(names(['components/widgets/Countdown/settings.schema.ts'])).toEqual(
+      expect.arrayContaining(['generated MCP lists', 'type-check (app)'])
+    );
+  });
+
   it('type-checks when shared types change', () => {
     expect(names(['types.ts'])).toContain('type-check (app)');
   });
