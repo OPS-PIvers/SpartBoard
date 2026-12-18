@@ -128,10 +128,7 @@ import {
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { quizAttemptsLeft } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
-import {
-  isQuizResultsLink,
-  startNewQuizAttempt,
-} from '@/utils/quizResultsLink';
+import * as rl from '@/utils/quizResultsLink';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -623,7 +620,6 @@ const QuizJoinFlow: React.FC<{
   const urlCode = params.get('code') ?? '';
   // A Schoology launch names the teacher who added the quiz; join only their session.
   const urlTeacher = params.get('teacher') ?? undefined;
-  const urlReviewOnly = isQuizResultsLink(window.location.search);
 
   const [code, setCode] = useState(urlCode);
   const [pin, setPin] = useState('');
@@ -802,18 +798,11 @@ const QuizJoinFlow: React.FC<{
         } catch {
           // Ignore — proceed to join.
         }
-        // A results link never falls through to a join: it would start a new attempt.
-        if (urlReviewOnly)
-          return await subscribeForReview(urlCode, urlTeacher).then(
-            () => dispatchFlow({ type: 'joined' }),
-            (e: unknown) =>
-              dispatchFlow({
-                type: 'reviewUnavailable',
-                message:
-                  e instanceof Error
-                    ? e.message
-                    : t('quizStudent.join.loadFailed'),
-              })
+        if (rl.isQuizResultsLink(location.search))
+          return await rl.reviewQuizResults(
+            () => subscribeForReview(urlCode, urlTeacher),
+            dispatchFlow,
+            t('quizStudent.join.loadFailed')
           );
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
         dispatchFlow({ type: 'joined' });
@@ -887,7 +876,6 @@ const QuizJoinFlow: React.FC<{
     autoJoin,
     urlCode,
     urlTeacher,
-    urlReviewOnly,
     joined,
     joinQuizSession,
     subscribeForReview,
@@ -1854,7 +1842,7 @@ const QuizJoinFlow: React.FC<{
             <AttemptsLeftNote
               left={left}
               dark={!isBrandSubmitScreen(session, pin)}
-              onTryAgain={embedded ? undefined : startNewQuizAttempt}
+              onTryAgain={embedded ? undefined : rl.startNewQuizAttempt}
             />
           );
         const marksCleanup = (

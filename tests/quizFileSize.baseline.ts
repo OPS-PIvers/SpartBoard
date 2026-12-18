@@ -27,7 +27,8 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // Quiz navigation: +27 to keep unsaved edits on a skip, stop Next and the timeout at a Stop, and lock jumps while saving.
   // Second district: +3 to stamp the session's district on student uploads.
   // Quiz passwords: +50 to show the password screen and retry the join (screen lives in QuizPasswordScreen).
-  'components/quiz/QuizStudentApp.tsx': 8512,
+  // Student results link: +3 to open a submitted attempt read-only (logic lives in utils/quizResultsLink.ts).
+  'components/quiz/QuizStudentApp.tsx': 8515,
 
   // Shared components: +46 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   'components/widgets/QuizWidget/components/QuizResults.tsx': 5862,
