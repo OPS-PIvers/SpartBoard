@@ -11,7 +11,9 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import {
   parseModuleReport,
+  parsePathReport,
   type ModuleReport,
+  type PathReport,
 } from '@/config/professionalLearningReports';
 import { db, functions } from '@/config/firebase';
 import {
@@ -234,4 +236,13 @@ export async function loadModuleReport(moduleId: string): Promise<ModuleReport> 
     'plModuleReportV1'
   );
   return parseModuleReport((await call({ moduleId })).data);
+}
+
+/** A path's report for its editors: where people have got to and the routes they took. */
+export async function loadPathReport(pathId: string): Promise<PathReport> {
+  const call = httpsCallable<{ moduleId: string }, unknown>(
+    functions,
+    'plPathReportV1'
+  );
+  return parsePathReport((await call({ moduleId: pathId })).data);
 }

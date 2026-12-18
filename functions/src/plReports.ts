@@ -1,5 +1,9 @@
 // Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): counts and group results for a module's editors.
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import {
+  onCall,
+  HttpsError,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -15,13 +19,16 @@ import {
   readProgress,
   type PlAssignment,
   type PlMember,
+  type PlProgress,
 } from './plProgressLogic';
-import { isPathData } from './plPathLogic';
+import { isPathData, readPath, type WalkLearnerFacts } from './plPathLogic';
 import {
   REPORTED_KINDS,
   assignedPeople,
   moduleCounts,
+  pathCounts,
   type PlModuleCounts,
+  type PlPathReport,
 } from './plReportLogic';
 import {
   MIN_RESPONSES,
@@ -101,21 +108,21 @@ async function activeMembers(db: Db): Promise<PlMember[]> {
     }));
 }
 
-/** Each learner's state with this module, from their progress docs. */
-async function learnerStates(
+/** Each learner's progress with this module, by email. */
+async function learnerProgress(
   db: Db,
   moduleId: string
-): Promise<Map<string, 'in-progress' | 'completed'>> {
+): Promise<Map<string, PlProgress>> {
   const snap = await db
     .collectionGroup('items')
     .where('moduleId', '==', moduleId)
     .get();
-  const out = new Map<string, 'in-progress' | 'completed'>();
+  const out = new Map<string, PlProgress>();
   for (const d of snap.docs) {
     const owner = d.ref.parent.parent;
     if (!owner || owner.parent.id !== 'pl_progress') continue;
     const progress = readProgress(d.data());
-    if (progress) out.set(owner.id.toLowerCase(), progress.state);
+    if (progress) out.set(owner.id.toLowerCase(), progress);
   }
   return out;
 }
@@ -143,6 +150,19 @@ async function partSummary(
   );
 }
 
+async function assignedTo(db: Db, id: string, members: PlMember[]) {
+  const snap = await db
+    .collection('pl_assignments')
+    .where('moduleId', '==', id)
+    .get();
+  return assignedPeople(
+    snap.docs
+      .map((d) => readAssignment(d.data()))
+      .filter((a): a is PlAssignment => a !== null),
+    members
+  );
+}
+
 /** The module report: who has it and the group results of its scored Parts. */
 export async function buildModuleReport(
   db: Db,
@@ -150,16 +170,13 @@ export async function buildModuleReport(
   moduleData: Doc
 ): Promise<PlModuleReport> {
   const module = readModule(moduleData);
-  const [assignSnap, members, states, sessions] = await Promise.all([
-    db.collection('pl_assignments').where('moduleId', '==', moduleId).get(),
-    activeMembers(db),
-    learnerStates(db, moduleId),
+  const [assigned, progress, sessions] = await Promise.all([
+    activeMembers(db).then((members) => assignedTo(db, moduleId, members)),
+    learnerProgress(db, moduleId),
     db.doc(`pl_sessions/${moduleId}`).get(),
   ]);
-  const assignments = assignSnap.docs
-    .map((d) => readAssignment(d.data()))
-    .filter((a): a is PlAssignment => a !== null);
-  const counts = moduleCounts(assignedPeople(assignments, members), states);
+  const states = new Map([...progress].map(([e, p]) => [e, p.state]));
+  const counts = moduleCounts(assigned, states);
   const entries = readSessionEntries(sessions.data());
   const titles = new Map(
     list(moduleData.parts).map((p) => [text(rec(p).id), text(rec(p).title)])
@@ -184,6 +201,80 @@ export async function buildModuleReport(
   return { ...counts, minGroup: MIN_RESPONSES, parts };
 }
 
+/** The path report: where everyone on the path has got to and which routes they took. */
+export async function buildPathReport(
+  db: Db,
+  pathId: string,
+  pathData: Doc
+): Promise<PlPathReport> {
+  const path = readPath(pathData);
+  if (!path) throw new HttpsError('invalid-argument', 'This is not a path.');
+  const moduleIds = [...new Set(path.nodes.map((n) => n.moduleId))];
+  const [members, buildings, progress] = await Promise.all([
+    activeMembers(db),
+    db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
+    Promise.all(moduleIds.map((id) => learnerProgress(db, id))),
+  ]);
+  const assigned = await assignedTo(db, pathId, members);
+  const levelOf = new Map(
+    buildings.docs.map((b) => [b.id, text(b.get('type'))])
+  );
+  const facts = new Map<string, WalkLearnerFacts>(
+    members.map((m) => [
+      m.email,
+      {
+        positionId: m.positionId,
+        buildingLevels: m.buildingIds
+          .map((id) => levelOf.get(id) ?? '')
+          .filter(Boolean),
+      },
+    ])
+  );
+  return pathCounts(
+    path,
+    assigned,
+    new Map(moduleIds.map((id, i) => [id, progress[i]])),
+    (email) => facts.get(email)
+  );
+}
+
+/** A report's caller: a live, verified staff editor of this module or path. */
+async function reportTarget(
+  request: CallableRequest
+): Promise<{ db: Db; id: string; data: Doc }> {
+  const auth = request.auth;
+  if (!auth) throw new HttpsError('unauthenticated', 'Sign in required.');
+  const email = (auth.token.email ?? '').toLowerCase();
+  const db = admin.firestore();
+  if (
+    !email ||
+    auth.token.email_verified !== true ||
+    !(await isDistrictStaffToken(db, auth.token)) ||
+    !(await isLiveCaller(db, auth.token)) ||
+    !(await isGlobalFeatureGranted(
+      db,
+      'professional-learning',
+      email,
+      auth.uid
+    ))
+  ) {
+    throw new HttpsError('permission-denied', 'Staff account required.');
+  }
+  const body = rec(request.data);
+  const id = typeof body.moduleId === 'string' ? body.moduleId : '';
+  if (!id || id.length > 200 || id.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Module required.');
+  }
+  const data = (await db.doc(`pl_modules/${id}`).get()).data();
+  if (
+    !data ||
+    !plCanEdit(await plEditorRole(db, email), email, text(data.ownerEmail))
+  ) {
+    throw new HttpsError('not-found', 'Module not found.');
+  }
+  return { db, id, data };
+}
+
 export const plModuleReportV1 = onCall(
   { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
@@ -191,44 +282,22 @@ export const plModuleReportV1 = onCall(
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }
-    const auth = request.auth;
-    if (!auth) throw new HttpsError('unauthenticated', 'Sign in required.');
-    const email = (auth.token.email ?? '').toLowerCase();
-    const db = admin.firestore();
-    if (
-      !email ||
-      auth.token.email_verified !== true ||
-      !(await isDistrictStaffToken(db, auth.token)) ||
-      !(await isLiveCaller(db, auth.token)) ||
-      !(await isGlobalFeatureGranted(
-        db,
-        'professional-learning',
-        email,
-        auth.uid
-      ))
-    ) {
-      throw new HttpsError('permission-denied', 'Staff account required.');
-    }
-    const body = rec(request.data);
-    const moduleId = typeof body.moduleId === 'string' ? body.moduleId : '';
-    if (!moduleId || moduleId.length > 200 || moduleId.includes('/')) {
-      throw new HttpsError('invalid-argument', 'Module required.');
-    }
-    const snap = await db.doc(`pl_modules/${moduleId}`).get();
-    const data = snap.data();
-    if (
-      !data ||
-      !plCanEdit(
-        await plEditorRole(db, email),
-        email,
-        String(data.ownerEmail ?? '')
-      )
-    ) {
-      throw new HttpsError('not-found', 'Module not found.');
-    }
+    const { db, id, data } = await reportTarget(request);
     if (isPathData(data)) {
       throw new HttpsError('invalid-argument', 'This is a path.');
     }
-    return buildModuleReport(db, moduleId, data);
+    return buildModuleReport(db, id, data);
+  }
+);
+
+export const plPathReportV1 = onCall(
+  { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
+  async (request) => {
+    // A view-as tab never counts as an editor, as in the rules' plSees.
+    if (await assertViewAsAllowed(request, { read: true })) {
+      throw new HttpsError('permission-denied', 'Open your own account.');
+    }
+    const { db, id, data } = await reportTarget(request);
+    return buildPathReport(db, id, data);
   }
 );

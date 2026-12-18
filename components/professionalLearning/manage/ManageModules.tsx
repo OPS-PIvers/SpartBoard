@@ -22,6 +22,7 @@ import { useModules } from '../useModules';
 import { ModuleAssignments } from './ModuleAssignments';
 import { ModuleEditor } from './ModuleEditor';
 import { ModuleReport } from './ModuleReport';
+import { PathReport } from './PathReport';
 import { PathEditor } from './PathEditor';
 
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
@@ -47,6 +48,7 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     kind: 'module' | 'path';
   } | null>(null);
   const [reporting, setReporting] = useState<LearningModule | null>(null);
+  const [reportingPath, setReportingPath] = useState<LearningPath | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   if (reporting) {
@@ -55,6 +57,18 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
         key={reporting.id}
         module={reporting}
         onClose={() => setReporting(null)}
+      />
+    );
+  }
+
+  if (reportingPath) {
+    return (
+      <PathReport
+        key={reportingPath.id}
+        path={reportingPath}
+        modules={modules ?? []}
+        config={config ?? EMPTY_LEARNING_CONFIG}
+        onClose={() => setReportingPath(null)}
       />
     );
   }
@@ -302,6 +316,19 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     {meta.join(' · ')}
                   </span>
                 </button>
+                {path.status === 'published' && (
+                  <IconButton
+                    icon={<BarChart3 className="h-4 w-4" />}
+                    label={`Report for ${title}`}
+                    variant="ghost"
+                    onClick={() => setReportingPath(path)}
+                    {...tourFieldAttr(
+                      'learning.path-report',
+                      'learning',
+                      path.id
+                    )}
+                  />
+                )}
                 {path.status === 'published' && (
                   <IconButton
                     icon={<Users className="h-4 w-4" />}

@@ -2772,6 +2772,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'learning.module-catalog': ['board.professional-learning'],
     'learning.module-assign': ['board.professional-learning'],
     'learning.module-report': ['board.professional-learning'],
+    'learning.path-report': ['board.professional-learning'],
     'learning.report-back': ['board.professional-learning'],
     'learning.report-export': ['board.professional-learning'],
     'learning.report-open': ['board.professional-learning'],

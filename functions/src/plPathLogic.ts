@@ -116,33 +116,55 @@ export function readPath(data: unknown): PlPath | null {
   };
 }
 
+/** Which of a node's routes a learner takes: 'to', 'pass', 'otherwise' or a branch index, as the client map names them. */
+export type PathOutlet = 'to' | 'pass' | 'otherwise' | number;
+
+export function outletTaken(
+  next: PathNext,
+  scores: Record<string, number>,
+  me: WalkLearnerFacts
+): PathOutlet {
+  switch (next.kind) {
+    case 'go':
+      return 'to';
+    case 'score': {
+      const s = scores[next.partId];
+      return s !== undefined && s >= next.minPercent ? 'pass' : 'otherwise';
+    }
+    case 'position':
+    case 'level': {
+      const i = next.branches.findIndex((b) =>
+        next.kind === 'position'
+          ? b.ids.includes(me.positionId)
+          : b.ids.some((l) => me.buildingLevels.includes(l))
+      );
+      return i < 0 ? 'otherwise' : i;
+    }
+  }
+}
+
+/** Where one of a node's routes leads. */
+export function outletTarget(next: PathNext, outlet: PathOutlet): string {
+  switch (next.kind) {
+    case 'go':
+      return next.to;
+    case 'score':
+      return outlet === 'pass' ? next.pass : next.otherwise;
+    case 'position':
+    case 'level':
+      return typeof outlet === 'number'
+        ? (next.branches[outlet]?.to ?? next.otherwise)
+        : next.otherwise;
+  }
+}
+
 /** Where one node's route sends a learner who finished its module (L21); a missing score takes Otherwise. */
 export function nextTarget(
   next: PathNext,
   scores: Record<string, number>,
   me: WalkLearnerFacts
 ): string {
-  switch (next.kind) {
-    case 'go':
-      return next.to;
-    case 'score': {
-      const s = scores[next.partId];
-      return s !== undefined && s >= next.minPercent
-        ? next.pass
-        : next.otherwise;
-    }
-    case 'position':
-      return (
-        next.branches.find((b) => b.ids.includes(me.positionId))?.to ??
-        next.otherwise
-      );
-    case 'level':
-      return (
-        next.branches.find((b) =>
-          b.ids.some((l) => me.buildingLevels.includes(l))
-        )?.to ?? next.otherwise
-      );
-  }
+  return outletTarget(next, outletTaken(next, scores, me));
 }
 
 /** Follows the path from its first module through each finished one; routes never fail anyone (L21). */

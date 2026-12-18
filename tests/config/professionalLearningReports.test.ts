@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   moduleReportSheet,
   parseModuleReport,
+  parsePathReport,
+  pathLineKey,
 } from '@/config/professionalLearningReports';
 
 describe('module report', () => {
@@ -44,5 +46,22 @@ describe('module report', () => {
       ['Part', 'Question', 'Text', 'Percent correct'],
       ['Part 1', 1, 'Q', 50],
     ]);
+  });
+
+  it('reads a path report and treats anything malformed as zero', () => {
+    expect(
+      parsePathReport({
+        assigned: { people: 2 },
+        nodes: { a: { reached: 3, finished: 'x' } },
+        lines: { '|to': 3, 'a|0': -1 },
+      })
+    ).toEqual({
+      assigned: { people: 2, finished: 0, inProgress: 0, notStarted: 0 },
+      others: { finished: 0, inProgress: 0 },
+      nodes: { a: { reached: 3, finished: 0 } },
+      lines: { '|to': 3, 'a|0': 0 },
+    });
+    expect(pathLineKey(null, 'to')).toBe('|to');
+    expect(pathLineKey('a', 0)).toBe('a|0');
   });
 });

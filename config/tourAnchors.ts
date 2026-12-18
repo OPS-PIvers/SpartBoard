@@ -12388,19 +12388,26 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.path-report': {
+    label:
+      'Report button on a published path on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
   'learning.report-back': {
     label:
-      'Modules button that leaves a module report on Professional Learning',
+      'Back button (Modules or Paths) that leaves a module or path report on Professional Learning',
     panel: true,
   },
   'learning.report-export': {
     label:
-      'Export to Sheets button on a module report on Professional Learning',
+      'Export to Sheets button on a module or path report on Professional Learning',
     panel: true,
     creates: true,
   },
   'learning.report-open': {
-    label: 'Open sheet link on a module report on Professional Learning',
+    label:
+      'Open sheet link on a module or path report on Professional Learning',
     panel: true,
   },
   'learning.assign-back': {

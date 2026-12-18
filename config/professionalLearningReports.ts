@@ -1,4 +1,4 @@
-// Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): plModuleReportV1's answer and its sheet rows.
+// Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): the report callables' answers and their sheet rows.
 
 export interface StatusCounts {
   finished: number;
@@ -17,13 +17,27 @@ export interface PartResults {
   questions: { number: number; text: string; percentCorrect: number | null }[];
 }
 
-export interface ModuleReport {
+export interface ReportCounts {
   assigned: StatusCounts & { people: number; notStarted: number };
   /** People who took it without an assignment: from the Catalog or a path. */
   others: StatusCounts;
+}
+
+export interface ModuleReport extends ReportCounts {
   minGroup: number;
   parts: PartResults[];
 }
+
+export interface PathReport extends ReportCounts {
+  /** By node id: people whose route reached its module, and those who finished it. */
+  nodes: Record<string, { reached: number; finished: number }>;
+  /** People who took each line, keyed by pathLineKey. */
+  lines: Record<string, number>;
+}
+
+/** A map line's key in PathReport.lines: Start has an empty from. */
+export const pathLineKey = (from: string | null, outlet: string | number) =>
+  `${from ?? ''}|${outlet}`;
 
 const rec = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' && !Array.isArray(v) ? { ...v } : {};
@@ -37,9 +51,7 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const text = (v: unknown): string =>
   typeof v === 'string' || typeof v === 'number' ? String(v) : '';
 
-/** The callable's answer, with anything malformed read as zero. */
-export function parseModuleReport(data: unknown): ModuleReport {
-  const d = rec(data);
+function parseCounts(d: Record<string, unknown>): ReportCounts {
   const a = rec(d.assigned);
   const o = rec(d.others);
   return {
@@ -50,6 +62,14 @@ export function parseModuleReport(data: unknown): ModuleReport {
       notStarted: count(a.notStarted),
     },
     others: { finished: count(o.finished), inProgress: count(o.inProgress) },
+  };
+}
+
+/** The module report callable's answer, with anything malformed read as zero. */
+export function parseModuleReport(data: unknown): ModuleReport {
+  const d = rec(data);
+  return {
+    ...parseCounts(d),
     minGroup: count(d.minGroup) || 5,
     parts: list(d.parts).map((raw, i) => {
       const p = rec(raw);
@@ -74,23 +94,41 @@ export function parseModuleReport(data: unknown): ModuleReport {
   };
 }
 
+/** The path report callable's answer, with anything malformed read as zero. */
+export function parsePathReport(data: unknown): PathReport {
+  const d = rec(data);
+  const nodes: PathReport['nodes'] = {};
+  for (const [id, raw] of Object.entries(rec(d.nodes))) {
+    const n = rec(raw);
+    nodes[id] = { reached: count(n.reached), finished: count(n.finished) };
+  }
+  const lines: PathReport['lines'] = {};
+  for (const [key, n] of Object.entries(rec(d.lines))) lines[key] = count(n);
+  return { ...parseCounts(d), nodes, lines };
+}
+
 export type SheetCell = string | number;
+export interface SheetTab {
+  title: string;
+  rows: SheetCell[][];
+}
+
+const statusRows = (r: ReportCounts): SheetCell[][] => [
+  ['Assigned', r.assigned.people],
+  ['Finished', r.assigned.finished],
+  ['In progress', r.assigned.inProgress],
+  ['Not started', r.assigned.notStarted],
+  ['Finished without an assignment', r.others.finished],
+  ['In progress without an assignment', r.others.inProgress],
+];
 
 /** The report as sheet tabs: one summary, one row per question. */
 export function moduleReportSheet(
   title: string,
   report: ModuleReport
-): { title: string; rows: SheetCell[][] }[] {
+): SheetTab[] {
   const partName = (p: PartResults, i: number) => p.title || `Part ${i + 1}`;
-  const summary: SheetCell[][] = [
-    ['Module', title],
-    ['Assigned', report.assigned.people],
-    ['Finished', report.assigned.finished],
-    ['In progress', report.assigned.inProgress],
-    ['Not started', report.assigned.notStarted],
-    ['Finished without an assignment', report.others.finished],
-    ['In progress without an assignment', report.others.inProgress],
-  ];
+  const summary: SheetCell[][] = [['Module', title], ...statusRows(report)];
   for (const [i, p] of report.parts.entries()) {
     summary.push(
       p.hidden
@@ -117,5 +155,31 @@ export function moduleReportSheet(
   return [
     { title: 'Summary', rows: summary },
     ...(questions.length > 1 ? [{ title: 'Questions', rows: questions }] : []),
+  ];
+}
+
+/** The path report as sheet tabs: a summary, each module on the map, and each route. */
+export function pathReportSheet(
+  title: string,
+  report: PathReport,
+  modules: { title: string; reached: number; finished: number }[],
+  routes: { from: string; route: string; to: string; people: number }[]
+): SheetTab[] {
+  return [
+    { title: 'Summary', rows: [['Path', title], ...statusRows(report)] },
+    {
+      title: 'Modules',
+      rows: [
+        ['Module', 'Title', 'Reached', 'Finished'],
+        ...modules.map((m, i) => [i + 1, m.title, m.reached, m.finished]),
+      ],
+    },
+    {
+      title: 'Routes',
+      rows: [
+        ['From', 'Route', 'To', 'People'],
+        ...routes.map((r) => [r.from, r.route, r.to, r.people]),
+      ],
+    },
   ];
 }

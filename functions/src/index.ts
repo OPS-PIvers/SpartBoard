@@ -153,7 +153,7 @@ export { setAssignmentTargetsV1 } from './setAssignmentTargets';
 // Professional Learning: the one writer of staff progress.
 export { plProgressV1 } from './plProgress';
 export { plPublishModuleV1 } from './plSessions';
-export { plModuleReportV1 } from './plReports';
+export { plModuleReportV1, plPathReportV1 } from './plReports';
 export {
   plFoldQuizSession,
   plFoldVideoSession,
