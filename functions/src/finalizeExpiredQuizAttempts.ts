@@ -43,7 +43,7 @@ function openPause(session: Doc): boolean {
 /** Only an attempt the teacher handed back waits: partHeld is student-writable, so it cannot exempt an expired attempt. */
 function waitsForStudent(session: Doc, r: Doc, now: number): boolean {
   const uid = typeof r.studentUid === 'string' ? r.studentUid : null;
-  const closeAt = typeof session.closeAt === 'number' ? session.closeAt : null;
+  const closeAt = toMillis(session.closeAt);
   return handedBack(session, r, uid, now, closeAt);
 }
 
