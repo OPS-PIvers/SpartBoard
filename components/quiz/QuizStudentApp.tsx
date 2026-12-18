@@ -6571,12 +6571,12 @@ const ReviewPhase: React.FC<{
     <div className="h-screen h-dvh overflow-y-auto bg-slate-50">
       <div className="min-h-full flex flex-col items-center justify-center p-6 text-center">
         {/* Question recap */}
-        <p className="text-slate-600 text-xs uppercase tracking-widest mb-3">
+        <SectionLabel as="p" size="xs" weight="semibold" className="mb-3">
           {t('quizStudent.review.progress', {
             current: session.currentQuestionIndex + 1,
             total: totalQuestions ?? session.totalQuestions,
           })}
-        </p>
+        </SectionLabel>
         <h2 className="text-lg font-bold text-slate-900 mb-6 leading-snug max-w-md whitespace-pre-line">
           <PromptText
             text={
@@ -6696,7 +6696,7 @@ export const ResultsScreen: React.FC<{
   }
   return (
     <div className="relative h-screen h-dvh overflow-y-auto bg-slate-50">
-      {<StudentBrandBackdrop fixed={false} />}
+      <StudentBrandBackdrop fixed={false} />
       <div className="relative min-h-full flex flex-col items-center justify-center p-6 text-center">
         {isReviewGame(session) ? (
           <Trophy
@@ -8010,9 +8010,16 @@ export const WrittenAnswerReview: React.FC<{
             // after the student's own answer — it's the part students
             // most need to read.
             <div className="rounded-lg border px-3 py-2.5 border-brand-blue-primary/20 bg-brand-blue-lighter">
-              <p className="text-[10px] font-black uppercase tracking-wider mb-1 text-brand-blue-primary">
+              <SectionLabel
+                as="p"
+                size="micro"
+                weight="black"
+                tracking="wider"
+                tone="brand"
+                className="mb-1"
+              >
                 {t('quizStudent.written.teacherComment')}
-              </p>
+              </SectionLabel>
               <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
                 {grade.overallComment}
               </p>
@@ -8155,7 +8162,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
 
   return (
     <div className="relative h-screen h-dvh overflow-y-auto bg-slate-50">
-      {<StudentBrandBackdrop fixed={false} />}
+      <StudentBrandBackdrop fixed={false} />
       <div className="relative min-h-full w-full flex flex-col items-center justify-center p-6 text-center">
         <SubmittedMark />
         <h1 className="text-3xl font-black mb-2 text-slate-800">
