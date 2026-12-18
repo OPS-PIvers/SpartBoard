@@ -514,6 +514,7 @@ export const ModuleParts: React.FC<
   const items = [
     {
       id: OVERVIEW,
+      icon: null as (typeof PART_ICONS)[keyof typeof PART_ICONS] | null,
       title: 'Overview',
       sub: '',
       state: 'open' as PartState,
