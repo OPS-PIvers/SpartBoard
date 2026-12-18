@@ -129,6 +129,10 @@ import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { quizAttemptsLeft } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import {
+  isQuizResultsLink,
+  startNewQuizAttempt,
+} from '@/utils/quizResultsLink';
+import {
   classPauses,
   resolveAttemptDeadline,
   timestampMillis,
@@ -613,8 +617,7 @@ const QuizJoinFlow: React.FC<{
   const urlCode = params.get('code') ?? '';
   // A Schoology launch names the teacher who added the quiz; join only their session.
   const urlTeacher = params.get('teacher') ?? undefined;
-  // My Assignments View results: show the submitted attempt, never start a new one.
-  const urlReviewOnly = params.get('results') === '1';
+  const urlReviewOnly = isQuizResultsLink(window.location.search);
 
   const [code, setCode] = useState(urlCode);
   const [pin, setPin] = useState('');
@@ -793,24 +796,19 @@ const QuizJoinFlow: React.FC<{
         } catch {
           // Ignore — proceed to join.
         }
-        if (urlReviewOnly) {
-          try {
-            await subscribeForReview(urlCode, urlTeacher);
-            dispatchFlow({ type: 'joined' });
-            return;
-          } catch (reviewErr) {
-            // Never fall through to a join here: it would start a new attempt.
-            console.warn('[QuizStudentApp] results review failed:', reviewErr);
-            dispatchFlow({
-              type: 'reviewUnavailable',
-              message:
-                reviewErr instanceof Error
-                  ? reviewErr.message
-                  : t('quizStudent.join.loadFailed'),
-            });
-            return;
-          }
-        }
+        // A results link never falls through to a join: it would start a new attempt.
+        if (urlReviewOnly)
+          return await subscribeForReview(urlCode, urlTeacher).then(
+            () => dispatchFlow({ type: 'joined' }),
+            (e: unknown) =>
+              dispatchFlow({
+                type: 'reviewUnavailable',
+                message:
+                  e instanceof Error
+                    ? e.message
+                    : t('quizStudent.join.loadFailed'),
+              })
+          );
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
         dispatchFlow({ type: 'joined' });
       } catch (err) {
@@ -890,13 +888,6 @@ const QuizJoinFlow: React.FC<{
     lookupSession,
     t,
   ]);
-
-  // Drops the View results mark so the reload joins a new attempt.
-  const startNewAttempt = useCallback(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('results');
-    window.location.replace(url.toString());
-  }, []);
 
   useEffect(() => {
     if (previewSessionId && previewKey) {
@@ -1857,7 +1848,7 @@ const QuizJoinFlow: React.FC<{
             <AttemptsLeftNote
               left={left}
               dark={!isBrandSubmitScreen(session, pin)}
-              onTryAgain={embedded ? undefined : startNewAttempt}
+              onTryAgain={embedded ? undefined : startNewQuizAttempt}
             />
           );
         const marksCleanup = (
