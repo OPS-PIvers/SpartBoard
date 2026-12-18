@@ -60,7 +60,10 @@ import {
 } from './checkAttempt';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import {
   resolveTabStrikeRules,
   useTabStrikePolicy,
@@ -847,6 +850,10 @@ export const FlashcardAssignmentPage: React.FC<{
           session={session}
           progress={view.progress}
           progressDocPath={`flashcard_sessions/${session.id}/${PROGRESS_SUBCOLLECTION}/${pseudonymUid}`}
+          schoolProfile={resultsRequireSchoolProfile(
+            checkOptionsOf(session) ?? {},
+            override
+          )}
           attemptsLeft={
             view.open && canTryAgain(session, view.progress)
               ? remainingAttempts(

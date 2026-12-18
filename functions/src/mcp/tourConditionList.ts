@@ -151,6 +151,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-word-bank',
   'remote-control',
   'require-school-profile',
+  'results-fullscreen',
   'roster-groups',
   'routine-guide',
   'rubric-ai-import',

@@ -72,6 +72,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'input-signals',
   'managed-profile-check',
   'require-school-profile',
+  'results-fullscreen',
   'staff-audience',
   'professional-learning',
   'pl-reminder-emails',

@@ -432,9 +432,15 @@ import { useMyStudentVersions } from '@/hooks/useMyStudentVersions';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import { resolveEffectiveWindow } from '@/utils/assignmentWindow';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import { isForeignPointer } from '@/utils/pointerOwnership';
-import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
+import {
+  PageProtectionGuards,
+  ResultsPageGuards,
+} from '@/components/common/PageProtectionGuards';
 import {
   fillCalcPublicQuestion,
   withAttemptCalcAnswers,
@@ -7314,6 +7320,16 @@ export const PublishedScoreReview: React.FC<{
     <div
       className={`h-screen h-dvh overflow-y-auto overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12 ${pageBg}`}
     >
+      {session.mode !== 'view-only' && (
+        <ResultsPageGuards
+          protection={protection}
+          schoolProfile={resultsRequireSchoolProfile(
+            session,
+            override,
+            liveResponse
+          )}
+        />
+      )}
       {watermarkEnabled && (
         <ResultsWatermark
           studentName={watermarkStudentName}

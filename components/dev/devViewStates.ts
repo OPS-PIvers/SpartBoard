@@ -105,6 +105,8 @@ export const STUDENT_QUIZ_STATES = [
   'sq-recap-answers',
   'sq-recap-rubric',
   'sq-recap-guide',
+  'sq-recap-fullscreen',
+  'sq-recap-school-profile',
   'sq-fullscreen',
   'sq-school-profile',
   'sq-cross-out',

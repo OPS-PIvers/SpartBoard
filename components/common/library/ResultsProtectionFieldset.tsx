@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
 import { Checkbox } from '@/components/common/Checkbox';
 import {
   RESULTS_PROTECTION_DEFAULTS,
@@ -24,7 +25,7 @@ interface ResultsProtectionFieldsetProps {
   disabled?: boolean;
 }
 
-/** Watermark and tab-switch lockout options for a results publish. */
+/** Watermark, tab-switch lockout and fullscreen options for a results publish. */
 export const ResultsProtectionFieldset: React.FC<
   ResultsProtectionFieldsetProps
 > = ({ value, onChange, disabled = false }) => {
@@ -32,6 +33,9 @@ export const ResultsProtectionFieldset: React.FC<
   const [thresholdText, setThresholdText] = useState(() =>
     String(value.tabWarningThreshold)
   );
+  // Read via context so a provider-less host denies instead of throwing.
+  const fullscreenOn =
+    useContext(AuthContext)?.canAccessFeature?.('results-fullscreen') === true;
 
   const handleThresholdChange = (raw: string) => {
     setThresholdText(raw);
@@ -100,6 +104,19 @@ export const ResultsProtectionFieldset: React.FC<
             className="w-16 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
           />
         </label>
+      )}
+      {fullscreenOn && (
+        <Checkbox
+          align="start"
+          fullWidth
+          labelClassName="block font-semibold text-slate-900"
+          checked={value.fullscreenRequired === true}
+          onChange={(on) => onChange({ ...value, fullscreenRequired: on })}
+          disabled={disabled}
+          anchor={tourAttr('assign-results-protection.fullscreen')}
+          label="Require fullscreen"
+          description="Results open only in fullscreen."
+        />
       )}
     </fieldset>
   );

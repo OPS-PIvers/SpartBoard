@@ -1630,6 +1630,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Admin-only until Paul has published results with it in prod.
+  'results-fullscreen': {
+    label: 'Fullscreen for published results',
+    icon: Target,
+    description: 'Teachers can require fullscreen when they publish results.',
+    previewWidgets: ['quiz', 'video-activity', 'flashcards', 'guided-learning'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Assign to Staff: the link needs district Google sign-in and results show each person's name and email.
   'staff-audience': {
     label: 'Assign to staff',
