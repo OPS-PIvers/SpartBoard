@@ -12745,6 +12745,8 @@ export type GlobalFeature =
   | 'quiz-export'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
+  /** Scoreboard: click a team name on the widget to rename it. */
+  | 'scoreboard-face-edit'
   /** Grading: a teacher's reusable Comment bank on written-answer highlights (docs/plans/COMMENT_BANK.md). */
   | 'comment-bank'
   /** Quiz Print paper copies: pick Blank copies or Specific students first. */

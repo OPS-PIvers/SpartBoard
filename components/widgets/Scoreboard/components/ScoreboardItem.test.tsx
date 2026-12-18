@@ -171,15 +171,17 @@ describe('ScoreboardItem', () => {
     const score = screen
       .getByText('10')
       .closest('.tabular-nums') as HTMLElement;
-    // Portrait default: score claims its own flex line, buttons wrap beneath it.
-    expect(score).toHaveClass('order-first', 'basis-full');
-    // Landscape override restores the minus / score / plus row.
-    expect(score.className).toContain(
-      '[@container(min-aspect-ratio:1.4)]:basis-auto'
-    );
+    // Portrait default: score fills the top row, buttons share the row beneath it.
+    expect(score).toHaveClass('[grid-area:score]');
     expect(score.parentElement?.className).toContain(
-      '[@container(min-aspect-ratio:1.4)]:flex-nowrap'
+      "[grid-template:'score_score'"
     );
+    // Landscape override restores the minus / score / plus row.
+    expect(score.parentElement?.className).toContain(
+      "[@container(min-aspect-ratio:1.4)]:[grid-template:'minus_score_plus'"
+    );
+    // The score cell is its own container, so the score never outgrows the room left.
+    expect(score.style.containerType).toBe('size');
   });
 
   it('shrinks the score font as the digit count grows', () => {
