@@ -6,6 +6,7 @@ import {
   GraduationCap,
   ListChecks,
   PencilRuler,
+  Route,
 } from 'lucide-react';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -23,7 +24,8 @@ import { Spinner } from '@/components/common/Spinner';
 import { learnerCycle } from '@/config/professionalLearningDelivery';
 import { RETURN_PART_PARAM } from '@/config/professionalLearning';
 
-type LearningTab = 'required' | 'catalog' | 'completed' | 'manage' | 'reports';
+type LearningTab =
+  'required' | 'catalog' | 'completed' | 'manage' | 'paths' | 'reports';
 
 interface LearningSection {
   key: LearningTab;
@@ -55,9 +57,16 @@ const TABS: readonly LearningSection[] = [
 
 const MANAGE_TAB: LearningSection = {
   key: 'manage',
-  label: 'Manage',
+  label: 'Modules',
   icon: PencilRuler,
   anchor: tourAttr('learning.tab-manage'),
+};
+
+const PATHS_TAB: LearningSection = {
+  key: 'paths',
+  label: 'Paths',
+  icon: Route,
+  anchor: tourAttr('learning.tab-paths'),
 };
 
 const REPORTS_TAB: LearningSection = {
@@ -92,7 +101,7 @@ const dueFor = (data: LearnerData, moduleId: string): number | null => {
 
 /** The learner tabs and the open module; mounted only while one of them shows. */
 const LearnerArea: React.FC<{
-  tab: Exclude<LearningTab, 'manage' | 'reports'>;
+  tab: Exclude<LearningTab, 'manage' | 'paths' | 'reports'>;
   opened: Opened;
   onOpen: (next: Opened) => void;
 }> = ({ tab, opened, onOpen }) => {
@@ -200,7 +209,7 @@ export const ProfessionalLearningPage: React.FC = () => {
   const { role, buildingAdmin } = useLearningRole();
   const tabs = [
     ...TABS,
-    ...(role ? [MANAGE_TAB] : []),
+    ...(role ? [MANAGE_TAB, PATHS_TAB] : []),
     ...(role === 'manager' || buildingAdmin ? [REPORTS_TAB] : []),
   ];
   const shown: LearningTab = tabs.some((t) => t.key === tab) ? tab : 'required';
@@ -264,8 +273,14 @@ export const ProfessionalLearningPage: React.FC = () => {
               <DistrictReport
                 scope={role === 'manager' ? 'district' : 'building'}
               />
-            ) : shown === 'manage' ? (
-              role && <ManageModules role={role} />
+            ) : shown === 'manage' || shown === 'paths' ? (
+              role && (
+                <ManageModules
+                  key={shown}
+                  role={role}
+                  show={shown === 'paths' ? 'path' : 'module'}
+                />
+              )
             ) : (
               <LearnerArea tab={shown} opened={opened} onOpen={open} />
             )}

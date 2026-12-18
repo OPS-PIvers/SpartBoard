@@ -32,8 +32,11 @@ import { PathEditor } from './PathEditor';
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 const partsText = (n: number) => `${n} ${n === 1 ? 'part' : 'parts'}`;
 
-/** The Manage tab (L27): an Author's own modules, or every module for a Manager. */
-export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
+/** The Modules or Paths manage tab (L27): an Author's own items, or every item for a Manager. */
+export const ManageModules: React.FC<{
+  role: LearningRole;
+  show: 'module' | 'path';
+}> = ({ role, show }) => {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? null;
   const { showConfirm } = useDialog();
@@ -207,7 +210,7 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
       <ListFilterBar
         search={search}
         onSearch={setSearch}
-        placeholder="Search modules and paths"
+        placeholder={show === 'path' ? 'Search paths' : 'Search modules'}
         anchor={tourAttr('learning.manage-search')}
         clearAnchor={tourAttr('learning.manage-search-clear')}
         filters={[
@@ -235,223 +238,260 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
           },
         ]}
       />
-      <div className="flex items-center gap-3">
-        <h2 className="flex-1 text-base font-semibold text-slate-900">
-          Modules
-        </h2>
-        <Button
-          textCase="sentence"
-          icon={<Plus className="h-4 w-4" />}
-          onClick={create}
-          disabled={!email}
-          {...tourAttr('learning.module-new')}
-        >
-          New module
-        </Button>
-      </div>
-      {(error || removeError) && (
-        <p role="alert" className="text-sm font-medium text-brand-red-primary">
-          {removeError ?? "The modules couldn't load."}
-        </p>
-      )}
-      {modules === null ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
-      ) : modules.length === 0 ? (
-        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-          <p className="text-base font-semibold text-slate-900">
-            No modules yet
-          </p>
-          <p className="text-sm text-slate-600">
-            Select New module to build one.
-          </p>
-        </div>
-      ) : shownModules.length === 0 ? (
-        noMatch
-      ) : (
-        <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-          {shownModules.map((m) => {
-            const byOther = m.ownerEmail !== email;
-            const meta = [
-              partsText(m.parts.length),
-              hoursText(m.hours),
-              m.status === 'published' ? 'Published' : 'Draft',
-              byOther ? m.ownerName || m.ownerEmail : '',
-            ].filter(Boolean);
-            return (
-              <li key={m.id} className="flex items-center gap-3 px-4 py-3">
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
-                  onClick={() => setEditing({ module: m, isNew: false })}
-                  {...tourFieldAttr('learning.module-edit', 'learning', m.id)}
-                >
-                  <span className="w-full truncate text-sm font-semibold text-slate-900">
-                    {m.title || 'Untitled module'}
-                  </span>
-                  <span className="w-full truncate text-xs text-slate-600">
-                    {meta.join(' · ')}
-                  </span>
-                </button>
-                {m.status === 'published' &&
-                  m.parts.some((p) => p.kind === 'event') && (
-                    <IconButton
-                      icon={<QrCode className="h-4 w-4" />}
-                      label={`Event codes for ${m.title || 'Untitled module'}`}
-                      variant="ghost"
-                      onClick={() => setPresenting(m)}
+      {show === 'module' && (
+        <>
+          <div className="flex items-center gap-3">
+            <h2 className="flex-1 text-base font-semibold text-slate-900">
+              Modules
+            </h2>
+            <Button
+              textCase="sentence"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={create}
+              disabled={!email}
+              {...tourAttr('learning.module-new')}
+            >
+              New module
+            </Button>
+          </div>
+          {(error || removeError) && (
+            <p
+              role="alert"
+              className="text-sm font-medium text-brand-red-primary"
+            >
+              {removeError ?? "The modules couldn't load."}
+            </p>
+          )}
+          {modules === null ? (
+            <div className="flex justify-center py-12">
+              <Spinner />
+            </div>
+          ) : modules.length === 0 ? (
+            <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+              <p className="text-base font-semibold text-slate-900">
+                No modules yet
+              </p>
+              <p className="text-sm text-slate-600">
+                Select New module to build one.
+              </p>
+            </div>
+          ) : shownModules.length === 0 ? (
+            noMatch
+          ) : (
+            <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+              {shownModules.map((m) => {
+                const byOther = m.ownerEmail !== email;
+                const meta = [
+                  partsText(m.parts.length),
+                  hoursText(m.hours),
+                  m.status === 'published' ? 'Published' : 'Draft',
+                  byOther ? m.ownerName || m.ownerEmail : '',
+                ].filter(Boolean);
+                return (
+                  <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
+                      onClick={() => setEditing({ module: m, isNew: false })}
                       {...tourFieldAttr(
-                        'learning.module-event-codes',
+                        'learning.module-edit',
+                        'learning',
+                        m.id
+                      )}
+                    >
+                      <span className="w-full truncate text-sm font-semibold text-slate-900">
+                        {m.title || 'Untitled module'}
+                      </span>
+                      <span className="w-full truncate text-xs text-slate-600">
+                        {meta.join(' · ')}
+                      </span>
+                    </button>
+                    {m.status === 'published' &&
+                      m.parts.some((p) => p.kind === 'event') && (
+                        <IconButton
+                          icon={<QrCode className="h-4 w-4" />}
+                          label={`Event codes for ${m.title || 'Untitled module'}`}
+                          variant="ghost"
+                          onClick={() => setPresenting(m)}
+                          {...tourFieldAttr(
+                            'learning.module-event-codes',
+                            'learning',
+                            m.id
+                          )}
+                        />
+                      )}
+                    {m.status === 'published' && (
+                      <CopyLinkButton
+                        kind="module"
+                        id={m.id}
+                        title={m.title || 'Untitled module'}
+                        onMessage={setRemoveError}
+                      />
+                    )}
+                    {m.status === 'published' && (
+                      <IconButton
+                        icon={<BarChart3 className="h-4 w-4" />}
+                        label={`Report for ${m.title || 'Untitled module'}`}
+                        variant="ghost"
+                        onClick={() => setReporting(m)}
+                        {...tourFieldAttr(
+                          'learning.module-report',
+                          'learning',
+                          m.id
+                        )}
+                      />
+                    )}
+                    {m.status === 'published' && (
+                      <IconButton
+                        icon={<Users className="h-4 w-4" />}
+                        label={`Assign ${m.title || 'Untitled module'}`}
+                        variant="ghost"
+                        onClick={() =>
+                          setAssigning({ item: m, kind: 'module' })
+                        }
+                        {...tourFieldAttr(
+                          'learning.module-assign',
+                          'learning',
+                          m.id
+                        )}
+                      />
+                    )}
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" />}
+                      label={`Delete ${m.title || 'Untitled module'}`}
+                      variant="danger-hover"
+                      onClick={() => void remove(m, 'module')}
+                      {...tourFieldAttr(
+                        'learning.module-delete',
                         'learning',
                         m.id
                       )}
                     />
-                  )}
-                {m.status === 'published' && (
-                  <CopyLinkButton
-                    kind="module"
-                    id={m.id}
-                    title={m.title || 'Untitled module'}
-                    onMessage={setRemoveError}
-                  />
-                )}
-                {m.status === 'published' && (
-                  <IconButton
-                    icon={<BarChart3 className="h-4 w-4" />}
-                    label={`Report for ${m.title || 'Untitled module'}`}
-                    variant="ghost"
-                    onClick={() => setReporting(m)}
-                    {...tourFieldAttr(
-                      'learning.module-report',
-                      'learning',
-                      m.id
-                    )}
-                  />
-                )}
-                {m.status === 'published' && (
-                  <IconButton
-                    icon={<Users className="h-4 w-4" />}
-                    label={`Assign ${m.title || 'Untitled module'}`}
-                    variant="ghost"
-                    onClick={() => setAssigning({ item: m, kind: 'module' })}
-                    {...tourFieldAttr(
-                      'learning.module-assign',
-                      'learning',
-                      m.id
-                    )}
-                  />
-                )}
-                <IconButton
-                  icon={<Trash2 className="h-4 w-4" />}
-                  label={`Delete ${m.title || 'Untitled module'}`}
-                  variant="danger-hover"
-                  onClick={() => void remove(m, 'module')}
-                  {...tourFieldAttr('learning.module-delete', 'learning', m.id)}
-                />
-              </li>
-            );
-          })}
-        </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
-
-      <div className="mt-4 flex items-center gap-3">
-        <h2 className="flex-1 text-base font-semibold text-slate-900">Paths</h2>
-        <Button
-          textCase="sentence"
-          variant="outline"
-          icon={<Route className="h-4 w-4" />}
-          onClick={createPath}
-          disabled={!email}
-          {...tourAttr('learning.path-new')}
-        >
-          New path
-        </Button>
-      </div>
-      {paths === null ? null : paths.length === 0 ? (
-        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-          <p className="text-base font-semibold text-slate-900">No paths yet</p>
-          <p className="text-sm text-slate-600">
-            Select New path to put modules in order.
-          </p>
-        </div>
-      ) : shownPaths.length === 0 ? (
-        noMatch
-      ) : (
-        <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-          {shownPaths.map((path) => {
-            const title = path.title || 'Untitled path';
-            const meta = [
-              `${path.nodes.length} ${path.nodes.length === 1 ? 'module' : 'modules'}`,
-              path.status === 'published' ? 'Published' : 'Draft',
-              path.ownerEmail !== email
-                ? path.ownerName || path.ownerEmail
-                : '',
-            ].filter(Boolean);
-            return (
-              <li key={path.id} className="flex items-center gap-3 px-4 py-3">
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
-                  onClick={() => setEditingPath({ path, isNew: false })}
-                  {...tourFieldAttr('learning.path-edit', 'learning', path.id)}
-                >
-                  <span className="w-full truncate text-sm font-semibold text-slate-900">
-                    {title}
-                  </span>
-                  <span className="w-full truncate text-xs text-slate-600">
-                    {meta.join(' · ')}
-                  </span>
-                </button>
-                {path.status === 'published' && (
-                  <CopyLinkButton
-                    kind="path"
-                    id={path.id}
-                    title={title}
-                    onMessage={setRemoveError}
-                  />
-                )}
-                {path.status === 'published' && (
-                  <IconButton
-                    icon={<BarChart3 className="h-4 w-4" />}
-                    label={`Report for ${title}`}
-                    variant="ghost"
-                    onClick={() => setReportingPath(path)}
-                    {...tourFieldAttr(
-                      'learning.path-report',
-                      'learning',
-                      path.id
+      {(error || removeError) && show === 'path' && (
+        <p role="alert" className="text-sm font-medium text-brand-red-primary">
+          {removeError ?? "The paths couldn't load."}
+        </p>
+      )}
+      {show === 'path' && (
+        <>
+          <div className="flex items-center gap-3">
+            <h2 className="flex-1 text-base font-semibold text-slate-900">
+              Paths
+            </h2>
+            <Button
+              textCase="sentence"
+              icon={<Route className="h-4 w-4" />}
+              onClick={createPath}
+              disabled={!email}
+              {...tourAttr('learning.path-new')}
+            >
+              New path
+            </Button>
+          </div>
+          {paths === null ? null : paths.length === 0 ? (
+            <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+              <p className="text-base font-semibold text-slate-900">
+                No paths yet
+              </p>
+              <p className="text-sm text-slate-600">
+                Select New path to put modules in order.
+              </p>
+            </div>
+          ) : shownPaths.length === 0 ? (
+            noMatch
+          ) : (
+            <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+              {shownPaths.map((path) => {
+                const title = path.title || 'Untitled path';
+                const meta = [
+                  `${path.nodes.length} ${path.nodes.length === 1 ? 'module' : 'modules'}`,
+                  path.status === 'published' ? 'Published' : 'Draft',
+                  path.ownerEmail !== email
+                    ? path.ownerName || path.ownerEmail
+                    : '',
+                ].filter(Boolean);
+                return (
+                  <li
+                    key={path.id}
+                    className="flex items-center gap-3 px-4 py-3"
+                  >
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
+                      onClick={() => setEditingPath({ path, isNew: false })}
+                      {...tourFieldAttr(
+                        'learning.path-edit',
+                        'learning',
+                        path.id
+                      )}
+                    >
+                      <span className="w-full truncate text-sm font-semibold text-slate-900">
+                        {title}
+                      </span>
+                      <span className="w-full truncate text-xs text-slate-600">
+                        {meta.join(' · ')}
+                      </span>
+                    </button>
+                    {path.status === 'published' && (
+                      <CopyLinkButton
+                        kind="path"
+                        id={path.id}
+                        title={title}
+                        onMessage={setRemoveError}
+                      />
                     )}
-                  />
-                )}
-                {path.status === 'published' && (
-                  <IconButton
-                    icon={<Users className="h-4 w-4" />}
-                    label={`Assign ${title}`}
-                    variant="ghost"
-                    onClick={() => setAssigning({ item: path, kind: 'path' })}
-                    {...tourFieldAttr(
-                      'learning.path-assign',
-                      'learning',
-                      path.id
+                    {path.status === 'published' && (
+                      <IconButton
+                        icon={<BarChart3 className="h-4 w-4" />}
+                        label={`Report for ${title}`}
+                        variant="ghost"
+                        onClick={() => setReportingPath(path)}
+                        {...tourFieldAttr(
+                          'learning.path-report',
+                          'learning',
+                          path.id
+                        )}
+                      />
                     )}
-                  />
-                )}
-                <IconButton
-                  icon={<Trash2 className="h-4 w-4" />}
-                  label={`Delete ${title}`}
-                  variant="danger-hover"
-                  onClick={() => void remove(path, 'path')}
-                  {...tourFieldAttr(
-                    'learning.path-delete',
-                    'learning',
-                    path.id
-                  )}
-                />
-              </li>
-            );
-          })}
-        </ul>
+                    {path.status === 'published' && (
+                      <IconButton
+                        icon={<Users className="h-4 w-4" />}
+                        label={`Assign ${title}`}
+                        variant="ghost"
+                        onClick={() =>
+                          setAssigning({ item: path, kind: 'path' })
+                        }
+                        {...tourFieldAttr(
+                          'learning.path-assign',
+                          'learning',
+                          path.id
+                        )}
+                      />
+                    )}
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" />}
+                      label={`Delete ${title}`}
+                      variant="danger-hover"
+                      onClick={() => void remove(path, 'path')}
+                      {...tourFieldAttr(
+                        'learning.path-delete',
+                        'learning',
+                        path.id
+                      )}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );

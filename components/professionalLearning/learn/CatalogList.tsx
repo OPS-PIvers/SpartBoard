@@ -40,6 +40,7 @@ export const CatalogList: React.FC<Props> = ({
   onOpenPath,
 }) => {
   const [f, setF] = useState<CatalogFilters>(EMPTY_FILTERS);
+  const [kind, setKind] = useState('');
   const set = (patch: Partial<CatalogFilters>) =>
     setF((prev) => ({ ...prev, ...patch }));
   const { facts } = data;
@@ -51,7 +52,9 @@ export const CatalogList: React.FC<Props> = ({
   const needed = data.licensure
     ? licensureStatus(data.licensure, data.records ?? []).topicsNeeded
     : null;
-  const shown = filterCatalog(pool, f, needed ?? []);
+  const shown = filterCatalog(pool, f, needed ?? []).filter(
+    (m) => !kind || (kind === 'path') === 'nodes' in m
+  );
 
   if (pool.length === 0) {
     return (
@@ -70,6 +73,17 @@ export const CatalogList: React.FC<Props> = ({
         anchor={tourAttr('learning.catalog-search')}
         clearAnchor={tourAttr('learning.catalog-search-clear')}
         filters={[
+          {
+            value: kind,
+            onChange: setKind,
+            options: [
+              { value: '', label: 'Modules and paths' },
+              { value: 'module', label: 'Modules' },
+              { value: 'path', label: 'Paths' },
+            ],
+            label: 'Type',
+            anchor: tourAttr('learning.catalog-type'),
+          },
           {
             value: f.category,
             onChange: (category) => set({ category }),
