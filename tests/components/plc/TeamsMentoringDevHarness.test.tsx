@@ -46,8 +46,10 @@ describe('mentoring production views on fixtures', () => {
     visit('screen=workspace&role=lead');
     render(<TeamsMentoringDevHarness />);
     expect(
-      screen.getByRole('button', { name: 'Workspaces' })
-    ).toBeInTheDocument();
+      screen
+        .getAllByRole('button', { name: 'Workspaces' })
+        .filter((b) => !b.closest('nav'))
+    ).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
     expect(screen.queryByText('New check-in')).toBeNull();
   });

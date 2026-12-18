@@ -2,14 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { PlcDashboardRail } from '@/components/plc/PlcDashboardRail';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k,
-  }),
-}));
-
 describe('PlcDashboardRail', () => {
-  it('renders a tab per visible section and marks the active one', () => {
+  it('renders a row per visible section and marks the active one', () => {
     const onSelect = vi.fn();
     render(
       <PlcDashboardRail
@@ -21,9 +15,31 @@ describe('PlcDashboardRail', () => {
         ]}
       />
     );
-    const home = screen.getByRole('tab', { name: 'Home' });
-    expect(home).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Assessments' }));
+    expect(screen.getByRole('button', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Assessments' }));
     expect(onSelect).toHaveBeenCalledWith('assessments');
+  });
+
+  it('hides on a phone unless asked to show', () => {
+    const { rerender } = render(
+      <PlcDashboardRail
+        activeSection="home"
+        onSelect={vi.fn()}
+        visibleSections={[{ id: 'home', label: 'Home', icon: () => null }]}
+      />
+    );
+    expect(screen.getByRole('navigation')).toHaveClass('max-md:hidden');
+    rerender(
+      <PlcDashboardRail
+        activeSection="home"
+        onSelect={vi.fn()}
+        visibleSections={[{ id: 'home', label: 'Home', icon: () => null }]}
+        showOnPhone
+      />
+    );
+    expect(screen.getByRole('navigation')).not.toHaveClass('max-md:hidden');
   });
 });
