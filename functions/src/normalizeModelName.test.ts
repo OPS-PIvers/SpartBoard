@@ -86,6 +86,13 @@ describe('normalizeModelName — rejected values', () => {
     }
   );
 
+  it.each([['gemini-4-hydrogen'], [' gemini-4-hydrogen ']])(
+    'runs the retired id %s as Gemini Helium',
+    (model) => {
+      expect(normalizeModelName(model)).toBe('gemini-helium');
+    }
+  );
+
   it('warns when discarding a deprecated override so the fallback is traceable', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     normalizeModelName('gemini-2.0-flash');

@@ -51,6 +51,7 @@ export function normalizeModelName(raw: unknown): string | undefined {
 
 // Taken off the AI tab; a saved pick runs the replacement. Mirrors RETIRED_GEMINI_MODELS in config/geminiModels.ts.
 export const RETIRED_GEMINI_REPLACEMENTS: Readonly<Record<string, string>> = {
+  'gemini-4-hydrogen': 'gemini-helium',
   'gemini-4-argon': 'gemini-4-neon',
   'gemini-4-carbon': 'gemini-4-neon',
 };
