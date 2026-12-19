@@ -792,10 +792,12 @@ describe('refreshRubricForSession', () => {
   });
 
   it('writes nothing once the session already serves the new points', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_797_696_256_414);
     seedSession('a1');
     await rescore();
     const after = JSON.stringify([...store.entries()]);
     await rescore();
+    now.mockRestore();
     expect(JSON.stringify([...store.entries()])).toBe(after);
   });
 
