@@ -111,6 +111,8 @@ describe('useQuizAssignments — publishAssignmentScores duplicate-answer dedup'
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
@@ -377,6 +379,8 @@ describe('useQuizAssignments — publishAssignmentScores bounded paging', () => 
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });

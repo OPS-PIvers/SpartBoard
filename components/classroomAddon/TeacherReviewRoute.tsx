@@ -78,6 +78,7 @@ import { requestClassroomTeacherToken } from './gisOAuth';
 import { httpsCallable } from 'firebase/functions';
 import { isGoogleSession } from '@/utils/googleSession';
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
+import { writeQuizGrading } from '@/hooks/quizAssignments/gradeDocs';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import {
   awaitingSkippedNote,
@@ -437,18 +438,16 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   >(
     async (responseKey, questionId, grade) => {
       if (!sessionId) return;
-      await updateDoc(
-        doc(
-          db,
-          QUIZ_SESSIONS_COLLECTION,
-          sessionId,
-          RESPONSES_COLLECTION,
-          responseKey
-        ),
-        { [`grading.${questionId}`]: grade }
-      );
+      await writeQuizGrading({
+        sessionId,
+        responseKey,
+        gradingKey: questionId,
+        grade,
+        response: responses.find((r) => getResponseDocKey(r) === responseKey),
+        classVisibility: session?.scoreVisibility,
+      });
     },
-    [sessionId]
+    [sessionId, responses, session?.scoreVisibility]
   );
 
   const saveBackTranslation = useCallback<

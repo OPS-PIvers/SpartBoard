@@ -163,6 +163,8 @@ describe('useQuizAssignments — handwritten paper answers on publish', () => {
     batchCommit.mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     liveDocs = {};
@@ -178,6 +180,8 @@ describe('useQuizAssignments — handwritten paper answers on publish', () => {
             });
           },
           update: txUpdate,
+          set: vi.fn(),
+          delete: vi.fn(),
         })
     );
   });

@@ -303,6 +303,7 @@ import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { writeQuizGrading } from '@/hooks/quizAssignments/gradeDocs';
 
 type ExportErrorState =
   | { kind: 'generic'; message: string }
@@ -902,24 +903,28 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     async (
       responseKey: string,
       gradingKeyStr: string,
-      grade: import('@/types').WrittenAnswerGrade
+      grade: import('@/types').WrittenAnswerGrade | null
     ) => {
       const sessionId = session?.id;
       if (!sessionId) {
         throw new Error(
-          'Cannot save grade: no active session in scope. Reopen the quiz results and try again.'
+          grade
+            ? 'Cannot save grade: no active session in scope. Reopen the quiz results and try again.'
+            : 'Cannot clear grade: no active session in scope. Reopen the quiz results and try again.'
         );
       }
-      const ref = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
+      await writeQuizGrading({
         sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
-      await updateDoc(ref, new FieldPath('grading', gradingKeyStr), grade);
+        responseKey,
+        gradingKey: gradingKeyStr,
+        grade,
+        response: responses.find(
+          (r) => responseDocKeyString(r) === responseKey
+        ),
+        classVisibility: session?.scoreVisibility,
+      });
     },
-    [session?.id]
+    [session?.id, session?.scoreVisibility, responses]
   );
 
   const saveRubricAndRescore = onSaveRubric
@@ -1026,27 +1031,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   );
 
   const clearWrittenGrade = useCallback(
-    async (responseKey: string, gradingKeyStr: string) => {
-      const sessionId = session?.id;
-      if (!sessionId) {
-        throw new Error(
-          'Cannot clear grade: no active session in scope. Reopen the quiz results and try again.'
-        );
-      }
-      const ref = doc(
-        db,
-        QUIZ_SESSIONS_COLLECTION,
-        sessionId,
-        RESPONSES_COLLECTION,
-        responseKey
-      );
-      await updateDoc(
-        ref,
-        new FieldPath('grading', gradingKeyStr),
-        deleteField()
-      );
-    },
-    [session?.id]
+    (responseKey: string, gradingKeyStr: string) =>
+      saveWrittenGrade(responseKey, gradingKeyStr, null),
+    [saveWrittenGrade]
   );
 
   const graderAttempts = useEveryQuizAttempt(

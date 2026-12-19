@@ -68,6 +68,7 @@ import type {
   QuizPublicQuestion,
   QuizQuestion,
   QuizResponse,
+  QuizResultsOverride,
   QuizSession,
   QuizSessionMode,
   QuizSessionOptions,
@@ -187,7 +188,7 @@ import {
   buildRevealedRubricExamples,
   buildRevealedRubrics,
   classPublishPatch,
-  classPublishPatcher,
+  classPublishWriter,
   gradeResponseForPublish,
   hiddenResultsPatch,
   limitKeyToServed,
@@ -221,14 +222,17 @@ import {
 } from './quizAssignments/sessionPatch';
 
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
+import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
 import {
   allocateJoinCode,
+  applyGradeWrite,
   commitPaperWrittenPatches,
   commitQuizLifecycle,
   commitResponsePatches,
   QUIZ_ASSIGNMENTS_COLLECTION,
   readSessionSections,
   type ResponsePatch,
+  type ResponseWrite,
 } from './quizAssignments/writers';
 
 export {
@@ -1144,10 +1148,11 @@ export const useQuizAssignments = (
           RESPONSES_COLLECTION
         )
       );
-      const BATCH_LIMIT = 250;
+      const BATCH_LIMIT = 160;
       for (let i = 0; i < responseDocs.length; i += BATCH_LIMIT) {
         const batch = writeBatch(db);
         responseDocs.slice(i, i + BATCH_LIMIT).forEach((d) => {
+          batch.delete(quizGradeRef(assignmentId, d.id));
           batch.delete(
             doc(
               db,
@@ -2302,37 +2307,36 @@ export const useQuizAssignments = (
         writtenReturnMode: deleteField(),
         ...unpublishLevel.session,
       });
-      const keyedRefs = (
-        await readAllDocsPaged(
-          collection(
-            db,
-            QUIZ_SESSIONS_COLLECTION,
-            assignmentId,
-            RESPONSES_COLLECTION
-          )
+      const responseDocs = await readAllDocsPaged(
+        collection(
+          db,
+          QUIZ_SESSIONS_COLLECTION,
+          assignmentId,
+          RESPONSES_COLLECTION
         )
-      )
-        .filter((d) => {
-          const data = d.data() as QuizResponse;
-          return (
-            data.revealedAnswers != null ||
-            data.revealedRubricExamples != null ||
-            data.revealedExplanations != null ||
-            data.revealedRubrics != null
-          );
-        })
-        .map((d) => d.ref);
+      );
+      const keyed = (data: QuizResponse) =>
+        data.revealedAnswers != null ||
+        data.revealedRubricExamples != null ||
+        data.revealedExplanations != null ||
+        data.revealedRubrics != null;
       try {
         await commitResponsePatches(
           batch,
           2,
-          keyedRefs.map((ref) => ({
-            ref,
-            patch: {
-              revealedAnswers: deleteField(),
-              revealedRubricExamples: deleteField(),
-              revealedExplanations: deleteField(),
-              revealedRubrics: deleteField(),
+          responseDocs.map((d) => ({
+            ref: d.ref,
+            patch: keyed(d.data() as QuizResponse)
+              ? {
+                  revealedAnswers: deleteField(),
+                  revealedRubricExamples: deleteField(),
+                  revealedExplanations: deleteField(),
+                  revealedRubrics: deleteField(),
+                }
+              : null,
+            grade: {
+              ref: quizGradeRef(assignmentId, d.id),
+              data: quizGradeDoc(d.data() as QuizResponse, null, 'none', now),
             },
           }))
         );
@@ -2416,7 +2420,7 @@ export const useQuizAssignments = (
         )
       );
 
-      const buildPublishPatch = classPublishPatcher(quizData, ctx, {
+      const buildPublishWrite = classPublishWriter(quizData, ctx, {
         visibility,
         now,
         showExplanations:
@@ -2435,11 +2439,25 @@ export const useQuizAssignments = (
           paperWrittenRefs.push(d.ref);
           continue;
         }
-        updates.push({ ref: d.ref, patch: buildPublishPatch(data, d.id) });
+        const write = buildPublishWrite(data, d.id);
+        updates.push({
+          ref: d.ref,
+          patch: write.patch,
+          grade: { ref: quizGradeRef(assignmentId, d.id), data: write.grade },
+        });
       }
       if (paperWrittenRefs.length > 0) {
         try {
-          await commitPaperWrittenPatches(paperWrittenRefs, buildPublishPatch);
+          await commitPaperWrittenPatches(paperWrittenRefs, (data, key) => {
+            const write = buildPublishWrite(data, key);
+            return {
+              patch: write.patch,
+              grade: {
+                ref: quizGradeRef(assignmentId, key),
+                data: write.grade,
+              },
+            };
+          });
         } catch (err) {
           logError('useQuizAssignments.publishAssignmentScores.paper', err, {
             assignmentId,
@@ -2486,12 +2504,20 @@ export const useQuizAssignments = (
         });
       }
 
+      const RESPONSES_PER_BATCH = MAX_BATCH_WRITES / 2;
       const firstChunkSize = Math.min(
         updates.length,
-        MAX_BATCH_WRITES - (refreshServerKey ? 3 : 2)
+        Math.floor((MAX_BATCH_WRITES - (refreshServerKey ? 3 : 2)) / 2)
       );
+      const writeUpdate = (
+        target: ReturnType<typeof writeBatch>,
+        u: ResponsePatch
+      ) => {
+        if (u.patch) target.update(u.ref, u.patch);
+        if (u.grade) applyGradeWrite(target, u.grade);
+      };
       for (let i = 0; i < firstChunkSize; i++) {
-        firstBatch.update(updates[i].ref, updates[i].patch);
+        writeUpdate(firstBatch, updates[i]);
       }
       try {
         await firstBatch.commit();
@@ -2510,12 +2536,12 @@ export const useQuizAssignments = (
         for (
           let cursor = firstChunkSize;
           cursor < updates.length;
-          cursor += MAX_BATCH_WRITES
+          cursor += RESPONSES_PER_BATCH
         ) {
-          const chunk = updates.slice(cursor, cursor + MAX_BATCH_WRITES);
+          const chunk = updates.slice(cursor, cursor + RESPONSES_PER_BATCH);
           const chunkBatch = writeBatch(db);
           for (const u of chunk) {
-            chunkBatch.update(u.ref, u.patch);
+            writeUpdate(chunkBatch, u);
           }
           await chunkBatch.commit();
           responsesCommitted += chunk.length;
@@ -2635,29 +2661,52 @@ export const useQuizAssignments = (
           ),
           graded.servedIds
         );
+        const resultsOverride: QuizResultsOverride = {
+          mode: 'shown',
+          visibility,
+          publishedAt: now,
+          expiresAt,
+          ...(answersForStudent ? { revealedAnswers: answersForStudent } : {}),
+          ...(examplesForStudent
+            ? { revealedRubricExamples: examplesForStudent }
+            : {}),
+          ...(explanationsForStudent
+            ? { revealedExplanations: explanationsForStudent }
+            : {}),
+          ...(rubricsForStudent ? { revealedRubrics: rubricsForStudent } : {}),
+          ...(protection ? { protection } : {}),
+        };
         return {
-          ...publishScoreFields(graded),
-          answers: keepVerdicts
-            ? graded.answers
-            : answersWithoutVerdicts(graded.answers),
-          resultsOverride: {
-            mode: 'shown',
-            visibility,
-            publishedAt: now,
-            expiresAt,
-            ...(answersForStudent
-              ? { revealedAnswers: answersForStudent }
-              : {}),
-            ...(examplesForStudent
-              ? { revealedRubricExamples: examplesForStudent }
-              : {}),
-            ...(explanationsForStudent
-              ? { revealedExplanations: explanationsForStudent }
-              : {}),
-            ...(rubricsForStudent
-              ? { revealedRubrics: rubricsForStudent }
-              : {}),
-            ...(protection ? { protection } : {}),
+          graded,
+          resultsOverride,
+          patch: {
+            ...publishScoreFields(graded),
+            answers: keepVerdicts
+              ? graded.answers
+              : answersWithoutVerdicts(graded.answers),
+            resultsOverride,
+          },
+        };
+      };
+      const buildStudentWrite = (
+        data: QuizResponse,
+        responseKey: string
+      ): ResponseWrite => {
+        const built = buildStudentPatch(data, responseKey);
+        return {
+          patch: built.patch,
+          grade: {
+            ref: quizGradeRef(assignmentId, responseKey),
+            data: quizGradeDoc(
+              {
+                ...data,
+                resultsOverride: built.resultsOverride,
+                answers: built.patch.answers,
+              },
+              built.graded,
+              session?.scoreVisibility,
+              now
+            ),
           },
         };
       };
@@ -2674,10 +2723,7 @@ export const useQuizAssignments = (
           paperWrittenRefs.push(snap.ref);
           continue;
         }
-        patches.push({
-          ref: snap.ref,
-          patch: buildStudentPatch(data, snap.id),
-        });
+        patches.push({ ref: snap.ref, ...buildStudentWrite(data, snap.id) });
       }
       if (patches.length === 0 && paperWrittenRefs.length === 0) {
         return { responsesUpdated: 0, skipped };
@@ -2689,7 +2735,7 @@ export const useQuizAssignments = (
             paperWrittenRefs,
             (data, responseKey) =>
               data.status === 'completed'
-                ? buildStudentPatch(data, responseKey)
+                ? buildStudentWrite(data, responseKey)
                 : null
           );
           skipped += paperWrittenRefs.length - paperWritten;
@@ -2721,6 +2767,7 @@ export const useQuizAssignments = (
       context: string
     ) => {
       if (!userId) throw new Error('Not authenticated');
+      const now = Date.now();
       const patches: ResponsePatch[] = Array.from(new Set(responseKeys)).map(
         (key) => ({
           ref: doc(
@@ -2731,6 +2778,10 @@ export const useQuizAssignments = (
             key
           ),
           patch: { resultsOverride: value },
+          grade: {
+            ref: quizGradeRef(assignmentId, key),
+            clearPublishedAt: now,
+          },
         })
       );
       if (patches.length === 0) return;
@@ -2748,10 +2799,7 @@ export const useQuizAssignments = (
     async (
       assignmentId: string,
       responseKeys: string[],
-      buildPatch: (
-        data: QuizResponse,
-        responseKey: string
-      ) => Record<string, unknown>,
+      buildPatch: (data: QuizResponse, responseKey: string) => ResponseWrite,
       context: string
     ) => {
       if (!userId) throw new Error('Not authenticated');
@@ -2782,7 +2830,13 @@ export const useQuizAssignments = (
       return patchChosenResponses(
         assignmentId,
         responseKeys,
-        (data) => hiddenResultsPatch(data, override),
+        (data, responseKey) => ({
+          patch: hiddenResultsPatch(data, override),
+          grade: {
+            ref: quizGradeRef(assignmentId, responseKey),
+            clearPublishedAt: override.publishedAt,
+          },
+        }),
         'useQuizAssignments.hideResultsForStudents'
       );
     },
@@ -2837,26 +2891,35 @@ export const useQuizAssignments = (
         responseKeys,
         (data, responseKey) => {
           const cleared = { ...data, resultsOverride: undefined };
-          return {
-            ...classPublishPatch(
-              cleared,
-              gradeResponseForPublish(cleared, ctx, responseKey),
-              {
-                ...opts,
-                answerKey: withCalcRevealed(
-                  opts.answerKey,
-                  ctx.questionsById.values(),
-                  responseKey,
-                  cleared,
-                  servedModificationLevel(ctx, cleared)
-                ),
-                rubrics: revealedRubricsFor(
-                  opts.rubrics,
-                  servedModificationLevel(ctx, cleared)
-                ),
-              }
-            ),
+          const graded = gradeResponseForPublish(cleared, ctx, responseKey);
+          const patch = {
+            ...classPublishPatch(cleared, graded, {
+              ...opts,
+              answerKey: withCalcRevealed(
+                opts.answerKey,
+                ctx.questionsById.values(),
+                responseKey,
+                cleared,
+                servedModificationLevel(ctx, cleared)
+              ),
+              rubrics: revealedRubricsFor(
+                opts.rubrics,
+                servedModificationLevel(ctx, cleared)
+              ),
+            }),
             resultsOverride: deleteField(),
+          };
+          return {
+            patch,
+            grade: {
+              ref: quizGradeRef(assignmentId, responseKey),
+              data: quizGradeDoc(
+                { ...cleared, answers: patch.answers },
+                graded,
+                visibility,
+                opts.now
+              ),
+            },
           };
         },
         'useQuizAssignments.clearResultsOverride'

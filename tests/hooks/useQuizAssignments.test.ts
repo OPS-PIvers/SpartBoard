@@ -168,6 +168,8 @@ describe('useQuizAssignments - reopenAssignment', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     mockGetDocs.mockResolvedValue({ empty: true, docs: [] });
@@ -177,6 +179,8 @@ describe('useQuizAssignments - reopenAssignment', () => {
           get: async (ref: unknown) =>
             ((await mockGetDoc(ref)) as unknown) ?? { data: () => undefined },
           update: batchUpdate,
+          set: vi.fn(),
+          delete: vi.fn(),
         })
     );
   });
@@ -408,6 +412,8 @@ describe('useQuizAssignments - reopenAssignment', () => {
         fn({
           get: () => Promise.resolve({ data: () => fresh }),
           update: batchUpdate,
+          set: vi.fn(),
+          delete: vi.fn(),
         })
     );
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
@@ -698,6 +704,7 @@ describe('useQuizAssignments - importSharedAssignment', () => {
     mockWriteBatch.mockReturnValue({
       set: batchSet,
       update: batchUpdate,
+      delete: vi.fn(),
       commit: batchCommit,
     });
   });
@@ -1100,6 +1107,8 @@ describe('useQuizAssignments - setAssignmentRosters', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     mockGetDoc.mockResolvedValue({ data: () => undefined });
@@ -1330,6 +1339,8 @@ describe('useQuizAssignments - updateAssignmentSettings', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
   });
@@ -2727,6 +2738,8 @@ describe('useQuizAssignments - publishAssignmentScores', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     mockGetDoc.mockResolvedValue({ data: () => ({}) });

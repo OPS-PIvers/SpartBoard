@@ -22,6 +22,8 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/useQuizSession';
 import { ANY_LOCALE } from '@/utils/quizFibAnswers';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 
 export async function acceptFibAnswer(opts: {
   sessionId: string;
@@ -74,6 +76,15 @@ export async function acceptFibAnswer(opts: {
           tx.update(d.ref, {
             ...publishScoreFields(graded),
             ...(answers ? { answers } : {}),
+          });
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              { ...data, answers: answers ?? data.answers },
+              graded,
+              session.scoreVisibility,
+              Date.now()
+            ),
           });
         })
       )
