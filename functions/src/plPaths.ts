@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import type * as admin from './firebaseAdmin';
 import { OPERATOR_ORG_ID } from './authz';
 import { safeErr } from './safeLog';
+import { plEditorRole } from './plRoles';
 import {
   assignmentReaches,
   certificateCode,
@@ -85,6 +86,35 @@ export async function pathReach(
   return path.catalog ? null : undefined;
 }
 
+const lowerText = (v: unknown): string =>
+  typeof v === 'string' ? v.trim().toLowerCase() : '';
+
+export async function pathModuleAccess(
+  db: Db,
+  ownerEmail: unknown,
+  moduleIds: readonly string[]
+): Promise<{ usable: Set<string>; foreign: boolean }> {
+  const owner = lowerText(ownerEmail);
+  const ids = [...new Set(moduleIds)].filter(Boolean);
+  const [snaps, role] = await Promise.all([
+    ids.length > 0
+      ? db.getAll(...ids.map((id) => db.doc(`pl_modules/${id}`)))
+      : Promise.resolve([]),
+    owner ? plEditorRole(db, owner) : Promise.resolve(null),
+  ]);
+  const broad = role === 'admin' || role === 'manager';
+  const usable = new Set<string>();
+  let foreign = false;
+  ids.forEach((id, i) => {
+    const snap = snaps[i];
+    if (!snap?.exists) return;
+    if (broad || (owner !== '' && lowerText(snap.data()?.ownerEmail) === owner))
+      usable.add(id);
+    else foreign = true;
+  });
+  return { usable, foreign };
+}
+
 export interface ReachingPath {
   id: string;
   data: Record<string, unknown>;
@@ -106,6 +136,12 @@ export async function pathsWithModule(
     const data = doc.data();
     const path = readPath(data);
     if (!path || !path.nodes.some((n) => n.moduleId === moduleId)) continue;
+    const access = await pathModuleAccess(
+      db,
+      data.ownerEmail,
+      path.nodes.map((n) => n.moduleId)
+    );
+    if (access.foreign || !access.usable.has(moduleId)) continue;
     const assignmentId = await pathReach(db, doc.id, path, me);
     if (assignmentId === undefined) continue;
     out.push({ id: doc.id, data, path, assignmentId });

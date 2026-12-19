@@ -85,6 +85,7 @@ const linkModule = (title: string, extra: Record<string, unknown> = {}) => ({
   catalog: false,
   hours: 1,
   parts: [{ id: 'p', kind: 'link', requirement: { kind: 'view' } }],
+  ownerEmail: 'ann@orono.k12.mn.us',
   ...extra,
 });
 
@@ -95,6 +96,7 @@ const twoStepPath = (extra: Record<string, unknown> = {}) => ({
   status: 'published',
   catalog: true,
   ownerName: 'Ann Author',
+  ownerEmail: 'ann@orono.k12.mn.us',
   moduleIds: ['m1', 'm2'],
   nodes: [
     { id: 'a', moduleId: 'm1', next: { kind: 'go', to: 'b' } },
@@ -138,6 +140,7 @@ describe('pathsWithModule', () => {
       'pl_modules/other': twoStepPath({ catalog: false }),
       'pl_modules/draft': twoStepPath({ status: 'draft' }),
       'pl_modules/m1': linkModule('Not a path', { moduleIds: ['m1'] }),
+      'pl_modules/m2': linkModule('Second'),
       'pl_assignments/as1': {
         moduleId: 'assigned',
         emails: [who.email],
@@ -225,6 +228,38 @@ describe('recordPart with paths', () => {
         .filter((w) => w.path.startsWith('pl_records/'))
         .map((w) => w.data.kind)
     ).toEqual([undefined, 'path']);
+  });
+
+  it("gives no reach or record through a path listing another author's module", async () => {
+    const theirs = { ownerEmail: 'bo@orono.k12.mn.us' };
+    const { db, writes } = fakeDb({
+      'pl_modules/m1': linkModule('Classroom routines', theirs),
+      'pl_modules/m2': linkModule('Data privacy'),
+      'pl_modules/path1': twoStepPath(),
+    });
+    expect(await recordPart(db, who, 'm1', 'p', '')).toMatchObject({
+      ok: false,
+      code: 'permission-denied',
+    });
+    expect(writes).toEqual([]);
+    expect(await recordPart(db, who, 'path1', 'path', '')).toMatchObject({
+      ok: false,
+      code: 'not-found',
+    });
+  });
+
+  it('lets a manager path use any module', async () => {
+    const { db } = fakeDb({
+      'pl_roles/ann@orono.k12.mn.us': { role: 'manager' },
+      'pl_modules/m1': linkModule('Classroom routines', {
+        ownerEmail: 'bo@orono.k12.mn.us',
+      }),
+      'pl_modules/m2': linkModule('Data privacy'),
+      'pl_modules/path1': twoStepPath(),
+    });
+    expect(await recordPart(db, who, 'm1', 'p', '')).toMatchObject({
+      ok: true,
+    });
   });
 
   it('refuses a module no assignment or path reaches', async () => {

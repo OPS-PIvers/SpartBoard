@@ -16,6 +16,7 @@ import {
   responseSubmitted,
 } from './plProgressLogic';
 import { recordPart } from './plProgress';
+import { readSessionEntries } from './plSessions';
 
 type OwnerLookup = (uid: string) => Promise<{ email: string; name: string }>;
 
@@ -29,6 +30,30 @@ const ownerFromAuth: OwnerLookup = async (uid) => {
   } catch (err) {
     logger.warn('plStaffFold owner lookup failed', { uid, err: String(err) });
     return { email: '', name: '' };
+  }
+};
+
+type LearnerLookup = (
+  uid: string
+) => Promise<{ email: string; name: string } | null>;
+
+const learnerFromAuth: LearnerLookup = async (uid) => {
+  try {
+    const user = await admin.auth().getUser(uid);
+    if (
+      user.disabled ||
+      !user.emailVerified ||
+      !user.email ||
+      user.customClaims?.studentRole === true
+    )
+      return null;
+    return {
+      email: user.email.trim().toLowerCase(),
+      name: (user.displayName ?? '').slice(0, 200),
+    };
+  } catch (err) {
+    logger.warn('plStaffFold learner lookup failed', { uid, err: String(err) });
+    return null;
   }
 };
 
@@ -85,13 +110,17 @@ export async function recordStaffResponse(
   sessionId: string,
   uid: string,
   response: unknown,
-  lookupOwner: OwnerLookup = ownerFromAuth
+  lookupOwner: OwnerLookup = ownerFromAuth,
+  lookupLearner: LearnerLookup = learnerFromAuth
 ): Promise<string | null> {
   if (!response || typeof response !== 'object') return null;
   const r: Record<string, unknown> = { ...response };
-  const email =
+  const claimed =
     typeof r.staffEmail === 'string' ? r.staffEmail.toLowerCase() : '';
-  if (!email) return null;
+  if (!claimed) return null;
+  const learner = await lookupLearner(uid);
+  if (!learner || learner.email !== claimed) return null;
+  const email = learner.email;
   const session = (
     await db.doc(`${RESPONSE_PATHS[kind][0]}/${sessionId}`).get()
   ).data();
@@ -104,6 +133,10 @@ export async function recordStaffResponse(
     partId = FOLD_PART_ID;
   }
   if (!moduleId || !partId) return null;
+  const linked = readSessionEntries(
+    (await db.doc(`pl_sessions/${moduleId}`).get()).data()
+  )[partId];
+  if (linked?.sessionId !== sessionId || linked.kind !== kind) return null;
   const module = readModule(
     (await db.doc(`pl_modules/${moduleId}`).get()).data()
   );
@@ -126,7 +159,7 @@ export async function recordStaffResponse(
     {
       email,
       uid,
-      name: typeof r.staffName === 'string' ? r.staffName.slice(0, 200) : '',
+      name: learner.name,
     },
     moduleId,
     partId,

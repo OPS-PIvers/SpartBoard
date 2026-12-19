@@ -652,6 +652,18 @@ export async function runMembershipAction(
           : [];
       if (plan.update) tx.update(ref, plan.update);
       for (const d of stale) tx.delete(d);
+      if (action.action === 'leave' && plan.result.changed) {
+        const event = db.collection(`plcs/${action.plcId}/activity`).doc();
+        tx.set(event, {
+          id: event.id,
+          type: 'member_left',
+          actorUid: caller.uid,
+          actorName: [...(caller.displayName || caller.emailLower)]
+            .slice(0, 200)
+            .join(''),
+          createdAt: ts,
+        });
+      }
       return plan.result;
     });
   } catch (err) {

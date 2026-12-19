@@ -3896,9 +3896,10 @@ service cloud.firestore {
           // The dictated marker comes alone too.
           (u == existing().studentUid && changedOnly(['dictated']) && dictatedOk()) ||
           // The teacher can update any field but the student identity the gradebook keys on (a missing class may be filled in); another admin also can't touch the server-written archive, override and paper fields.
-          (liveU(sessionTeacherUid(), u) && !changed(['studentUid']) &&
+          // Staff identity is the joiner's own (staffJoinOk); PL records trust it, so the owner and admins never change it.
+          (liveU(sessionTeacherUid(), u) && !changed(['studentUid', 'staffEmail', 'staffName']) &&
            (!changed(['classId']) || existing().get('classId', null) in [null, ''])) ||
-          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
+          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'staffEmail', 'staffName', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
           );
         }
         allow delete: if signedIn() &&
@@ -4639,7 +4640,8 @@ service cloud.firestore {
         function vrUpdateOk(u) {
           return (
           // Teacher branch; the student identity the gradebook keys on stays as the student wrote it, and the archive fields are server-written.
-          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive'])) ||
+          // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
+          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (existing().studentUid == u && vaGate() && resultsGuardWrite()) ||
           // Student branch — same invariants as before PR3.
@@ -5012,7 +5014,8 @@ service cloud.firestore {
         function glRespUpdateOk(u) {
           return
           // Teacher branch; the archive fields are server-written (the stuck-archive sweep reads every responses doc).
-          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive'])) ||
+          // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
+          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (studentUid == u && glClassGate() && resultsGuardWrite()) ||
           // Student branch — unchanged.

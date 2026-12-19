@@ -418,3 +418,57 @@ describe('quiz: a student session still takes PIN joins', () => {
     );
   });
 });
+
+const OWNER_ALLOWED: Record<string, Record<string, unknown> | null> = {
+  quiz_sessions: { score: 5 },
+  video_activity_sessions: { score: 5 },
+  guided_learning_sessions: { score: 5 },
+  mini_app_sessions: null,
+  flashcard_sessions: { handRaisedAt: 5 },
+};
+
+describe.each(KINDS)(
+  "$name: the session owner can't rename a staff joiner",
+  (kind) => {
+    const response = `${kind.collection}/s1/${kind.sub}/${STAFF_UID}`;
+    const asOwner = () => asGoogle(TEACHER_UID, 'teacher@orono.k12.mn.us');
+
+    beforeEach(async () => {
+      await testEnv.clearFirestore();
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await seedMembers(db);
+        await setDoc(doc(db, `${kind.collection}/s1`), {
+          ...kind.session,
+          audience: 'staff',
+        });
+        await setDoc(doc(db, response), {
+          ...kind.join(STAFF_UID),
+          ...staffFields,
+        });
+      });
+    });
+
+    it('still lets the owner read the response', async () => {
+      await assertSucceeds(getDoc(doc(asOwner(), response)));
+    });
+
+    it('refuses the owner changing, adding or removing staff fields', async () => {
+      await assertFails(
+        updateDoc(doc(asOwner(), response), {
+          staffEmail: 'victim@orono.k12.mn.us',
+        })
+      );
+      await assertFails(
+        updateDoc(doc(asOwner(), response), { staffName: 'Someone Else' })
+      );
+      await assertFails(setDoc(doc(asOwner(), response), kind.join(STAFF_UID)));
+    });
+
+    it("still lets the owner make the response's other changes", async () => {
+      const allowed = OWNER_ALLOWED[kind.collection];
+      if (!allowed) return;
+      await assertSucceeds(updateDoc(doc(asOwner(), response), allowed));
+    });
+  }
+);
