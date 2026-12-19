@@ -2,9 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   isOpenableUrl,
   parseExtensionMessage,
+  parseWebTourLocator,
   parseWebTourStartTour,
   profileFromEmail,
 } from './extensionProtocol';
+
+describe('parseWebTourLocator css', () => {
+  it('keeps a recorder path and drops any other selector', () => {
+    expect(
+      parseWebTourLocator({ role: 'link', css: 'nav > a:nth-of-type(2)' })
+    ).toEqual({ role: 'link', css: 'nav > a:nth-of-type(2)' });
+    for (const css of ['a[href^="/student/1"]', 'tr:has(td.flag)'])
+      expect(parseWebTourLocator({ role: 'link', css })).toEqual({
+        role: 'link',
+      });
+  });
+});
 
 describe('parseExtensionMessage', () => {
   it('accepts ping with no other keys', () => {

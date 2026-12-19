@@ -1117,10 +1117,24 @@ describe('web tour connector tools', () => {
     expect(() =>
       writtenLocator(at, { role: 'button link', name: 'Go' }, warnings)
     ).toThrow('one ARIA role word');
-    for (const css of ['a { color: red }', 'a; b', '<a>', 'a\nb'])
+    for (const css of [
+      'a { color: red }',
+      'a; b',
+      '<a>',
+      'a\nb',
+      'a[href^="/student/1"]',
+      'tr:has(td.flag)',
+      'input:checked',
+      'div a',
+    ])
       expect(() => writtenLocator(at, { css }, warnings)).toThrow(
-        'one CSS selector'
+        'locator.css must be'
       );
+    for (const css of [
+      '[data-tour="grades.export"]',
+      '#nav > a.grades:nth-of-type(2)',
+    ])
+      expect(writtenLocator(at, { css }, warnings).css).toBe(css);
     for (const href of ['grades', '/grades?id=*', 'javascript:x', '/a#b'])
       expect(() => writtenLocator(at, { attrs: { href } }, warnings)).toThrow(
         'link path'

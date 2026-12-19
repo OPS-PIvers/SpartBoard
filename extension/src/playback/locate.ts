@@ -5,6 +5,7 @@ import {
 } from '@/types';
 import { headingsUnder, nearestHeading, stableAttrsOf } from './clues';
 import { ownRootsIn } from '../ownRoots';
+import { isAllowedLocatorCss } from '@/components/tours/web/locatorCss';
 
 export type WebLocatorClues = Omit<WebTourLocator, 'frames'> & {
   any?: true;
@@ -171,6 +172,7 @@ export function byCss(
   roots: (Document | ShadowRoot)[],
   css: string
 ): Element[] {
+  if (!isAllowedLocatorCss(css)) return [];
   try {
     return queryAll(roots, css);
   } catch {
@@ -179,6 +181,7 @@ export function byCss(
 }
 
 function matchesCss(el: Element, css: string): boolean {
+  if (!isAllowedLocatorCss(css)) return false;
   try {
     return el.matches(css);
   } catch {

@@ -32,6 +32,49 @@ const html = (markup: string) => {
   document.body.innerHTML = markup;
 };
 
+describe('css clues outside the recorder grammar', () => {
+  it('never reach querySelectorAll or matches', () => {
+    html(`<nav><a id="g" href="/student/123456/grades">Grades</a></nav>
+      <table><tr><td class="flag">x</td></tr></table>`);
+    place(document.getElementById('g'), 10, 10);
+    const seen: string[] = [];
+    const spy = <T extends object>(proto: T, key: keyof T) => {
+      const real = proto[key] as (this: unknown, s: string) => unknown;
+      Object.defineProperty(proto, key, {
+        configurable: true,
+        writable: true,
+        value(this: unknown, s: string) {
+          seen.push(s);
+          return real.call(this, s);
+        },
+      });
+      return () =>
+        Object.defineProperty(proto, key, {
+          configurable: true,
+          writable: true,
+          value: real,
+        });
+    };
+    const undo = [
+      spy(Document.prototype, 'querySelectorAll'),
+      spy(Element.prototype, 'querySelectorAll'),
+      spy(Element.prototype, 'matches'),
+    ];
+    try {
+      for (const css of ['a[href^="/student/1"]', 'body:has(td.flag) a']) {
+        locate(document, { role: 'link', name: 'Grades', css });
+        assessAll({ css, any: true }, [document]);
+        assessTarget(document, { css, any: true, anyOnly: true });
+      }
+    } finally {
+      for (const u of undo) u();
+    }
+    expect(seen.some((s) => s.includes('href^=') || s.includes(':has('))).toBe(
+      false
+    );
+  });
+});
+
 describe('roleOf and accessibleName', () => {
   it('reads implicit roles and label sources', () => {
     html(`<button id="b">  Save  </button><a id="a" href="#">Go</a>
