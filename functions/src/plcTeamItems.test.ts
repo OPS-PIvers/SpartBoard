@@ -495,11 +495,11 @@ describe('legacy to-dos', () => {
 });
 
 describe('activity log', () => {
-  const event = { type: 'note_created', actorUid: 'view', actorName: 'V' };
+  const event = { type: 'note_created', actorUid: 'mem', actorName: 'MEM' };
 
-  it('any member, viewers included, logs their own event', async () => {
+  it('an editor logs their own event under their server-known name', async () => {
     const { stub, run, reason } = setup();
-    const log = (e: StubData, uid = 'view') =>
+    const log = (e: StubData, uid = 'mem') =>
       run(uid, { action: 'logActivity', plcId: 'p', event: e as never });
     expect(await reason(log(event))).toBe('ok');
     expect(await reason(log(event, 'stranger'))).toBe('notAllowed');
@@ -512,6 +512,57 @@ describe('activity log', () => {
       ...event,
       createdAt: TS,
     });
+  });
+
+  it('a viewer cannot log an event', async () => {
+    const { stub, run, reason } = setup();
+    expect(
+      await reason(
+        run('view', {
+          action: 'logActivity',
+          plcId: 'p',
+          event: { ...event, actorUid: 'view' },
+        })
+      )
+    ).toBe('notAllowed');
+    expect(docsIn(stub, 'activity')).toEqual([]);
+  });
+
+  it('stores the caller name, not the claimed actorName', async () => {
+    const { stub, run, reason } = setup();
+    expect(
+      await reason(
+        run('mem', {
+          action: 'logActivity',
+          plcId: 'p',
+          event: { ...event, actorName: 'The Principal' },
+        })
+      )
+    ).toBe('ok');
+    const [path] = docsIn(stub, 'activity');
+    expect(stub.get(path)?.actorName).toBe('MEM');
+  });
+
+  it('refuses oversized text and server-only event types', async () => {
+    const { stub, run, reason } = setup();
+    const log = (e: StubData) =>
+      run('mem', { action: 'logActivity', plcId: 'p', event: e as never });
+    expect(await reason(log({ ...event, targetTitle: 'x'.repeat(201) }))).toBe(
+      'invalid'
+    );
+    expect(await reason(log({ ...event, targetId: 'x'.repeat(129) }))).toBe(
+      'invalid'
+    );
+    expect(await reason(log({ ...event, type: 'member_joined' }))).toBe(
+      'invalid'
+    );
+    expect(await reason(log({ ...event, type: 'paper_printed' }))).toBe(
+      'invalid'
+    );
+    expect(docsIn(stub, 'activity')).toEqual([]);
+    expect(await reason(log({ ...event, targetTitle: 'x'.repeat(200) }))).toBe(
+      'ok'
+    );
   });
 });
 

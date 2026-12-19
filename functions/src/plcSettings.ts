@@ -280,8 +280,7 @@ export function parseSettingsAction(raw: unknown): SettingsAction {
     case 'deleteGradebookSettings':
       return { action: d.action, plcId: id(d, 'plcId') };
     case 'setSharedSheetUrl': {
-      const url = str(d, 'url', 2000);
-      if (!url) invalid();
+      const url = canonicalSheetUrl(str(d, 'url', 2000)) ?? invalid();
       return { action: 'setSharedSheetUrl', plcId: id(d, 'plcId'), url };
     }
     case 'setFeatures':
@@ -535,6 +534,29 @@ export function gbSettingsOk(d: Data): boolean {
     typeof d.autoFlags === 'boolean' &&
     Number.isInteger(d.updatedAt)
   );
+}
+
+const SHEET_PATH =
+  /^\/spreadsheets(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]{10,200})(?:\/.*)?$/;
+
+export function canonicalSheetUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.hostname !== 'docs.google.com' ||
+    parsed.port !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== ''
+  )
+    return null;
+  const match = SHEET_PATH.exec(parsed.pathname);
+  return match ? `https://docs.google.com/spreadsheets/d/${match[1]}` : null;
 }
 
 function memberUids(p: Data): string[] {
@@ -831,7 +853,7 @@ export async function runSettingsAction(
     case 'setSharedSheetUrl':
       return db.runTransaction(async (tx) => {
         const { ref, data } = await readPlc(tx, db, action.plcId);
-        if (!isMember(data, uid) && uid !== data.leadUid) deny();
+        if (!canEditContent(data, uid) && uid !== data.leadUid) deny();
         const current = data.sharedSheetUrl;
         if (typeof current === 'string' && current) return { url: current };
         tx.update(ref, { sharedSheetUrl: action.url, updatedAt: fv.ts() });
@@ -843,7 +865,7 @@ export async function runSettingsAction(
         const snap = await tx.get(ref);
         if (!snap.exists) return {};
         const data = snap.data() as Data;
-        if (!isMember(data, uid) && uid !== data.leadUid) deny();
+        if (!canEditContent(data, uid) && uid !== data.leadUid) deny();
         const current = data.sharedSheetUrl;
         if (typeof current === 'string' && current)
           tx.update(ref, { sharedSheetUrl: null, updatedAt: fv.ts() });

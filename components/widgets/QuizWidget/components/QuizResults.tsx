@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
 import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
@@ -1625,14 +1626,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return { url, canonical };
   };
 
-  const configPlcSheetUrl =
-    config.plcSheetUrl &&
-    plcs.some((p) => p.sharedSheetUrl === config.plcSheetUrl)
-      ? config.plcSheetUrl
-      : null;
-  const plcSheetCandidate = assignmentPlcSheetUrl ?? configPlcSheetUrl;
   const sharedSheetUrl =
-    config.plcMode && plcSheetCandidate ? plcSheetCandidate : null;
+    config.plcMode && isGoogleSheetUrl(assignmentPlcSheetUrl)
+      ? assignmentPlcSheetUrl
+      : null;
   const exportsToSharedSheet = !!sharedSheetUrl;
 
   const exportAttempts = async () => {

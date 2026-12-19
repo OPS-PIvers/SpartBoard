@@ -53,7 +53,32 @@ const deps: SupportStaffDeps = {
     Promise.resolve(
       email === STAFF && skip === CLASS ? new Set(['s2', 's3', 'x9']) : null
     ),
+  fetchStudent: (id) =>
+    Promise.resolve({
+      sourcedId: id,
+      givenName: id,
+      familyName: '',
+      grades: [id === 's1' ? '10' : '3'],
+    }),
 };
+
+const BOSS = 'boss@orono.k12.mn.us';
+const PRINCIPAL = 'principal@orono.k12.mn.us';
+async function seedAdmins() {
+  await db.doc(`admins/${BOSS}`).set({});
+  await db
+    .doc(`organizations/${ORG}/members/${BOSS}`)
+    .set({ roleId: 'domain_admin', status: 'active' });
+  await db
+    .doc(`admins/${PRINCIPAL}`)
+    .set({ roleId: 'building_admin', orgId: ORG });
+  await db.doc(`organizations/${ORG}/members/${PRINCIPAL}`).set({
+    roleId: 'building_admin',
+    status: 'active',
+    buildingIds: ['hs'],
+  });
+  await db.doc(`organizations/${ORG}/buildings/hs`).set({ grades: '9-12' });
+}
 
 let db: ReturnType<typeof createMemoryFirestore>;
 
@@ -338,19 +363,61 @@ describe('removeSupportStaffV1', () => {
     ).rejects.toThrow(/Only the class teacher/);
   });
 
-  it('lets an admin remove admin-added staff', async () => {
-    await db.doc('admins/boss@orono.k12.mn.us').set({});
-    await db
-      .doc(`organizations/${ORG}/members/boss@orono.k12.mn.us`)
-      .set({ roleId: 'admin', status: 'active' });
+  it('lets a district admin remove admin-added staff', async () => {
+    await seedAdmins();
     await expect(
       handleRemoveSupportStaff(
         db,
-        who('a1', 'boss@orono.k12.mn.us'),
+        who('a1', BOSS),
         { teacherUid: 't1', rosterId: 'r1', staffEmail: OTHER },
         deps
       )
     ).resolves.toEqual({ removed: 1, kept: 0 });
+  });
+
+  it('lets a building admin remove grants only for students in their building', async () => {
+    await seedAdmins();
+    const principal = who('a2', PRINCIPAL);
+    const before = grants().length;
+    const logCount = logs().length;
+    await expect(
+      handleRemoveSupportStaff(
+        db,
+        principal,
+        { teacherUid: 't1', rosterId: 'r1', staffEmail: STAFF },
+        deps
+      )
+    ).rejects.toThrow(/not in your building/);
+    expect(grants()).toHaveLength(before);
+    expect(logs()).toHaveLength(logCount);
+    await expect(
+      handleRemoveSupportStaff(
+        db,
+        principal,
+        {
+          teacherUid: 't1',
+          rosterId: 'r1',
+          staffEmail: STAFF,
+          studentIds: ['s1'],
+        },
+        deps
+      )
+    ).resolves.toEqual({ removed: 1, kept: 0 });
+    expect(grants()).toHaveLength(before - 1);
+  });
+
+  it('treats an admins doc without a live admin role as no admin', async () => {
+    await db
+      .doc(`admins/${OTHER}`)
+      .set({ roleId: 'building_admin', orgId: ORG });
+    await expect(
+      handleRemoveSupportStaff(
+        db,
+        otherTeacher,
+        { teacherUid: 't1', rosterId: 'r1', staffEmail: STAFF },
+        deps
+      )
+    ).rejects.toThrow(/Only the class teacher/);
   });
 });
 
@@ -438,6 +505,26 @@ describe('listSupportStaffLogV1', () => {
     await expect(
       handleListSupportStaffLog(db, otherTeacher, { rosterId: 'r1' }, deps)
     ).rejects.toThrow(/gone/);
+  });
+
+  it('gives a district admin another person’s record and refuses a building admin', async () => {
+    await add();
+    await seedAdmins();
+    const { entries } = await handleListSupportStaffLog(
+      db,
+      who('a1', BOSS),
+      { staffEmail: STAFF },
+      deps
+    );
+    expect(entries).toHaveLength(2);
+    await expect(
+      handleListSupportStaffLog(
+        db,
+        who('a2', PRINCIPAL),
+        { staffEmail: STAFF },
+        deps
+      )
+    ).rejects.toThrow(/own record/);
   });
 });
 

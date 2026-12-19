@@ -318,20 +318,24 @@ describe('rename and delete', () => {
 });
 
 describe('member settings', () => {
+  const SHEET_A = 'https://docs.google.com/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA';
+  const SHEET_B = 'https://docs.google.com/spreadsheets/d/BBBBBBBBBBBBBBBBBBBB';
+
   it('sets the shared sheet only while empty and returns the canonical URL', async () => {
     const { stub, run } = setup();
     const first = await run(caller('mem'), {
       action: 'setSharedSheetUrl',
       plcId: 'p',
-      url: 'https://docs.google.com/a',
+      url: `${SHEET_A}/edit#gid=0`,
     });
-    expect(first.url).toBe('https://docs.google.com/a');
-    const second = await run(caller('view'), {
+    expect(first.url).toBe(SHEET_A);
+    expect(stub.get('plcs/p')!.sharedSheetUrl).toBe(SHEET_A);
+    const second = await run(caller('co'), {
       action: 'setSharedSheetUrl',
       plcId: 'p',
-      url: 'https://docs.google.com/b',
+      url: SHEET_B,
     });
-    expect(second.url).toBe('https://docs.google.com/a');
+    expect(second.url).toBe(SHEET_A);
     await run(caller('mem'), { action: 'clearSharedSheetUrl', plcId: 'p' });
     expect(stub.get('plcs/p')!.sharedSheetUrl).toBeNull();
     expect(
@@ -339,10 +343,58 @@ describe('member settings', () => {
         run(caller('outsider'), {
           action: 'setSharedSheetUrl',
           plcId: 'p',
-          url: 'https://docs.google.com/c',
+          url: SHEET_B,
         })
       )
     ).toBe('notAllowed');
+  });
+
+  it('refuses a viewer setting or clearing the shared sheet', async () => {
+    const { stub, run } = setup({
+      'plcs/p': plc({ sharedSheetUrl: SHEET_A }),
+    });
+    expect(
+      await reasonOf(
+        run(caller('view'), { action: 'clearSharedSheetUrl', plcId: 'p' })
+      )
+    ).toBe('notAllowed');
+    expect(stub.get('plcs/p')!.sharedSheetUrl).toBe(SHEET_A);
+    const empty = setup();
+    expect(
+      await reasonOf(
+        empty.run(caller('view'), {
+          action: 'setSharedSheetUrl',
+          plcId: 'p',
+          url: SHEET_B,
+        })
+      )
+    ).toBe('notAllowed');
+    expect(empty.stub.get('plcs/p')!.sharedSheetUrl).toBeUndefined();
+  });
+
+  it('refuses a sheet URL that is not an https Google Sheets link', () => {
+    for (const url of [
+      'https://docs.google.com/a',
+      'http://docs.google.com/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA',
+      'https://evil.example/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA',
+      'https://docs.google.com.evil.example/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA',
+      'https://evil.example/?u=https://docs.google.com/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA',
+      'https://docs.google.com/document/d/AAAAAAAAAAAAAAAAAAAA',
+      'javascript:alert(1)//docs.google.com/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA',
+    ]) {
+      expect(
+        () =>
+          parseSettingsAction({ action: 'setSharedSheetUrl', plcId: 'p', url }),
+        url
+      ).toThrow(SettingsError);
+    }
+    expect(
+      parseSettingsAction({
+        action: 'setSharedSheetUrl',
+        plcId: 'p',
+        url: 'https://docs.google.com/spreadsheets/u/1/d/AAAAAAAAAAAAAAAAAAAA/edit?usp=sharing',
+      })
+    ).toEqual({ action: 'setSharedSheetUrl', plcId: 'p', url: SHEET_A });
   });
 
   it('lets any current member set features and the digest flag', async () => {

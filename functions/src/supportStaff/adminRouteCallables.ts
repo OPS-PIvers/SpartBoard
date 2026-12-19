@@ -105,6 +105,12 @@ function deps(): AdminRouteDeps {
   return withMockClasses(admin.firestore(), live, IS_DEV_PROJECT);
 }
 
+export function fetchSupportStaffStudent(
+  sourcedId: string
+): Promise<CaseloadStudent | null> {
+  return deps().fetchStudent(sourcedId);
+}
+
 async function staffCaller(
   db: Firestore,
   request: CallableRequest

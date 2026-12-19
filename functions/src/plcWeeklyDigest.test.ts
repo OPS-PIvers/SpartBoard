@@ -29,6 +29,8 @@ import {
   collectRecipientUids,
   MAX_RECIPIENT_UIDS,
   describeDigestEvent,
+  MAX_DIGEST_ACTOR,
+  MAX_DIGEST_TARGET,
   buildPlcDigestEmail,
   runPlcWeeklyDigest,
   DIGEST_WINDOW_MS,
@@ -164,6 +166,18 @@ describe('describeDigestEvent', () => {
         createdAt: NOW,
       })
     ).toBe('A member some new event');
+  });
+
+  it('clips a long actor name and target title', () => {
+    const line = describeDigestEvent({
+      type: 'note_created',
+      actorName: 'A'.repeat(500),
+      targetTitle: 'T'.repeat(5000),
+      createdAt: NOW,
+    });
+    expect(line).toBe(
+      `${'A'.repeat(MAX_DIGEST_ACTOR - 1)}… added a note: ${'T'.repeat(MAX_DIGEST_TARGET - 1)}…`
+    );
   });
 });
 
