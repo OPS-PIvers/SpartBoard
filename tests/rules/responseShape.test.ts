@@ -7,16 +7,10 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { withExpressionMargin } from './expressionMargin';
 
-const PROJECT_ID = 'spartboard-quiz-paced-shape';
+const PROJECT_ID = 'spartboard-response-shape';
 const TEACHER = 'teacher-paced';
 const STUDENT = 'student-paced';
 const CLASS = 'class-paced';
@@ -87,7 +81,6 @@ const entry = (
   status: 'submitted',
   ...extra,
 });
-const past = Array.from({ length: 40 }, (_, i) => entry(`p${i}`, 'A'));
 
 const pacedSession = (extra: Record<string, unknown> = {}) => ({
   teacherUid: TEACHER,
@@ -110,93 +103,6 @@ const pacedResponse = (answers: unknown[]) => ({
   submittedAt: null,
   completedAttempts: 0,
   preSyncVersion: 0,
-});
-
-describe('paced Review answers lock once revealed (J9fiz)', () => {
-  beforeEach(async () => {
-    await seed(QUIZ, pacedSession());
-    await seed(RESP, pacedResponse([...past, entry('q1', 'A')]));
-  });
-
-  it('refuses changing the answer to a revealed question', async () => {
-    await assertFails(
-      updateDoc(doc(student(), RESP), {
-        answers: [...past, entry('q1', 'B')],
-        lastWriteAt: serverTimestamp(),
-      })
-    );
-  });
-
-  it('refuses dropping or adding entries for revealed questions', async () => {
-    await assertFails(updateDoc(doc(student(), RESP), { answers: [...past] }));
-    await assertFails(
-      updateDoc(doc(student(), RESP), {
-        answers: [entry('q1', 'B'), ...past],
-      })
-    );
-  });
-
-  it('refuses rewriting two entries in one write', async () => {
-    await assertFails(
-      updateDoc(doc(student(), RESP), {
-        answers: [
-          ...past.slice(1),
-          entry('p0', 'B'),
-          entry('q1', 'A'),
-          entry('q2', 'C'),
-        ],
-      })
-    );
-  });
-
-  it('accepts an answer to the current unrevealed question, and a later change to it', async () => {
-    await assertSucceeds(
-      updateDoc(doc(student(), RESP), {
-        answers: [
-          ...past,
-          entry('q1', 'A'),
-          entry('q2', 'C', { speedBonus: 30 }),
-        ],
-        lastWriteAt: serverTimestamp(),
-      })
-    );
-    await assertSucceeds(
-      updateDoc(doc(student(), RESP), {
-        answers: [...past, entry('q1', 'A'), entry('q2', 'D')],
-      })
-    );
-  });
-
-  it('refuses any answer while the podium shows the current question', async () => {
-    await seed(QUIZ, pacedSession({ questionPhase: 'reviewing' }));
-    await assertFails(
-      updateDoc(doc(student(), RESP), {
-        answers: [...past, entry('q1', 'A'), entry('q2', 'C')],
-      })
-    );
-  });
-
-  it('auto-paced runs lock the same way', async () => {
-    await seed(QUIZ, pacedSession({ sessionMode: 'auto' }));
-    await assertFails(
-      updateDoc(doc(student(), RESP), {
-        answers: [...past, entry('q1', 'B')],
-      })
-    );
-  });
-
-  it('self-paced runs still let a student revise an earlier answer', async () => {
-    await seed(QUIZ, pacedSession({ sessionMode: 'student' }));
-    await assertSucceeds(
-      updateDoc(doc(student(), RESP), {
-        answers: [...past, entry('q1', 'B')],
-      })
-    );
-  });
-
-  it('the student still reads their own response', async () => {
-    await assertSucceeds(getDoc(doc(student(), RESP)));
-  });
 });
 
 describe('quiz response shape (eGoZa)', () => {

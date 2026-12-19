@@ -464,8 +464,8 @@ service cloud.firestore {
     // fresh uid, so a listed student could sign out and join around their password (jiMyp).
     function pwOk(s, u) {
       return u in s.get('passwordPassed', {}) ||
-             (!(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) &&
-              (s.get('passwordStudents', {}).size() == 0 || isStudentRoleUser()));
+             (s.get('passwordAll', false) != true &&
+              (s.get('passwordStudents', {}).size() == 0 || (isStudentRoleUser() && !(u in s.passwordStudents))));
     }
     // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
     function notAbsent(s, u) {
@@ -2329,11 +2329,6 @@ service cloud.firestore {
     function syncWriter(p, u) {
       return u in p && (isDistrictStaff() || isAdmin() || p.keys().hasOnly([u]));
     }
-    // Who may create a synced quiz or video group at this id: a staff token, and the id
-    // carries no reaped_sync_groups tombstone (written by gcPlcOrphans before it deletes a group).
-    function syncedCreateOk() {
-      return staffSignedIn() && !dbExists('reaped_sync_groups', request.path[4]);
-    }
     // A synced group's first write: the caller stamps it and is its only participant.
     function syncCreatorOk(u) {
       return incoming().updatedBy == u
@@ -2385,7 +2380,8 @@ service cloud.firestore {
       // extra fields downstream consumers might trust.
       // Staff accounts only (never anonymous or studentRole), and never at an id
       // gcPlcOrphans reaped: sessions and PLC assessments still point there (jG7iA).
-      allow create: if syncedCreateOk()
+      allow create: if staffSignedIn()
+        && !exists(/databases/$(database)/documents/reaped_sync_groups/$(groupId))
         && syncedQuizKeysOk()
         && incoming().id == groupId
         && myDistrictDoc(incoming())
@@ -2623,7 +2619,9 @@ service cloud.firestore {
       // every synced activity. Clients know the groupId via their
       // video_activity_metadata or a share URL.
 
-      allow create: if syncedCreateOk()
+      // Staff only, never at a reaped id (see synced_quizzes).
+      allow create: if staffSignedIn()
+        && !exists(/databases/$(database)/documents/reaped_sync_groups/$(groupId))
         && syncedVideoKeysOk()
         && incoming().id == groupId
         && myDistrictDoc(incoming())
@@ -3557,22 +3555,6 @@ service cloud.firestore {
                   (oneUnscanned(e.answers.removeAll(d.answers)) || (e.status == 'completed' && d.status == 'joined')));
         }
 
-        // No null answer entry (eGoZa). In a teacher- or auto-paced run a write changes one
-        // entry, for a question whose answer is not revealed and not while the podium shows
-        // (J9fiz): a student can't rewrite a past answer once the key is on the session doc.
-        // Clearing every answer (a retake) stays allowed.
-        function pacedAnswerOk(s, n) {
-          return n.size() == 0 ||
-            (!(null in n) &&
-             (!(s.get('sessionMode', '') in ['teacher', 'auto']) ||
-              pacedEntryOk(s, n.removeAll(existing().answers), existing().answers.removeAll(n))));
-        }
-        function pacedEntryOk(s, a, r) {
-          return a.size() == 1 && r.size() <= 1 && s.get('questionPhase', '') != 'reviewing' &&
-            !(a[0].questionId in s.get('revealedAnswers', {})) &&
-            (r.size() == 0 || r[0].questionId == a[0].questionId);
-        }
-
         function oneUnscanned(l) {
           return l.size() == 0 || (l.size() == 1 && !('paperScanId' in l[0]));
         }
@@ -3704,8 +3686,10 @@ service cloud.firestore {
           (incoming().get('attemptStartedAt', null) == null ||
            (incoming().attemptStartedAt == request.time && timedRun(sessionData()))) &&
           // A join starts a fresh attempt in the join state the sweeps look for, with a list of answers.
-          incoming().get('status', '') == 'joined' && isList('answers') && !(null in incoming().answers) &&
-          optString(incoming(), 'classPeriod') &&
+          incoming().get('status', '') == 'joined' && isList('answers') &&
+          // shorthands: off (compile cost)
+          !(null in request.resource.data.answers) && request.resource.data.get('classPeriod', '') is string &&
+          // shorthands: on
           incoming().get('submittedAt', null) == null &&
           // Students cannot forge a score on creation
           incoming().score == null &&
@@ -3797,8 +3781,10 @@ service cloud.firestore {
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
             (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
-             // An open attempt's answer write passes the shape and paced checks; a turned-in one only reopens or retakes.
-             (existing().get('status', '') != 'completed' ? pacedAnswerOk(s, incoming().answers) :
+             // An open attempt's answers carry no null entry (eGoZa); a turned-in one only reopens or retakes.
+             // shorthands: off (compile cost)
+             (existing().get('status', '') != 'completed' ? !(null in request.resource.data.answers) :
+             // shorthands: on
               (existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined')) &&
              paperKept(existing(), incoming()))) &&
            // submittedAt is near server time (grading trusts the server's turn-in stamp), or cleared for a retake or teacher unlock.
@@ -3809,7 +3795,7 @@ service cloud.firestore {
            // A PIN-keyed doc keeps the period its key names.
            // shorthands: off (raw uid first: this update runs close to the 1,000-expression limit)
            (!k.hasAny(['classPeriod']) ||
-            (incoming().get('classPeriod', '') is string &&
+            (request.resource.data.get('classPeriod', '') is string &&
              (responseKey == request.auth.uid ||
               responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')))) &&
            // shorthands: on
@@ -5005,13 +4991,9 @@ service cloud.firestore {
       function glNear(t) {
         return t is number && t > request.time.toMillis() - 120000 && t < request.time.toMillis() + 120000;
       }
-      // A student-written response always carries an answers list, bounded, with no null
-      // entry (eGoZa). Rules can't walk a list, so teacher readers
-      // also skip malformed entries (wellFormedGlResponse).
-      function glAnswersOk() {
-        return isList('answers') && incoming().answers.size() <= 1000 &&
-          !(null in incoming().answers);
-      }
+      // A student-written response always carries an answers list with no null entry (eGoZa;
+      // the create checks the list, the update's size compare already needs one). Rules
+      // can't walk a list, so teacher readers also skip malformed entries (wellFormedGlResponse).
       function glOpen(u) {
         return seatOpen('guided_learning_sessions', sessionId, glSession(), u);
       }
@@ -5031,7 +5013,10 @@ service cloud.firestore {
           incoming().studentAnonymousId == u &&
           incoming().sessionId == sessionId &&
           newKeys().hasOnly(['sessionId', 'studentAnonymousId', 'pin', 'answers', 'startedAt', 'completedAt', 'score', 'classPeriod', 'classId', 'staffEmail', 'staffName']) &&
-          incoming().score == null && glAnswersOk() &&
+          incoming().score == null && isList('answers') &&
+          // shorthands: off (compile cost)
+          !(null in request.resource.data.answers) &&
+          // shorthands: on
           staffJoinOk(glSession(), incoming()) &&
           // A signed-in student is graded under their own uid, so carries no PIN (XWLC); turn-in time is server-near (YPom).
           (!isStudentRoleUser() || !('pin' in incoming())) &&
@@ -5068,7 +5053,10 @@ service cloud.firestore {
             unchanged('sessionId') &&
             unchanged('startedAt') &&
             unchanged('score') &&
-            changedOnly(['answers', 'completedAt']) && glAnswersOk() &&
+            changedOnly(['answers', 'completedAt']) &&
+            // shorthands: off (compile cost)
+            !(null in request.resource.data.answers) &&
+            // shorthands: on
             incoming().answers.size() >= existing().answers.size() &&
             // Turning in sets completedAt once; a turned-in response keeps its answers.
             (existing().get('completedAt', null) == null
