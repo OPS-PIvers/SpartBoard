@@ -12,10 +12,14 @@ import {
   EARTH_NETWORKS_ICONS,
   STATION_CONFIG,
   type EarthNetworksResponse,
-  type OpenWeatherData,
 } from './constants';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useWeatherDetailsAllowed } from './useWeatherDetailsAllowed';
+import {
+  fetchOpenWeatherCurrent,
+  OpenWeatherNotConfiguredError,
+  type OpenWeatherQuery,
+} from './openWeather';
 import {
   fetchUvHours,
   parseEarthNetworksDetails,
@@ -77,25 +81,18 @@ export const WeatherAutoSyncField: React.FC<{
   const globalConfig = useWeatherGlobalConfig();
   const { addToast } = useDashboard();
   const [loading, setLoading] = useState(false);
-  const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY as string | undefined;
-  const hasApiKey = Boolean(apiKey?.trim());
+  const [notConfigured, setNotConfigured] = useState(false);
+  const hasApiKey = !notConfigured;
   const isAdminProxy = globalConfig?.fetchingStrategy === 'admin_proxy';
   const detailsAllowed = useWeatherDetailsAllowed();
 
-  const fetchOpenWeather = async (params: string) => {
-    if (!apiKey) {
-      addToast(ctx.t('widgets.weather.serviceNotConfigured'), 'error');
-      return;
-    }
+  const fetchOpenWeather = async (query: OpenWeatherQuery) => {
     setLoading(true);
     try {
-      const response = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?${params}&appid=${apiKey}&units=imperial`
-      );
-      if (response.status === 401) {
+      const data = await fetchOpenWeatherCurrent(query);
+      if (Number(data.cod) === 401) {
         throw new Error(ctx.t('widgets.weather.invalidApiKey'));
       }
-      const data = (await response.json()) as OpenWeatherData;
       if (Number(data.cod) !== 200) {
         throw new Error(data.message ?? ctx.t('common.error'));
       }
@@ -112,6 +109,11 @@ export const WeatherAutoSyncField: React.FC<{
         'success'
       );
     } catch (error) {
+      if (error instanceof OpenWeatherNotConfiguredError) {
+        setNotConfigured(true);
+        addToast(ctx.t('widgets.weather.serviceNotConfigured'), 'error');
+        return;
+      }
       addToast(
         error instanceof Error
           ? error.message
@@ -174,7 +176,7 @@ export const WeatherAutoSyncField: React.FC<{
       addToast(ctx.t('widgets.weather.enterCity'), 'info');
       return;
     }
-    void fetchOpenWeather(`q=${encodeURIComponent(city.trim())}`);
+    void fetchOpenWeather({ city: city.trim() });
   };
 
   const syncLocation = () => {
@@ -185,9 +187,10 @@ export const WeatherAutoSyncField: React.FC<{
     setLoading(true);
     navigator.geolocation.getCurrentPosition(
       (position) =>
-        void fetchOpenWeather(
-          `lat=${position.coords.latitude}&lon=${position.coords.longitude}`
-        ),
+        void fetchOpenWeather({
+          lat: position.coords.latitude,
+          lon: position.coords.longitude,
+        }),
       () => {
         addToast(ctx.t('widgets.weather.locationDenied'), 'error');
         setLoading(false);

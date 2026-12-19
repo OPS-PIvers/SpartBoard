@@ -41,7 +41,6 @@ export default defineConfig({
       VITE_FIREBASE_MESSAGING_SENDER_ID: '0',
       VITE_FIREBASE_APP_ID: 'demo',
       VITE_GOOGLE_CLIENT_ID: 'dummy',
-      VITE_OPENWEATHER_API_KEY: 'dummy',
     },
   },
 });

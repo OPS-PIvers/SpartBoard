@@ -7,7 +7,6 @@ import { WeatherDetails, WeatherGlobalConfig } from '@/types';
 import {
   STATION_CONFIG,
   type EarthNetworksResponse,
-  type OpenWeatherData,
 } from '@/components/widgets/Weather/constants';
 import {
   fetchUvHours,
@@ -19,6 +18,7 @@ import {
   isStoredWeatherFresh,
   isWeatherUnchanged,
 } from './adminWeatherFreshness';
+import { fetchOpenWeatherCurrent } from '@/components/widgets/Weather/openWeather';
 
 const EARTH_NETWORKS_API = {
   BASE_URL: 'https://owc.enterprise.earthnetworks.com/Data/GetData.ashx',
@@ -56,18 +56,13 @@ export const AdminWeatherFetcher: React.FC = () => {
     const checkedRef = doc(db, 'global_weather', 'status');
 
     const fetchOpenWeather = async (city?: string) => {
-      const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY as
-        string | undefined;
-      if (!apiKey) throw new Error('No API Key');
-      const params =
+      const data = await fetchOpenWeatherCurrent(
         city && city.trim()
-          ? `q=${encodeURIComponent(city.trim())}`
-          : `lat=${STATION_CONFIG.lat}&lon=${STATION_CONFIG.lon}`;
-      const res = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?${params}&appid=${apiKey}&units=imperial`,
-        { signal: abortController.signal }
+          ? { city: city.trim() }
+          : { lat: STATION_CONFIG.lat, lon: STATION_CONFIG.lon }
       );
-      const data = (await res.json()) as OpenWeatherData;
+      if (abortController.signal.aborted)
+        throw new DOMException('Aborted', 'AbortError');
       if (Number(data.cod) !== 200) throw new Error(String(data.message));
       return data;
     };

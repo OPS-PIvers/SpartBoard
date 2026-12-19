@@ -19,6 +19,7 @@ export {
 export { getAiProviderStatusV1 } from './aiProviderStatus';
 
 export { fetchExternalProxy, checkUrlCompatibility } from './embedProxy';
+export { openWeatherCurrentV1, pexelsPhotosV1 } from './providerLookups';
 export { fetchLinkPreview } from './linkPreview';
 export { fetchImportPageV1 } from './importPageFetch';
 export { fetchImportImage } from './fetchImportImage';
