@@ -105,6 +105,36 @@ describe('rubric page print', () => {
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
   });
 
+  it.each([
+    ['a string', '9pt;x" onmouseover="alert(1)"><img src=x onerror=alert(1)>'],
+    ['an object', { a: '"><img src=x>' }],
+    ['a huge number', 1e9],
+  ])('keeps a stored text size that is %s out of the markup', (_l, textPt) => {
+    const pageMaps = plan.pageMaps.map((m) => ({
+      ...m,
+      items: m.items.map((item) =>
+        item.kind === 'rubric'
+          ? { ...item, textPt: textPt as unknown as number }
+          : item
+      ),
+    }));
+    for (const html of [
+      buildPaperSheetsHtml({ ...job, pageMaps }),
+      buildFilledSheetHtml(sheet, { ...job, pageMaps }, 2, {
+        filled: [],
+        key: [],
+        marks: [],
+      }),
+    ]) {
+      const page = rubricPage(html);
+      expect(page).not.toContain('<img');
+      expect(page).not.toContain('onmouseover');
+      expect(page).not.toContain('NaN');
+      for (const size of page.match(/font-size:[^;"]*/g) ?? [])
+        expect(size).toMatch(/^font-size:\d+(\.\d+)?pt$/);
+    }
+  });
+
   it('marks the page landscape for the preview', () => {
     const pages = buildPaperSheetsPreviewPages(job);
     expect(pages.map((p) => !!p.landscape)).toEqual([false, true]);
