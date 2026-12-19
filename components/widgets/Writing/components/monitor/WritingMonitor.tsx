@@ -52,7 +52,8 @@ import {
   RosterPauseButton,
   RosterDoorNote,
   RosterRow,
-  StudentActionMenu,
+  RosterRowMenu,
+  type RosterMenuItem,
   ToggleChip,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { useDialog } from '@/context/useDialog';
@@ -65,6 +66,7 @@ import {
 import {
   doorClosedFor,
   doorNote,
+  STUDENT_ROW_ACTION_LABEL,
   studentRowAction,
   type StudentRowAction,
 } from '@/utils/studentRowAction';
@@ -721,29 +723,56 @@ const WritingRosterList: React.FC<{
                 />
               </button>
             )}
-            {onRowAction && (
-              <StudentActionMenu
-                name={row.name}
-                action={doorResume ? null : act.action}
-                onAction={(action) => onRowAction(row, action)}
-                triggerAnchor={tourFieldAttr(
-                  'assignment-monitor.row-actions',
-                  TYPE,
-                  `row-${index + 1}`
-                )}
-                itemAnchor={tourFieldAttr(
+            <RosterRowMenu
+              ariaLabel={`Actions for ${row.name}`}
+              triggerAnchor={tourFieldAttr(
+                'assignment-monitor.row-actions',
+                TYPE,
+                `row-${index + 1}`
+              )}
+              items={rowMenuItems(
+                row,
+                onRowAction && !doorResume ? act.action : null,
+                onRowAction,
+                tourFieldAttr(
                   'assignment-monitor.student-action',
                   TYPE,
                   `row-${index + 1}`
-                )}
-              />
-            )}
+                )
+              )}
+              supportMark={row.response?.supportAction}
+            />
           </RosterRow>
         );
       })}
     </div>
   );
 };
+
+const rowMenuItems = (
+  row: WritingMonitorRow,
+  action: StudentRowAction | null,
+  onRowAction:
+    ((row: WritingMonitorRow, action: StudentRowAction) => void) | undefined,
+  tour: RosterMenuItem['tour']
+): RosterMenuItem[] =>
+  action && onRowAction
+    ? [
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour,
+          closes: true,
+          onClick: () => onRowAction(row, action),
+        },
+      ]
+    : [
+        {
+          label: 'No actions right now',
+          disabled: true,
+          tour,
+          onClick: () => undefined,
+        },
+      ];
 
 const writingRowAction = (
   row: WritingMonitorRow,

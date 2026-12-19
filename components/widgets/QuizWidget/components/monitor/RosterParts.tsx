@@ -171,6 +171,7 @@ export interface RosterMenuItem {
   danger?: boolean;
   confirmLabel?: string;
   closes?: boolean;
+  disabled?: boolean;
   tour: TourAnchorAttrs;
   onClick: () => void;
   submenu?: RosterMenuItem[];
@@ -183,6 +184,7 @@ const toOverflowItem = (item: RosterMenuItem): OverflowMenuItem => ({
   destructive: item.danger,
   confirmLabel: item.confirmLabel,
   keepOpen: !item.closes,
+  disabled: item.disabled,
   anchor: item.tour,
   onClick: item.onClick,
   submenu: item.submenu?.map(toOverflowItem),

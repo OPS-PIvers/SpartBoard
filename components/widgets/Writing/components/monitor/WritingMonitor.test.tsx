@@ -156,11 +156,13 @@ describe('WritingMonitorView row actions', () => {
     );
   });
 
-  it('offers nothing to a writer whose class is open', () => {
+  it('keeps a menu with no action for a writer whose class is open', () => {
     view({}, 'draft', true);
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
-    expect(screen.getByText('Ava Ng')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
+    expect(
+      screen.getByRole('menuitem', { name: /No actions right now/ })
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows Resume instead of Let in now when the row can pause', () => {
@@ -183,11 +185,82 @@ describe('WritingMonitorView row actions', () => {
       onPause
     );
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
-    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
+    expect(screen.queryByRole('menuitem', { name: /Let in now/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Resume Ava Ng' }));
     expect(onPause).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'u1' }),
       false
     );
+  });
+});
+
+describe('WritingMonitorView support note', () => {
+  it('shows a menu on every row and the note only on the marked one', () => {
+    const onRowAction = vi.fn();
+    render(
+      <WritingMonitorView
+        session={session()}
+        fallbackClasses={{ classIds: ['c1'], periodNames: ['P1'] }}
+        responses={
+          [
+            {
+              studentUid: 'u1',
+              classId: 'c1',
+              status: 'draft',
+              draftCount: 1,
+              saveCount: 1,
+              supportAction: {
+                action: 'reopen',
+                byName: 'Kim Lee',
+                at: 1_700_000_000_000,
+              },
+            },
+            {
+              studentUid: 'u2',
+              classId: 'c1',
+              status: 'draft',
+              draftCount: 1,
+              saveCount: 1,
+            },
+          ] as unknown as WritingResponse[]
+        }
+        names={
+          new Map([
+            ['u1', { givenName: 'Ava', familyName: 'Ng' }],
+            ['u2', { givenName: 'Bo', familyName: 'Li' }],
+          ])
+        }
+        rosterUids={['u1', 'u2']}
+        loading={false}
+        missing={false}
+        classId=""
+        onClassChange={vi.fn()}
+        onBack={vi.fn()}
+        onRowAction={onRowAction}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    const triggers = screen.getAllByRole('button', { name: /Actions for/ });
+    expect(triggers).toHaveLength(2);
+    const attrs = (el: HTMLElement) =>
+      Object.fromEntries(
+        Array.from(el.attributes)
+          .filter((a) => a.name !== 'aria-label' && a.name !== 'title')
+          .map((a) => [a.name, a.value])
+      );
+    const marked = screen.getByRole('button', { name: 'Actions for Ava Ng' });
+    const plain = screen.getByRole('button', { name: 'Actions for Bo Li' });
+    const clean = (o: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(o).filter(([k]) => !k.startsWith('data-tour'))
+      );
+    expect(clean(attrs(marked))).toEqual(clean(attrs(plain)));
+    fireEvent.click(marked);
+    expect(screen.getByText(/Reopened by Kim Lee/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: /No actions right now/ })
+    );
+    expect(onRowAction).not.toHaveBeenCalled();
   });
 });
