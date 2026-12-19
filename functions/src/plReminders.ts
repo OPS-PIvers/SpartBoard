@@ -3,6 +3,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
+import { staffNameForUid } from './staffName';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -263,8 +264,9 @@ export const plRemindNotFinishedV1 = onCall(
     const now = Date.now();
     const open = openWork({ ...(await loadWork(db, moduleId)), now });
     const mayGet = flagChecker(db);
-    const token: Record<string, unknown> = { ...request.auth?.token };
-    const sender = typeof token.name === 'string' ? token.name : '';
+    const sender = request.auth
+      ? await staffNameForUid(db, admin.auth(), request.auth.uid)
+      : '';
     let sent = 0;
     let reached = 0;
     for (const [to, items] of open) {

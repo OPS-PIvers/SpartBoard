@@ -1,9 +1,10 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isTeacherShapedToken } from './aiCallerGate';
+import { isTeacherShapedToken, type AiCallerToken } from './aiCallerGate';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { hasDeactivatedClaim } from './authz';
+import { hasDeactivatedClaim, isLiveAdmin } from './authz';
+import { isDistrictStaffToken } from './districtStaff';
 import { DISTRICT_EMAIL } from './subShareAccess';
 import './functionsInit';
 
@@ -13,6 +14,10 @@ export const NO_SHEET_MESSAGE =
   'No Google Sheet ID configured for this school site. Contact your administrator.';
 
 const FETCH_TIMEOUT_MS = 110_000;
+export const LUNCH_SENDS_COLLECTION = 'lunch_count_sends';
+export const LUNCH_SEND_WINDOW_MS = 60 * 60 * 1000;
+export const LUNCH_SENDS_PER_WINDOW = 20;
+const SUB_SHARE_SCAN_LIMIT = 50;
 const MAX_TEXT = 1_000;
 const MAX_NOTES = 10_000;
 
@@ -120,6 +125,62 @@ export async function submitLunchReport(
   return { result: res.text.slice(0, 500) };
 }
 
+type Firestore = admin.firestore.Firestore;
+
+export async function isNamedOnLiveSubShare(
+  db: Firestore,
+  emailLower: string,
+  now: number
+): Promise<boolean> {
+  const shares = await db
+    .collection('shared_collections')
+    .where('subEmails', 'array-contains', emailLower)
+    .limit(SUB_SHARE_SCAN_LIMIT)
+    .get();
+  return shares.docs.some((d) => {
+    const s = d.data();
+    return (
+      s.intendedMode === 'substitute' &&
+      typeof s.expiresAt === 'number' &&
+      s.expiresAt > now &&
+      !(typeof s.availableFrom === 'number' && s.availableFrom > now)
+    );
+  });
+}
+
+export async function isLunchCountSender(
+  db: Firestore,
+  token: AiCallerToken,
+  now: number
+): Promise<boolean> {
+  if (!isTeacherShapedToken(token) || hasDeactivatedClaim(token)) return false;
+  const email = (token.email ?? '').trim().toLowerCase();
+  if (!DISTRICT_EMAIL.test(email)) return false;
+  return (
+    (await isDistrictStaffToken(db, token)) ||
+    (await isLiveAdmin(db, email, token)) ||
+    (await isNamedOnLiveSubShare(db, email, now))
+  );
+}
+
+export async function claimLunchSend(
+  db: Firestore,
+  uid: string,
+  now: number
+): Promise<boolean> {
+  const ref = db.collection(LUNCH_SENDS_COLLECTION).doc(uid);
+  return db.runTransaction(async (tx) => {
+    const raw: unknown = (await tx.get(ref)).get('at');
+    const recent = (Array.isArray(raw) ? raw : []).filter(
+      (t): t is number =>
+        typeof t === 'number' && t > now - LUNCH_SEND_WINDOW_MS && t <= now
+    );
+    if (recent.length >= LUNCH_SENDS_PER_WINDOW) return false;
+    tx.set(ref, { at: [...recent, now], updatedAt: now });
+    return true;
+  });
+}
+
 const postToAppsScript: SubmitDeps['post'] = async (url, body) => {
   const res = await fetch(url, {
     method: 'POST',
@@ -146,17 +207,18 @@ export const submitLunchCountV1 = onCall(
         'Sign in to send a lunch report.'
       );
     const db = admin.firestore();
-    const token = request.auth.token;
-    const allowed =
-      isTeacherShapedToken(token) &&
-      !hasDeactivatedClaim(token) &&
-      DISTRICT_EMAIL.test((token.email ?? '').trim().toLowerCase());
-    if (!allowed)
+    const now = Date.now();
+    if (!(await isLunchCountSender(db, request.auth.token, now)))
       throw new HttpsError(
         'permission-denied',
         'Sign in with your school Google account to send a lunch report.'
       );
     const report = parseLunchReport(request.data);
+    if (!(await claimLunchSend(db, request.auth.uid, now)))
+      throw new HttpsError(
+        'resource-exhausted',
+        'Too many lunch reports from this account. Try again later.'
+      );
     return submitLunchReport(report, {
       readConfig: async () => {
         const snap = await db.doc('feature_permissions/lunchCount').get();

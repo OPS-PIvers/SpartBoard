@@ -59,14 +59,12 @@ async function callerOf(
   if (!(await isDistrictStaffToken(db, request.auth.token)))
     throw new HttpsError('permission-denied', 'Staff account required.');
   const email = String(request.auth.token.email).trim().toLowerCase();
-  const name: unknown = request.auth.token.name;
+  const { staffNameForUid } = await import('../staffName');
+  const name = await staffNameForUid(db, admin.auth(), request.auth.uid);
   return {
     uid: request.auth.uid,
     email,
-    name:
-      typeof name === 'string' && name.trim()
-        ? name.trim().slice(0, 80)
-        : email.split('@')[0],
+    name: [...(name || email.split('@')[0])].slice(0, 80).join(''),
   };
 }
 

@@ -6,6 +6,8 @@ import {
   isSiteWideAdmin,
   isStrictSuperAdmin,
   isSuperAdminRoleId,
+  isVerifiedSiteSuperAdmin,
+  verifiedTokenEmailLower,
 } from './authz';
 import { makeStubFirestore } from './testing/stubFirestore';
 
@@ -190,5 +192,53 @@ describe('isLiveCaller and isLiveAdmin', () => {
     expect(await isLiveAdmin(db, 'live@x.org', { email: 'live@x.org' })).toBe(
       true
     );
+  });
+});
+
+describe('isVerifiedSiteSuperAdmin', () => {
+  const db = makeStubFirestore({
+    'admins/boss@x.org': { roleId: 'super_admin' },
+  }).db as never;
+
+  it('reads the email only when the token says it is verified', () => {
+    expect(
+      verifiedTokenEmailLower({ email: ' Boss@x.org ', email_verified: true })
+    ).toBe('boss@x.org');
+    expect(verifiedTokenEmailLower({ email: 'boss@x.org' })).toBe('');
+    expect(
+      verifiedTokenEmailLower({ email: 'boss@x.org', email_verified: 'true' })
+    ).toBe('');
+    expect(verifiedTokenEmailLower(null)).toBe('');
+  });
+
+  it('admits a verified site admin and refuses an unverified or deactivated one', async () => {
+    expect(
+      await isVerifiedSiteSuperAdmin(db, {
+        email: 'Boss@x.org',
+        email_verified: true,
+      })
+    ).toBe(true);
+    expect(
+      await isVerifiedSiteSuperAdmin(db, {
+        email: 'boss@x.org',
+        email_verified: false,
+      })
+    ).toBe(false);
+    expect(await isVerifiedSiteSuperAdmin(db, { email: 'boss@x.org' })).toBe(
+      false
+    );
+    expect(
+      await isVerifiedSiteSuperAdmin(db, {
+        email: 'boss@x.org',
+        email_verified: true,
+        deactivated: true,
+      })
+    ).toBe(false);
+    expect(
+      await isVerifiedSiteSuperAdmin(db, {
+        email: 'other@x.org',
+        email_verified: true,
+      })
+    ).toBe(false);
   });
 });
