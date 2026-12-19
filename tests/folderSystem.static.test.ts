@@ -3,7 +3,6 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'fs';
 import { resolve, dirname, relative, join } from 'path';
 import { fileURLToPath } from 'url';
 
-// Board collections and library folders share one folder system; this fails when a copy of one of its pieces comes back.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const walk = (dir: string): string[] =>

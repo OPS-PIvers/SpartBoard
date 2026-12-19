@@ -14,11 +14,9 @@ import { getPlcMembers } from '@/utils/plc';
 
 export interface ShareHeader {
   title: string;
-  /** Rule-enforced equal to the creator's uid, so trustworthy. */
   originalAuthor: string;
 }
 
-/** Reads only the title and author of a share doc for the import confirmation. */
 export async function peekShareHeader(
   collectionName: string,
   shareId: string
@@ -41,7 +39,6 @@ export interface OrgSharer {
   email: string;
 }
 
-/** Org staff member whose server-linked uid matches; email is the rule-pinned doc id. */
 export async function lookupOrgSharer(
   orgId: string,
   uid: string
@@ -62,7 +59,6 @@ export async function lookupOrgSharer(
   return { name: name.length > 0 ? name : d.id, email: d.id };
 }
 
-/** Resolves the sharer from org staff records or the importer's PLC rosters; never from the share doc. */
 export function describeSharer(
   authorUid: string,
   currentUid: string,

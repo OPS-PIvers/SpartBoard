@@ -5,7 +5,6 @@ export interface Size {
   h: number;
 }
 
-// Callback-ref measuring, so nothing reads a ref during render.
 export function useMeasured<T extends HTMLElement>(): [
   (el: T | null) => void,
   Size,

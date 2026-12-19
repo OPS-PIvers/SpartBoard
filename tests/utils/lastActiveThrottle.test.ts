@@ -6,15 +6,6 @@ import {
   LAST_ACTIVE_THROTTLE_MS,
 } from '@/utils/lastActiveThrottle';
 
-/**
- * Throttles the per-member `lastActive` self-write to once per hour per
- * browser. `canWriteLastActive` is a read-only "is a write due?" check;
- * `stampLastActive` records a successful write. Both take an injectable
- * `storage` so they can be exercised with an in-memory mock rather than
- * the real localStorage.
- */
-
-// Minimal in-memory Storage stand-in for the injectable `storage` argument.
 function makeStore(initial: Record<string, string> = {}): Storage {
   const map = new Map<string, string>(Object.entries(initial));
   return {
@@ -46,7 +37,6 @@ describe('lastActiveThrottle', () => {
     expect(lastActiveStorageKey(UID, ORG)).toBe(
       'spart:lastActive:user-1:org-1'
     );
-    // Different (uid, orgId) tuples never collide.
     expect(lastActiveStorageKey('a', 'b')).not.toBe(
       lastActiveStorageKey('a', 'c')
     );
@@ -61,7 +51,6 @@ describe('lastActiveThrottle', () => {
     it('returns false within the throttle window', () => {
       const now = 1_000_000_000_000;
       const store = makeStore({ [KEY]: new Date(now).toISOString() });
-      // 59 minutes later — still inside the 1h window.
       expect(canWriteLastActive(UID, ORG, now + 59 * 60 * 1000, store)).toBe(
         false
       );
@@ -70,7 +59,6 @@ describe('lastActiveThrottle', () => {
     it('returns true once the throttle window has elapsed', () => {
       const now = 1_000_000_000_000;
       const store = makeStore({ [KEY]: new Date(now).toISOString() });
-      // Exactly one hour later — write is due again (>= comparison).
       expect(canWriteLastActive(UID, ORG, now + 60 * 60 * 1000, store)).toBe(
         true
       );
@@ -101,7 +89,6 @@ describe('lastActiveThrottle', () => {
       const store = makeStore();
       stampLastActive(UID, ORG, now, store);
       expect(store.getItem(KEY)).toBe(new Date(now).toISOString());
-      // The just-stamped value blocks an immediate re-write.
       expect(canWriteLastActive(UID, ORG, now, store)).toBe(false);
     });
 
@@ -141,8 +128,6 @@ describe('lastActiveThrottle', () => {
   });
 
   it('falls back to real localStorage when storage arg is omitted', () => {
-    // When `storage` is undefined, the helper resolves to the ambient
-    // localStorage (jsdom provides one). Exercise that default path.
     const spy = vi.spyOn(Storage.prototype, 'getItem');
     canWriteLastActive(UID, ORG, Date.now());
     expect(spy).toHaveBeenCalledWith(KEY);

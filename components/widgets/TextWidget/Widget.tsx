@@ -36,11 +36,7 @@ import {
 } from '@/components/common/links/noteLinks';
 import { useOpenLinkTarget } from '@/components/common/links/useOpenLinkTarget';
 
-/** Gap (px) between the toolbar and the widget edge. */
 const TOOLBAR_GAP = 8;
-/** Minimum space above the widget (px) needed to show the toolbar above it.
- *  Roughly toolbar height (~36px) + gap. When less space is available the
- *  toolbar flips below the widget instead. */
 const TOOLBAR_FLIP_THRESHOLD = 50;
 
 const endOfEditor = (editor: HTMLElement): Range => {
@@ -55,7 +51,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const isSelected = useIsWidgetSelected(widget.id);
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const globalStyle = useGlobalStyle();
-  // Drawer users set note color and vertical alignment in the Style tab (D27).
   const drawerOwnsNoteStyle = useSettingsDrawerEnabled();
   const { showPrompt } = useDialog();
   const linksOn = useLinksEnabled();
@@ -84,8 +79,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const isEditingRef = useRef(false);
   const lastExternalContent = useRef(content);
   const didInit = useRef(false);
-  // When true, handleInput skips saving — used by toolbar font-size operations
-  // that mutate the DOM in multiple steps (execCommand + span replacement).
   const suppressInputRef = useRef(false);
   const [toolbarPos, setToolbarPos] = useState<{
     top: number;
@@ -94,11 +87,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     height: number;
   } | null>(null);
 
-  // Track container position so the portal toolbar can be placed above the widget.
-  // Uses a lightweight RAF loop while selected to stay in sync during drag/resize.
-  // Also broadcasts a `widget-toolbar-reservation` event so the containing
-  // DraggableWindow can place its own tool menu on the opposite side instead
-  // of overlapping on top of the formatting toolbar.
   useEffect(() => {
     if (!isSelected || !containerRef.current) {
       return;
@@ -161,19 +149,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
   }, [isSelected, widget.id]);
 
-  // On first render, set initial content. On subsequent renders, sync external
-  // content changes into the DOM only when not actively editing and only when
-  // the content actually changed externally (e.g. template applied). After
-  // either path, normalize so every line is a block element — without that,
-  // drag-selection across mixed bare-text/<div>/<br> content terminates at
-  // the first paragraph boundary.
-  //
-  // We don't set `defaultParagraphSeparator`: it's deprecated and applies
-  // document-wide (would leak into other contentEditables like the quiz
-  // response editor). Chrome already defaults to <div> on Enter; if a
-  // Firefox user types with <br> separators, normalization on next mount or
-  // external sync corrects the structure. `normalizeEditorBlocks` is a
-  // no-op when nothing needs wrapping, so it's safe to run on every sync.
   useEffect(() => {
     if (!editorRef.current) return;
     if (!didInit.current) {
@@ -189,14 +164,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
   }, [content]);
 
-  // Install the drag-select enhancer once the editor is mounted.
-  // Chrome's default drag-selection inside contenteditable anchors to
-  // the clicked text node and refuses to extend across block
-  // boundaries — clicking the first character of paragraph 1 and
-  // dragging through paragraph 3 only selects paragraph 1. The
-  // enhancer overrides extension on every mousemove using
-  // `caretPositionFromPoint` so the selection always reaches the
-  // pointer's actual position.
   useEffect(() => {
     if (!editorRef.current) return undefined;
     return installDragSelectEnhancer(editorRef.current);
@@ -207,17 +174,14 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const handleFocus = useCallback(() => {
     isEditingRef.current = true;
     setSelectedWidgetId(widget.id);
-    // Clear placeholder content when user focuses
     if (editorRef.current && isPlaceholder) {
       editorRef.current.innerHTML = '';
     }
   }, [isPlaceholder, setSelectedWidgetId, widget.id]);
 
-  /** Normalize browser empty-editor markup (<br>, <div><br></div>) to '' */
   const readEditorContent = useCallback((): string => {
     if (!editorRef.current) return '';
     const html = editorRef.current.innerHTML;
-    // Browsers leave <br> or <div><br></div> when content is fully deleted
     const stripped = html
       .replace(/<br\s*\/?>/gi, '')
       .replace(/<div>\s*<\/div>/gi, '')
@@ -228,7 +192,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const handleBlur = useCallback(() => {
     isEditingRef.current = false;
     const content = readEditorContent();
-    // Update the ref so the useEffect doesn't re-apply the same content
     lastExternalContent.current = content;
     updateWidget(widget.id, {
       config: {
@@ -239,22 +202,10 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   }, [widget.id, config, updateWidget, readEditorContent]);
 
   const handleInput = useCallback(() => {
-    // Skip save when the toolbar is performing a multi-step DOM mutation
-    // (e.g. execCommand + span replacement for font-size changes).
     if (suppressInputRef.current) return;
-    // Re-normalize the live editor structure so drag-selection and list
-    // commands keep working as the user edits. Chrome leaves the FIRST line
-    // as a bare text node and only wraps subsequent Enter-separated lines in
-    // <div> blocks — that mixed `text<div>line</div>` shape collapses drag
-    // selections at the paragraph boundary and makes `insertUnorderedList`/
-    // `insertOrderedList` apply to only one line instead of the visible
-    // paragraph the cursor sits in. The helper is a fast no-op for already-
-    // uniform structures, and only moves nodes (never clones), so live Range
-    // references — including the caret — survive per the DOM spec.
     if (editorRef.current && needsBlockNormalization(editorRef.current)) {
       normalizeEditorBlocks(editorRef.current);
     }
-    // Save on every input for immediate persistence (debounced by DashboardContext)
     const content = readEditorContent();
     lastExternalContent.current = content;
     updateWidget(widget.id, {
@@ -265,7 +216,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     });
   }, [widget.id, config, updateWidget, readEditorContent]);
 
-  /** Called by the toolbar after completing multi-step DOM operations. */
   const saveEditorContent = useCallback(() => {
     const content = readEditorContent();
     lastExternalContent.current = content;
@@ -306,7 +256,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setLinkSpot(null);
   };
 
-  // A click on a link opens it; Ctrl+K or the toolbar edits it.
   const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!linksOn || !(e.target instanceof Element)) return;
     const anchor = e.target.closest('a');
@@ -318,7 +267,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const handleKeyDown = useCallback(
     async (e: React.KeyboardEvent) => {
-      // Control+K for hyperlinking
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
         if (linksOn) {
@@ -331,21 +279,11 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         if (url) {
           document.execCommand('styleWithCSS', false, 'true');
           document.execCommand('createLink', false, url);
-          // Trigger input to save changes
           handleInput();
         }
         return;
       }
 
-      // Ctrl/Cmd+Shift+8 → bulleted list, Ctrl/Cmd+Shift+7 → numbered list.
-      // Matches Google Docs / Word conventions; pairs the toolbar's new
-      // top-level Lists buttons with keyboard parity to B/I/U/K.
-      //
-      // Routed through our custom `toggleList` rather than
-      // `execCommand('insertUnorderedList' | 'insertOrderedList')`.
-      // Chrome's execCommand only formats the cursor's paragraph when
-      // the selection spans multiple blocks; toggleList mutates the DOM
-      // directly and handles any selection shape.
       if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
         const listTag: 'ul' | 'ol' | null =
           e.key === '8' || e.code === 'Digit8'
@@ -379,23 +317,9 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 ref={toolbarPortalRef}
                 data-click-outside-ignore="true"
                 data-widget-portal=""
-                // The toolbar lives in a portal but React events still bubble
-                // through the component tree to the DraggableWindow ancestor,
-                // whose `handlePointerDown` calls `.focus()` on the widget
-                // chrome whenever the pointerdown target isn't inside a
-                // contentEditable. That focus shift pulls focus out of the
-                // editor mid-click, fires `onBlur`, and drops the live
-                // selection — execCommand calls (bold/italic, lists,
-                // foreColor) then run against a collapsed/stale selection and
-                // appear to do nothing. Stopping pointerdown propagation here
-                // keeps the editor focused while the toolbar's own
-                // `onMouseDown preventDefault` handlers (on the buttons)
-                // still prevent the click from changing focus to the button.
                 onPointerDown={(e) => e.stopPropagation()}
                 style={{
                   position: 'fixed',
-                  // Position above the widget; if not enough space, show below.
-                  // TOOLBAR_FLIP_THRESHOLD ≈ toolbar height (~36px) + gap (8px).
                   top:
                     toolbarPos.top > TOOLBAR_FLIP_THRESHOLD
                       ? toolbarPos.top
@@ -482,11 +406,6 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     lineHeight: 1.5,
                   }}
                   data-placeholder={PLACEHOLDER_TEXT}
-                  // Substitute / view-only boards lock the editor so subs and
-                  // viewers cannot type, paste, or delete content. The chrome
-                  // is already locked by DraggableWindow, but contentEditable
-                  // is a per-widget concern — `isActiveBoardReadOnly` is the
-                  // single source of truth.
                   contentEditable={!isActiveBoardReadOnly}
                   suppressContentEditableWarning
                   onFocus={handleFocus}

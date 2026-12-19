@@ -1,17 +1,3 @@
-// Unit coverage for the synced-quiz version-history logic (PRD §5.1 / §3.10,
-// Decision 5.1) layered into `useSyncedQuizGroups`. Proves the four behaviors
-// the acceptance criteria pin:
-//   1. Publishing writes a PRE-edit snapshot of the canonical content into
-//      `versions/{baseVersion}` (fire-and-forget, after the canonical commit).
-//   2. The `versions` subcollection is pruned to the newest
-//      `VERSION_HISTORY_LIMIT` (10).
-//   3. `listSyncedVersions` returns the history newest-first.
-//   4. `restoreSyncedVersion` re-publishes a snapshot's content via the normal
-//      version-precondition publish path, bumping `version`.
-//
-// Firestore is mocked with a tiny stateful in-memory store so the publish →
-// snapshot → prune → list → restore chain runs end-to-end without an emulator.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import {
@@ -27,12 +13,6 @@ import type { SyncedQuizGroup, SyncedQuizVersionSnapshot } from '@/types';
 vi.mock('firebase/firestore');
 vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
-
-// ---------------------------------------------------------------------------
-// In-memory Firestore store. Docs are keyed by their slash path; refs carry
-// both their path and the trailing id so collection/query/getDocs can
-// reconstruct membership and `data()` reads.
-// ---------------------------------------------------------------------------
 
 interface FakeRef {
   path: string;
@@ -61,10 +41,7 @@ function seedGroup(overrides: Partial<SyncedQuizGroup> = {}): void {
   store.set(GROUP_PATH, group as unknown as Record<string, unknown>);
 }
 
-/** Flush queued microtasks so the fire-and-forget snapshot write settles. */
 async function flush(): Promise<void> {
-  // Two awaits clear the chained `void writeQuizVersionSnapshot(...)` promise
-  // and its inner setDoc → pruneQuizVersions continuation.
   await Promise.resolve();
   await Promise.resolve();
   await Promise.resolve();
@@ -97,8 +74,6 @@ beforeEach(() => {
     return { path, id: segments[segments.length - 1] };
   });
 
-  // query/orderBy just thread the collection ref through with the requested
-  // sort direction so getDocs can order the in-memory results.
   const orderBy = firestore.orderBy as unknown as ReturnType<typeof vi.fn>;
   orderBy.mockImplementation((field: string, dir: 'asc' | 'desc' = 'asc') => ({
     field,
@@ -204,13 +179,10 @@ describe('publishSyncedQuiz — version snapshots', () => {
     });
     await flush();
 
-    // Canonical advanced to 2.
     expect(result.version).toBe(2);
     expect(canonicalGroup().version).toBe(2);
     expect(canonicalGroup().title).toBe('Edited Title');
 
-    // A snapshot of the PRE-edit (version 1, "Original Title") content exists,
-    // keyed by the base version.
     const snapshots = versionDocs();
     expect(snapshots).toHaveLength(1);
     expect(snapshots[0].id).toBe('1');
@@ -236,8 +208,6 @@ describe('publishSyncedQuiz — version snapshots', () => {
   it('prunes the versions subcollection to the newest VERSION_HISTORY_LIMIT', async () => {
     seedGroup({ version: 1, title: 'v1' });
 
-    // Publish enough times to exceed the cap. Each publish snapshots the
-    // pre-edit version, so N publishes from v1 produce snapshots 1..N.
     const PUBLISHES = VERSION_HISTORY_LIMIT + 3;
     for (let i = 0; i < PUBLISHES; i++) {
       const current = canonicalGroup().version;
@@ -253,7 +223,6 @@ describe('publishSyncedQuiz — version snapshots', () => {
     const snapshots = versionDocs();
     expect(snapshots).toHaveLength(VERSION_HISTORY_LIMIT);
 
-    // The oldest snapshots (1, 2, 3) were pruned; the newest 10 remain.
     const keptVersions = snapshots
       .map((s) => s.snap.version)
       .sort((a, b) => a - b);
@@ -285,7 +254,6 @@ describe('restoreSyncedVersion', () => {
   it('re-publishes a snapshot content bumping version', async () => {
     seedGroup({ version: 1, title: 'Original Title' });
 
-    // Edit once → snapshot of v1 ("Original Title") archived, canonical now v2.
     await publishSyncedQuiz(GROUP_ID, {
       title: 'Edited Title',
       questions: [],
@@ -295,14 +263,12 @@ describe('restoreSyncedVersion', () => {
     await flush();
     expect(canonicalGroup().version).toBe(2);
 
-    // Restore the archived v1 content → republished as v3.
     const restored = await restoreSyncedVersion(GROUP_ID, 1, UID);
     await flush();
 
     expect(restored.version).toBe(3);
     const canonical = canonicalGroup();
     expect(canonical.version).toBe(3);
-    // Content was restored to the snapshot's title.
     expect(canonical.title).toBe('Original Title');
     expect(canonical.updatedBy).toBe(UID);
   });

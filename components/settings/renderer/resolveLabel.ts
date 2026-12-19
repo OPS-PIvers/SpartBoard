@@ -3,7 +3,6 @@ import type { TranslateFn } from '@/components/settings/schema/types';
 
 const MISSING = ' __missing__';
 
-/** Resolves a bare leaf key: widgetSettings.<type>.<leaf>, then widgetSettings.common.<leaf>. */
 export function resolveLabel(
   t: TranslateFn,
   widgetType: WidgetType,

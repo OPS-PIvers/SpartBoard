@@ -1,4 +1,3 @@
-// Who a District library item reaches: everyone, buildings, grades or named staff (QUIZ_MCA_PRACTICE.md M27).
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';

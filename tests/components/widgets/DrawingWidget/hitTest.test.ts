@@ -148,15 +148,13 @@ describe('hitTestObject', () => {
 
   it('ellipse: hits center, misses corner of bbox', () => {
     const e = ellipse({ x: 0, y: 0, w: 100, h: 50 });
-    expect(hitTestObject(e, { x: 50, y: 25 })).toBe(true); // center
-    // bbox corner is OUTSIDE the inscribed ellipse — refinement check
+    expect(hitTestObject(e, { x: 50, y: 25 })).toBe(true);
     expect(hitTestObject(e, { x: 1, y: 1 })).toBe(false);
   });
 
   it('line: hits within stroke tolerance, misses outside', () => {
     const l = line({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 4 });
     expect(hitTestObject(l, { x: 50, y: 1 })).toBe(true);
-    // 4 / 2 + 4 padding = 6px tolerance — y=10 must miss.
     expect(hitTestObject(l, { x: 50, y: 10 })).toBe(false);
   });
 
@@ -231,7 +229,6 @@ describe('getHandlePositions', () => {
 describe('hitTestHandle', () => {
   it('returns the corner handle when the pointer is over it', () => {
     const r = rect({ x: 0, y: 0, w: 100, h: 50 });
-    // At scale=1, half-side ~7.5px around each handle center.
     expect(hitTestHandle(r, { x: 0, y: 0 }, 1)).toBe('nw');
     expect(hitTestHandle(r, { x: 100, y: 50 }, 1)).toBe('se');
   });
@@ -248,9 +245,6 @@ describe('hitTestHandle', () => {
   });
 
   it('hit-region scales with the canvas-to-CSS ratio (smaller scale = larger region)', () => {
-    // At scale=0.5 (canvas is rendered at twice its internal size on screen),
-    // the half-side grows from ~7.5 to ~15. A pointer 12px off the NW corner
-    // is OUT of range at scale=1 but IN range at scale=0.5.
     const r = rect({ x: 0, y: 0, w: 100, h: 50 });
     expect(hitTestHandle(r, { x: 12, y: 12 }, 1)).toBeNull();
     expect(hitTestHandle(r, { x: 12, y: 12 }, 0.5)).toBe('nw');
@@ -290,10 +284,6 @@ describe('rotation helpers', () => {
 
 describe('hitTestObject with rotation', () => {
   it('rotated rect: a point inside the visual rotated shape hits even when outside the unrotated AABB', () => {
-    // Rotate a 100×50 rect at (0,0) by 90° around its center (50, 25). After
-    // rotation, the rect's footprint is roughly the region around the same
-    // center but with width and height swapped. A point at (25, -10) is
-    // OUTSIDE the unrotated bbox (y<0) but INSIDE the rotated shape.
     const r = rect({
       x: 0,
       y: 0,
@@ -302,14 +292,10 @@ describe('hitTestObject with rotation', () => {
       rotation: Math.PI / 2,
     });
     expect(hitTestObject(r, { x: 25, y: -10 })).toBe(true);
-    // A point far outside both the unrotated AND the rotated bbox misses.
     expect(hitTestObject(r, { x: 200, y: 200 })).toBe(false);
   });
 
   it('rotated rect: a point inside the unrotated AABB but outside the rotated shape MISSES', () => {
-    // Rect rotated by 45° around its center. A corner of the unrotated bbox
-    // (e.g. (0,0) on a centered 100×100 rect at (-50,-50)) is OUTSIDE the
-    // rotated diamond shape's footprint at that exact point.
     const r = rect({
       x: -50,
       y: -50,
@@ -317,10 +303,7 @@ describe('hitTestObject with rotation', () => {
       h: 100,
       rotation: Math.PI / 4,
     });
-    // Pick a point that's inside the unrotated AABB corner but outside the
-    // 45°-rotated diamond's footprint.
     expect(hitTestObject(r, { x: -49, y: -49 })).toBe(false);
-    // And a point near the rotated tip IS inside.
     expect(hitTestObject(r, { x: 0, y: -70 })).toBe(true);
   });
 
@@ -332,10 +315,7 @@ describe('hitTestObject with rotation', () => {
       h: 20,
       rotation: Math.PI / 2, // 90° rotation around center (40, 10)
     });
-    // Center of bbox always hits regardless of rotation.
     expect(hitTestObject(t, { x: 40, y: 10 })).toBe(true);
-    // A point at (45, 50) is outside the unrotated 20-tall bbox but lands
-    // inside the rotated text's footprint.
     expect(hitTestObject(t, { x: 45, y: 35 })).toBe(true);
   });
 
@@ -347,10 +327,7 @@ describe('hitTestObject with rotation', () => {
       h: 50,
       rotation: Math.PI / 2,
     });
-    // Center always hits.
     expect(hitTestObject(e, { x: 50, y: 25 })).toBe(true);
-    // After 90° rotation the long axis is vertical — a point along that
-    // local y-axis lands inside.
     expect(hitTestObject(e, { x: 50, y: -20 })).toBe(true);
   });
 
@@ -363,11 +340,7 @@ describe('hitTestObject with rotation', () => {
       strokeWidth: 4,
       rotation: Math.PI / 2,
     });
-    // Hit-test must use endpoints directly. (50,1) on the unrotated segment
-    // is inside the stroke tolerance.
     expect(hitTestObject(l, { x: 50, y: 1 })).toBe(true);
-    // If rotation were applied, this point would be the rotated equivalent.
-    // It's NOT — so a point far from the original segment misses.
     expect(hitTestObject(l, { x: 50, y: 60 })).toBe(false);
   });
 });
@@ -378,9 +351,6 @@ describe('getHandlePositions with rotation', () => {
       { x: 0, y: 0, w: 100, h: 50 },
       Math.PI / 2
     );
-    // 90° CW rotation around center (50, 25) maps:
-    //   NW (0, 0) → (75, -25)
-    //   NE (100, 0) → (75, 75)
     expect(positions.nw.x).toBeCloseTo(75, 5);
     expect(positions.nw.y).toBeCloseTo(-25, 5);
     expect(positions.ne.x).toBeCloseTo(75, 5);
@@ -400,7 +370,6 @@ describe('getStrokedBoundingBox', () => {
     const out = getStrokedBoundingBox(
       rect({ x: 10, y: 20, w: 100, h: 50, strokeWidth: 20 })
     );
-    // strokeWidth=20 → pad=10 on each side
     expect(out).toEqual({ x: 0, y: 10, w: 120, h: 70 });
   });
 
@@ -408,7 +377,6 @@ describe('getStrokedBoundingBox', () => {
     const out = getStrokedBoundingBox(
       arrow({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 4 })
     );
-    // headLen = max(12, 12) = 12
     expect(out?.x).toBe(-12);
     expect(out?.y).toBe(-12);
     expect(out?.w).toBe(124);
@@ -421,8 +389,6 @@ describe('getStrokedBoundingBox', () => {
   });
 
   it('expands rotated-bbox AABB so the dirty region covers the on-screen footprint', () => {
-    // A 100×50 rect rotated 90° around its center has a rotated footprint
-    // wider on Y and narrower on X relative to the unrotated bbox.
     const out = getStrokedBoundingBox(
       rect({
         x: 0,
@@ -433,8 +399,6 @@ describe('getStrokedBoundingBox', () => {
         rotation: Math.PI / 2,
       })
     );
-    // After rotation around center (50, 25), corners land at
-    //   (75, -25), (75, 75), (25, 75), (25, -25). AABB → x:25, y:-25, w:50, h:100.
     expect(out?.x).toBeCloseTo(25, 5);
     expect(out?.y).toBeCloseTo(-25, 5);
     expect(out?.w).toBeCloseTo(50, 5);
@@ -492,7 +456,6 @@ describe('hitTestInk', () => {
   });
 
   it('arrow: the head counts as ink', () => {
-    // strokeWidth 6: head is 18 long, wings 9px off the shaft; shaft tolerance is 6.
     const a = arrow({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 6 });
     const bare = line({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 6 });
     expect(hitTestInk(a, { x: 86, y: 8 })).toBe(true);
@@ -565,7 +528,6 @@ describe('hitTestInk', () => {
       rotation: Math.PI,
     });
     const glyphs = measureTextObject(t);
-    // Rotated 180° around (100, 10): the glyphs now sit at the far right.
     expect(hitTestInk(t, { x: 200 - 2, y: 20 - 2 })).toBe(true);
     expect(hitTestInk(t, { x: 2, y: 2 })).toBe(false);
     expect(glyphs.w).toBeLessThan(100);
@@ -584,7 +546,6 @@ describe('hitTestInk', () => {
 
   it('rotated rect: outline follows the rotation', () => {
     const r = rect({ x: 0, y: 0, w: 100, h: 20, rotation: Math.PI / 2 });
-    // Rotated 90° around (50, 10): the long edges become vertical at x=40 and x=60.
     expect(hitTestInk(r, { x: 40, y: 10 })).toBe(true);
     expect(hitTestInk(r, { x: 50, y: 10 })).toBe(false);
     expect(hitTestInk(r, { x: 90, y: 10 })).toBe(false);

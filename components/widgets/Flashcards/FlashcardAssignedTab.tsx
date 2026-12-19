@@ -21,7 +21,6 @@ export interface FlashcardAssignedHandlers {
   onMonitor: (a: FlashcardAssignment) => void;
   onResults: (a: FlashcardAssignment) => void;
   onPublish: (a: FlashcardAssignment) => void;
-  /** The row's other menu items (Settings, scores, Delete). */
   menu: (a: FlashcardAssignment) => LibraryMenuAction[];
 }
 
@@ -30,9 +29,7 @@ interface FlashcardAssignedTabProps extends FlashcardAssignedHandlers {
   loading: boolean;
   rosters: ClassRoster[];
   lifecycle: FlashcardLifecycle;
-  /** Deletes without asking; resolves to how many failed. */
   onBulkDelete?: (assignments: FlashcardAssignment[]) => Promise<number>;
-  /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (
     assignments: FlashcardAssignment[]
   ) => void | Promise<boolean>;
@@ -50,7 +47,6 @@ const toResponses = (_a: FlashcardAssignment, docs: DocumentData[]) =>
     })
   );
 
-/** The Flashcards Assigned tab on the shared run tab (ASSIGNED_TAB.md slice 5). */
 export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
   assignments,
   loading,

@@ -11,7 +11,6 @@ import { Select } from '@/components/common/Select';
 type RosterMode = 'class' | 'custom';
 const MODES: ReadonlyArray<RosterMode> = ['class', 'custom'];
 
-// Auto/Custom roster-mode switch plus this widget's class picker.
 export const RosterPicker: React.FC<
   FieldProps<RosterPickerFieldSchema<string>>
 > = ({
@@ -89,7 +88,6 @@ export const RosterPicker: React.FC<
           disabled={disabled || rosters.length === 0}
           onChange={(next) => {
             if (!next) return;
-            // Class-only pickers drop an older typed list once a class is picked.
             widgetRoster.selectRoster(
               next,
               classOnly && value === 'custom'

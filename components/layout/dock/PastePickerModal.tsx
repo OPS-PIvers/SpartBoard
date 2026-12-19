@@ -12,12 +12,10 @@ interface PastePickerModalProps {
   closeTourId: TourAnchorId;
   onClose: () => void;
   globalStyle?: GlobalStyle;
-  /** Shown between the header and the choices, e.g. a preview of what was pasted. */
   preview?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** The shared "How should this be pasted?" dialog; each paste kind supplies its own choices. */
 export const PastePickerModal: React.FC<PastePickerModalProps> = ({
   subtitle,
   closeTourId,

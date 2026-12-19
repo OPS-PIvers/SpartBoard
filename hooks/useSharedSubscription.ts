@@ -2,12 +2,9 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 export type SharedUpdate<T> = (update: (prev: T) => T) => void;
 
-/** A module-level listener definition; one live subscription per (id, param) however many hooks read it. */
 export interface SharedSource<T> {
   id: string;
-  /** Returned while nothing has been received; must be a stable reference. */
   initial: T;
-  /** Opens the underlying listeners and returns their cleanup. */
   start: (param: string, update: SharedUpdate<T>) => () => void;
 }
 
@@ -48,7 +45,6 @@ function acquire<T>(
   };
 }
 
-/** Latest value of a live shared subscription, or undefined when nobody is listening. */
 export function readShared<T>(
   source: SharedSource<T>,
   param: string
@@ -57,7 +53,6 @@ export function readShared<T>(
     T | undefined;
 }
 
-/** Pushes an update into a live shared subscription; no-op when nobody is listening. */
 export function updateShared<T>(
   source: SharedSource<T>,
   param: string,
@@ -69,7 +64,6 @@ export function updateShared<T>(
   entry.listeners.forEach((l) => l());
 }
 
-/** Reads a shared subscription; `param: null` disables it and returns `source.initial`. */
 export function useSharedSubscription<T>(
   source: SharedSource<T>,
   param: string | null

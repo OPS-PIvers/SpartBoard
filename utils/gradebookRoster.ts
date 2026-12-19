@@ -4,31 +4,24 @@ import {
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
 
-/** One row of `getGradebookRosterV1`: a namespaced ref key and the student's stable uid. */
 export interface GradebookRosterEntry {
   refKey: string;
   studentUid: string;
 }
 
 export interface GradebookRosterJoin {
-  /** Drive `Student.id` → stable uid. */
   studentUidByStudentId: Map<string, string>;
-  /** Stable uid → the Drive roster student, for names. */
   studentByUid: Map<string, Student>;
-  /** Roster students the server did not map (no SSO identity, or no longer enrolled). */
   unmatchedStudentIds: string[];
-  /** Uids enrolled in the class but missing from the Drive roster file. */
   unrosteredUids: string[];
 }
 
-/** D8: only ClassLink and test-class rosters match work by a stable uid. */
 export function isGradebookRoster(
   roster: Pick<ClassRosterMeta, 'classlinkClassId' | 'testClassId'>
 ): boolean {
   return Boolean(roster.classlinkClassId) || Boolean(roster.testClassId);
 }
 
-/** Join the server's ref → uid rows onto the Drive roster students. */
 export function joinGradebookRoster(
   roster: Pick<ClassRoster, 'students' | 'testClassId'>,
   entries: readonly GradebookRosterEntry[]

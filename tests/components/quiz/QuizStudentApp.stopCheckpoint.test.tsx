@@ -1,4 +1,3 @@
-/** Stop checkpoints in the self-paced player (QUIZ_IMPORT_VERSIONS.md V20). */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -41,9 +40,6 @@ const {
       onAuthStateChanged: vi.fn(),
       signInWithPopup: vi.fn(),
       signOut: vi.fn(),
-      // QuizStudentApp awaits this before checking `currentUser` to avoid
-      // racing Firebase Auth's IndexedDB hydration. Tests control
-      // `currentUser` synchronously, so resolving immediately is correct.
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: null as MockUser | null,
     },
@@ -66,7 +62,6 @@ const {
   };
 });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
@@ -88,9 +83,6 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 
-// Stateful hook mock. Each call subscribes via `registerRefresher` so tests
-// can force a re-render after mutating `hookState.myResponse` — that's how we
-// simulate the SSO listener firing synchronously inside `submitAnswer`.
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => {
     const [, setTick] = React.useState(0);
@@ -197,7 +189,6 @@ function buildResponse(overrides: Partial<QuizResponse> = {}): QuizResponse {
   };
 }
 
-/** Synchronously append/overwrite an answer in `hookState.myResponse`. */
 function appendAnswer(questionId: string, answer: string): void {
   const prev = hookState.myResponse?.answers ?? [];
   hookState.myResponse = {
@@ -222,16 +213,11 @@ beforeEach(() => {
   });
   mockJoinQuizSession.mockResolvedValue('session-1');
 
-  // Default submit: write the answer into `hookState.myResponse` and force a
-  // re-render. When `raceMode=true` we trigger the re-render *before*
-  // resolving — that's the SSO listener-fast race.
   mockSubmitAnswer.mockImplementation(
     async (questionId: string, answer: string) => {
       if (hookState.raceMode) {
         appendAnswer(questionId, answer);
         triggerRefresh();
-        // Yield to the event loop so React commits the re-render before our
-        // caller's continuation (which calls setLocalIndex) runs.
         await new Promise((resolve) => setTimeout(resolve, 0));
       } else {
         appendAnswer(questionId, answer);

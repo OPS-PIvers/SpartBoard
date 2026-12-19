@@ -148,8 +148,6 @@ describe('NumberField', () => {
       min: 60,
       max: 300,
     };
-    // The renderer clamps and commits on every keystroke; the parent stores it,
-    // exactly as the live dashboard does, so a stale draft resync would show.
     const Harness: React.FC = () => {
       const [config, setConfig] = React.useState<Record<string, unknown>>({
         count: 96,

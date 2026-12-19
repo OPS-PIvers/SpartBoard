@@ -1,5 +1,3 @@
-/** Live view of `admin_settings/quiz_document_import`; the default (off) stands in until the doc exists. */
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -27,7 +25,6 @@ export function useQuizDocumentImportSettings(
             ? normalizeQuizDocumentImportSettings(snap.data())
             : DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS
         ),
-      // An unreadable doc must hide the feature, never strand it half-on.
       () => setSettings(DEFAULT_QUIZ_DOCUMENT_IMPORT_SETTINGS)
     );
   }, [enabled]);

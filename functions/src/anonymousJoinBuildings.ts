@@ -5,7 +5,6 @@ import {
 } from './buildingIds';
 import { loadTeacherBuildings } from './featureGrant';
 
-/** Server twin of `canShowJoinCode`'s building rule: each class's own building decides, and a class with none uses the teacher's buildings. Admins included. */
 export function joinCodesAllowedForClassBuildings(
   permissionBuildings: unknown,
   classBuildings: readonly (string | null)[],
@@ -21,7 +20,6 @@ export function joinCodesAllowedForClassBuildings(
   );
 }
 
-/** Each roster's bell-period building from the host's roster docs; a missing one counts as none. */
 export async function loadClassBuildingsServer(
   db: admin.firestore.Firestore,
   hostUid: string,
@@ -42,7 +40,6 @@ export async function loadClassBuildingsServer(
   });
 }
 
-/** The building half of the anonymous-join rule for a session aimed at these rosters. */
 export async function classBuildingsAllowJoinCodes(
   db: admin.firestore.Firestore,
   hostUid: string,

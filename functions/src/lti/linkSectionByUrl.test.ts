@@ -3,7 +3,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Staff is decided by an org member doc (districtStaff.ts); here any verified non-student token is staff.
 const districtStaffMock = vi.hoisted(() =>
   vi.fn(
     (
@@ -31,7 +30,6 @@ vi.mock('firebase-functions/v2/https', () => {
   return { onCall: (_o: unknown, handler: unknown) => handler, HttpsError };
 });
 
-// Dev has no ClassLink: tests flip this to blank the tenant URL.
 const classlink = { on: true };
 vi.mock('firebase-functions/params', () => ({
   defineSecret: (name: string) => ({
@@ -144,7 +142,6 @@ vi.mock('../verifiedClasses', () => ({
   loadAuthorizedTestClassIds: vi.fn(async () => allowedTest.ids),
 }));
 vi.mock('./nrps', () => ({ fetchNrpsMembership: fetchNrpsMembershipMock }));
-// ClassLink's answer for the caller; roster docs alone never prove a class is taught.
 const taught = vi.hoisted(() => ({
   ids: null as Set<string> | null,
   uncertain: false,
@@ -210,7 +207,6 @@ beforeEach(() => {
   taught.ids = null;
   taught.uncertain = false;
   taughtMock.mockClear();
-  // An org admin's test class with one of the section's learners.
   testMembershipMock.mockReset().mockResolvedValue({
     authorized: true,
     membership: new Map([

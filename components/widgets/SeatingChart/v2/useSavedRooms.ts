@@ -5,10 +5,8 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import type { SeatingEditor } from './useSeatingEditor';
 
-/** Most rooms a teacher can keep; older ones must be deleted first. */
 export const MAX_SAVED_ROOMS = 30;
 
-/** Rooms saved to the teacher's account, so any board or class can reuse them. */
 export function useSavedRooms(editor: SeatingEditor) {
   const { savedWidgetPresets, saveWidgetPreset } = useAuth();
   const { addToast } = useDashboard();
@@ -18,7 +16,6 @@ export function useSavedRooms(editor: SeatingEditor) {
       savedWidgetPresets['seating-chart'] as
         Partial<SeatingChartConfig> | undefined
     )?.savedRooms ?? [];
-  // Read after a dialog closes, so a save or delete made meanwhile is not lost.
   const roomsRef = useRef(rooms);
   useLayoutEffect(() => {
     roomsRef.current = rooms;

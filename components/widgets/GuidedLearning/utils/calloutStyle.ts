@@ -15,13 +15,10 @@ export const CALLOUT_WIDTH_PCT_MIN = 10;
 export const CALLOUT_WIDTH_PCT_MAX = 95;
 export const CALLOUT_SCALE_MIN = 0.75;
 export const CALLOUT_SCALE_MAX = 2;
-/** Box size bounds in image-%; wide enough for a portrait screenshot on a landscape stage. */
 export const CALLOUT_BOX_SIZE_MIN = 1;
 export const CALLOUT_BOX_SIZE_MAX = 500;
-/** Box top-left bounds in image-%; the render clamp keeps it on the visible stage. */
 export const CALLOUT_BOX_POS_MIN = -500;
 export const CALLOUT_BOX_POS_MAX = 500;
-/** Auto-fit body size range in px; wide enough that the author's box, not a limit, sets the size. */
 export const CALLOUT_TEXT_FLOOR_PX = 1;
 export const CALLOUT_TEXT_CAP_PX = 1000;
 export const CALLOUT_TITLE_RATIO = 1.2;
@@ -30,7 +27,6 @@ export const CALLOUT_TONES: readonly GuidedLearningCalloutTone[] = [
   'light',
   'accent',
 ];
-/** Text alignments in the order the toolbar button cycles through them. */
 export const CALLOUT_ALIGNS: readonly GuidedLearningCalloutAlign[] = [
   'left',
   'center',
@@ -42,7 +38,6 @@ type CalloutStyleFields = Pick<
   'calloutWidthPct' | 'calloutScale' | 'calloutTone' | 'calloutAlign'
 >;
 
-/** True when the step draws a tooltip or popover the style fields apply to. */
 export function stepHasCallout(
   step: Pick<GuidedLearningStep, 'interactionType' | 'showOverlay'>
 ): boolean {
@@ -88,7 +83,6 @@ export function clampCalloutBox(
   };
 }
 
-/** Import check: an absent box passes; a present one needs four in-range numbers. */
 export function isValidCalloutBox(box: unknown): boolean {
   if (box === undefined) return true;
   if (typeof box !== 'object' || box === null) return false;
@@ -101,7 +95,6 @@ export function isValidCalloutBox(box: unknown): boolean {
   );
 }
 
-/** Stored box clamped for rendering; undefined = automatic placement (G13). */
 export function calloutBoxOf(
   step: Pick<GuidedLearningStep, 'calloutBox'>
 ): GuidedLearningCalloutBox | undefined {
@@ -110,7 +103,6 @@ export function calloutBoxOf(
   return clampCalloutBox(b);
 }
 
-/** True when a callout step renders an explicit box, which needs schema v5. */
 export function stepUsesCalloutBox(
   step: Pick<
     GuidedLearningStep,
@@ -120,7 +112,6 @@ export function stepUsesCalloutBox(
   return stepHasCallout(step) && calloutBoxOf(step) !== undefined;
 }
 
-/** Box in container px, shifted (and capped) so it never leaves the visible stage (G12). */
 export function calloutBoxRectPx(
   box: GuidedLearningCalloutBox,
   toPx: (p: PctPoint) => { x: number; y: number },
@@ -138,7 +129,6 @@ export function calloutBoxRectPx(
   };
 }
 
-/** Stored width clamped for rendering; undefined = auto width. */
 export function calloutWidthPctOf(
   step: CalloutStyleFields
 ): number | undefined {
@@ -147,7 +137,6 @@ export function calloutWidthPctOf(
     : undefined;
 }
 
-/** Stored scale clamped for rendering; 1 when absent. */
 export function calloutScaleOf(step: CalloutStyleFields): number {
   return isNum(step.calloutScale) ? clampCalloutScale(step.calloutScale) : 1;
 }
@@ -164,7 +153,6 @@ export function calloutAlignOf(
   return isCalloutAlign(step.calloutAlign) ? step.calloutAlign : 'left';
 }
 
-/** True when a callout step renders any schema-v4 field; leftovers on other types and 'dark' don't count. */
 export function stepUsesCalloutStyle(
   step: CalloutStyleFields &
     Pick<GuidedLearningStep, 'interactionType' | 'showOverlay'>
@@ -178,7 +166,6 @@ export function stepUsesCalloutStyle(
   );
 }
 
-/** Import check: every present callout style field is in range. */
 export function isValidCalloutStyle(step: CalloutStyleFields): boolean {
   const {
     calloutWidthPct: w,
@@ -203,23 +190,17 @@ export function isValidCalloutStyle(step: CalloutStyleFields): boolean {
 }
 
 export interface CalloutToneStyle {
-  /** Tooltip card background, border and text colour. */
   tooltipCard: string;
-  /** Text popover card background, border and text colour. */
   popoverCard: string;
   title: string;
   body: string;
   closeButton: string;
-  /** Leader line and arrowhead colour, with a halo so it reads on any slide. */
   line: string;
   halo: string;
-  /** Studio toolbar swatch. */
   swatch: string;
-  /** i18n key for the swatch's name. */
   labelKey: string;
 }
 
-// Solid cards with the light-chrome shadow; Light matches the tour tip, and every tone keeps AA text contrast.
 export const CALLOUT_TONE_STYLES: Record<
   GuidedLearningCalloutTone,
   CalloutToneStyle

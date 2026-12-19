@@ -1,10 +1,7 @@
-// Default goal-coach rubric (docs/plans/shipped/TEAMS_REDESIGN.md T22); mirrored in functions/src/plcGoalCoachRubric.ts.
-
 import type { GoalCoachCriterion } from '@/types';
 
 export type { GoalCoachCriterion };
 
-/** Admin override lives at `admin_settings/team_type_defaults` in this field. */
 export const GOAL_COACH_RUBRIC_FIELD = 'goalCoachRubric';
 
 export const GOAL_COACH_MAX_CRITERIA = 10;
@@ -44,7 +41,6 @@ export const DEFAULT_GOAL_COACH_RUBRIC: readonly GoalCoachCriterion[] = [
 export interface GoalCoachDraft {
   title: string;
   measure?: string;
-  /** Practice wording; a routine-backed practice sends the routine's name. */
   practices?: string[];
 }
 

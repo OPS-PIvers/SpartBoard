@@ -23,7 +23,6 @@ export interface HarnessParams {
   state: HarnessState | null;
   selected: boolean;
   settingsOpen: boolean;
-  /** `alt` swaps in a non-default global style for the V5 theming check. */
   style: HarnessStyle | null;
 }
 

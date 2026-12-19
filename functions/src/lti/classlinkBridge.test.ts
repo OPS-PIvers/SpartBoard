@@ -1,14 +1,3 @@
-/**
- * Tests for the Schoology → ClassLink launch-time identity bridge.
- *
- * The bridge is what makes M17 per-student targeting/overrides reach a
- * Schoology-launched student: without it their uid is namespaced off the LTI
- * `sub` and never matches the ClassLink-keyed pointer doc. The invariants worth
- * pinning are (a) a match mints the SAME uid as ClassLink SSO, (b) a miss NEVER
- * throws — the student must still be able to take the assignment, and (c) the
- * sticky doc keeps a student's identity stable across a OneRoster blip.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- the Firestore doubles
    mirror the async Admin-SDK surface without awaiting anything. */
 
@@ -28,7 +17,6 @@ const CREDS = {
   clientSecret: 'cl-secret',
 };
 
-// ── Minimal Firestore doc-store standing in for the Admin SDK ───────────────
 const store = new Map<string, Record<string, unknown>>();
 
 const db = {
@@ -87,8 +75,6 @@ function input(overrides: Record<string, unknown> = {}) {
   };
 }
 
-// Wrapped so the spy's element type is inferred (a bare `ReturnType<typeof
-// vi.spyOn>` widens to `any` and trips no-unsafe-call on `.mockRejectedValue`).
 const spyOnFetchStudents = () =>
   vi.spyOn(classroomAddonNet, 'fetchClassStudents');
 let fetchSpy: ReturnType<typeof spyOnFetchStudents>;

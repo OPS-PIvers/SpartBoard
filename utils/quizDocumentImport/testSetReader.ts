@@ -1,4 +1,3 @@
-// A versioned AI read in the browser: each version mapped, its pictures cropped and compared (QUIZ_IMPORT_VERSIONS V4, V7).
 import { aiQuizToExtracted } from './aiReader';
 import {
   cropPdfFigures,
@@ -25,12 +24,10 @@ export const VERSION_PICTURES_SKIPPED =
 export interface TestSetReadOptions {
   fallbackTitle: string;
   multiAnswer?: boolean;
-  /** Absent for a Word file, which has no pages to crop. */
   cropper?: () => Promise<PdfCropperDeps>;
   decodePixels?: (blob: Blob) => Promise<Pixels | null>;
 }
 
-/** One version read either way, each question's figure boxes beside it. */
 export interface MappedVersion {
   label: string;
   title: string;
@@ -61,7 +58,6 @@ export async function readTestSet(
   return assembleTestSet(set, mapped, options);
 }
 
-/** Crops every version's pictures once and links the identical ones (V4). */
 export async function assembleTestSet(
   set: Omit<ExtractedTestSet, 'kind' | 'versions'>,
   mapped: readonly MappedVersion[],

@@ -26,7 +26,6 @@ const missing = (): never => {
   throw new Error('activity-missing');
 };
 
-/** A published module's activity Parts get their staff sessions from the author's Library (B11). */
 export function usePartSessions(): (module: LearningModule) => Promise<void> {
   const uid = useContext(AuthContext)?.user?.uid;
   const { quizzes, loadQuizData } = useQuiz(uid);

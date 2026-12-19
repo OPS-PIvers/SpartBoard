@@ -38,7 +38,6 @@ const base = buildPaperStubQuiz({
   })(),
 });
 
-// Question 3 is written: the stub builder's Written toggle (D17) makes it free response.
 const quiz: QuizData = {
   ...base,
   questions: base.questions.map((q, i) =>
@@ -238,7 +237,6 @@ describe('PaperImportModal with handwritten answers', () => {
     chooseFile();
     await reviewReady();
 
-    // Blank boxes are cropped and uploaded too (D22).
     expect(cropWritten).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(onUploadCrop).toHaveBeenCalledTimes(2));
     const paths = onUploadCrop.mock.calls.map(([p]) => p);

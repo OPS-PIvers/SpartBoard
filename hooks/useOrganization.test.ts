@@ -149,7 +149,6 @@ describe('useOrganization', () => {
     });
     expect(result.current.organization?.name).toBe('Orono P');
 
-    // An older snapshot doesn't pull the field back.
     act(() => emit({ ...mockOrg, name: 'Orono' }));
     expect(result.current.organization?.name).toBe('Orono P');
 

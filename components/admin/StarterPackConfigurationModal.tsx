@@ -156,7 +156,6 @@ const COLOR_OPTIONS = Object.entries(COLOR_MAP).map(([value]) => ({
   label: value.charAt(0).toUpperCase() + value.slice(1),
 }));
 
-// Widgets that shouldn't be added to starter packs individually
 const EXCLUDED_WIDGET_TYPES: WidgetType[] = ['starter-pack'];
 
 const ADDABLE_TOOLS = TOOLS.filter(
@@ -273,11 +272,6 @@ const SnapZonePicker: React.FC<SnapZonePickerProps> = ({
 export const StarterPackConfigurationModal: React.FC<
   StarterPackConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
-  // Relies on DashboardProvider being mounted in the tree. Today this modal is
-  // always rendered under AdminSettings → DashboardView, so the provider is
-  // present. If this modal is ever hosted from an admin-only route that does
-  // not mount DashboardProvider, useDashboard() will throw — mount the provider
-  // there or lift addToast to a provider that is always available.
   const { activeDashboard, addToast } = useDashboard();
   const { showConfirm } = useDialog();
 
@@ -286,18 +280,15 @@ export const StarterPackConfigurationModal: React.FC<
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // View: 'list' shows all packs, 'editor' shows the pack form
   const [view, setView] = useState<'list' | 'editor'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<PackFormData>(INITIAL_FORM);
 
-  // UI state for collapses/pickers
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showManualPositioning, setShowManualPositioning] = useState(false);
   const [showWidgetManualPositioning, setShowWidgetManualPositioning] =
     useState<Record<number, boolean>>({});
 
-  // Widget builder state
   const [newWidgetType, setNewWidgetType] = useState<WidgetType>(
     ADDABLE_TOOLS[0]?.type as WidgetType
   );
@@ -306,7 +297,6 @@ export const StarterPackConfigurationModal: React.FC<
   const [newWidgetW, setNewWidgetW] = useState(300);
   const [newWidgetH, setNewWidgetH] = useState(200);
 
-  // Snap layout picker state
   const [newWidgetSnapKey, setNewWidgetSnapKey] = useState<string | null>(null);
   const [snappingWidgetIndex, setSnappingWidgetIndex] = useState<number | null>(
     null
@@ -364,7 +354,6 @@ export const StarterPackConfigurationModal: React.FC<
       e.stopImmediatePropagation();
       void handleBack();
     };
-    // Use capture phase so Escape is intercepted before other global handlers
     window.addEventListener('keydown', onEscape, { capture: true });
     return () =>
       window.removeEventListener('keydown', onEscape, { capture: true });
@@ -397,7 +386,6 @@ export const StarterPackConfigurationModal: React.FC<
     return () => unsub();
   }, [isOpen]);
 
-  // When a widget type is selected, auto-fill defaults
   const handleWidgetTypeChange = useCallback((type: WidgetType) => {
     setNewWidgetType(type);
     const defaults = WIDGET_DEFAULTS[type];
@@ -650,7 +638,6 @@ export const StarterPackConfigurationModal: React.FC<
       footerClassName="px-6 py-4 flex items-center justify-between w-full"
     >
       {view === 'list' ? (
-        /* ── Pack List ── */
         <div className="p-6 space-y-6">
           {onSave && (
             <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4 mb-2">
@@ -809,7 +796,6 @@ export const StarterPackConfigurationModal: React.FC<
           )}
         </div>
       ) : (
-        /* ── Pack Editor ── */
         <div className="p-6 space-y-6">
           {/* Metadata */}
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">

@@ -58,7 +58,6 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
   const buildingId = useWidgetBuildingId(widget);
   const config = widget.config as SpecialistScheduleConfig;
 
-  // Fetch Global Configuration
   const globalConfig = useMemo(() => {
     const perm = featurePermissions.find(
       (p) => p.widgetType === 'specialist-schedule'
@@ -100,14 +99,13 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60000); // Update every minute
+    const id = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(id);
   }, []);
 
   const todayStr = useMemo(() => toDateStr(now), [now]);
-  const dayOfWeek = now.getDay(); // 0-6
+  const dayOfWeek = now.getDay();
 
-  // Determine the current Day Number and Label
   const { currentDayNumber, currentDayLabel, isSchoolDay } = useMemo(() => {
     const num = resolveRotationDayNumber(
       { cycleLength, rotationMode, startDate, schoolDays, blocks },
@@ -138,7 +136,6 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
     dayLabel,
   ]);
 
-  // Merge rotation items, daily items, and weekly items
   const currentItems = useMemo(
     () =>
       mergeSpecialistItems(
@@ -160,7 +157,6 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
 
       let end = parseTime(currentItems[i].endTime);
       if (end === -1) {
-        // Find next start
         let nextStart = -1;
         for (let j = 0; j < currentItems.length; j++) {
           const s = parseTime(currentItems[j].startTime);
@@ -199,21 +195,12 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
         return;
       }
 
-      // Place the new timer to the right of this widget. We pass both pixel
-      // and proportional overrides so the rect is self-consistent on the
-      // first render *and* on the next hydration tick — passing only pixel
-      // coords would cause addWidget to derive proportions against the
-      // 1920×1080 reference viewport, then hydration would translate those
-      // wrong proportions back through the current viewport and jump/resize
-      // the widget on top of this one.
       const timerDefaults = WIDGET_DEFAULTS['time-tool'];
       const timerRefW = timerDefaults.w ?? 420;
       const timerRefH = timerDefaults.h ?? 400;
       const pad = SNAP_LAYOUT_CONSTANTS.PADDING;
       const safeRefW = REFERENCE_VIEWPORT.w - 2 * pad;
       const safeRefH = REFERENCE_VIEWPORT.h - 2 * pad;
-      // Derive the current viewport's safe-board dims from this widget's own
-      // pixel ↔ proportion mapping; fall back to reference dims if missing.
       const wPropSafe =
         typeof widget.wProp === 'number' && widget.wProp > 0 ? widget.wProp : 0;
       const hPropSafe =
@@ -225,9 +212,6 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
       const newXProp = (widget.xProp ?? 0) + wPropSafe + 20 / safeCurW;
       const newYProp = widget.yProp ?? 0;
       const aspectRatio = timerRefW / timerRefH;
-      // Apply the same aspect-fit math hydration will use so the first render
-      // matches the post-hydration size (otherwise the widget mounts at the
-      // raw proportional rect and snaps smaller once aspect-fit kicks in).
       const fitted = computeWidgetPixelRect(
         {
           xProp: newXProp,
@@ -441,8 +425,6 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                       className="shrink-0 text-teal-400 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors ml-auto"
                       style={{
                         padding: 'min(4px, 1cqmin)',
-                        // Active rows render the absolutely-positioned "NOW" badge
-                        // in the top-right; shift the timer button left so it clears.
                         marginRight: isActive
                           ? 'min(48px, 11cqmin)'
                           : undefined,

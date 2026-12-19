@@ -1,5 +1,3 @@
-// D3 read-aloud controls: Read question, speed pill (D6), volume, Auto-read (D14).
-// The sticky chrome around them lives in StudentAccommodationBar (plan §4.6).
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';

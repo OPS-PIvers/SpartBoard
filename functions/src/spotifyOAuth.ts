@@ -1,24 +1,3 @@
-/**
- * Server-side Spotify OAuth Authorization-Code-with-PKCE flow.
- *
- * Mirrors the security model of `googleOAuth.ts`: the refresh_token is
- * AES-encrypted with an application-managed key and persisted at
- * `/users/{uid}/private/spotifyAuth`, where Firestore rules deny ALL client
- * access. Only the Admin SDK from this module reads or writes that path.
- *
- * Operations:
- * - `exchangeSpotifyAuthCode` — swap a one-time PKCE authorization code for
- *   access_token + refresh_token. Stores the encrypted refresh_token. Returns
- *   the access_token + expires_in so the client can use it immediately.
- * - `refreshSpotifyAccessToken` — exchange the stored refresh_token for a
- *   fresh access_token. On `invalid_grant` the stored token is dropped and
- *   the client gets `needs-consent` so it re-routes through the auth-code
- *   flow instead of looping.
- * - `revokeSpotifyAuth` — drop the stored refresh_token. Spotify has no
- *   public revoke endpoint, so this is local-only; the user can also
- *   manage app authorizations at spotify.com/account/apps.
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from './firebaseAdmin';
@@ -34,8 +13,6 @@ if (!admin.apps.length) {
 const SPOTIFY_TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token';
 const SPOTIFY_API_TIMEOUT_MS = 10_000;
 
-// Scopes the widget depends on. Partial-consent rejection at exchange time
-// keeps a half-granted token from being persisted only to fail at SDK init.
 const REQUIRED_SPOTIFY_SCOPES = [
   'streaming',
   'user-read-email',
@@ -166,7 +143,6 @@ function logInfo(scope: string, extra?: Record<string, unknown>) {
   console.info(`[spotifyOAuth.${scope}]`, extra ?? {});
 }
 
-/** HTTP Basic header for Spotify token endpoint (client_id:client_secret). */
 function basicAuthHeader(clientId: string, clientSecret: string): string {
   return (
     'Basic ' +
@@ -174,10 +150,6 @@ function basicAuthHeader(clientId: string, clientSecret: string): string {
   );
 }
 
-/**
- * Exchange a Spotify PKCE authorization code for tokens, then persist the
- * encrypted refresh_token.
- */
 export const exchangeSpotifyAuthCode = onCall(
   {
     secrets: [
@@ -281,14 +253,6 @@ export const exchangeSpotifyAuthCode = onCall(
   }
 );
 
-/**
- * Exchange the stored refresh_token for a fresh access_token.
- *
- * Spotify rotates refresh_tokens on every refresh call, so when a new one
- * comes back we re-encrypt and persist it. If Spotify omits the new
- * refresh_token (rare but documented) we keep the previous one — the old
- * one stays valid until explicitly revoked.
- */
 export const refreshSpotifyAccessToken = onCall(
   {
     secrets: [
@@ -360,11 +324,6 @@ export const refreshSpotifyAccessToken = onCall(
         throw transientError('Spotify refresh returned no access_token.');
       }
 
-      // Spotify rotates refresh_tokens — re-encrypt and persist if one came
-      // back. This is the load-bearing write: if Spotify rotated and we fail
-      // to persist, the OLD refresh_token is now invalid and the next refresh
-      // call will hit `invalid_grant` and force the teacher to re-consent.
-      // Retry the Firestore write a few times before giving up.
       if (res.data.refresh_token) {
         const reEncrypted = encryptRefreshToken(
           res.data.refresh_token,
@@ -388,12 +347,6 @@ export const refreshSpotifyAccessToken = onCall(
           }
         }
         if (persistErr) {
-          // All retries failed. We must NOT return the access_token as if
-          // everything is fine — the next call will fail with invalid_grant.
-          // Surface as transient so the client retries; if the Firestore
-          // outage clears, the next call grabs the still-valid refresh_token
-          // by way of the original stored ciphertext (Spotify allows brief
-          // overlap on rotation).
           logWarn(
             'refreshSpotifyAccessToken.persistRotatedExhausted',
             persistErr,
@@ -416,15 +369,6 @@ export const refreshSpotifyAccessToken = onCall(
       if (axios.isAxiosError(err)) {
         const spotifyErr = (err.response?.data as { error?: string })?.error;
         if (spotifyErr === 'invalid_grant') {
-          // Race-safe handling: another tab may have already rotated the
-          // refresh_token (T0 both tabs read R0; T1 tab A rotates to R1
-          // and writes; T2 tab B's refresh with R0 fails as invalid_grant).
-          // Two outcomes:
-          //  - ciphertext unchanged → token was revoked for real, delete & needs-consent
-          //  - ciphertext rotated   → another tab won the race, surface as
-          //                           transient so the client retries against
-          //                           the freshly-written token instead of
-          //                           forcing a needless re-consent
           let anotherTabRotated = false;
           await db
             .runTransaction(async (tx) => {
@@ -471,13 +415,6 @@ export const refreshSpotifyAccessToken = onCall(
   }
 );
 
-/**
- * Explicit disconnect — drops the stored refresh_token for this user.
- *
- * Spotify has no public per-app revoke endpoint (users must visit
- * spotify.com/account/apps to fully de-authorize), so this is local-only.
- * Idempotent: a missing doc is a no-op success.
- */
 export const revokeSpotifyAuth = onCall(async (req) => {
   await assertViewAsAllowed(req);
   const uid = requireAuthUid(req.auth?.uid);

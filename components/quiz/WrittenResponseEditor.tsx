@@ -1,20 +1,3 @@
-/**
- * Student-facing rich-text editor for `short` and `essay` quiz questions.
- *
- * Phase 1 keeps the editor intentionally minimal — a `contenteditable`
- * surface plus a small formatting toolbar — so we don't pay the bundle
- * cost of TipTap/ProseMirror until annotations actually need them
- * (Phase 2). All HTML in and out of the editor passes through the shared
- * `sanitizeQuizResponse` util to keep things safe and consistent with the
- * teacher's grading view (which uses the same profile).
- *
- * The editor is intentionally uncontrolled internally: writing to
- * `innerHTML` on every keystroke would blow away the caret. Instead, the
- * caller-provided `value` is used to seed the DOM only when the question
- * identity (`questionKey`) changes — pause/resume rehydration uses the
- * key prop to force a fresh editor instance.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
@@ -75,7 +58,6 @@ const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
 );
 
-/** Equations are single chips the student re-opens to edit, never typed inside. */
 function lockMathChips(root: HTMLElement): void {
   for (const el of Array.from(root.querySelectorAll(`span[${MATH_ATTR}]`))) {
     el.setAttribute('contenteditable', 'false');
@@ -83,64 +65,32 @@ function lockMathChips(root: HTMLElement): void {
 }
 
 interface WrittenResponseEditorProps {
-  /** Initial HTML content. Sanitized on render. */
   value: string;
-  /** Called with sanitized HTML on every edit. */
   onChange: (html: string) => void;
-  /** Optional placeholder displayed when the editor is empty. */
   placeholder?: string;
-  /** Optional lower word bound shown in the counter. 0/undefined = none. */
   minWords?: number;
-  /** Optional upper word bound shown in the counter. 0/undefined = none. */
   maxWords?: number;
-  /** When set, the counter reads as a hard requirement rather than advice. */
   enforceWordLimit?: boolean;
-  /** False turns off the browser's spelling and grammar underlines. */
   spellCheck?: boolean;
-  /** Disable editing (e.g. when the quiz is paused or submitted). */
   disabled?: boolean;
-  /**
-   * When true, copy / cut / paste are blocked inside the editor (test
-   * integrity). Paste is fully suppressed rather than stripped-to-plain-text,
-   * and copy/cut from the editor are prevented. Default false.
-   */
   blockClipboard?: boolean;
-  /**
-   * Stable identity for the current question. Changing this remounts the
-   * inner editor so a fresh `value` is loaded — used for cross-question
-   * navigation and pause/resume rehydration without manually managing the
-   * caret/selection.
-   */
   questionKey: string;
-  /**
-   * Render the editor on a LIGHT surface (async / self-paced quiz). Defaults
-   * to the dark teacher-paced treatment so existing call sites are unchanged.
-   */
   light?: boolean;
-  /** Shows the Insert equation button (quiz math keyboard). */
   mathEnabled?: boolean;
-  /** Writing (D8): decides each paste or drop; false blocks it. Absent keeps quiz behaviour. */
   allowInsert?: (
     text: string,
     via: 'paste' | 'drop' | 'drag-inside'
   ) => boolean;
-  /** Writing (D8): the text of each copy or cut from the editor, so pasting it back counts as a move. */
   onCopyText?: (text: string) => void;
-  /** Writing (D4): turns off the right-click menu, and with it the spelling suggestions. */
   blockContextMenu?: boolean;
-  /** Starting height in px; the student can still drag it taller. */
   minHeightPx?: number;
-  /** False keeps locked text at full contrast, for work shown read-only. */
   dimWhenDisabled?: boolean;
-  /** Speech to text: shows Dictate and lets dictated text in even when paste is blocked. */
   dictation?: EditorDictation;
   ref?: React.Ref<WrittenResponseEditorHandle>;
 }
 
 export interface WrittenResponseEditorHandle {
-  /** Inserts a passage quote at the student's last cursor spot, or at the end. */
   insertQuote: (quote: { stimulusId: string; text: string }) => void;
-  /** Adds the student's own earlier response at the end of the box. */
   appendResponse: (html: string) => void;
 }
 
@@ -148,7 +98,6 @@ const BLOCK_SELECTOR = 'p, li, div, blockquote';
 const ENGLISH_ONLY: readonly string[] = ['en'];
 const DICTATION_UNDO_DEPTH = 20;
 
-/** Where Tidy up stands for this box. */
 type TidyState =
   | { kind: 'idle' }
   | { kind: 'loading' }
@@ -158,8 +107,8 @@ type TidyState =
 
 const TIDY_IDLE: TidyState = { kind: 'idle' };
 
-const ESSAY_MIN_HEIGHT_PX = 352; // ~22rem — comfortable on a laptop
-const MAX_HEIGHT_PX_CAP = 900; // hard cap so the editor can't push the page
+const ESSAY_MIN_HEIGHT_PX = 352;
+const MAX_HEIGHT_PX_CAP = 900;
 const KEYBOARD_RESIZE_STEP_PX = 32;
 
 const WrittenResponseEditorInner: React.FC<
@@ -186,7 +135,6 @@ const WrittenResponseEditorInner: React.FC<
 }) => {
   const { t } = useTranslation();
   const editorRef = useRef<HTMLDivElement | null>(null);
-  // Open equation panel; `editing` when it changes the chip held in `editingChipRef`.
   const [mathDraft, setMathDraft] = useState<{
     editing: boolean;
     latex: string;
@@ -198,23 +146,14 @@ const WrittenResponseEditorInner: React.FC<
   const [wordCount, setWordCount] = useState(() => countWords(value));
   const [isEmpty, setIsEmpty] = useState(() => !value.trim());
 
-  // Student-controlled editor height. Starts at the per-question default;
-  // they can drag the bottom-right grip to enlarge it (or use ↑/↓ when the
-  // handle has keyboard focus). Resets on remount per question via the
-  // `questionKey` wrapper.
   const minHeight = minHeightPx ?? ESSAY_MIN_HEIGHT_PX;
-  // Set while a drag started inside the editor, so dropping it back is a move.
   const draggingInsideRef = useRef(false);
   const [heightPx, setHeightPx] = useState<number>(minHeight);
-  // Cap at the smaller of 70vh and MAX_HEIGHT_PX_CAP so very tall windows
-  // can't stretch the editor past a reasonable working size.
   const maxHeight = (): number => {
     if (typeof window === 'undefined') return MAX_HEIGHT_PX_CAP;
     return Math.min(MAX_HEIGHT_PX_CAP, Math.round(window.innerHeight * 0.7));
   };
 
-  // Pointer-drag resize. `pointer-events: none` on body during drag would
-  // be cleaner, but we only need to track the y delta and clamp.
   const dragStateRef = useRef<{ startY: number; startHeight: number } | null>(
     null
   );
@@ -241,10 +180,6 @@ const WrittenResponseEditorInner: React.FC<
       try {
         (e.currentTarget as Element).releasePointerCapture(e.pointerId);
       } catch (err) {
-        // `releasePointerCapture` throws `InvalidStateError` if the capture
-        // was already released (e.g. by `pointercancel` firing before
-        // `pointerup`). Anything else is unexpected — surface it instead
-        // of swallowing the whole class of DOM errors silently.
         if (!(
           err instanceof DOMException && err.name === 'InvalidStateError'
         )) {
@@ -267,12 +202,6 @@ const WrittenResponseEditorInner: React.FC<
     }
   };
 
-  // If the student shrinks the browser window after dragging the editor
-  // taller than the new max, the stored height stays stale until the next
-  // interaction — leaving the editor visibly taller than 70vh allows.
-  // Re-clamp on viewport resize so the cap stays honest. Floored at
-  // `minHeight` because a viewport smaller than the editor's minimum is
-  // a worse problem than ignoring this clamp.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onResize = () => {
@@ -282,30 +211,11 @@ const WrittenResponseEditorInner: React.FC<
     return () => window.removeEventListener('resize', onResize);
   }, [minHeight]);
 
-  // Install the drag-select enhancer once the editor is mounted.
-  // Chrome's default drag-selection inside contenteditable anchors to
-  // the clicked text node and refuses to extend across block
-  // boundaries — clicking the first character of paragraph 1 and
-  // dragging through paragraph 3 only selects paragraph 1. The
-  // enhancer overrides extension on every mousemove using
-  // `caretPositionFromPoint` so the selection always reaches the
-  // pointer's actual position.
   useEffect(() => {
     if (!editorRef.current) return undefined;
     return installDragSelectEnhancer(editorRef.current);
   }, []);
 
-  // Seed innerHTML once on mount. Subsequent edits are driven by the
-  // contenteditable element itself — re-writing innerHTML on every value
-  // change would reset the caret on every keystroke.
-  //
-  // After seeding, normalize the block structure to uniform `<p>` blocks
-  // so a resumed response with legacy mixed content (bare text + <br>
-  // from earlier Phase 1 saves) renders with the same selection / list-
-  // command behavior the live editor uses. No-op for already-uniform
-  // content. `wrapTag: 'p'` because `sanitizeQuizResponse` allows `<p>`
-  // but strips `<div>` — using `<div>` here would lose paragraph
-  // structure on the next save.
   useEffect(() => {
     if (!editorRef.current) return;
     const initial = sanitizeQuizResponse(value);
@@ -320,7 +230,6 @@ const WrittenResponseEditorInner: React.FC<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Remember the caret so a quote picked from the passage lands where the student left off.
   useEffect(() => {
     const onSelectionChange = () => {
       const sel = document.getSelection();
@@ -338,16 +247,6 @@ const WrittenResponseEditorInner: React.FC<
 
   const handleInput = () => {
     if (!editorRef.current) return;
-    // Normalize the live editor structure before reading innerHTML.
-    // Chrome leaves the FIRST line as a bare text node and only wraps
-    // subsequent Enter-separated lines in `<div>` blocks — that mixed
-    // shape (a) collapses drag-selection at the paragraph boundary,
-    // (b) makes `insertUnorderedList` / `insertOrderedList` apply to
-    // only the cursor's paragraph instead of the visible selection,
-    // and (c) loses paragraph structure on save because
-    // `sanitizeQuizResponse` strips `<div>`. The helper is a fast
-    // no-op for already-uniform structures and only moves nodes
-    // (never clones), so the user's caret survives per the DOM spec.
     if (needsBlockNormalization(editorRef.current, { wrapTag: 'p' })) {
       normalizeEditorBlocks(editorRef.current, { wrapTag: 'p' });
     }
@@ -358,7 +257,6 @@ const WrittenResponseEditorInner: React.FC<
     onChange(clean);
   };
 
-  // The student's last cursor spot (or the end), never inside a quote or equation; null when `create` is off and the box is empty.
   const insertionRange = (create: boolean): Range | null => {
     const el = editorRef.current;
     if (!el) return null;
@@ -372,7 +270,6 @@ const WrittenResponseEditorInner: React.FC<
       range.selectNodeContents(block);
       range.collapse(false);
     }
-    // Paragraph tidying can leave the saved caret on the editor itself; move it into the paragraph beside it.
     if (range.startContainer === el) {
       const prev = el.childNodes[range.startOffset - 1];
       const next = el.childNodes[range.startOffset];
@@ -394,12 +291,10 @@ const WrittenResponseEditorInner: React.FC<
       range.setStartAfter(insideQuote);
       range.collapse(true);
     }
-    // Insert after a highlighted passage of the student's own writing rather than replacing it.
     range.collapse(false);
     return range;
   };
 
-  // Puts nodes at the insertion spot; `autoSpace` adds a space after a word.
   const placeNodes = (
     nodes: Node[],
     options: { autoSpace?: boolean; beforeInsert?: () => void } = {}
@@ -436,7 +331,6 @@ const WrittenResponseEditorInner: React.FC<
   const [tidy, setTidy] = useState<TidyState>(TIDY_IDLE);
   const [tidyOff, setTidyOff] = useState(isTidyUpOff);
 
-  // Dictated text goes straight into the DOM, so no paste, drop or input event fires for it.
   const insertDictated = (text: string) => {
     const el = editorRef.current;
     if (!el || disabled || !text) return;
@@ -459,7 +353,6 @@ const WrittenResponseEditorInner: React.FC<
     dispatchDictation(el, 'after', [...text].length);
   };
 
-  // "Undo that": takes the last dictated passage back out if it is still there, unedited.
   const undoDictated = () => {
     const el = editorRef.current;
     const passage = dictatedRef.current[dictatedRef.current.length - 1];
@@ -474,7 +367,6 @@ const WrittenResponseEditorInner: React.FC<
     dispatchDictation(el, 'after', 0);
   };
 
-  // Swaps intact dictated passages for new text in place; the caller is told first so the edit is labelled dictated.
   const swapDictated = (
     run: readonly DictatedPassage[],
     text: string
@@ -512,14 +404,12 @@ const WrittenResponseEditorInner: React.FC<
     return next;
   };
 
-  // The paid engine heard a phrase better: fix it only if the student has not touched it since.
   const reviseDictated = (previous: string, next: string) => {
     const at = dictatedRef.current.map((p) => p.text).lastIndexOf(previous);
     if (at < 0 || !next) return;
     swapDictated([dictatedRef.current[at]], next);
   };
 
-  // Text in the caret's paragraph up to the caret, so dictation spaces and capitalises to fit.
   const dictationTextBefore = (): string => {
     const range = insertionRange(false);
     const el = editorRef.current;
@@ -584,7 +474,6 @@ const WrittenResponseEditorInner: React.FC<
           : { kind: 'preview', run, before: spoken, after: lead + tidied }
       );
     } catch {
-      // D10: no message; the button is gone for the rest of the page.
       markTidyUpOff();
       setTidyOff(true);
       setTidy(TIDY_IDLE);
@@ -671,24 +560,15 @@ const WrittenResponseEditorInner: React.FC<
     void drawMathChips(el);
   };
 
-  // Strip formatting from pasted content so students can't inject styled
-  // HTML by copy/pasting from rich sources. We only allow plain text on
-  // paste; the toolbar buttons are the only path to formatting.
-  //
-  // When `blockClipboard` is on (teacher enabled "Block Copy & Paste"),
-  // paste is suppressed entirely — preventDefault and bail before inserting.
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (blockClipboard) return;
     const text = e.clipboardData.getData('text/plain');
     if (!text) return;
     if (allowInsert && !allowInsert(text, 'paste')) return;
-    // Insert as plain text at the current selection.
     document.execCommand('insertText', false, text);
   };
 
-  // Block copy/cut from inside the editor when clipboard is locked. (Paste is
-  // handled above.) A no-op handler otherwise so the native clipboard works.
   const handleClipboardCopyCut = (e: React.ClipboardEvent<HTMLDivElement>) => {
     if (blockClipboard) {
       e.preventDefault();
@@ -697,10 +577,6 @@ const WrittenResponseEditorInner: React.FC<
     onCopyText?.(document.getSelection()?.toString() ?? '');
   };
 
-  // Drag-and-drop is the other channel for importing externally-composed text,
-  // so block native drops when clipboard is locked. In-app this also bubbles
-  // to QuizStudentApp's container guard, but keeping it here makes the editor
-  // self-contained for any other caller.
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     const inside = draggingInsideRef.current;
     draggingInsideRef.current = false;
@@ -720,17 +596,9 @@ const WrittenResponseEditorInner: React.FC<
     handleInput();
   };
 
-  // Custom list handler that bypasses the broken Chrome
-  // `execCommand('insertUnorderedList' | 'insertOrderedList')` —
-  // see `utils/contentEditableLists.ts` for the underlying bug.
-  // Wraps every paragraph the selection touches into a single
-  // `<ul>`/`<ol>`, or toggles it back to `<p>` blocks if every
-  // selected item is already in the target list type.
   const handleListToggle = (listTag: 'ul' | 'ol') => {
     if (disabled || !editorRef.current) return;
     editorRef.current.focus();
-    // `toggleList` collects from `editor.children` (excludes text
-    // nodes), so any loose top-level text must be wrapped first.
     ensureTopLevelBlocks(editorRef.current, { wrapTag: 'p' });
     toggleList(editorRef.current, listTag, 'p');
     handleInput();
@@ -911,9 +779,6 @@ const WrittenResponseEditorInner: React.FC<
           aria-label="Your response"
           aria-placeholder={placeholder}
           aria-disabled={disabled ? 'true' : 'false'}
-          // contenteditable is not naturally in the tab order; opt in so
-          // keyboard-only users can reach the editor after navigating
-          // past the toolbar buttons.
           tabIndex={disabled ? -1 : 0}
           contentEditable={!disabled}
           suppressContentEditableWarning
@@ -948,7 +813,7 @@ const WrittenResponseEditorInner: React.FC<
                   : 'border-slate-700 text-slate-400 cursor-not-allowed'
                 : light
                   ? 'border-slate-300 text-slate-900 focus:outline-hidden focus:border-brand-blue-light focus-visible:ring-2 focus-visible:ring-brand-blue-light'
-                  : 'border-slate-700 text-white focus:outline-hidden focus:border-violet-500 focus-visible:ring-2 focus-visible:ring-violet-400'
+                  : 'border-slate-700 text-white focus:outline-hidden focus:border-brand-blue-lighter focus-visible:ring-2 focus-visible:ring-brand-blue-lighter'
           } rounded-b-2xl text-base leading-relaxed overflow-y-auto [&_[data-math]]:inline-block [&_[data-math]]:px-1.5 [&_[data-math]]:mx-0.5 [&_[data-math]]:rounded [&_[data-math]]:align-middle [&_[data-math]]:cursor-pointer ${
             light
               ? '[&_[data-math]]:bg-slate-100 [&_[data-math]]:text-slate-900'
@@ -982,7 +847,7 @@ const WrittenResponseEditorInner: React.FC<
             className={`absolute bottom-1.5 right-2 flex items-center justify-center w-7 h-5 rounded cursor-ns-resize touch-none focus-visible:outline-hidden focus-visible:ring-2 ${
               light
                 ? 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus-visible:ring-brand-blue-light'
-                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/70 focus-visible:ring-violet-400'
+                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/70 focus-visible:ring-brand-blue-lighter'
             }`}
           >
             <GripHorizontal className="w-4 h-4" />
@@ -1039,26 +904,19 @@ const ToolbarButton: React.FC<{
     title={label}
     disabled={disabled}
     onMouseDown={(e) => {
-      // Prevent the contenteditable from losing focus when the user clicks
-      // a toolbar button — execCommand operates on the active selection.
       e.preventDefault();
     }}
     onClick={onClick}
     className={`p-1.5 rounded focus-visible:outline-hidden focus-visible:ring-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
       light
         ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-brand-blue-light'
-        : 'text-slate-300 hover:bg-slate-700 hover:text-white focus-visible:ring-violet-400'
+        : 'text-slate-300 hover:bg-slate-700 hover:text-white focus-visible:ring-brand-blue-lighter'
     }`}
   >
     {children}
   </button>
 );
 
-/**
- * Public wrapper that remounts the inner editor whenever `questionKey`
- * changes — gives us cheap "load a different value" behavior without
- * having to imperatively reset the contenteditable.
- */
 export const WrittenResponseEditor: React.FC<WrittenResponseEditorProps> = (
   props
 ) => {

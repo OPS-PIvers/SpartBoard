@@ -1,5 +1,3 @@
-// Service-worker side of Send to SpartBoard (IMPORT D14-D16): the edge tab, the right-click item, the side panel switches and the block list.
-
 import type { ApiResult } from '../spartboardApi';
 import type {
   ImportSendReply,
@@ -26,7 +24,6 @@ export interface SendStatusCache {
   enabled: boolean;
   blockPatterns: string[];
   at: number;
-  /** SpartBoard couldn't be asked, so it asks again sooner. */
   failed?: boolean;
 }
 
@@ -34,14 +31,11 @@ export interface SendBoardTab {
   id: number;
   windowId: number;
   origin: string;
-  /** The tab's path; a page other than the board (PLC, gradebook) is never navigated away. */
   path?: string;
-  /** Loaded and not discarded, so it can hear the inbox event. */
   ready: boolean;
 }
 
 export interface SendWorkerDeps {
-  /** SpartBoard's page origins; the first is where a new inbox tab opens. */
   origins: readonly string[];
   isStaff: () => Promise<boolean>;
   status: () => Promise<ApiResult<ImportStatusReply>>;
@@ -50,24 +44,19 @@ export interface SendWorkerDeps {
   saveStatus: (status: SendStatusCache) => Promise<void>;
   loadSettings: () => Promise<SendSettings>;
   saveSettings: (settings: SendSettings) => Promise<void>;
-  /** Injects the Send script into the tab's top frame; false when Chrome refuses (a chrome:// page). */
   inject: (tabId: number) => Promise<boolean>;
   tell: (tabId: number, message: SendTabMessage) => Promise<void>;
   tabUrl: (tabId: number) => Promise<string | undefined>;
-  /** Adds or removes the right-click "Send to SpartBoard" item. */
   syncMenu: (on: boolean) => Promise<void>;
-  /** Whether the Schoology quiz import is on for this teacher (its own flag). */
   schoologyEnabled: () => Promise<boolean>;
   boardTabs: () => Promise<SendBoardTab[]>;
   focus: (tab: SendBoardTab) => Promise<void>;
-  /** Fires the inbox event in the board; true when the board opened the Import screen itself. */
   askForInbox: (tabId: number) => Promise<boolean>;
   navigate: (tabId: number, url: string) => Promise<void>;
   openTab: (url: string) => Promise<void>;
   now: () => number;
 }
 
-/** Where a Send lands; the Import inbox opens on it. */
 export const INBOX_PARAM = 'importInbox';
 
 export function createSendWorker(deps: SendWorkerDeps) {
@@ -79,7 +68,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
     cached: SendStatusCache | undefined
   ): Promise<SendStatusCache> {
     const result = await deps.status();
-    // Unreachable keeps the last answer, so the block list holds offline; any refusal turns Send off.
     const fresh: SendStatusCache = result.ok
       ? {
           enabled: result.value.enabled && result.value.hasAccount,
@@ -99,12 +87,10 @@ export function createSendWorker(deps: SendWorkerDeps) {
     return fresh;
   }
 
-  /** `importStatusV1`, cached and shared by every tab asking at once; a profile that isn't staff never asks. */
   async function status(): Promise<SendStatusCache> {
     if (!(await deps.isStaff()))
       return { enabled: false, blockPatterns: [], at: deps.now() };
     const cached = await deps.loadStatus();
-    // Staff without the flag browse every page, so a firm answer is kept as long as a yes.
     const ttl =
       (cached?.failed ? FAILED_STATUS_MINUTES : STATUS_MINUTES) * 60_000;
     if (cached && deps.now() - cached.at < ttl) return cached;
@@ -130,7 +116,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
       return { enabled: false, blocked: false, show: false, schoology: false };
     const blocked = isUrlBlocked(url, s.blockPatterns);
     const show = !blocked && buttonShown(await deps.loadSettings(), url);
-    // The Schoology reader posts to its own inbox, which needs its own flag.
     const schoology =
       !blocked &&
       !!schoologyPage(url) &&
@@ -138,17 +123,14 @@ export function createSendWorker(deps: SendWorkerDeps) {
     return { enabled: true, blocked, show, schoology };
   }
 
-  /** A new page in a top frame: inject the edge tab when it should show there. */
   async function navigated(tabId: number, frameId: number, url: string) {
     if (frameId !== 0 || !siteOf(url)) return;
     const state = await stateFor(url);
     if (state.show) await deps.inject(tabId);
   }
 
-  /** The address changed without a new document: a tab showing the button checks again, and one that now should show gets it. */
   async function changedInPlace(tabId: number, frameId: number, url: string) {
     if (frameId !== 0) return;
-    // A tab with the script answers; one without it may need it now.
     const told = await deps.tell(tabId, { type: 'send/recheck' }).then(
       () => true,
       () => false
@@ -156,7 +138,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
     if (!told) await navigated(tabId, frameId, url);
   }
 
-  /** The toolbar's "Send this page" or the right-click item: works even where the teacher hid the button. */
   async function sendFromBrowser(
     tabId: number,
     frame?: { url: string; selectionText?: string }
@@ -164,7 +145,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
     const url = await deps.tabUrl(tabId);
     const state = await stateFor(url);
     if (!state.enabled) return false;
-    // A right-click inside an embedded frame sends that frame's selection, if that frame is allowed too.
     const s = await status();
     const blocked =
       state.blocked || (!!frame && isUrlBlocked(frame.url, s.blockPatterns));
@@ -187,11 +167,9 @@ export function createSendWorker(deps: SendWorkerDeps) {
       return;
     }
     await deps.focus(tab);
-    // An open board shows the inbox in place; anything else reloads onto it.
     const handled =
       tab.ready && (await deps.askForInbox(tab.id).catch(() => false));
     if (handled) return;
-    // A PLC or gradebook page stays put; the inbox opens in a new tab.
     if (tab.path !== undefined && tab.path !== '/')
       await deps.openTab(`${tab.origin}/?${INBOX_PARAM}=1`);
     else await deps.navigate(tab.id, `${tab.origin}/?${INBOX_PARAM}=1`);
@@ -204,7 +182,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
     const state = await stateFor(senderUrl);
     if (!state.enabled) return { ok: false, why: 'no-access' };
     const s = await status();
-    // The page's own address and the one it claims must both be allowed.
     if (state.blocked || isUrlBlocked(request.url, s.blockPatterns))
       return { ok: false, why: 'blocked' };
     const result = await deps.send(request);
@@ -213,7 +190,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
       : result;
   }
 
-  /** A message from the Send content script; null when it isn't one, so another listener may answer. */
   function message(
     raw: unknown,
     senderUrl: string | undefined
@@ -226,7 +202,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
     return sendPage(msg.request, senderUrl);
   }
 
-  /** A message from the side panel's Send section. */
   function panel(raw: unknown): Promise<PanelReply> | null {
     const msg = parseSendPanelMessage(raw);
     if (!msg) return null;
@@ -242,7 +217,6 @@ export function createSendWorker(deps: SendWorkerDeps) {
         if (host && msg.hidden !== undefined)
           next = withHidden(next, host, msg.hidden);
         await deps.saveSettings(next);
-        // Pages with the button hear the change; the panel's tab gets it now, other tabs on their next page.
         const url =
           msg.tabId === undefined ? undefined : await deps.tabUrl(msg.tabId);
         if (msg.tabId !== undefined && url) await navigated(msg.tabId, 0, url);

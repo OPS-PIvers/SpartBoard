@@ -23,7 +23,6 @@ const SLOTS: QuizSessionBankSlot[] = [
   },
 ];
 
-// The server copy of the draw must stay in step with the client one.
 describe('bank draw parity (client vs drawQuizBankQuestionsV1)', () => {
   it('draws the same ids for the same random sequence', () => {
     for (let seed = 0; seed < 20; seed++) {

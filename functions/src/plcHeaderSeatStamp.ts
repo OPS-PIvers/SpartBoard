@@ -1,4 +1,3 @@
-// Before a PLC header vanishes, stamp the legacy seats it granted so a later departure can still end them.
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -28,7 +27,6 @@ const isDocId = (id: string): boolean =>
   id !== '..' &&
   !/^__.*__$/.test(id);
 
-/** Stamps `{ via: 'plc', plcId }` on each unstamped seat the deleted header's PLC granted; returns how many. */
 export async function stampSeatsForDeletedHeader(
   db: admin.firestore.Firestore,
   plcId: string,
@@ -38,7 +36,6 @@ export async function stampSeatsForDeletedHeader(
   const groupId: unknown = deleted.data()?.syncGroupId;
   if (typeof groupId !== 'string' || !isDocId(groupId)) return 0;
   const plc = await db.collection('plcs').doc(plcId).get();
-  // A dissolved PLC's cascade deletes its headers after the root; nothing to keep.
   if (!plc.exists) return 0;
   const headers: LinkSnap[] = [deleted];
   for (const coll of PLC_HEADER_COLLECTIONS[kind]) {
@@ -53,7 +50,6 @@ export async function stampSeatsForDeletedHeader(
   const plcData: Data | undefined = plc.data();
   const members: unknown = plcData?.members;
   const memberUids: unknown = plcData?.memberUids;
-  // Current or former members only; a seat from another PLC must keep its own provenance.
   const everMember = new Set([
     ...(isRecord(members) ? Object.keys(members) : []),
     ...(Array.isArray(memberUids)

@@ -46,7 +46,6 @@ beforeEach(() => {
   getDocMock.mockReset();
 });
 
-// The frozen copy at assign, with the library's later edit laid over it.
 const current = applyCurrentAnswerKeys(
   quiz(fib()),
   quiz(fib({ allowPartialCredit: true, points: 5 })),

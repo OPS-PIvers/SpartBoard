@@ -1,4 +1,3 @@
-// Transactional per-widget approve for View as pending changes (docs/plans/shipped/ADMIN_VIEW_AS.md D11, D16).
 import {
   collection,
   doc,
@@ -43,7 +42,6 @@ async function currentIdentity(): Promise<ViewAsIdentity> {
   };
 }
 
-/** Audit doc matching the rules' view-as create shape, for use inside a transaction. */
 export async function buildViewAsAuditEntry(
   input: ViewAsAuditInput
 ): Promise<{ ref: DocumentReference; data: FieldMap }> {
@@ -62,7 +60,6 @@ export async function buildViewAsAuditEntry(
 
 export type ApproveResult = 'approved' | 'stale';
 
-/** Reads their latest board, replaces only this widget's fields, writes, and audits in one transaction. */
 export async function approveViewAsChange(
   change: PendingChange
 ): Promise<ApproveResult> {
@@ -99,7 +96,6 @@ export async function approveViewAsChange(
         for (const f of ['x', 'y', 'w', 'h'] as const)
           next[f] = change.widget[f];
       } else {
-        // Their stored config should hold no PII, but never drop any it does hold.
         const currentConfig = current.config as FieldMap | undefined;
         if (next.config && currentConfig) {
           const kept: FieldMap = { ...(next.config as FieldMap) };

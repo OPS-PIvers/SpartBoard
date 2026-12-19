@@ -1,9 +1,3 @@
-// Quiz and video activity response reads must not reveal which `pin-{period}-{pin}` keys exist:
-// an anonymous caller gets the same denial for a missing key as for another student's.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -53,7 +47,6 @@ const asTeacher = () =>
     .authenticatedContext(TEACHER_UID, { email: 'teacher@example.com' })
     .firestore();
 
-// Resolves once the first snapshot or error arrives, so a denied listen can be asserted.
 const firstSnapshot = (db: ReturnType<typeof asAnon>, path: string) =>
   new Promise<void>((resolve, reject) => {
     const unsub = onSnapshot(

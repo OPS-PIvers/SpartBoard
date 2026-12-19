@@ -14,14 +14,11 @@ interface QuizSettingsScreenProps {
   session: QuizSession;
   config: QuizConfig;
   hideLiveScoreboard: boolean;
-  /** A connected Scoreboard replaces the sync switch; scores go there while the game runs. */
   liveScoreboardLink?: LiveScoreboardLink;
-  /** Hides the podium and board-reveal rows (Quiz after the Review split). */
   assessmentOnly?: boolean;
   hasNames: boolean;
   onUpdateSession: (updates: Partial<QuizSession>) => void;
   onUpdateConfig: (updates: Partial<QuizConfig>) => void;
-  /** The assignment's assign-stepper steps, edited in place; replaces the monitor switches. */
   assignmentSettings?: React.ReactNode;
 }
 

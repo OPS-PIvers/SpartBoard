@@ -1,5 +1,3 @@
-// Pure planning for Synced / View-Only collection membership sync (docs/plans/shipped/COLLECTION_SHARING.md slice 4).
-
 import { collectDescendantIds } from '@/utils/folderTree';
 import {
   orderSectionsParentsFirst,
@@ -15,25 +13,20 @@ import type {
   LinkedCollectionSection,
 } from '@/types';
 
-/** The section id a local collection stands for: imported ones carry `linkedSectionId`, the host's are their own id. */
 export const sectionKey = (c: Collection): string => c.linkedSectionId ?? c.id;
 
 export const isLiveLinkedRoot = (c: Collection): boolean =>
   !!c.linkedCollectionId && !c.linkedCollectionEnded;
 
-/** A board that is mirroring a share right now. */
 export const liveShareIdOf = (d: Dashboard): string | undefined =>
   d.linkedShareId && !d.linkedShareEnded ? d.linkedShareId : undefined;
 
-/** Local id of the board mirroring a listed share: the same in every tab, so two tabs import it once. */
 export const linkedBoardLocalId = (shareId: string): string =>
   `linked-${shareId}`;
 
-/** Share id for a board in a shared collection: the same in every tab, so two tabs share it once. */
 export const linkedBoardShareId = (linkId: string, boardId: string): string =>
   `${linkId}_${boardId}`;
 
-/** True when the board's own id ties it to that share, so it is safe to remove with the share gone. */
 export const boardBelongsToShare = (
   board: Pick<Dashboard, 'id'>,
   shareId: string,
@@ -43,11 +36,9 @@ export const boardBelongsToShare = (
   board.id.startsWith(`${linkedBoardLocalId(shareId)}-`) ||
   shareId === linkedBoardShareId(linkId, board.id);
 
-/** The live linked collections this teacher has. */
 export const liveLinkedRoots = (collections: Collection[]): Collection[] =>
   collections.filter(isLiveLinkedRoot);
 
-/** A linked collection and every sub-collection under it. */
 export const collectionTreeIds = (
   rootId: string,
   collections: Collection[]
@@ -57,7 +48,6 @@ export const collectionTreeIds = (
     ...collectDescendantIds(rootId, collections, (c) => c.parentCollectionId),
   ]);
 
-/** Every collection inside a live linked collection; boards in these listen only while open (D3). */
 export const linkedTreeCollectionIds = (
   collections: Collection[]
 ): Set<string> => {
@@ -68,7 +58,6 @@ export const linkedTreeCollectionIds = (
   return ids;
 };
 
-/** True when this teacher may add, remove or rename things in the shared collection (D2). */
 export const canEditLinkedCollection = (
   link: Pick<LinkedCollection, 'hostUid' | 'mode' | 'participants' | 'ended'>,
   uid: string
@@ -78,35 +67,25 @@ export const canEditLinkedCollection = (
     (link.mode === 'synced' &&
       link.participants?.[uid]?.role === 'collaborator'));
 
-/** True while this teacher still belongs to the link (host or a current member). */
 export const isLinkMember = (
   link: Pick<LinkedCollection, 'hostUid' | 'participants'>,
   uid: string
 ): boolean => link.hostUid === uid || !!link.participants?.[uid];
 
 export interface RemoteSyncPlan {
-  /** Root collection look to take from the link, or null when it already matches. */
   metadata: Partial<Pick<Collection, 'name' | 'color' | 'icon'>> | null;
-  /** Sections with no local sub-collection yet, parents first. */
   createSections: LinkedCollectionSection[];
-  /** Local sub-collections whose name or color differs from the link. */
   updateSections: {
     collectionId: string;
     patch: Partial<Pick<Collection, 'name' | 'color'>>;
   }[];
-  /** Listed boards with no live local copy anywhere. */
   missingEntries: LinkedCollectionBoard[];
-  /** Linked boards in this collection (live or ended) that the link no longer lists. */
   removalCandidates: Dashboard[];
-  /** Listed boards that sit in a different local sub-collection than the link says. */
   moves: { boardId: string; collectionId: string }[];
-  /** Local sub-collections someone deleted or moved out, deepest first. */
   staleSections: Collection[];
-  /** Listed boards whose local name differs from the link. */
   renames: { boardId: string; name: string }[];
 }
 
-/** What a link snapshot changes on this teacher's copy of the collection. */
 export function planRemoteSync(input: {
   link: LinkedCollection;
   root: Collection;
@@ -130,7 +109,6 @@ export function planRemoteSync(input: {
   const sections = orderSectionsParentsFirst(
     (link.sections ?? []).filter((s) => !deleted.has(s.id))
   );
-  // A sub-collection this teacher moved out keeps its key until the link drops it.
   const outsideKeys = new Set(
     collections.filter((c) => !tree.has(c.id)).map(sectionKey)
   );
@@ -163,7 +141,6 @@ export function planRemoteSync(input: {
 
   const missingEntries = entries.filter((e) => !liveLocal.has(e.shareId));
 
-  // Ended copies count too: an open board learns its share ended before the link drops it.
   const removalCandidates = dashboards.filter(
     (d) =>
       !!d.linkedShareId &&
@@ -191,7 +168,6 @@ export function planRemoteSync(input: {
     if (name !== board.name) renames.push({ boardId: board.id, name });
   }
 
-  // Only ids the link records as deleted: a new local one just isn't listed yet.
   const depth = (c: Collection): number => {
     let n = 0;
     const seen = new Set<string>();
@@ -221,7 +197,6 @@ export function planRemoteSync(input: {
   };
 }
 
-/** Sub-collection keys in a collection's subtree, the collection included. */
 export const subtreeSectionKeys = (
   collectionId: string,
   collections: Collection[]
@@ -237,7 +212,6 @@ export const subtreeSectionKeys = (
 
 const MAX_DELETED_SECTIONS = 200;
 
-/** Keys of a section and every section under it, as the link records them. */
 export const linkedSubtreeKeys = (
   sections: LinkedCollectionSection[],
   key: string
@@ -255,7 +229,6 @@ export const linkedSubtreeKeys = (
   return keys;
 };
 
-/** The deleted-section list with these keys added, newest last, capped. */
 export const withDeletedSections = (
   current: string[] | undefined,
   keys: Iterable<string>
@@ -265,7 +238,6 @@ export const withDeletedSections = (
   return next.slice(-MAX_DELETED_SECTIONS);
 };
 
-/** The link with these sections removed and recorded; their boards and children go to the nearest kept section above. */
 export function sectionsAfterRemove(
   current: Pick<LinkedCollection, 'sections' | 'boards' | 'deletedSections'>,
   removedKeys: Set<string>
@@ -301,7 +273,6 @@ export function sectionsAfterRemove(
   };
 }
 
-/** Local collection id each listed section should sit under, where that differs from now. */
 export function sectionReparents(input: {
   link: Pick<LinkedCollection, 'sections' | 'deletedSections'>;
   rootId: string;
@@ -325,7 +296,6 @@ export function sectionReparents(input: {
   return out;
 }
 
-/** The link's sections after a sub-collection moves under another one (null = the top). */
 export function sectionsAfterMove(
   sections: LinkedCollectionSection[],
   key: string,
@@ -342,13 +312,10 @@ export function sectionsAfterMove(
 }
 
 export interface LocalSyncPlan {
-  /** Local sub-collections the link doesn't list yet. */
   newSections: LinkedCollectionSection[];
-  /** Boards in the collection with no share: new, moved in or duplicated. */
   boardsToShare: { board: Dashboard; sectionId?: string }[];
 }
 
-/** What this teacher added locally that the link should list (step 5). */
 export function planLocalSync(input: {
   link: LinkedCollection;
   root: Collection;
@@ -369,7 +336,6 @@ export function planLocalSync(input: {
     return c ? sectionKey(c) : undefined;
   };
 
-  // Next free order per parent: after the highest, since deletes leave gaps.
   const nextOrder = new Map<string | null, number>();
   for (const s of link.sections ?? []) {
     const parent = s.parentId ?? null;
@@ -377,7 +343,6 @@ export function planLocalSync(input: {
     nextOrder.set(parent, Math.max(nextOrder.get(parent) ?? 0, order + 1));
   }
   const newSections: LinkedCollectionSection[] = [];
-  // Parents first, so a new parent is listed before its new children.
   const queue = [root.id];
   const visited = new Set(queue);
   while (queue.length > 0) {
@@ -390,7 +355,6 @@ export function planLocalSync(input: {
       visited.add(child.id);
       queue.push(child.id);
       const key = sectionKey(child);
-      // Includes deleted ids: someone removed it for everyone, so it isn't listed again.
       if (known.has(key)) continue;
       const parentKey = keyOf(child.parentCollectionId) ?? null;
       const order = nextOrder.get(parentKey) ?? 0;
@@ -406,7 +370,6 @@ export function planLocalSync(input: {
     }
   }
 
-  // Boards with any linkage, ended included, are settled by the remote side first.
   const boardsToShare = dashboards
     .filter((d) => tree.has(d.collectionId ?? '') && !d.linkedShareId)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -418,7 +381,6 @@ export function planLocalSync(input: {
   return { newSections, boardsToShare };
 }
 
-/** The live linked collection a board sits in, if any. */
 export const linkedRootOf = (
   board: Pick<Dashboard, 'collectionId'>,
   collections: Collection[]

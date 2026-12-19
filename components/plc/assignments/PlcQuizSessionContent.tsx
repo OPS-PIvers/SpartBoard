@@ -1,19 +1,3 @@
-/**
- * PlcQuizSessionContent — the quiz half of the PLC assignment session modal.
- *
- * Extracted verbatim from the former monolithic `PlcAssignmentSessionModal`
- * so the shared `Modal` shell (and the `bg-white` light surface) can be
- * reused by the video-activity path. Behavior is unchanged: given an
- * `assignmentId` (which is also the live quiz-session doc id), it owns its
- * own data via `useQuizSessionTeacher` (session + responses + every action
- * callback), finds the assignment doc via `useQuizAssignments`, and hydrates
- * the answer key from Drive. It then renders the existing `QuizLiveMonitor` /
- * `QuizResults` presentational components.
- *
- * The live-scoreboard toggle is hidden (`hideLiveScoreboard`) because it
- * publishes to a board scoreboard widget that doesn't exist behind this modal.
- */
-
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
@@ -36,18 +20,11 @@ import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResu
 import { Spinner } from '@/components/common/Spinner';
 
 interface PlcQuizSessionContentProps {
-  /** Assignment UUID — also the live quiz-session doc id. */
   assignmentId: string;
   view: 'monitor' | 'results';
   onClose: () => void;
 }
 
-/**
- * Build the synthetic QuizConfig the monitor/results components read. There's
- * no widget on the board to source this from, so it's derived from the
- * assignment doc and held in local ephemeral state (the only writer,
- * `onUpdateConfig`, is the hidden live-scoreboard toggle).
- */
 const buildConfig = (
   assignment: QuizAssignment,
   view: 'monitor' | 'results'
@@ -65,7 +42,6 @@ const buildConfig = (
   periodNames: assignment.periodNames ?? [],
 });
 
-/** Bank keys aren't loaded here; bank questions keep their as-assigned keys. */
 const noBanks = () => Promise.resolve(new Map<string, BankContent>());
 
 export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
@@ -114,9 +90,6 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   const [quizData, setQuizData] = useState<QuizData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Ephemeral display config — derived from the assignment, with local
-  // overrides layered on top. The only writer is the monitor's
-  // onUpdateConfig; nothing is persisted (there's no widget behind the modal).
   const [configOverrides, setConfigOverrides] = useState<Partial<QuizConfig>>(
     {}
   );
@@ -128,7 +101,6 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     [assignment, view, configOverrides]
   );
 
-  // Frozen assignments grade against the copy saved at assign, under the quiz's current keys and points.
   const libraryFileId = assignment?.quizDriveFileId;
   const frozenFileId = assignmentFrozenFileId(assignment);
   const keyFixSameText = keyFixOptionsFor(assignment).sameTextOnly;
@@ -173,7 +145,6 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     t,
   ]);
 
-  // The owner's reopen grades the resubmit with today's answer settings.
   const reopenWithCurrentKey = useReopenWithCurrentKey(
     reopenStudentAttempt,
     session,
@@ -186,10 +157,6 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
   }, []);
 
   const handleEnd = useCallback(async () => {
-    // "End" = deactivate (kills the student URL, preserves responses).
-    // Confirmation happens inside QuizLiveMonitor. QuizLiveMonitor only
-    // resets its busy flag (try/finally) and doesn't surface rejections, so
-    // catch here and keep the modal open if deactivation failed.
     try {
       if (assignment) {
         await deactivateAssignment(assignment.id);

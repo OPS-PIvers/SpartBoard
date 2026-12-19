@@ -1,4 +1,3 @@
-/** A test-class member's display name: the doc's optional `memberNames` entry, else the email local-part. */
 export function testMemberName(
   memberNames: unknown,
   emailLower: string

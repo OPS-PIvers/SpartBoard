@@ -12,7 +12,6 @@ export default defineSettings<ProjectsConfig>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: link back to the widget's library view
         {
           key: 'view',
           type: 'custom',

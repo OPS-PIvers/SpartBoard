@@ -1,4 +1,3 @@
-/** A redaction rectangle in image-% (top-left origin). */
 export interface RedactRect {
   xPct: number;
   yPct: number;
@@ -14,10 +13,8 @@ export interface PixelBuffer {
   height: number;
 }
 
-/** Box-blur radius in natural px; three passes approximate a Gaussian. */
 export const BLUR_RADIUS_PX = 16;
 const BLUR_PASSES = 3;
-/** The whole blur runs twice so text inside can't be recovered. */
 const BLUR_ROUNDS = 2;
 const SOLID_RGB = [30, 41, 59] as const;
 
@@ -49,7 +46,6 @@ function toPxRect(r: RedactRect, width: number, height: number): PxRect {
   return { x0, y0, x1, y1 };
 }
 
-// One separable box-blur pass along a row or column, edges clamped to the rect.
 function boxLine(
   data: Uint8ClampedArray,
   start: number,
@@ -98,7 +94,6 @@ function fillRect(buf: PixelBuffer, r: PxRect): void {
   }
 }
 
-/** Blurs or fills each rect in place; pixels outside every rect are untouched. */
 export function redactPixels(
   buf: PixelBuffer,
   rects: readonly RedactRect[],
@@ -112,7 +107,6 @@ export function redactPixels(
   }
 }
 
-/** Decodes a slide, redacts the rects at natural size and returns a WebP (PNG where WebP can't encode). */
 export async function redactImage(
   blob: Blob,
   rects: readonly RedactRect[],

@@ -2,20 +2,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-/**
- * Unit tests for utils/quizAudio.ts — the Web Audio synthesizer used for the
- * quiz widget's sound effects.
- *
- * jsdom does not provide an AudioContext, so we install a spy-able mock on
- * `window` and drive the module's lazy singleton. Because the singleton is
- * cached at module scope, each case uses `vi.resetModules()` + a fresh dynamic
- * import so the AudioContext branch (creation, fallback, null degradation) can
- * be re-exercised from a clean slate.
- */
-
 type QuizAudioModule = typeof import('@/utils/quizAudio');
 
-// Records populated by the most recently constructed mock context.
 let oscillators: any[] = [];
 let gains: any[] = [];
 let createdContexts: any[] = [];
@@ -29,8 +17,6 @@ function makeOscillator() {
       setValueAtTime: vi.fn(),
       exponentialRampToValueAtTime: vi.fn(),
     },
-    // osc.connect(gain) must return the gain node so the code's
-    // `osc.connect(gain).connect(ctx.destination)` chain resolves.
     connect: vi.fn((node: unknown) => node),
     start: vi.fn(),
     stop: vi.fn(),
@@ -71,14 +57,9 @@ class MockAudioContext {
   }
 }
 
-// Save whatever (if anything) other suites left on window so we can restore it.
 const savedAudioContext = (window as any).AudioContext;
 const savedWebkit = (window as any).webkitAudioContext;
 
-/**
- * Reset module + node records, install the given AudioContext constructor on
- * `window`, and return a fresh import of the quizAudio module.
- */
 async function loadModule(
   opts: {
     audioContext?: any;
@@ -107,7 +88,6 @@ async function loadModule(
 
 afterEach(() => {
   vi.restoreAllMocks();
-  // Restore original window globals so we do not leak into other suites.
   if (savedAudioContext === undefined) {
     delete (window as any).AudioContext;
   } else {
@@ -121,7 +101,6 @@ afterEach(() => {
 });
 
 describe('quizAudio — sound synthesis', () => {
-  // Each play function creates one oscillator per note it schedules.
   const cases: Array<{
     fn: keyof QuizAudioModule;
     oscillators: number;
@@ -143,7 +122,6 @@ describe('quizAudio — sound synthesis', () => {
 
       expect(oscillators).toHaveLength(expected);
       expect(gains).toHaveLength(expected);
-      // Every oscillator is started, stopped, and wired to a gain node.
       for (const osc of oscillators) {
         expect(osc.start).toHaveBeenCalled();
         expect(osc.stop).toHaveBeenCalled();
@@ -207,7 +185,7 @@ describe('quizAudio — AudioContext lifecycle', () => {
 
 describe('quizAudio — graceful degradation', () => {
   it('no-ops (no throw) when no AudioContext implementation is available', async () => {
-    const mod = await loadModule(); // neither AudioContext nor webkit installed
+    const mod = await loadModule();
 
     expect(() => {
       mod.playCorrectChime();
@@ -247,8 +225,6 @@ describe('quizAudio — graceful degradation', () => {
     mod.playCorrectChime();
     mod.playIncorrectBuzz();
 
-    // getCtx() re-attempts construction while the singleton is null, but every
-    // attempt fails and no oscillator is ever produced.
     expect(attempts).toBe(2);
     expect(oscillators).toHaveLength(0);
   });

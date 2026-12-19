@@ -35,7 +35,6 @@ export const ArtsLettersFace: React.FC<ArtsLettersFaceProps> = ({
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col"
         style={{
-          // Clear of the window's 16px inner drag strips.
           padding: 'max(2.5cqmin, 17px)',
           gap: '2.5cqmin',
         }}

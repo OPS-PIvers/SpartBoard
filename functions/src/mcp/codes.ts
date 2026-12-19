@@ -1,4 +1,3 @@
-// Single-use authorization codes, stored by hash with a TTL (plan: "Tokens").
 import * as admin from '../firebaseAdmin';
 import { AUTH_CODE_TTL_MS } from './config';
 import { randomToken, sha256 } from './tokens';
@@ -33,7 +32,6 @@ export async function mintAuthCode(
   return code;
 }
 
-/** Deletes the code whatever happens next, so a code can never be redeemed twice. */
 export async function consumeAuthCode(
   db: Firestore,
   code: string,

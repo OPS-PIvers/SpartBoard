@@ -1,4 +1,3 @@
-// Import inbox (docs/plans/IMPORT.md D14, D16, D18): the extension's Send to SpartBoard posts a read page with a Google token.
 import { isLiveAdmin } from './authz';
 import './functionsInit';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -104,7 +103,6 @@ function httpUrl(v: unknown, what: string): string {
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw malformed(what);
   if (u.username || u.password) throw malformed(what);
-  // The fragment never reaches a server; query params stay, since signed picture links need them.
   const hash = raw.indexOf('#');
   return hash < 0 ? raw : raw.slice(0, hash);
 }
@@ -129,7 +127,6 @@ const SECRET_WORDS = new Set([
   'password',
   'passwd',
 ]);
-// Pagination cursors are named like tokens but carry no sign-in.
 const CURSOR_WORDS = new Set([
   'page',
   'next',
@@ -138,7 +135,6 @@ const CURSOR_WORDS = new Set([
   'sync',
 ]);
 
-/** True for a query param that carries a credential: names split on `-`, `_` and camelCase. */
 export function isSecretParam(name: string): boolean {
   const lower = name.toLowerCase();
   if (SECRET_NAMES.has(lower) || /^x-(amz|goog)-/.test(lower)) return true;
@@ -166,7 +162,6 @@ export function isSecretParam(name: string): boolean {
   );
 }
 
-/** The page URL without its fragment or sign-in tokens, which the teacher never meant to send. */
 export function storedUrl(raw: string): string {
   const u = new URL(raw);
   u.hash = '';
@@ -212,7 +207,6 @@ function parseBlock(v: unknown, i: number): ImportBlock {
   throw malformed(what);
 }
 
-// An empty cell still counts one, so a page of empty tables can't dodge the cap.
 const blockChars = (b: ImportBlock) =>
   b.type === 'table'
     ? b.rows.reduce(
@@ -221,7 +215,6 @@ const blockChars = (b: ImportBlock) =>
       )
     : b.text.length;
 
-// A picture whose address carries a sign-in is left out; it must not fail the whole send.
 function hasCredentials(v: unknown): boolean {
   if (!isObj(v) || typeof v.url !== 'string') return false;
   try {
@@ -519,7 +512,6 @@ function parseDiscussion(v: unknown): ImportDiscussion | undefined {
   return { prompt };
 }
 
-/** Checks everything the extension sends; unknown fields are dropped, never stored. */
 export function parseSendRequest(body: unknown): ImportSendRequest {
   if (!isObj(body)) throw malformed('body');
   if (!Array.isArray(body.blocks) || body.blocks.length === 0)
@@ -557,7 +549,6 @@ export function parseSendRequest(body: unknown): ImportSendRequest {
   };
 }
 
-/** A form's pictures hosted on a blocked site are dropped; a picture-only item goes with its picture. */
 function formWithoutBlocked(form: ImportForm, patterns: string[]): ImportForm {
   const ok = (url: string | undefined) => !url || !isUrlBlocked(url, patterns);
   const items = form.items.flatMap((item): ImportFormItem[] => {
@@ -574,7 +565,6 @@ function formWithoutBlocked(form: ImportForm, patterns: string[]): ImportForm {
   return { ...form, items };
 }
 
-/** The same content from the same page replaces its unsaved copy instead of piling up. */
 export const sendId = (send: ImportSendRequest): string =>
   createHash('sha256')
     .update(
@@ -586,7 +576,6 @@ export const sendId = (send: ImportSendRequest): string =>
         send.video ?? null,
         send.cards ?? null,
         send.form ?? null,
-        // Only when present, so every earlier Send keeps its id.
         ...(send.rubric || send.discussion
           ? [send.rubric ?? null, send.discussion ?? null]
           : []),
@@ -595,7 +584,6 @@ export const sendId = (send: ImportSendRequest): string =>
     .digest('hex')
     .slice(0, 40);
 
-/** Origin and first path segment only: the rest of a URL can carry student ids. */
 export function failureUrl(url: string): string {
   const u = new URL(url);
   const first = u.pathname.split('/').find((s) => s) ?? '';
@@ -615,7 +603,6 @@ export interface ImporterDeps {
   allowed: (email: string, uid: string | null) => Promise<boolean>;
 }
 
-/** The token's verified district email, its SpartBoard account and whether it has the flag. */
 export async function checkImporter(
   token: string,
   deps: ImporterDeps
@@ -636,7 +623,6 @@ export interface ReaderFailureLog {
 
 export interface ImportStore {
   blockPatterns: () => Promise<string[]>;
-  /** Stores the page unless the teacher already has `cap` other waiting pages; false when full. */
   writeWithinCap: (
     uid: string,
     id: string,
@@ -659,7 +645,6 @@ export async function importStatus(
   };
 }
 
-/** Stores one read page for its teacher's Import screen. */
 export async function receiveSend(
   body: unknown,
   importer: Importer,
@@ -675,11 +660,9 @@ export async function receiveSend(
     );
   const uid = importer.uid;
   const send = parseSendRequest(body);
-  // D16: refused here too, so an out-of-date extension can't send a blocked page.
   const patterns = await store.blockPatterns();
   if (isUrlBlocked(send.url, patterns))
     throw fail(403, "Your district doesn't allow sending this page.");
-  // A picture hosted on a blocked site (a student photo in the SIS) is dropped, not stored.
   const images = send.images.filter((img) => !isUrlBlocked(img.url, patterns));
   const video = send.video && {
     ...send.video,
@@ -739,7 +722,6 @@ function defaultDeps(db: Firestore): ImporterDeps {
     tokenInfo: fetchTokenInfo,
     uidForEmail: trustedUidForEmail,
     allowed: async (email, uid) => {
-      // Students share the district domain, so the flag alone can't admit an address.
       const staff =
         (await isDistrictStaffEmail(db, email)) ||
         (await isLiveAdmin(db, email));
@@ -755,7 +737,6 @@ function defaultDeps(db: Firestore): ImporterDeps {
   };
 }
 
-/** Counts what the Import screen shows: not yet expired and with a url and title. */
 export function countLiveInboxItems(
   docs: { get: (field: string) => unknown }[],
   now: number
@@ -793,7 +774,6 @@ export function defaultStore(db: Firestore): ImportStore {
         return true;
       }),
     logFailure: async (doc, expireAt) => {
-      // One row per teacher, platform and hour, so a stuck reader can't flood the log.
       const id = `${doc.uid}_${doc.platform}_${Math.floor(doc.createdAt / 3_600_000)}`;
       await db
         .collection(IMPORT_READER_FAILURES_COLLECTION)
@@ -840,7 +820,6 @@ const importerEndpoint = (handler: Handler) =>
     }
   );
 
-/** Whether the extension shows Send to SpartBoard, and the pages it must not read (D16). */
 export const importStatusV1 = importerEndpoint((_body, importer, db) =>
   importStatus(importer, defaultStore(db))
 );

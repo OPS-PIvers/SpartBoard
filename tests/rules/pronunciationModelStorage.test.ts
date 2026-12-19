@@ -1,8 +1,3 @@
-// Storage rules for the hosted pronunciation model: public get, no list, no client writes.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

@@ -1,12 +1,10 @@
-// Wall-clock helpers pinned to the district's time zone (America/Chicago) for PLC Home.
-
 export const PLC_HOME_TIME_ZONE = 'America/Chicago';
 
 export interface ZonedParts {
   year: number;
-  month: number; // 1-12
+  month: number;
   day: number;
-  weekday: number; // 0 = Sunday
+  weekday: number;
   hour: number;
   minute: number;
 }
@@ -28,7 +26,6 @@ function getFormatter(): Intl.DateTimeFormat {
   return formatter;
 }
 
-/** Calendar parts of an instant as seen on a Chicago wall clock. */
 export function zonedParts(ms: number): ZonedParts {
   const out: Record<string, string> = {};
   for (const part of getFormatter().formatToParts(new Date(ms))) {
@@ -44,7 +41,6 @@ export function zonedParts(ms: number): ZonedParts {
   };
 }
 
-/** The instant a Chicago wall-clock time names (DST-aware; gaps resolve forward). */
 export function zonedTimeToEpoch(
   year: number,
   month: number,
@@ -64,7 +60,6 @@ export function zonedTimeToEpoch(
   return guess;
 }
 
-/** 'YYYY-MM-DD' for the Chicago calendar day containing `ms`. */
 export function zonedDateKey(ms: number): string {
   const p = zonedParts(ms);
   return formatDateKey(p.year, p.month, p.day);
@@ -86,7 +81,6 @@ export function parseDateKey(
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  // Date.UTC rolls an impossible day (Feb 31) forward, so round-trip it.
   const d = new Date(Date.UTC(year, month - 1, day));
   if (
     d.getUTCFullYear() !== year ||
@@ -98,7 +92,6 @@ export function parseDateKey(
   return { year, month, day };
 }
 
-/** Aug 1, 00:00 Chicago of the school year containing `now`. */
 export function schoolYearStart(now: number): number {
   const p = zonedParts(now);
   const year = p.month >= 8 ? p.year : p.year - 1;

@@ -4,7 +4,6 @@ import i18n from '@/i18n';
 const applied = new Set<string>();
 let listening = false;
 
-/** Lays a locale's `staffCopy` wording over its student wording; true when it changed anything. */
 export function applyStaffCopy(lng: string): boolean {
   if (applied.has(lng) || !i18n.hasResourceBundle(lng, 'translation'))
     return false;
@@ -19,12 +18,10 @@ export function applyStaffCopy(lng: string): boolean {
   return true;
 }
 
-/** On a staff activity page, swaps "your teacher" wording for staff wording, in every language picked later too. */
 export function useStaffCopy(on: boolean): void {
   useEffect(() => {
     if (!on || listening) return;
     listening = true;
-    // Re-emitting languageChanged re-renders useTranslation without saving or switching the language.
     const rerender = () => i18n.emit('languageChanged', i18n.language);
     i18n.on('languageChanged', (lng: string) => {
       if (applyStaffCopy(lng)) rerender();

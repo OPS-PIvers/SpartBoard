@@ -7,7 +7,6 @@ describe('useWindowSize', () => {
   const originalInnerHeight = window.innerHeight;
 
   beforeEach(() => {
-    // Reset window size before each test
     window.innerWidth = 1024;
     window.innerHeight = 768;
     windowSizeStore.listeners.clear();
@@ -66,10 +65,8 @@ describe('useWindowSize', () => {
       window.dispatchEvent(new Event('resize'));
     });
 
-    // Force a re-render while still disabled to ensure getSnapshot handles it properly
     rerender({ enabled: false });
 
-    // Should remain at initial size because the hook instance has a frozen ref
     expect(result.current.width).toBe(1024);
     expect(result.current.height).toBe(768);
   });
@@ -85,7 +82,6 @@ describe('useWindowSize', () => {
       expect.any(Function)
     );
 
-    // Enable
     rerender({ enabled: true });
 
     expect(addEventListenerSpy).toHaveBeenCalledWith(
@@ -102,7 +98,6 @@ describe('useWindowSize', () => {
       }
     );
 
-    // Resize while disabled
     act(() => {
       window.innerWidth = 500;
       window.innerHeight = 500;
@@ -111,10 +106,8 @@ describe('useWindowSize', () => {
       // useSyncExternalStore will pull the latest snapshot when it re-subscribes or re-renders.
     });
 
-    // Enable it
     rerender({ enabled: true });
 
-    // Should sync to current window size immediately since getSnapshot will pull the new values.
     expect(result.current.width).toBe(500);
     expect(result.current.height).toBe(500);
   });

@@ -9,7 +9,6 @@ import type { StepPictures, StepsLabels, StepsViewStep } from './stepsModel';
 
 export type StepsMode = 'steps' | 'walkthrough';
 
-/** What a Walk through mode is given; `StepsWalkthrough` is the one the app uses. */
 export interface WalkthroughProps {
   steps: readonly StepsViewStep[];
   pictures: StepPictures;
@@ -42,7 +41,6 @@ const Skeleton: React.FC<{ label: string }> = ({ label }) => (
   </div>
 );
 
-/** What prints: the article alone, on its own page-sized layer, so no app chrome comes with it. */
 const PrintCopy: React.FC<{
   heading: { title: string; subtitle?: string };
   onDone: () => void;
@@ -79,23 +77,16 @@ const PrintCopy: React.FC<{
   );
 };
 
-/** A tour read without running it: every step as an article that prints, or one picture at a time with the tour's own bar and tip. */
 export const StepsView: React.FC<{
   steps: readonly StepsViewStep[];
   pictures: StepPictures;
   labels: StepsLabels;
-  /** The steps are still on their way. */
   loading?: boolean;
-  /** The Walk through mode; left out where the tour's chrome isn't bundled (the extension's side panel). */
   walkthrough?: React.ComponentType<WalkthroughProps>;
-  /** Names the printed page; leave out where printing isn't possible. */
   print?: { title: string; subtitle?: string };
   initialMode?: StepsMode;
-  /** Words with their own markup, as Live tour tips have. */
   renderText?: (text: string) => React.ReactNode;
-  /** Picture markup drawn over each step's picture. */
   renderMarkup?: (step: StepsViewStep) => React.ReactNode;
-  /** Shown at the start of the bar, where the mode switch sits when there is one. */
   barStart?: React.ReactNode;
 }> = ({
   steps,
@@ -111,7 +102,6 @@ export const StepsView: React.FC<{
 }) => {
   const [asked, setMode] = useState<StepsMode>(initialMode);
   const [printing, setPrinting] = useState(false);
-  // The browser's own Print prints the article on screen, so its pictures stop waiting for a scroll.
   const [browserPrint, setBrowserPrint] = useState(false);
   useEffect(() => {
     const onPrint = () => setBrowserPrint(true);

@@ -30,7 +30,6 @@ export const RemoteTimerControl: React.FC<RemoteTimerControlProps> = ({
   const config = widget.config as TimeToolConfig;
   const isTimer = config.mode === 'timer';
 
-  // Tick every second while running so the display stays live.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!config.isRunning) return;

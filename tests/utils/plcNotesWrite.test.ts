@@ -1,4 +1,3 @@
-// Client side of plcNotesWriteV1: wire format, error codes and the read-modify-write retry.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const SERVER_TS = { isEqual: (o: unknown) => o === SERVER_TS };

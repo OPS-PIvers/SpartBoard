@@ -1,9 +1,3 @@
-/**
- * Minimal view is presentation-only — the SDK lives in useSpotifyWebPlayback
- * (owned by the Browser). It mirrors the curated Music widget's `minimal`
- * layout: full-bleed artwork + centered play/pause + bottom title gradient
- * for Premium, or the Spotify embed iframe for Free / SDK-failed.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PersonalSpotifyMinimalView } from '@/components/widgets/MusicWidget/PersonalSpotifyMinimalView';

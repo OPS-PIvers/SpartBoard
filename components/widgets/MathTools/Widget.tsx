@@ -32,13 +32,11 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
   const [activeTab, setActiveTab] = useState<string>(PALETTE_SECTIONS[0].id);
   const [gradeFilter, setGradeFilter] = useState<GradeLevel | 'all'>('all');
 
-  // Read per-tool grade levels from admin global config
   const globalConfig = useMemo((): MathToolsGlobalConfig => {
     const perm = featurePermissions.find((p) => p.widgetType === 'mathTools');
     return perm?.config ?? {};
   }, [featurePermissions]);
 
-  // Enrich MATH_TOOL_META with resolved grade levels
   const toolMap = useMemo(() => {
     const map = new Map<
       MathToolType,
@@ -52,7 +50,6 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
     return map;
   }, [globalConfig]);
 
-  // Returns the enriched metadata for a tool, filtered by current grade selection
   const getVisibleTools = (toolTypes: MathToolType[]) =>
     toolTypes
       .map((t) => toolMap.get(t))
@@ -60,8 +57,6 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
         (t): t is NonNullable<typeof t> =>
           !!t && (gradeFilter === 'all' || t.gradeLevels.includes(gradeFilter))
       );
-
-  // ---- Spawn handlers ----
 
   const handleSpawnSticker = (toolType: MathToolType) => {
     const meta = getMathToolMeta(toolType);

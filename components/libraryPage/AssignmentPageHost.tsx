@@ -1,4 +1,3 @@
-// Library page > Assigned: one assignment's page, from its own widget (LIBRARY_PAGE.md L2).
 import React, { Suspense, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { AssignmentKind, WidgetData, WidgetType } from '@/types';
@@ -19,7 +18,6 @@ import {
 } from './assignmentPageIntent';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
-/** The widget each assignment kind lives in. */
 const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
   quiz: 'quiz',
   'video-activity': 'video-activity',
@@ -36,7 +34,6 @@ const PageLoading: React.FC = () => (
   </div>
 );
 
-/** The kind's widget, on config kept here, opened on this assignment's page. */
 const WidgetPage: React.FC<{
   row: UnifiedAssignmentRow;
   intent: AssignmentPageIntent;
@@ -84,7 +81,6 @@ export const AssignmentPageHost: React.FC<{
   row: UnifiedAssignmentRow;
   quizPlcActions: QuizPlcActions;
   onBack: () => void;
-  /** Dev page only: fixture content in place of the widget. */
   fixture?: React.ReactNode;
 }> = ({ row, quizPlcActions, onBack, fixture }) => {
   const [state, setState] = useState<'opening' | 'shown' | 'roster'>('opening');
@@ -94,12 +90,10 @@ export const AssignmentPageHost: React.FC<{
       results: row.status === 'inactive',
       onShown: () => setState((s) => (s === 'opening' ? 'shown' : s)),
       onLeft: onBack,
-      // A kind with no page of its own here shows the class roster.
       onMissing: () => setState('roster'),
     }),
     [row.id, row.status, onBack]
   );
-  // The widget's own page header has the back arrow and title, so this one steps aside.
   const ownHeader = !fixture && state !== 'shown';
   return (
     <div

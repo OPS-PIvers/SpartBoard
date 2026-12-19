@@ -23,7 +23,6 @@ export const DrawingConfigurationPanel: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -52,7 +51,6 @@ export const DrawingConfigurationPanel: React.FC<
 
   const activeWidth = currentBuildingConfig.width ?? 4;
 
-  // Normalize palette to exactly 5 colors
   const activePalette = (() => {
     const raw = currentBuildingConfig.customColors ?? [];
     const normalized = raw.slice(0, NUM_COLOR_PRESETS);

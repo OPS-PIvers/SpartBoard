@@ -1,4 +1,3 @@
-// Keep in sync with GEMINI_SPECIFIC_FEATURES in functions/src/adminAnalyticsCompute.ts; names match Admin Settings > Access > AI.
 export const AI_FEATURE_LABELS: Record<string, string> = {
   'smart-poll': 'Smart poll',
   'embed-mini-app': 'Mini apps',

@@ -14,7 +14,6 @@ import {
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
 
-/** The line a held student's time reads as: their scheduled window, or a Let in running now. */
 export function heldTimeText(s: Pick<HeldStudent, 'from' | 'until'>): string {
   if (s.from != null)
     return formatStudentTime({ from: s.from, until: s.until });
@@ -25,7 +24,6 @@ export function heldTimeText(s: Pick<HeldStudent, 'from' | 'until'>): string {
   return `Let in until ${until}`;
 }
 
-/** Held students as "Last, First" with their time, sorted by last name. */
 export function heldRows(
   students: readonly HeldStudent[],
   names: ReadonlyMap<string, StudentName> | null
@@ -35,37 +33,30 @@ export function heldRows(
     .sort((a, b) => compareLastFirst(a.name, b.name))
     .map(({ s, name }) => ({
       uid: s.uid,
-      // A name still loading shows the live-list label.
       name: lastFirst(name) || UNKNOWN_STUDENT_LABEL,
       time: heldTimeText(s),
     }));
 }
 
-/** "N scheduled for later". */
 export const heldCountLabel = (n: number): string => `${n} scheduled for later`;
 
-/** Dev harness names, standing in for the lookup. */
 export const HeldNamesFixture = createContext<ReadonlyMap<
   string,
   StudentName
 > | null>(null);
 
-/** Dev harness uid to class-list student keys, standing in for the lookup. */
 export const HeldRefKeysFixture = createContext<ReadonlyMap<
   string,
   string
 > | null>(null);
 
-/** The targeting a run's name lookup needs. */
 export interface HeldRun {
-  /** The session id names are looked up under. */
   id: string;
   classIds?: readonly string[] | null;
   targetMode?: 'class' | 'students';
   targetStudents?: readonly StudentTargetRef[] | null;
 }
 
-/** Resolves held students' names for a run outside the monitor; skips the lookup when nobody is held. */
 export function useHeldStudentNames(
   run: HeldRun | null,
   enabled: boolean
@@ -84,7 +75,6 @@ function useHeldLookup(
   const fixtureKeys = useContext(HeldRefKeysFixture);
   const { orgId } = useAuth();
   const picked = run?.targetMode === 'students';
-  // A run that went to assigned students looks them up by their refs, as the monitor does.
   const { byStudentUid, targetRefKeyByStudentUid, loading } =
     useAssignmentPseudonymsMulti(
       enabled && !fixture ? (run?.id ?? null) : null,
@@ -99,22 +89,17 @@ function useHeldLookup(
   };
 }
 
-/** One held student with their name and the class row they belong to. */
 export interface HeldPerson extends HeldStudent {
   name: string;
   time: string;
-  /** The run's class key, or null when no class list of the run names them. */
   classKey: string | null;
-  /** The name as the class list spells it, to match the row's assigned-student names. */
   rosterName: string | null;
 }
 
-/** Held students named and placed in their class, from the run's class lists. */
 export function useHeldPeople(
   run: HeldRun | null,
   students: readonly HeldStudent[],
   rosters: readonly ClassRoster[],
-  /** The run's class rows: key to the class list it reads. */
   classRosters: Readonly<Record<string, string | undefined>>
 ): { people: HeldPerson[] | null; names: ReadonlyMap<string, StudentName> } {
   const { names, refKeys } = useHeldLookup(run, students.length > 0);

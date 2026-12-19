@@ -30,17 +30,14 @@ import {
 
 const TourEditorSessionView = lazy(() => import('./TourEditorSessionView'));
 
-/** Opens the board editor on TOUR_EDIT_EVENT; the runner plays the draft beside it. */
 export const TourEditorHost: React.FC = () => {
   const { t } = useTranslation();
   const { isAdmin, canAccessFeature } = useAuth();
   const { addToast } = useDashboardActions();
   const allowed = isAdmin === true;
   const opening = useRef(false);
-  // The open session's tour and where it started, for the round trip on Done (H13).
   const session = useRef<{ setId: string; origin?: TourOrigin } | null>(null);
 
-  // /subs has no Help Center to open, so its toast names where to publish instead; student tours say the same.
   const finish = (origin: TourOrigin | undefined, setId: string) =>
     endTourSession(origin, setId, (itemId) =>
       origin === 'subs' || origin === 'students'
@@ -105,7 +102,6 @@ export const TourEditorHost: React.FC = () => {
     return () => window.removeEventListener(TOUR_EDIT_EVENT, listener);
   }, []);
 
-  // Losing access mid-edit closes the editor.
   useEffect(() => {
     if (!allowed) clearTourEdit();
   }, [allowed]);
@@ -118,7 +114,6 @@ export const TourEditorHost: React.FC = () => {
     session.current = null;
     if (ended && allowed) finish(ended.origin, ended.setId);
   });
-  // The editor's Done clears the shared edit store; that ends the session.
   useEffect(() => {
     if (!editing) onEnded();
   }, [editing]);

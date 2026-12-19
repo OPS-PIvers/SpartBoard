@@ -40,8 +40,6 @@ describe('SmartNotebookConfigurationPanel', () => {
       />
     );
 
-    // If the lookup missed (raw-id bug), the input would fall back to the
-    // default 50 instead of the saved 200.
     expect(screen.getByDisplayValue('200')).toBeInTheDocument();
   });
 

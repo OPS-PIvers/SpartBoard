@@ -1,4 +1,3 @@
-// A library Mini App running in its sandboxed frame, downloading a big app's HTML from Drive first.
 import React, { useMemo } from 'react';
 import { injectStorageShim } from '@/utils/miniAppHelper';
 import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';

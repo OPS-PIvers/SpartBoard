@@ -12,7 +12,6 @@ describe('normalizeVideoActivityQuestion', () => {
       text: 'pre-PR2a question',
       timestamp: 5,
       timeLimit: 30,
-      // type intentionally omitted — pre-PR2a shape
       correctAnswer: 'Mars',
       incorrectAnswers: ['Earth', 'Jupiter'],
     } as unknown as VideoActivityQuestion);

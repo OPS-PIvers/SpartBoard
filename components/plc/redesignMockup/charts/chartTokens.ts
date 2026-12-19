@@ -1,5 +1,3 @@
-// SVG fill classes for the bar colours the score and PLC components already use; literal so Tailwind keeps them.
-
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 export const FILL_FOR_BG: Record<string, string> = {
@@ -14,7 +12,6 @@ export const FILL_FOR_BG: Record<string, string> = {
 export const fillFor = (bg: string): string =>
   FILL_FOR_BG[bg] ?? 'fill-slate-300';
 
-/** Marks from AnswerDistributionBars: correct, the chosen wrong answer, the rest. */
 export const ANSWER_BG = {
   correct: 'bg-emerald-500',
   wrong: 'bg-brand-blue-light',
@@ -26,7 +23,6 @@ export const AXIS = 'stroke-slate-300';
 export const AXIS_TEXT = 'fill-slate-500 text-xxs';
 export const LABEL_TEXT = 'fill-slate-700 text-xs font-semibold';
 
-/** Horizontal bar with a rounded data end and a square baseline. */
 export function hbarPath(
   x0: number,
   x1: number,
@@ -40,7 +36,6 @@ export function hbarPath(
   return `M${x0},${y}H${x1 - rr}A${rr},${rr} 0 0 1 ${x1},${y + rr}V${y + h - rr}A${rr},${rr} 0 0 1 ${x1 - rr},${y + h}H${x0}Z`;
 }
 
-/** Vertical bar with a rounded top and a square baseline. */
 export function vbarPath(
   x: number,
   y0: number,
@@ -54,7 +49,6 @@ export function vbarPath(
   return `M${x},${y0}V${y1 + rr}A${rr},${rr} 0 0 1 ${x + rr},${y1}H${x + w - rr}A${rr},${rr} 0 0 1 ${x + w},${y1 + rr}V${y0}Z`;
 }
 
-/** Measures an element's width so SVG text never stretches. */
 export function useWidth<T extends HTMLElement>(): [
   RefObject<T | null>,
   number,

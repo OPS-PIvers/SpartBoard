@@ -25,21 +25,11 @@ import { IconButton } from '@/components/common/IconButton';
 
 interface PlcEditModalProps {
   isOpen: boolean;
-  /** Pass `null` to create a new PLC. */
   plc: Plc | null;
   onClose: () => void;
-  /** Called when creating a new PLC. Existing PLC edits go through `usePlcs` directly. */
   onCreate: (name: string, groupType: PlcGroupType) => Promise<void>;
 }
 
-/**
- * Combined create/edit modal for a Professional Learning Community.
- *
- * - Create mode (`plc === null`): name input + Create button.
- * - Edit mode as lead: name input, member list with remove, invite-by-email
- *   form, outstanding-invites list with revoke.
- * - Edit mode as member: read-only name + member list (no actions).
- */
 export const PlcEditModal: React.FC<PlcEditModalProps> = ({
   isOpen,
   plc,
@@ -53,8 +43,6 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
   const { sentInvites, sendInvite, revokeInvite } = usePlcInvitations();
 
   const isCreate = plc === null;
-  // Read membership through the T1 helpers so this works against the canonical
-  // `members` map AND legacy arrays.
   const isLead =
     !isCreate && !!user?.uid && getPlcRole(plc, user.uid) === 'lead';
   const memberList = isCreate ? [] : getPlcMembers(plc);
@@ -62,12 +50,10 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
   const [name, setName] = useState(plc?.name ?? '');
   const initialType = plc ? getPlcGroupType(plc) : 'plc';
   const [groupType, setGroupType] = useState<PlcGroupType>(initialType);
-  // Building groups are admin-made; their type can't be picked or changed here.
   const typeEditable = (isCreate || isLead) && initialType !== 'building';
   const [inviteEmail, setInviteEmail] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Outstanding (pending) invites for this PLC sent by the current user (lead).
   const outstanding = plc
     ? sentInvites.filter(
         (inv) => inv.plcId === plc.id && inv.status === 'pending'

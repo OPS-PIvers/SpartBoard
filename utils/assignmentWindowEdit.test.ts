@@ -32,7 +32,6 @@ const row = (
   rosterId,
 });
 
-// Scheduled in two classes, each from start to end of its own class, with no shared close.
 const due1 = at('2026-12-03', '08:41');
 const due2 = at('2026-12-03', '10:20');
 const stored = {

@@ -1,5 +1,3 @@
-// The Analysis card library: which cards exist and the Overview's default layout (ANALYSIS.md D14).
-
 export const ANALYSIS_CARD_IDS = [
   'levels',
   'progress',
@@ -38,7 +36,6 @@ export const ANALYSIS_CARDS_PROFILE_FIELD = 'analysisCards';
 const isCardId = (v: unknown): v is AnalysisCardId =>
   typeof v === 'string' && (ANALYSIS_CARD_IDS as readonly string[]).includes(v);
 
-/** A saved layout; cards added since it was saved take their default place and visibility. */
 export function parseAnalysisLayout(raw: unknown): AnalysisCardLayout {
   if (!raw || typeof raw !== 'object') return DEFAULT_ANALYSIS_LAYOUT;
   const r = raw as { order?: unknown; hidden?: unknown };
@@ -57,7 +54,6 @@ export function parseAnalysisLayout(raw: unknown): AnalysisCardLayout {
   };
 }
 
-/** Swaps a card with its visible neighbour. */
 export function moveCard(
   layout: AnalysisCardLayout,
   visible: readonly AnalysisCardId[],

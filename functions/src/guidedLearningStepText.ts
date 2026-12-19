@@ -1,4 +1,3 @@
-// Recorder step-text drafting (docs/plans/shipped/GUIDED_LEARNING_STUDIO.md P3-3): request parsing, prompt and output clamping.
 import { HttpsError } from 'firebase-functions/v2/https';
 import { sanitizePrompt } from './sanitize';
 import type { AiPart } from './aiRouter';
@@ -128,7 +127,6 @@ const tidy = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Holds a drafted step to the writing rules' lengths, whatever the model returned. */
 export function clampStepText(raw: unknown): DraftedStepText {
   const step = (raw ?? {}) as Record<string, unknown>;
   const label = words(
@@ -146,7 +144,6 @@ export function clampStepText(raw: unknown): DraftedStepText {
   return { label, text };
 }
 
-/** One clamped draft per input step; missing entries come back empty. */
 export function clampStepTextResponse(
   parsed: unknown,
   count: number

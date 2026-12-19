@@ -11,7 +11,6 @@ export const audioContextCtor = (): AudioContextCtor | null => {
   return w.AudioContext ?? w.webkitAudioContext ?? null;
 };
 
-/** Live 0-1 input level of a mic stream; 0 when Web Audio is missing. */
 export function useMicLevel(stream: MediaStream | null): number {
   const [level, setLevel] = useState(0);
   useEffect(() => {
@@ -20,7 +19,6 @@ export function useMicLevel(stream: MediaStream | null): number {
     let context: AudioContext;
     try {
       context = new Ctor();
-      // Safari starts a context suspended outside a user gesture.
       void context.resume().catch(() => undefined);
     } catch {
       return undefined;
@@ -35,7 +33,6 @@ export function useMicLevel(stream: MediaStream | null): number {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0;
       for (const sample of samples) sum += sample * sample;
-      // Speech RMS sits around 0.02-0.2, so scale it into a readable bar; 5% steps skip no-op renders.
       setLevel(
         Math.round(Math.min(1, Math.sqrt(sum / samples.length) * 6) * 20) / 20
       );

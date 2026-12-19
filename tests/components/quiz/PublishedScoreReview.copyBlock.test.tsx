@@ -1,7 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizResponse, QuizSession } from '@/types';
+
+const profile = vi.hoisted(() => ({
+  check: vi.fn(() => Promise.resolve('wrong-profile' as const)),
+}));
+vi.mock('@/utils/schoolProfile', async (original) => ({
+  ...(await original<typeof import('@/utils/schoolProfile')>()),
+  checkSchoolProfile: profile.check,
+}));
 
 vi.mock('@/config/firebase', () => ({
   isConfigured: false,
@@ -81,5 +89,63 @@ describe('PublishedScoreReview copy protection', () => {
     expect(fire('contextmenu')).toBe(false);
     expect(document.documentElement).not.toHaveClass(NO_COPY_CLASS);
     expect(document.head.querySelector('style[data-print-block]')).toBeNull();
+  });
+});
+
+describe('PublishedScoreReview fullscreen and school profile', () => {
+  it('asks for fullscreen when the teacher published with Require fullscreen', () => {
+    Object.defineProperty(document, 'fullscreenEnabled', {
+      configurable: true,
+      get: () => true,
+    });
+    document.documentElement.requestFullscreen = vi.fn(() => Promise.resolve());
+    render(
+      <PublishedScoreReview
+        session={session}
+        myResponse={response}
+        visibility="score-only"
+        protection={{
+          watermarkEnabled: false,
+          tabWarningEnabled: false,
+          tabWarningThreshold: 3,
+          fullscreenRequired: true,
+        }}
+        pin=""
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'This page requires fullscreen' })
+    ).toBeInTheDocument();
+  });
+
+  it('checks the Chrome profile only when the quiz required a school profile', async () => {
+    profile.check.mockClear();
+    const { unmount } = render(
+      <PublishedScoreReview
+        session={session}
+        myResponse={response}
+        visibility="score-only"
+        pin=""
+      />
+    );
+    await act(() => Promise.resolve());
+    expect(profile.check).not.toHaveBeenCalled();
+    unmount();
+
+    render(
+      <PublishedScoreReview
+        session={{
+          ...session,
+          requireSchoolProfile: true,
+          tabWarningsEnabled: true,
+        }}
+        myResponse={response}
+        visibility="score-only"
+        pin=""
+      />
+    );
+    await act(() => Promise.resolve());
+    expect(profile.check).toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: /./ })).toBeInTheDocument();
   });
 });

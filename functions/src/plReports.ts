@@ -1,4 +1,3 @@
-// Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): counts and group results for a module's editors.
 import {
   onCall,
   HttpsError,
@@ -41,7 +40,6 @@ import {
 type Db = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
 
-/** One scored Part's group results; hidden until MIN_RESPONSES people finish. */
 export interface PlPartResults {
   partId: string;
   title: string;
@@ -55,7 +53,6 @@ export interface PlPartResults {
 
 export interface PlModuleReport extends PlModuleCounts {
   minGroup: number;
-  /** People who have used every attempt on a capped Part (L15). */
   stuck: number;
   parts: PlPartResults[];
 }
@@ -68,7 +65,6 @@ const text = (v: unknown): string =>
 const num = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
-/** The connector's summary shape, cut to what the report shows. */
 export function partResults(
   part: { id: string; title: string; kind: string },
   summary: Doc
@@ -97,7 +93,6 @@ export function partResults(
   };
 }
 
-/** Active members, plus the emails of members who have left, so a named assignment skips them too. */
 export interface PlStaff {
   members: PlMember[];
   left: Set<string>;
@@ -122,7 +117,6 @@ export async function staffMembers(db: Db): Promise<PlStaff> {
   return { members, left };
 }
 
-/** Each learner's progress with this module, by email. */
 export async function learnerProgress(
   db: Db,
   moduleId: string
@@ -178,7 +172,6 @@ async function assignedTo(db: Db, id: string, staff: PlStaff) {
   return assignedPeople(await moduleAssignments(db, id), staff);
 }
 
-/** The module report: who has it and the group results of its scored Parts. */
 export async function buildModuleReport(
   db: Db,
   moduleId: string,
@@ -192,7 +185,6 @@ export async function buildModuleReport(
     db.doc(`pl_sessions/${moduleId}`).get(),
   ]);
   const assigned = assignedPeople(assignments, staff);
-  // A completion past a repeat's reopen date counts as not started again (L14).
   const repeats = assignments.flatMap((a) => (a.repeat ? [a.repeat] : []));
   const now = Date.now();
   const states = new Map(
@@ -229,7 +221,6 @@ export async function buildModuleReport(
   return { ...counts, minGroup: MIN_RESPONSES, stuck, parts };
 }
 
-/** The path report: where everyone on the path has got to and which routes they took. */
 export async function buildPathReport(
   db: Db,
   pathId: string,
@@ -266,7 +257,6 @@ export async function buildPathReport(
   );
 }
 
-/** A report's caller: a live, verified district staff member with the flag. */
 export async function reportCaller(
   request: CallableRequest
 ): Promise<{ db: Db; email: string }> {
@@ -291,7 +281,6 @@ export async function reportCaller(
   return { db, email };
 }
 
-/** The module or path a report is for, when the caller may edit it. */
 async function reportTarget(
   request: CallableRequest
 ): Promise<{ db: Db; id: string; data: Doc }> {
@@ -314,7 +303,6 @@ async function reportTarget(
 export const plModuleReportV1 = onCall(
   { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
-    // A view-as tab never counts as an editor, as in the rules' plSees.
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }
@@ -329,7 +317,6 @@ export const plModuleReportV1 = onCall(
 export const plPathReportV1 = onCall(
   { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
-    // A view-as tab never counts as an editor, as in the rules' plSees.
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }

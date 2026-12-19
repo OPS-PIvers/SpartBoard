@@ -1,18 +1,3 @@
-/**
- * PersonalSpotifyAdaptiveLayout — the shared layout for all three personal-
- * Spotify variants (default / minimal / small):
- *  - at rest (isActive=false): only the variant's player surface, no tab bar;
- *  - active (isActive=true): tab bar (Songs/Playlists/search) + the player by
- *    default;
- *  - Songs → recents rows, Playlists → playlist rows;
- *  - tapping a row plays it and returns to the player view;
- *  - the search icon opens the search input;
- *  - the player surface is per-variant (Now Playing card / minimal art /
- *    compact bar).
- *
- * useSpotifyLibrary / useSpotifySearch are mocked (data sources), and each
- * player surface is mocked so the tests focus on the layout's own routing.
- */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -31,8 +16,6 @@ vi.mock('@/hooks/useSpotifySearch', () => ({
   useSpotifySearch: (q: string) => mockSearch(q),
 }));
 
-// Each player surface is mocked with a distinct marker so the per-variant
-// player can be asserted independently of its internal markup.
 vi.mock(
   '@/components/widgets/MusicWidget/PersonalSpotifyNowPlayingTab',
   () => ({
@@ -117,7 +100,6 @@ const VARIANTS: MusicLayout[] = ['default', 'minimal', 'small'];
 
 describe('PersonalSpotifyAdaptiveLayout', () => {
   beforeEach(() => {
-    // Default the search hook to "no results" so non-search tests are stable.
     mockSearch.mockReturnValue({
       results: [],
       isSearching: false,
@@ -147,7 +129,6 @@ describe('PersonalSpotifyAdaptiveLayout', () => {
       expect(
         screen.getByRole('button', { name: 'Search' })
       ).toBeInTheDocument();
-      // No tab selected by default → the variant's player is shown.
       expect(screen.getByText(marker)).toBeInTheDocument();
     });
 
@@ -176,7 +157,6 @@ describe('PersonalSpotifyAdaptiveLayout', () => {
         type: 'track',
         uri: 'spotify:track:t1',
       });
-      // Returns to the player view (recents row no longer rendered).
       expect(screen.getByText(marker)).toBeInTheDocument();
       expect(screen.queryByText('Banana Pancakes')).toBeNull();
     });

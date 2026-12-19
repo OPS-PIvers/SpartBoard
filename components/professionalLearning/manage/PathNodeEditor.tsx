@@ -49,20 +49,17 @@ interface Props {
   config: LearningConfig;
   positionName: (id: string) => string;
   onChange: (node: PathNode) => void;
-  /** Takes the module out; a split keeps the route that leads to `keep`. */
   onRemove: (keep?: PathTarget) => void;
 }
 
 const titleText = (m: LearningModule | undefined) =>
   m ? m.title || 'Untitled module' : 'Removed module';
 
-/** "A", "A and B", "A, B and C". */
 const andList = (names: readonly string[]) =>
   names.length < 2
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
-/** The selected module on a path and the routes that leave it (L20, L21). */
 export const PathNodeEditor: React.FC<Props> = ({
   node,
   index,
@@ -90,7 +87,6 @@ export const PathNodeEditor: React.FC<Props> = ({
     value: t,
     label: t === FINISH ? 'Finish the path' : nodeTitle(t),
   }));
-  // A route that loops back still shows, so the author can fix it.
   const targetOptions = (current: PathTarget) =>
     targets.some((t) => t.value === current)
       ? targets
@@ -111,7 +107,6 @@ export const PathNodeEditor: React.FC<Props> = ({
     />
   );
 
-  // Removing a split asks which route stays; each choice names what goes with it.
   const lines = routeLines(node, byId, positionName);
   const keepChoices = [...new Map(lines.map((l) => [l.to, l])).values()];
   const removeLabel = `Remove module ${n}`;
@@ -192,7 +187,6 @@ export const PathNodeEditor: React.FC<Props> = ({
       if (next.kind === 'level')
         setNext({ ...next, branches: next.branches.filter((_, j) => j !== i) });
     };
-    // A new route joins Everyone else until a module goes on it.
     const addBranch = () => {
       if (next.kind === 'position')
         setNext({
@@ -411,7 +405,6 @@ export const PathNodeEditor: React.FC<Props> = ({
   );
 };
 
-/** Keeps only known building levels. */
 function toggleAll(ids: readonly string[]): BuildingType[] {
   return LEVEL_IDS.filter((l) => ids.includes(l));
 }

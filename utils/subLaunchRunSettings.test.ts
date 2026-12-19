@@ -8,9 +8,6 @@ import {
 
 const NOW = 1_700_000_000_000;
 
-// The callable refuses anything outside its allowlists by name, so these are
-// the field sets it accepts as of the slice that added each kind. A key added
-// here without one added there fails at the boundary, not in a test.
 const QUIZ_SESSION_FIELDS = new Set([
   'status',
   'sessionMode',
@@ -110,8 +107,6 @@ const outside = (payload: Record<string, unknown>, allowed: Set<string>) =>
 describe('subLaunchRunSettings for a quiz', () => {
   const { session, assignment } = subLaunchRunSettings('quiz', 'Period 3', NOW);
 
-  // Teacher-paced needs someone to advance it, and a sub cannot pace material
-  // they have not taught.
   it('runs self-paced and starts straight away', () => {
     expect(session.sessionMode).toBe('student');
     expect(session.status).toBe('active');
@@ -126,8 +121,6 @@ describe('subLaunchRunSettings for a quiz', () => {
     expect(session.attemptLimit).toBe(DEFAULT_QUIZ_BEHAVIOR.attemptLimit);
   });
 
-  // Required on a `QuizAssignment` and read unguarded by the teacher's own
-  // settings panel.
   it('carries sessionOptions on the assignment', () => {
     expect(assignment.sessionOptions).toEqual(
       DEFAULT_QUIZ_BEHAVIOR.sessionOptions
@@ -151,8 +144,6 @@ describe('subLaunchRunSettings for a video activity', () => {
     NOW
   );
 
-  // A student works through the video on their own device, so there is no
-  // pacing choice to make and no join code to show.
   it('starts active with the player defaults', () => {
     expect(session.status).toBe('active');
     expect(session.mode).toBe('submissions');
@@ -172,8 +163,6 @@ describe('subLaunchRunSettings for a video activity', () => {
     expect(assignment.scoreVisibility).toBe('score-only');
   });
 
-  // The player reads the cap from the session doc, not the assignment, so an
-  // omitted bag there means unlimited retakes.
   it('caps attempts on the session, where the player reads it', () => {
     const options = session.sessionOptions as { attemptLimit?: number | null };
     expect(options.attemptLimit).toBe(1);
@@ -201,23 +190,17 @@ describe('subLaunchRunSettings for a guided activity', () => {
     NOW
   );
 
-  // The student steps through it on their own device and the teacher publishes
-  // the scores afterwards, so starting it is the only choice there is.
   it('starts a tracked run and nothing else', () => {
     expect(session.assignmentMode).toBe('submissions');
     expect(assignment.status).toBe('active');
     expect(assignment.assignmentMode).toBe('submissions');
   });
 
-  // Guided Learning's own `mode` is the play mode, so an assignment mode sent
-  // under that name would either be refused or overwrite how it plays.
   it('never sends the assignment mode as `mode`', () => {
     expect(session.mode).toBeUndefined();
     expect(assignment.mode).toBeUndefined();
   });
 
-  // The teacher's list names the class from the rosters, and publishing scores
-  // reveals the answers, so neither is the sub's to set.
   it('names no class and no score visibility', () => {
     expect(assignment.className).toBeUndefined();
     expect(session.scoreVisibility).toBeUndefined();
@@ -242,9 +225,6 @@ describe('subLaunchRunSettings for a flashcard set', () => {
     expect(assignment).toEqual({ status: 'active' });
   });
 
-  // The server writes `kind: 'study'`. This is the pin on that literal: it is
-  // the teacher's own default, and a graded Check brings a mastery threshold
-  // and a score visibility that can reveal answers.
   it('matches the kind the teacher\u2019s own assign form defaults to', () => {
     expect(
       buildFlashcardAssignKindFields(DEFAULT_FLASHCARD_ASSIGN_FORM, 10)

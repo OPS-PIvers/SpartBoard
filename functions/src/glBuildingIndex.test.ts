@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type DocData = Record<string, unknown>;
 
-// In-memory Firestore covering exactly what glBuildingIndex touches.
 const h = vi.hoisted(() => {
   const store = new Map<string, Record<string, unknown>>();
   const ref = (path: string) => ({
@@ -38,7 +37,6 @@ const h = vi.hoisted(() => {
       listDocuments: () => Promise.resolve(docs()),
     };
   };
-  // Transactions run one at a time, as Firestore's contention retries would make them.
   let txQueue: Promise<unknown> = Promise.resolve();
   const db = {
     collection,

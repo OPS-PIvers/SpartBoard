@@ -18,7 +18,6 @@ type Drag =
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const INSET = 16;
 
-/** A crop from a dragged corner, the opposite corner staying put. */
 function fromCorner(
   r: UnitRect,
   corner: Corner,
@@ -37,15 +36,12 @@ function fromCorner(
   });
 }
 
-/** Re-crops the stage picture inside its frame: the base (its capture, or itself) fits the frame and the crop is dragged on it. */
 export const WebCropEditor: React.FC<{
   base: Blob | null;
   baseSize: { w: number; h: number };
   box: { w: number; h: number };
   initial: UnitRect;
-  /** Where the step's target sits in the base, so the crop keeps it in. */
   target?: UnitRect | null;
-  /** No capture was kept, so the crop can only get tighter. */
   tighterOnly: boolean;
   busy: boolean;
   failed: boolean;
@@ -65,13 +61,11 @@ export const WebCropEditor: React.FC<{
 }) => {
   const [crop, setCrop] = useState<UnitRect>(initial);
   const [drag, setDrag] = useState<Drag | null>(null);
-  // Inset so the corner handles stay inside the frame even at full size.
   const scale = Math.min(
     (box.w - INSET * 2) / baseSize.w,
     (box.h - INSET * 2) / baseSize.h
   );
   const fit = { w: baseSize.w * scale, h: baseSize.h * scale };
-  // How much of the target the crop keeps: all, part (its ring is cut off) or none (no ring).
   const kept = target ? moveRect(target, FULL, crop) : null;
   const targetState = !target
     ? null

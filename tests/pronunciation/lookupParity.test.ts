@@ -53,7 +53,6 @@ describe('Speak lookup client/server parity', () => {
       'xenjˈal',
       'ˌemfeɾmˈeɾa',
     ];
-    // Deterministic random strings of real tokens and stress marks.
     let seed = 2383;
     const rand = (n: number) => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;

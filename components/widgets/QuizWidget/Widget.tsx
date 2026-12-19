@@ -373,9 +373,7 @@ const QuizStudentView = lazy(() =>
 );
 
 const QUIZZES_COLLECTION = 'quizzes';
-/** Matches `translateQuizV1`'s 300s ceiling. */
 const AUTO_TRANSLATE_TIMEOUT_MS = 300_000;
-/** How long assign holds for a translation before it goes out in English. */
 const AUTO_TRANSLATE_WAIT_MS = 45_000;
 
 const bankLoadErrorMessage = (err: unknown): string =>
@@ -383,7 +381,6 @@ const bankLoadErrorMessage = (err: unknown): string =>
     ? err.problems.map((p) => p.message).join(' ')
     : 'Could not load the question banks for this quiz.';
 
-/** The bank slots an assignment's session froze; empty when it drew none. */
 async function sessionBankSlotsOf(
   assignmentId: string
 ): Promise<QuizSessionBankSlot[]> {
@@ -392,7 +389,6 @@ async function sessionBankSlotsOf(
   return Array.isArray(slots) ? (slots as QuizSessionBankSlot[]) : [];
 }
 
-/** Staff assignments have no classes; ones made before the assignment doc carried `audience` keep it on their session. */
 async function isStaffQuizAssignment(a: QuizAssignment): Promise<boolean> {
   if (isStaffAudience(a)) return true;
   try {
@@ -403,7 +399,6 @@ async function isStaffQuizAssignment(a: QuizAssignment): Promise<boolean> {
   }
 }
 
-/** On the Library page an open editor fills the screen as a page. */
 const LibraryPageFrame: React.FC<{
   on: boolean;
   children: React.ReactNode;
@@ -423,9 +418,7 @@ const LibraryPageFrame: React.FC<{
 const TeacherQuizWidget: React.FC<{
   widget: WidgetData;
   variant?: QuizWidgetKind;
-  /** Set while the viewer's own library stands in for a colleague's quiz on a shared board. */
   local?: SharedBoardLocal;
-  /** Set on the Library page: no library tabs, and editors open as pages. */
   page?: { backLabel: string };
 }> = ({ widget, variant = 'quiz', local, page }) => {
   const {
@@ -469,16 +462,13 @@ const TeacherQuizWidget: React.FC<{
   const { openPicker } = useGooglePicker();
   const canImportDocuments = useQuizDocumentImportGate();
   const claudeReview = useClaudeReview('quizzes');
-  // D1: the AI reader has its own admin-default permission, AND-ed with the AI one.
   const canUseAiReader =
     canImportDocuments &&
     canAccessFeature('quiz-document-ai-reader') &&
     canUseQuizAi;
   const config = widget.config as QuizConfig;
   const isReview = variant === 'review';
-  // Only Review syncs to a Scoreboard; a Quiz widget never does.
   const quizDropsScoreboard = !isReview;
-  // The assign stepper is Assessment Mode only and saves last-used rules (plan D12).
   const assessmentAssign = !isReview;
   const kindTag = { widgetKind: variant };
   const { save: saveLastAssignSettings } = useLastQuizAssignSettings(
@@ -486,14 +476,7 @@ const TeacherQuizWidget: React.FC<{
     assessmentAssign
   );
 
-  // Opens the Google Picker so the teacher selects a Sheet to import. Picking
-  // grants per-file `drive.file` access to that one sheet, so the import reads
-  // it WITHOUT the sensitive `spreadsheets` scope. Returns the sheet URL (the
-  // import path extracts the id) or null if the user cancels.
   const pickSheet = useCallback(async (): Promise<{ url: string } | null> => {
-    // Ensure a drive.file token first (login scope → silent), then hand it to
-    // the Picker explicitly so it doesn't depend on the hook's render-time
-    // token being fresh right after the ensure.
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
       throw new Error('Google Drive access is required. Please sign in again.');
@@ -503,8 +486,6 @@ const TeacherQuizWidget: React.FC<{
     return { url: `https://docs.google.com/spreadsheets/d/${picked.id}/edit` };
   }, [ensureGoogleScope, openPicker]);
 
-  // Paper scan from Drive (plan Q17): the pick grants per-file access, the
-  // bytes come down and are read locally exactly like a chosen file.
   const { getDriveFileAsBlob, getDriveDocumentAsBlob, driveService } =
     useGoogleDrive();
   const pickScanFromDrive = useCallback(async (): Promise<File | null> => {
@@ -522,8 +503,6 @@ const TeacherQuizWidget: React.FC<{
     });
   }, [ensureGoogleScope, openPicker, getDriveFileAsBlob]);
 
-  // Test document from Drive (D9): the Picker lists PDFs, Word files and
-  // Google Docs, and a Doc comes back exported as a PDF, or as .docx when too long.
   const pickDocument = useCallback(async (): Promise<{
     file: Blob;
     fileName: string;
@@ -535,7 +514,6 @@ const TeacherQuizWidget: React.FC<{
     const picked = await openPicker({ mode: 'documents', token });
     if (!picked) return null;
     let downloaded = await getDriveDocumentAsBlob(picked.id, 'pdf');
-    // A long Doc is past the PDF reader's page limit; its Word export has none.
     if (
       downloaded?.mimeType === 'application/pdf' &&
       picked.mimeType !== 'application/pdf'
@@ -557,12 +535,8 @@ const TeacherQuizWidget: React.FC<{
     };
   }, [ensureGoogleScope, openPicker, getDriveDocumentAsBlob]);
 
-  // Pictures the last read document carried. They wait here rather than in
-  // the adapter, which owns no state, until the teacher confirms the import.
   const documentImagesRef = useRef<readonly ExtractedImage[]>([]);
 
-  // D13/D14: one upload per picture, linked to every question that uses it,
-  // into the same Drive folder and sharing as an editor-added stimulus.
   const stimulusUploader = useMemo(
     () => driveStimulusUploader(driveService),
     [driveService]
@@ -573,8 +547,6 @@ const TeacherQuizWidget: React.FC<{
       const images = documentImagesRef.current;
       const uploader = stimulusUploader;
 
-      // Passing no images strips the reader's own ids, so a quiz never
-      // carries a pointer to a picture that was not uploaded.
       const skip = () => attachImagesToQuiz(quiz, [], uploader);
       if (images.length === 0) return skip();
 
@@ -612,7 +584,6 @@ const TeacherQuizWidget: React.FC<{
     detachSyncLinkage,
     isDriveConnected,
   } = useQuiz(user?.uid);
-  // Co-teachers on a shared board read the open quiz from this copy.
   const boardQuiz =
     variant === 'quiz' && !local && quizItemView(config)
       ? quizzes.find((q) => q.id === config.selectedQuizId)
@@ -679,20 +650,15 @@ const TeacherQuizWidget: React.FC<{
     moveItem: moveBankItem,
     createFolder: createBankFolder,
   } = useFolders(user?.uid, 'question_bank');
-  // Bank editor state — ephemeral, mirrors the quiz editor pair below.
   const [editingBank, setEditingBank] = useState<QuestionBankData | null>(null);
-  /** Assignment whose monitor opened to pick students to reopen for. */
   const [reopenPickFor, setReopenPickFor] = useState<string | null>(null);
   const [bankImportOpen, setBankImportOpen] = useState(false);
   const pendingHandoff = useImportHandoff(widget.id);
   const [bankCartridge, setBankCartridge] = useState<File | null>(null);
   const [quizCartridge, setQuizCartridge] = useState<File | null>(null);
-  // Quizzes a Schoology import (.imscc or the extension) already saved, so a retry only re-runs the folder move.
   const savedCartridgeQuizzes = useRef(new Map<string, string>());
   const schoologyInbox = useSchoologyInbox(user?.uid, canImportFromSchoology);
   const [schoologyReviewOpen, setSchoologyReviewOpen] = useState(false);
-  // The extension asks for the review by URL or by an event in an open tab; both are outside React.
-  // Only a Quiz widget on the board being shown takes it; other boards stay mounted while hidden.
   const takesSchoologyReview =
     canImportFromSchoology &&
     variant === 'quiz' &&
@@ -730,17 +696,11 @@ const TeacherQuizWidget: React.FC<{
     hideAnswer,
   } = useQuizSessionTeacher(config.activeAssignmentId);
 
-  // Count of students in the active session whose results view is locked
-  // out (tab-warning threshold breached). Surfaced on the Monitor button
-  // in QuizManager so teachers see attention-needing state without opening
-  // the live monitor. Derived from the same `responses` snapshot that
-  // QuizLiveMonitor consumes — no second listener.
   const activeAssignmentLockedCount = useMemo(
     () => responses.filter((r) => r.resultsLockedOut === true).length,
     [responses]
   );
 
-  // Assignment archive — per-teacher list of past/current assignments.
   const {
     assignments,
     loading: assignmentsLoading,
@@ -779,32 +739,23 @@ const TeacherQuizWidget: React.FC<{
     [pauseAssignment, resumeAssignment, deactivateAssignment, reopenAssignment]
   );
 
-  // M17 individual-assignment targeting (spec §5 B3). Skipped refs from the
-  // most recent `setAssignmentTargetsV1` call, keyed by assignment id, so the
-  // archive row can carry a discreet marker (never silently dropped — spec
-  // requires toast + row markers).
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const [assignSkippedByAssignmentId, setAssignSkippedByAssignmentId] =
     useState<Record<string, { ref: StudentTargetRef; reason: SkipReason }[]>>(
       {}
     );
 
-  // Folders are managed by QuizManager separately; this duplicate binding is
-  // used only so the editor modal can surface a folder picker and commit
-  // moves via `moveItem` without leaving the modal.
   const {
     folders: quizFolders,
     moveItem: moveQuizItem,
     createFolder: createQuizFolder,
   } = useFolders(user?.uid, 'quiz');
 
-  // One folder holds the bank and every generated quiz, pictures already uploaded (QUIZ_IMPORT_VERSIONS V6).
   const saveVersionImport = useCallback(
     async (ready: VersionImportBuild) => {
       if (ready.rubrics.length > 0) {
         const uid = user?.uid;
         if (!uid) throw new Error('Not authenticated');
-        // Rubrics first, so every attached snapshot points at a saved library rubric (V15).
         for (const rubric of ready.rubrics) await saveRubricDoc(uid, rubric);
       }
       const folderId = await createQuizFolder(ready.folderTitle, null);
@@ -831,17 +782,8 @@ const TeacherQuizWidget: React.FC<{
     ]
   );
 
-  // PLC subscription — needed at the widget level (not just inside the
-  // Assign modal) so the assign flow can resolve the selected PLC and its
-  // members when creating a fresh per-assignment sheet via Share-with-PLC.
   const { plcs } = usePlcs();
 
-  // Synced-group subscriptions — collect every distinct `syncGroupId`
-  // referenced by the local user's quizzes or assignments, subscribe to
-  // each `/synced_quizzes/{groupId}` doc, and pass the resulting map down
-  // to QuizManager for stale-detection rendering. Recomputed only when
-  // the underlying ids change so the listener set is stable across
-  // unrelated metadata churn.
   const syncGroupIds = useMemo(() => {
     const ids = new Set<string>();
     for (const q of quizzes) {
@@ -853,8 +795,6 @@ const TeacherQuizWidget: React.FC<{
     return Array.from(ids);
   }, [quizzes, assignments]);
   const { groups: syncedGroups } = useSyncedQuizGroupsByIds(syncGroupIds);
-  // District library (QUIZ_MCA_PRACTICE.md M27-M28): copies stay linked and read-only.
-  // The persisted marker decides; the canonical's mark is a fallback for copies added another way.
   const isDistrictCopy = useCallback(
     (q: QuizMetadata) =>
       isDistrictLinkedCopy(q) ||
@@ -882,7 +822,6 @@ const TeacherQuizWidget: React.FC<{
     () => new Map(districtItems.map((i) => [i.id, i.folderId ?? null])),
     [districtItems]
   );
-  // Bank links already come through useBankSources; reuse them instead of a second listener.
   const districtBankItemIds = useMemo(
     () =>
       new Set(
@@ -892,28 +831,21 @@ const TeacherQuizWidget: React.FC<{
   );
   const [districtLibraryOpen, setDistrictLibraryOpen] = useState(false);
 
-  // D3: each widget's archive lists only its own kind.
   const kindAssignments = useMemo(
     () => assignments.filter((a) => getAssignmentWidgetKind(a) === variant),
     [assignments, variant]
   );
 
-  // Ephemeral modal state for per-assignment settings editing.
-  // D12: assignment whose results are being retroactively pooled with a PLC.
   const [sharePlcResultsTarget, setSharePlcResultsTarget] =
     useState<QuizAssignment | null>(null);
   const [editingAssignment, setEditingAssignment] =
     useState<QuizAssignment | null>(null);
-  // Bumped after the monitor's in-place settings save so the steps reload from the saved assignment.
   const [inlineSettingsRev, setInlineSettingsRev] = useState(0);
-  // Ephemeral modal state for the per-assignment "Publish Scores" picker.
   const [publishingAssignment, setPublishingAssignment] =
     useState<QuizAssignment | null>(null);
-  // In-progress check before the picker; set when the teacher picked End & Publish.
   const [publishInProgressFor, setPublishInProgressFor] =
     useState<QuizAssignment | null>(null);
   const [publishEndsAssignment, setPublishEndsAssignment] = useState(false);
-  // Closed assignments picked on the Assigned tab for one shared publish.
   const [bulkPublishing, setBulkPublishing] = useState<QuizAssignment[] | null>(
     null
   );
@@ -923,7 +855,6 @@ const TeacherQuizWidget: React.FC<{
     if (a.status === 'inactive') setPublishingAssignment(a);
     else setPublishInProgressFor(a);
   };
-  // Stable per target so the modal's pending-transcript read runs once.
   const publishWrittenReturn = useMemo(() => {
     if (publishingAssignment)
       return publishingAssignment.hasPaperWritten
@@ -950,33 +881,20 @@ const TeacherQuizWidget: React.FC<{
         }
       : undefined;
   }, [publishingAssignment, bulkPublishing, countPendingPaperTranscripts]);
-  // Ephemeral modal state for the "Assign to Google Classroom" flow (flag-gated).
-  // The Assign-to-Google-Classroom modal target. A minimal shape (not a full
-  // QuizAssignment) so it can be set from BOTH the archive-row kebab (mapping an
-  // existing assignment) AND the new library-row chooser (a freshly-created
-  // assignment, which we only have an id/code for at that point).
   const [assigningToClassroom, setAssigningToClassroom] = useState<{
     id: string;
     code: string;
     title: string;
     dueAt: number | null;
     dueAtHasTime?: boolean;
-    /** Targeted ClassLink classes — drives the Item D auto-target lookup. */
     classlinkClassIds?: string[];
   } | null>(null);
-  // "Assign to Google Classroom" visibility: master flag, restricted to admins
-  // during the staged Spike-A rollout (CLASSROOM_ASSIGN_ADMIN_ONLY). The
-  // hardcoded constants stay (they document the Marketplace-scope rollout
-  // interlocks); the admin-managed `google-classroom` permission doc is
-  // ANDed in on top — e.g. `minTier: 'internal'` keeps the flow staff-only.
   const canAssignToClassroom =
     CLASSROOM_ASSIGN_ENABLED &&
     (!CLASSROOM_ASSIGN_ADMIN_ONLY || isAdmin === true) &&
     canAccessFeature('google-classroom');
 
-  // Local state for views that need loaded data
   const [loadedQuizData, setLoadedQuizData] = useState<QuizData | null>(null);
-  // Drive file the loaded quiz came from (kept through in-place edits); null for previews, samples and banks.
   const [loadedQuizFileId, setLoadedQuizFileId] = useState<string | null>(null);
   const [studentView, setStudentView] = useState<
     | ((
@@ -1007,10 +925,6 @@ const TeacherQuizWidget: React.FC<{
     addToast,
   });
 
-  // Bump a token whenever the user navigates INTO the results view so the
-  // QuizResults consumer remounts with fresh memos over the current live
-  // `responses` — guarantees aggregate stats recompute after a mid-view
-  // submission delete even if the upstream snapshot state lagged.
   const [resultsEnterToken, setResultsEnterToken] = useState(0);
   const gradeFlow = useGradeFromMonitor(config.view, isReview, (view) =>
     updateWidget(widget.id, { config: { ...config, view } })
@@ -1023,33 +937,25 @@ const TeacherQuizWidget: React.FC<{
     }
   }
 
-  // Editor modal state — ephemeral, not persisted to Firestore.
   const [editingQuiz, setEditingQuiz] = useState<QuizData | null>(null);
   const [editingMeta, setEditingMeta] = useState<QuizMetadata | null>(null);
-  // Paper answer sheets: Assign on paper prints the stack and makes a paper assignment.
   const paperSheets = { enabled: usePaperAnswerSheetsGate() };
   const [paperPrintQuiz, setPaperPrintQuiz] = useState<QuizData | null>(null);
-  /** Library entry behind `paperPrintQuiz`. */
   const [paperPrintMeta, setPaperPrintMeta] = useState<QuizMetadata | null>(
     null
   );
-  /** `paperPrintQuiz`'s bank pulls resolved to their pools, so each sheet prints its own draw. */
   const [paperPrintResolved, setPaperPrintResolved] =
     useState<ResolvedQuizAssignment | null>(null);
   const [paperImport, setPaperImport] = useState<{
     quiz: QuizData;
     meta: QuizMetadata;
     batches: PaperBatch[];
-    /** The Paper card it opened from; null for a stack with no card. */
     assignment: QuizAssignment | null;
   } | null>(null);
-  // Every stack's quiz, so the library can offer Import for a stack no Paper card owns.
   const [paperBatchIndex, setPaperBatchIndex] = useState<
     { id: string; quizId: string }[]
   >([]);
-  // Paper assignments made here whose listener row may not have arrived yet.
   const createdPaperIdsRef = useRef(new Set<string>());
-  // Assign on paper offers Sharing only when the quiz already syncs with a PLC.
   const paperAssignPlc = (() => {
     const groupId = paperPrintMeta?.sync?.groupId;
     const plcId = groupId ? syncedGroups.get(groupId)?.plcId : undefined;
@@ -1065,7 +971,6 @@ const TeacherQuizWidget: React.FC<{
   const rewordSkippedSeen = useRef(new Map<string, Set<string>>());
   const rewordSyncRuns = useRef(new Map<string, Promise<void>>());
   const latestSavedQuiz = useRef<QuizData | null>(null);
-  /** Saved answers are choice text, so scanned tests follow a teacher's rewording. */
   const syncPaperRewords = async (quiz: QuizData) => {
     if (
       !rewordSyncOn ||
@@ -1082,7 +987,6 @@ const TeacherQuizWidget: React.FC<{
     ) {
       return;
     }
-    // One run per quiz at a time; overlapping runs can undo each other.
     const prev = rewordSyncRuns.current.get(quiz.id) ?? Promise.resolve();
     const run = prev.then(() => callRewordSync(quiz.id, questions, payload));
     rewordSyncRuns.current.set(quiz.id, run);
@@ -1102,7 +1006,6 @@ const TeacherQuizWidget: React.FC<{
         functions,
         'paperRewordSyncV1'
       )({ quizId, questions });
-      // Skipped responses are retried on the next save, so don't cache the payload.
       if ((res.data?.responsesSkipped ?? 0) > 0) throw new Error('skipped');
       lastRewordSync.current.set(quizId, payload);
       const fresh = newlySkippedRewords(
@@ -1117,9 +1020,7 @@ const TeacherQuizWidget: React.FC<{
         );
       }
     } catch {
-      // A partial run may have moved some answers, so the next save always syncs.
       lastRewordSync.current.delete(quizId);
-      // Autosave retries as a teacher types, so don't repeat the message.
       if (Date.now() - lastRewordErrorAt.current < 60_000) return;
       lastRewordErrorAt.current = Date.now();
       addToast(
@@ -1128,12 +1029,10 @@ const TeacherQuizWidget: React.FC<{
       );
     }
   };
-  // Written answers on paper: device quiz, written questions on a printed sheet.
   const writtenOnPaperOn =
     !!paperUid &&
     canAccessFeature(PAPER_HANDWRITTEN_FEATURE) &&
     canAccessFeature(PAPER_WRITTEN_HYBRID_FEATURE);
-  // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
   const paperRosterIds = usePaperRosterIds(user?.uid, config, assignments);
   const studentCopyOn = !!paperUid;
@@ -1141,20 +1040,16 @@ const TeacherQuizWidget: React.FC<{
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);
-  // Printed groups still to print after an assign, one print dialog at a time.
   const [printedQueue, setPrintedQueue] = useState<{
     assignmentId: string;
     groups: {
       pick: PrintedGroupPick;
       quiz: QuizData;
-      /** The assignment's bank pools with this group's changes, so its sheets draw like its students. */
       resolved?: ResolvedQuizAssignment;
       translation?: PrintedTranslation;
       studentName?: string;
-      /** Print paper copies: the assignment's students to pick from. */
       pickable?: PaperCopyStudent[];
     }[];
-    /** Already printed groups, offered for reprint once the queue is done. */
     then?: PaperReprintGroup[];
   } | null>(null);
   useEffect(() => {
@@ -1182,7 +1077,6 @@ const TeacherQuizWidget: React.FC<{
     const drive = translationLoader();
     const uid = user?.uid;
     const locales = Object.keys(targetedLocaleCounts(overridesByKey));
-    // The Modifications step already warns for these; anything else that misses gets a toast.
     if (
       locales.length === 0 ||
       !canAccessFeature(QUIZ_TRANSLATION_FEATURE) ||
@@ -1245,7 +1139,6 @@ const TeacherQuizWidget: React.FC<{
           locale,
         })
     );
-    // A slow translation finishes in the library for next time; this assign goes out without it.
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<undefined>((resolve) => {
       timer = setTimeout(() => resolve(undefined), AUTO_TRANSLATE_WAIT_MS);
@@ -1267,7 +1160,6 @@ const TeacherQuizWidget: React.FC<{
         { replaceKey: `print-tr-${locale}` }
       );
   };
-  // Printed stacks in group order, each with its group's language for the sheets.
   const reprintGroupsFor = async (
     quiz: QuizData,
     copies: PaperBatch[],
@@ -1292,7 +1184,6 @@ const TeacherQuizWidget: React.FC<{
     index: QuizMetadata['translations'],
     then?: PaperReprintGroup[],
     resolved?: ResolvedQuizAssignment | null,
-    /** A student copy's dialog names the student in place of "Student copy". */
     studentName?: string,
     opts?: { append?: boolean; pickable?: PaperCopyStudent[] }
   ) => {
@@ -1304,7 +1195,6 @@ const TeacherQuizWidget: React.FC<{
       printTranslationUnavailable
     );
     const groups = picks.map((given, i) => {
-      // A bank draw replaces a question subset on devices too (QuizStudentApp drawIds).
       const { questionIds: _subset, ...withoutSubset } = given;
       const { questionIds: _groupSubset, ...groupWithout } = given.group;
       const pick = resolved ? { ...withoutSubset, group: groupWithout } : given;
@@ -1326,15 +1216,13 @@ const TeacherQuizWidget: React.FC<{
         ...(opts?.pickable && pick.blank ? { pickable: opts.pickable } : {}),
       };
     });
-    // A modified student's copy follows the dialog still open, so it joins the queue.
     if (opts?.append)
       setPrintedQueue((prev) =>
         !prev
           ? { assignmentId, groups }
           : prev.assignmentId === assignmentId
             ? { ...prev, groups: [...prev.groups, ...groups] }
-            : // Another assignment's queue opened meanwhile; it keeps going.
-              prev
+            : prev
       );
     else
       setPrintedQueue({
@@ -1343,7 +1231,6 @@ const TeacherQuizWidget: React.FC<{
         ...(then?.length ? { then } : {}),
       });
   };
-  // Bank pulls print from the pools this assignment froze; false after a load error toast.
   const frozenBankPools = async (
     assignment: QuizAssignment
   ): Promise<ResolvedQuizAssignment | null | false> => {
@@ -1390,9 +1277,7 @@ const TeacherQuizWidget: React.FC<{
       name
     );
   };
-  // The assignment's students, each with the override their own copy prints with.
   const copyStudentsOf = (assignment: QuizAssignment) => {
-    // Only the students the assignment reaches: picked students, minus any removed.
     const picked =
       assignment.targetMode === 'students'
         ? new Set((assignment.targetStudents ?? []).map(studentTargetRefKey))
@@ -1415,7 +1300,6 @@ const TeacherQuizWidget: React.FC<{
       });
     });
   };
-  // Named copies for picked students and blank copies; scans are matched on import.
   const printPaperCopies = async (assignment: QuizAssignment) => {
     const meta = paperAssignmentMeta(assignment);
     const data = await loadPaperQuiz(assignment, meta);
@@ -1440,7 +1324,6 @@ const TeacherQuizWidget: React.FC<{
       { pickable }
     );
   };
-  // Picked students with modifications, each queued as their own student copy.
   const printModifiedCopies = async (
     assignmentId: string,
     students: PaperCopyStudent[]
@@ -1484,7 +1367,6 @@ const TeacherQuizWidget: React.FC<{
       ...(entry.pick.questionIds
         ? { servedQuestionIds: entry.pick.questionIds }
         : {}),
-      // Print paper copies names the dialog itself, so the subtitle is the quiz alone.
       ...(entry.pickable ? { pickable: entry.pickable, label: '' } : {}),
     };
   };
@@ -1521,13 +1403,11 @@ const TeacherQuizWidget: React.FC<{
       batchId: string;
       periodNames: string[];
       pool: { plc: Plc; groupId: string } | null;
-      /** The bank pools the sheets drew from; the session grades against the same questions. */
       resolved?: ResolvedQuizAssignment | null;
     }
   ): Promise<string> => {
     const behavior = getQuizBehavior(meta);
     const plc = pool ? buildPlcLinkage(pool.plc) : undefined;
-    // Bank pulls freeze their pools into a Drive copy, as an online assign does.
     const bankSlots = resolved?.sessionSlots.length
       ? resolved.sessionSlots
       : undefined;
@@ -1557,7 +1437,6 @@ const TeacherQuizWidget: React.FC<{
       },
       {
         sessionMode: 'student',
-        // Paper has no clock and no tab (plan Q33).
         sessionOptions: {
           ...behavior.sessionOptions,
           speedBonusEnabled: false,
@@ -1572,7 +1451,6 @@ const TeacherQuizWidget: React.FC<{
         ...(frozenDriveFileId ? { frozenDriveFileId } : {}),
         ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
       },
-      // No classIds and paused: never a live door for students.
       {
         ...kindTag,
         initialStatus: 'paused',
@@ -1592,11 +1470,8 @@ const TeacherQuizWidget: React.FC<{
     quiz: QuizData;
     meta: QuizMetadata;
   } | null>(null);
-  // Quiz whose own publish is in flight; its canonical bump is not a peer edit.
   const [savingQuizId, setSavingQuizId] = useState<string | null>(null);
 
-  // Auto-pull teammates' published versions into clean local replicas (same
-  // rule the PLC library uses); an open editor routes to a conflict prompt.
   const syncedReplicas = useMemo(
     () => quizzes.filter((q) => !!q.sync),
     [quizzes]
@@ -1683,7 +1558,6 @@ const TeacherQuizWidget: React.FC<{
     [updateWidget, widget.id, config]
   );
 
-  // Shared and District library banks open read-only, the same way district quiz copies do.
   const previewBankSource = async (source: BankSource) => {
     setLoadingQuizData(true);
     try {
@@ -1735,7 +1609,6 @@ const TeacherQuizWidget: React.FC<{
     [loadQuizData, addToast, setLoadedQuizData]
   );
 
-  // A live tour can open one of the teacher's quizzes in the editor.
   useTourMaterialEditor(widget.id, 'quiz', editingQuiz?.id, (itemId) => {
     const meta = quizzes.find((q) => q.id === itemId);
     if (!meta) return;
@@ -1746,7 +1619,6 @@ const TeacherQuizWidget: React.FC<{
     });
   });
 
-  // Previews show one sample attempt, so bank slots become drawn questions.
   const withSampleBankDraw = useCallback(
     async (data: QuizData): Promise<QuizData> => {
       if (!quizHasBankSlots(data)) return data;
@@ -1768,14 +1640,12 @@ const TeacherQuizWidget: React.FC<{
     [loadBankContentsForQuiz, addToast]
   );
 
-  // A copy of the questions as assigned, so editing the quiz later can't re-score the assignment.
   const freezeForAssign = useCallback(
     async (data: QuizData): Promise<string | undefined> => {
       if (quizHasBankSlots(data)) return undefined;
       try {
         return await saveDriveSnapshot(data);
       } catch (err) {
-        // Assigning still works; it grades against the live quiz as before.
         logError('QuizWidget.assignment.freezeQuiz', err, { quizId: data.id });
         return undefined;
       }
@@ -1783,7 +1653,6 @@ const TeacherQuizWidget: React.FC<{
     [saveDriveSnapshot]
   );
 
-  // Frozen assignments grade against their Drive copy, under today's answer keys.
   const loadAnswerKeyQuiz = useCallback(
     (
       meta: QuizMetadata,
@@ -1811,7 +1680,6 @@ const TeacherQuizWidget: React.FC<{
     [loadQuiz, loadQuizData, loadBankContentsForQuiz]
   );
 
-  // A frozen paper assignment scans and reprints against its copy; bank-draw hybrids and unfrozen ones use the library quiz.
   const loadPaperQuizUsed = (assignment: QuizAssignment, meta: QuizMetadata) =>
     loadPaperQuizWithFallback(
       paperFrozenFileId(assignment),
@@ -1823,7 +1691,6 @@ const TeacherQuizWidget: React.FC<{
     meta: QuizMetadata
   ): Promise<QuizData | null> =>
     (await loadPaperQuizUsed(assignment, meta)).quiz;
-  // The library quiz stands in for a frozen copy that won't open; say so when it lacks a printed question.
   const warnLibraryFallback = (
     loaded: { quiz: QuizData | null; usedLibrary: boolean },
     batches: readonly PaperBatch[]
@@ -1839,7 +1706,6 @@ const TeacherQuizWidget: React.FC<{
       );
   };
 
-  // Publish reads the key without the loading pane, which would unmount the open Publish dialog.
   const loadAnswerKeyQuizQuietly = useCallback(
     async (
       meta: QuizMetadata,
@@ -1868,9 +1734,6 @@ const TeacherQuizWidget: React.FC<{
 
   const quizExport = useQuizExport(loadQuiz);
 
-  // Quiet fetch for the assign modal's lazy question load — must not touch
-  // loadingQuizData (the full-pane spinner would unmount QuizManager and the
-  // open assign modal with it) or loadedQuizData (which could swap the view).
   const loadQuizQuietly = useCallback(
     async (meta: QuizMetadata): Promise<QuizData | null> => {
       try {
@@ -1927,7 +1790,6 @@ const TeacherQuizWidget: React.FC<{
     },
   });
 
-  // A changed "answer any N" count can reach the quiz's existing assignments.
   const applyChooseCounts = useCallback(
     async (
       changes: ReadonlyMap<string, number | undefined>,
@@ -1952,7 +1814,6 @@ const TeacherQuizWidget: React.FC<{
             if (!ok) return;
           }
           for (const a of targets) {
-            // Frozen assignments grade against their copy, under today's keys.
             const frozenId = assignmentFrozenFileId(a);
             const quiz =
               !frozenId || frozenId === meta.driveFileId
@@ -1973,7 +1834,6 @@ const TeacherQuizWidget: React.FC<{
           );
         } catch (err) {
           logError('QuizWidget.applySectionCounts', err, { quizId: meta.id });
-          // Each session takes its new count last, so a retry picks up only what didn't finish.
           addToast('Could not update the assignments.', 'error', {
             label: 'Retry',
             onClick: () => void run(false),
@@ -1998,12 +1858,6 @@ const TeacherQuizWidget: React.FC<{
     [applyChooseCounts]
   );
 
-  /**
-   * Phase 2 — merge N selected quizzes into a brand-new quiz. Sources stay
-   * untouched; the merged quiz gets app-default behavior settings, questions
-   * in selection order with fresh ids, and opens in the editor on success.
-   * Exact-duplicate questions trigger a keep-both / auto-dedupe choice.
-   */
   const handleMergeQuizzes = useCallback(
     async (metas: QuizMetadata[]): Promise<boolean> => {
       if (metas.length < 2) return false;
@@ -2056,7 +1910,6 @@ const TeacherQuizWidget: React.FC<{
           .map((m) => m.title || 'Untitled')
           .join(' + ')
           .slice(0, 120),
-        // Fresh ids so questions duplicated across sources can't collide.
         questions: questions.map((q) => ({ ...q, id: crypto.randomUUID() })),
         createdAt: now,
         updatedAt: now,
@@ -2088,7 +1941,6 @@ const TeacherQuizWidget: React.FC<{
     ]
   );
 
-  // Closing the widget dismisses any pending import-setup or edit handoff.
   React.useEffect(() => {
     return () => {
       clearPendingAssignmentSetup();
@@ -2096,7 +1948,6 @@ const TeacherQuizWidget: React.FC<{
     };
   }, [clearPendingAssignmentSetup, clearPendingAssignmentEdit]);
 
-  // Open the settings editor another surface (PLC "Edit all settings") asked for, once the doc loads.
   React.useEffect(() => {
     if (!pendingAssignmentEditId) return;
     const target = assignments.find((a) => a.id === pendingAssignmentEditId);
@@ -2110,7 +1961,6 @@ const TeacherQuizWidget: React.FC<{
     async (meta: QuizMetadata) => {
       const data = await loadQuiz(meta);
       if (data && isDistrictCopy(meta)) {
-        // Read-only copy: open the answer check instead of the editor.
         setLoadedQuizFileId(null);
         setLoadedQuizData(await withSampleBankDraw(data));
         setView('preview');
@@ -2125,7 +1975,6 @@ const TeacherQuizWidget: React.FC<{
     [loadQuiz, isDistrictCopy, withSampleBankDraw, setView, claudeReview]
   );
 
-  // Honor a PLC status chip: open my live monitor for that quiz, or open it from the library.
   React.useEffect(() => {
     if (!pendingQuizReveal) return;
     if (
@@ -2206,30 +2055,23 @@ const TeacherQuizWidget: React.FC<{
     },
   });
 
-  // Auto-load quiz data if we are in monitor view or have an active session, but data is missing
-  // This allows for seamless resumption after page reload.
   React.useEffect(() => {
     if (
       !loadedQuizData &&
       !loadingQuizData &&
-      // A frozen copy is named on the assignment, so wait for the list before picking the file.
       !assignmentsLoading &&
       quizzes.length > 0 &&
       liveSession &&
       liveSession.status !== 'ended'
     ) {
-      // Prioritize the quiz from the live session document itself
       const meta = quizzes.find((q) => q.id === liveSession.quizId);
       const assignment = assignments.find(
         (a) => a.id === liveSession.assignmentId
       );
-      // A bank draw needs the bank list to apply today's answer keys.
       if (meta && assignment?.resolvedDriveFileId && bankSourcesLoading) return;
       if (meta) {
         void loadAnswerKeyQuiz(meta, assignment);
       } else if (quizzesLoading === false) {
-        // If the session exists but the quiz is not in our library (deleted),
-        // we should auto-end the session to avoid being stuck.
         console.warn('Active session found for deleted quiz. Auto-ending.');
         void endQuizSession();
         setView('manager');
@@ -2249,7 +2091,6 @@ const TeacherQuizWidget: React.FC<{
     setView,
   ]);
 
-  // Reveal and scoreboard sync use the session's own quiz (or frozen copy), never one being previewed or edited.
   const liveSessionMeta = quizzes.find((q) => q.id === liveSession?.quizId);
   const liveSessionAssignment = assignments.find(
     (a) => a.id === liveSession?.assignmentId
@@ -2262,14 +2103,12 @@ const TeacherQuizWidget: React.FC<{
       ? (assignmentFrozenFileId(liveSessionAssignment) ??
           liveSessionMeta?.driveFileId)
       : undefined,
-    // After an editor save, so the frozen copy picks up the new answer keys.
     () =>
       liveSessionMeta && liveSessionAssignment
         ? loadAnswerKeyQuizQuietly(liveSessionMeta, liveSessionAssignment)
         : Promise.resolve(null)
   );
 
-  // A reopened attempt is scored on resubmit, so it grades with today's answer settings.
   const reopenWithCurrentKey = useReopenWithCurrentKey(
     reopenStudentAttempt,
     liveSession,
@@ -2280,7 +2119,6 @@ const TeacherQuizWidget: React.FC<{
         : Promise.resolve(liveQuizData)
   );
 
-  // The quiz an assignment grades against, without a toast: background syncs fail quietly.
   const loadKeyQuizFor = useCallback(
     (assignment: QuizAssignment): Promise<QuizData | null> => {
       const meta = quizzes.find((q) => q.id === assignment.quizId);
@@ -2295,7 +2133,6 @@ const TeacherQuizWidget: React.FC<{
     [quizzes, loadQuizData, loadBankContentsForQuiz]
   );
 
-  // Published scores follow grades, resubmits and answer-key edits while the assignment is open.
   const syncedAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
@@ -2305,7 +2142,6 @@ const TeacherQuizWidget: React.FC<{
   const syncedContentAt = quizzes.find(
     (q) => q.id === syncedAssignment?.quizId
   )?.updatedAt;
-  // A new object reloads the key quiz: a saved edit or a new publish.
   const publishedSyncVersion = useMemo(
     () => ({
       visibility: syncedVisibility,
@@ -2315,7 +2151,6 @@ const TeacherQuizWidget: React.FC<{
     [syncedVisibility, syncedPublishedAt, syncedContentAt]
   );
   usePublishedScoreSync({
-    // Paused while the editor is open, so a half-typed answer never reaches students.
     assignmentId:
       syncUid &&
       !editingQuiz &&
@@ -2328,7 +2163,6 @@ const TeacherQuizWidget: React.FC<{
       if (!syncUid || !syncedAssignment) return null;
       const quizData = await loadKeyQuizFor(syncedAssignment);
       if (!quizData) return null;
-      // The instant score and gradebook grade from the server key, so it takes today's settings too.
       await refreshScoreOnSubmitKey(
         syncUid,
         syncedAssignment.id,
@@ -2343,7 +2177,6 @@ const TeacherQuizWidget: React.FC<{
     version: publishedSyncVersion,
   });
 
-  // After an edit, every published assignment of the quiz regrades in the background.
   const syncPublishedAssignmentsOf = (quizId: string) => {
     const uid = user?.uid;
     if (!uid) return;
@@ -2372,10 +2205,8 @@ const TeacherQuizWidget: React.FC<{
     })();
   };
 
-  // D9: a Quiz-kind session has no scoreboard sync, reveal or podium.
   const liveAssessmentOnly =
     !!liveSession && getAssignmentWidgetKind(liveSession) === 'quiz';
-  // A Scoreboard that Follows this Review gets its live scores, and the connection turns sync on.
   const connectionsOn = useConnectionsEnabled();
   const scoreboardFollow =
     isReview && connectionsOn && activeDashboard
@@ -2395,7 +2226,6 @@ const TeacherQuizWidget: React.FC<{
       activeDashboard.widgets,
       widget.id
     );
-  // Scoreboards whose teams another widget leads; an unconnected sync leaves them alone.
   const takenScoreboardIds = new Set<string>();
   if (connectionsOn && activeDashboard) {
     for (const w of activeDashboard.widgets) {
@@ -2431,7 +2261,6 @@ const TeacherQuizWidget: React.FC<{
         liveSession.status !== 'ended')) &&
     !liveAssessmentOnly;
 
-  // Latest config and widgets for handlers and effects that must not re-run on them.
   const configRef = useRef(config);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
   configRef.current = config;
@@ -2439,7 +2268,6 @@ const TeacherQuizWidget: React.FC<{
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in effects
   widgetsRef.current = activeDashboard?.widgets;
 
-  // ClassLink name lookup for SSO `studentRole` joiners.
   const liveClassIds =
     liveSession?.classIds && liveSession.classIds.length > 0
       ? liveSession.classIds
@@ -2451,12 +2279,10 @@ const TeacherQuizWidget: React.FC<{
     liveClassIds,
     orgId
   );
-  // Translated FIB answer keys + served-locale overrides for the live assignment.
   const liveAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
 
-  // ─── Callback for child components to update quiz config ────────────────────
   const handleUpdateQuizConfig = useCallback(
     (updates: Partial<QuizConfig>) => {
       updateWidget(widget.id, {
@@ -2484,13 +2310,8 @@ const TeacherQuizWidget: React.FC<{
     addWidget,
   });
 
-  // Auto-disable live scoreboard when session ends, and clear the LIVE badge
-  // when paused. A paused session can be resumed, so we keep the teacher's
-  // liveScoreboardEnabled preference — we just drop the "LIVE" badge on the
-  // scoreboard widget while the quiz isn't accepting answers.
   useEffect(() => {
     if (!config.liveScoreboardEnabled && !connectedScoreboardId) return;
-    // A Quiz widget left with sync on from before stops it; its Scoreboard keeps the scores.
     const quizStopsSync = quizDropsScoreboard;
     if (!quizStopsSync && !liveSession) return;
     const isEnded = quizStopsSync || liveSession?.status === 'ended';
@@ -2532,7 +2353,6 @@ const TeacherQuizWidget: React.FC<{
     widget.id,
   ]);
 
-  // A Quiz widget never keeps a Scoreboard LIVE, nor does a Review whose sync is off or disconnected.
   const quizHoldsLiveScoreboard =
     (quizDropsScoreboard ||
       (isReview &&
@@ -2560,11 +2380,6 @@ const TeacherQuizWidget: React.FC<{
     }
   }, [quizHoldsLiveScoreboard, updateWidget, widget.id]);
 
-  // ─── Auto-reveal answers for student feedback ─────────────────────────────
-  // When showResultToStudent is enabled, auto-reveal answers for questions
-  // that have already been advanced past. This ensures students see feedback
-  // regardless of the showCorrectOnBoard setting.
-  // Also auto-reveals the CURRENT question when entering review phase.
   useEffect(() => {
     if (!liveSession || !liveQuizData) return;
     if (liveSession.status !== 'active') return;
@@ -2575,14 +2390,12 @@ const TeacherQuizWidget: React.FC<{
     if (!shouldReveal) return;
 
     const questions = liveQuizData.questions;
-    // Reveal past questions + current question during review phase
     const upTo = autoRevealCount(
       liveSession,
       sessionQuestionCount(liveSession, questions)
     );
     for (let i = 0; i < upTo; i++) {
       const q = sessionQuestionAt(liveSession, questions, i);
-      // A random-number answer differs per student, so the class reveal skips it.
       if (q && !liveSession.revealedAnswers?.[q.id] && !q.calc) {
         void revealAnswer(q.id, revealValueFor(q));
       }
@@ -2600,7 +2413,6 @@ const TeacherQuizWidget: React.FC<{
 
   useReopenedForAutoEnd(assignments, deactivateAssignment);
 
-  // Declared before the early returns below so the hook runs on every render (rules-of-hooks).
   const handleReorderQuizzes = useQuizReorder(user, addToast);
   const quizDelete = useQuizDelete({
     quizzes,
@@ -2679,9 +2491,6 @@ const TeacherQuizWidget: React.FC<{
   });
 
   const openArchiveMonitor = async (a: QuizAssignment): Promise<boolean> => {
-    // Look up the library quiz metadata so the monitor can load the full
-    // answer key from Drive. If the quiz was deleted from the library,
-    // we still have the session doc but no way to show the answer key.
     const meta = quizzes.find((q) => q.id === a.quizId);
     if (!meta) {
       addToast(
@@ -2744,7 +2553,6 @@ const TeacherQuizWidget: React.FC<{
     return true;
   };
 
-  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
   useAssignmentPageIntent({
     assignments,
     loading: assignmentsLoading || quizzesLoading,
@@ -2753,7 +2561,6 @@ const TeacherQuizWidget: React.FC<{
     onPage: config.view === 'monitor' || config.view === 'results',
   });
 
-  // ─── Guard: not signed in ──────────────────────────────────────────────────
   if (!user) {
     return (
       <ScaledEmptyState
@@ -2764,7 +2571,6 @@ const TeacherQuizWidget: React.FC<{
     );
   }
 
-  // ─── Guard: no Drive access ────────────────────────────────────────────────
   if (!isDriveConnected && !googleAccessToken) {
     if (viewAsDrive) return <ViewAsDriveEmptyState status={viewAsDrive} />;
     return (
@@ -2776,7 +2582,6 @@ const TeacherQuizWidget: React.FC<{
     );
   }
 
-  // ─── Loading overlay ───────────────────────────────────────────────────────
   if (loadingQuizData) {
     return (
       <div
@@ -2798,9 +2603,7 @@ const TeacherQuizWidget: React.FC<{
     );
   }
 
-  // ─── Views ─────────────────────────────────────────────────────────────────
   const view = normalizeQuizView(config.view);
-  // A handed-over Source waits until no editor, import or live view is open.
   const importHandoff =
     pendingHandoff &&
     view === 'manager' &&
@@ -2810,11 +2613,6 @@ const TeacherQuizWidget: React.FC<{
       ? pendingHandoff
       : null;
 
-  // Sheets-API ops here (Picker-selected sheet read + template create) need
-  // only the non-sensitive `drive.file` login scope — silent for every
-  // signed-in user, NO `spreadsheets`. Interactive preserves the gesture
-  // for the rare never-granted-Drive case. The fresh token is forwarded so
-  // the template-create call doesn't use useQuiz's stale closure token.
   const sharedImportDeps = {
     importFromSheet,
     importFromCSV,
@@ -2841,7 +2639,6 @@ const TeacherQuizWidget: React.FC<{
               await saveQuiz(data, replaces.driveFileId);
               return;
             }
-            // A retry after a failed move only re-runs the move, never a second save.
             let id = savedCartridgeQuizzes.current.get(data.id);
             if (!id) {
               id = (await saveQuiz(data, undefined, behavior)).id;
@@ -2971,7 +2768,6 @@ const TeacherQuizWidget: React.FC<{
     const baseAdapter = createQuizImportAdapter({
       ...sharedImportDeps,
       widgetLabel: 'Question bank',
-      // Same row format as a quiz; the parsed questions become a new bank.
       saveQuiz: async (data) => {
         await saveBank({
           id: crypto.randomUUID(),
@@ -3023,8 +2819,6 @@ const TeacherQuizWidget: React.FC<{
     };
     const adapter = createQuizImportAdapter({
       ...sharedImportDeps,
-      // A question bank has no review table of its own, so the test-document
-      // tile is offered on the quiz import only.
       canImportDocuments,
       loadStandardCodes: loadCatalogCodes,
       pickDocument,
@@ -3083,7 +2877,6 @@ const TeacherQuizWidget: React.FC<{
     );
   }
 
-  // Keeps the loaded quiz when the auto-load effect would only read the same file again for the live session.
   const backToLibrary = () => {
     const liveMeta =
       liveSession && liveSession.status !== 'ended'
@@ -3130,7 +2923,6 @@ const TeacherQuizWidget: React.FC<{
     />
   ) : null;
 
-  // Publish opens on the assign-time on-submit level and Protection.
   const submitResults = sharedSubmitResults(publishTargets);
   const publishScoresModal =
     publishTargets.length > 0 ? (
@@ -3154,7 +2946,6 @@ const TeacherQuizWidget: React.FC<{
       />
     ) : null;
 
-  // Assign's "Add to the X assignment": the picked classes join an open copy instead of a new one.
   const addClassesToAssignment = (
     assignmentId: string,
     addRosterIds: string[]
@@ -3190,12 +2981,10 @@ const TeacherQuizWidget: React.FC<{
       translation={{
         sourceLanguage: quizzes.find((q) => q.id === target.quizId)?.language,
       }}
-      // The monitor already holds the live quiz and session; a dialog reads them.
       editContext={
         inline &&
         loadedQuizData &&
         liveSession?.id === target.id &&
-        // A per-period session's questions arrive from a second listener.
         (!liveSession.questionsInContent ||
           liveSession.publicQuestions.length > 0)
           ? {
@@ -3213,26 +3002,11 @@ const TeacherQuizWidget: React.FC<{
         return { quizData, servedLocales };
       }}
       onClose={() => {
-        // Inline, onClose runs only after a save; reload the steps from the saved assignment.
         if (inline) setInlineSettingsRev((n) => n + 1);
         else setEditingAssignment(null);
       }}
       onSave={async (patch, extra) => {
         try {
-          // Class targeting must be dual-written to BOTH the assignment
-          // doc AND the live session doc (rosterIds/classIds/classId/
-          // classPeriodByClassId) so SSO + PIN join keep working after an
-          // edit — `updateAssignmentSettings` only mirrors periodNames to
-          // the session doc, which would leave `sessionData.rosterIds`
-          // stale and break `pinLoginV1`. Route targeting through
-          // `setAssignmentRosters` (the same dual-write the create flow
-          // uses), and send the remaining settings through
-          // `updateAssignmentSettings`.
-          // Destructure (rather than delete) so `settingsPatch` is
-          // type-narrowed to exclude the targeting fields — a future
-          // targeting field added to the patch can't silently leak into
-          // `updateAssignmentSettings`.
-          // Sync both docs to the Tab warnings value the modal showed (the live session's).
           const {
             rosterIds,
             periodName: _periodName,
@@ -3244,17 +3018,6 @@ const TeacherQuizWidget: React.FC<{
             liveTabWarnings(target).sessionOptions?.tabWarningsEnabled,
             target.sessionOptions?.tabWarningsEnabled
           );
-          // These are two separate writeBatch.commit()s, not one
-          // transaction. To keep the non-atomic window benign, apply the
-          // secondary settings FIRST and the class targeting LAST. Targeting
-          // (rosterIds/classIds on the session doc, which pinLoginV1 + SSO
-          // join read) moves as a single all-or-nothing batch inside
-          // setAssignmentRosters, so if its commit fails the assignment
-          // keeps its prior targeting intact — students still join with the
-          // old classes — and the modal stays open for retry. The only
-          // residual inconsistency is updated settings against old
-          // targeting, which is harmless. Folding both into one batch
-          // (a combined hook method) is a tracked follow-up.
           if (Object.keys(settingsPatch).length > 0) {
             await updateAssignmentSettings(
               target.id,
@@ -3272,7 +3035,6 @@ const TeacherQuizWidget: React.FC<{
             const targets = deriveSessionTargetsFromRosters(
               rosters.filter((r) => selectedRosterIds.has(r.id))
             );
-            // Per-period rows ride the targeting batch so a class and its row move together.
             const previousIds = previousRosterIdsFor(target, rosters);
             const uncheckedRosters = rosters.filter(
               (r) => previousIds.includes(r.id) && !selectedRosterIds.has(r.id)
@@ -3286,7 +3048,6 @@ const TeacherQuizWidget: React.FC<{
               uncheckedRosterClassIds(uncheckedRosters)
             );
           }
-          // Modifications save the way the Assignments hub edits them: the assignment and each student's copy.
           if ((extra?.overridesByKey || extra?.classes) && user?.uid) {
             const saved = assignments.find((a) => a.id === target.id) ?? target;
             const row = quizAssignmentRow(
@@ -3301,7 +3062,6 @@ const TeacherQuizWidget: React.FC<{
                 : {}),
             };
             const previousClassIds = saved.studentTargetClassIds ?? [];
-            // Narrowed classes save their picks; the class-wide path would re-target the whole class.
             const mixedClasses =
               saved.targetMode !== 'students' &&
               (extra.classes ??
@@ -3345,10 +3105,6 @@ const TeacherQuizWidget: React.FC<{
             err instanceof Error ? err.message : 'Failed to save settings',
             'error'
           );
-          // Re-throw so the modal's handleAssign sees the failure and
-          // skips its onClose() — keeping the modal open with the
-          // user's edits intact so they can retry. Without this,
-          // toast appears, modal disappears, edits are lost.
           throw err;
         }
       }}
@@ -3400,7 +3156,6 @@ const TeacherQuizWidget: React.FC<{
           const { pick } = printedQueue.groups[0];
           await savePrintedCopyBatch(user.uid, printedQueue.assignmentId, {
             ...batch,
-            // A question subset grades only the questions this copy printed.
             ...(pick.questionIds && !batch.versions
               ? {
                   versions: [
@@ -3418,13 +3173,11 @@ const TeacherQuizWidget: React.FC<{
           });
         }}
         onClose={() => {
-          // Functional, so copies queued while this dialog was open stay queued.
           setPrintedQueue((prev) =>
             prev && prev.groups.length > 1
               ? { ...prev, groups: prev.groups.slice(1) }
               : null
           );
-          // The last dialog of a single-entry queue hands over to the reprint.
           if (printedQueue.groups.length === 1 && printedQueue.then)
             setPaperGroupReprint(printedQueue.then);
         }}
@@ -3458,7 +3211,6 @@ const TeacherQuizWidget: React.FC<{
     }
   };
 
-  // ADR 0018 (`assignment-page`): the monitor and the results are one page with a Students / Results switch (P1).
   const pageAssignment = config.activeAssignmentId
     ? assignments.find((a) => a.id === config.activeAssignmentId)
     : undefined;
@@ -3470,7 +3222,6 @@ const TeacherQuizWidget: React.FC<{
     pageAssignment.mode !== 'view-only'
       ? pageAssignment
       : null;
-  /** W3/P3: the whole-assignment items that work from the page; the row's ⋯ keeps the rest. */
   const pageMenu = (a: QuizAssignment): LibraryMenuAction[] => {
     const published = !!a.scoreVisibility && a.scoreVisibility !== 'none';
     const items: LibraryMenuAction[] = [
@@ -3564,10 +3315,6 @@ const TeacherQuizWidget: React.FC<{
     ) : undefined;
 
   if (view === 'results' && loadedQuizData) {
-    // NOTE: responses here come from the teacher's current quiz_sessions/{uid} document.
-    // This means results are only available while the session data is in Firestore
-    // (immediately after or during a session). Historical sessions are not yet persisted
-    // separately; config.resultsSessionId is reserved for future per-session history.
     const activeAssignmentId = config.activeAssignmentId;
     const activeAssignment = activeAssignmentId
       ? assignments.find((a) => a.id === activeAssignmentId)
@@ -3583,7 +3330,6 @@ const TeacherQuizWidget: React.FC<{
               quizzes.find((m) => m.id === loadedQuizData.id);
             if (!meta || !user)
               throw new Error('This quiz is not in your library.');
-            // Edit the library quiz file itself, not the graded copy, which may hold drawn bank questions.
             const stored = await loadQuizData(meta.driveFileId);
             const inQuiz = applyRubricEdit(stored.questions, rubric);
             const shownNow = applyRubricEdit(loadedQuizData.questions, rubric);
@@ -3598,7 +3344,6 @@ const TeacherQuizWidget: React.FC<{
               load: loadQuizData,
               save: saveDriveSnapshot,
             };
-            // The open assignment's frozen copy grades it on reload and publish, so it takes the edit first.
             const activeFrozenId = assignmentFrozenFileId(activeAssignment);
             if (before && activeFrozenId && activeFrozenId !== meta.driveFileId)
               await writeRubricToFrozenCopy(
@@ -3629,7 +3374,6 @@ const TeacherQuizWidget: React.FC<{
                   }
                 : prev
             );
-            // Every other assignment of this quiz, ended or frozen, follows the new total.
             const peersOk = before
               ? await refreshRubricPeers(assignments, {
                   quizId: meta.id,
@@ -3639,7 +3383,6 @@ const TeacherQuizWidget: React.FC<{
                   rubric,
                   before,
                   frozenCopies,
-                  // Throws instead of a toast per peer; one combined failure shows below.
                   loadGradingQuiz: (a) =>
                     loadAssignmentAnswerKeyQuiz(
                       meta.driveFileId,
@@ -3698,7 +3441,6 @@ const TeacherQuizWidget: React.FC<{
                     );
                   if (config.activeAssignmentId && !activeAssignment)
                     throw new Error("Couldn't attach this rubric. Try again.");
-                  // The frozen copy grades this assignment; an older assignment without one grades on the library quiz.
                   const frozenId = assignmentFrozenFileId(activeAssignment);
                   const gradingFileId =
                     frozenId && frozenId !== meta.driveFileId
@@ -3711,7 +3453,6 @@ const TeacherQuizWidget: React.FC<{
                     throw new Error(
                       'A rubric cannot be attached to this assignment.'
                     );
-                  // Served first: a failed Drive save leaves Attach showing, and the retry replaces it.
                   await attachRubricToSession({
                     sessionId: liveSession.id,
                     questionId,
@@ -3768,20 +3509,11 @@ const TeacherQuizWidget: React.FC<{
           onUnlockTabLockedStudent={unlockStudentAttempt}
           onSubmitStudent={submitForStudent}
           onPlcSheetUrlReplaced={async (newUrl) => {
-            // After QuizResults regenerates a stale PLC sheet (404
-            // recovery), replace the URL on this widget's config so future
-            // exports don't re-trigger the regenerate dance, AND on the
-            // active assignment doc so other consumers (assignment list,
-            // settings modal, copy-to-clipboard menu) see the live URL.
             updateWidget(widget.id, {
               config: { ...config, plcSheetUrl: newUrl },
             });
             if (config.activeAssignmentId && activeAssignment?.plc) {
               try {
-                // Persist the full PlcLinkage with the new sheetUrl —
-                // Firestore replaces the entire `plc` field on update, so
-                // we have to carry every other field through to avoid
-                // wiping the linkage.
                 await updateAssignmentSettings(config.activeAssignmentId, {
                   plc: { ...activeAssignment.plc, sheetUrl: newUrl },
                 });
@@ -3862,14 +3594,9 @@ const TeacherQuizWidget: React.FC<{
   }
 
   if (view === 'monitor' && liveSession) {
-    // M17 E2 F2: resolve the active assignment's per-student overrides so
-    // RosterList can honor per-student tab-warning-threshold accommodations.
     const monitorActiveAssignment = config.activeAssignmentId
       ? assignments.find((a) => a.id === config.activeAssignmentId)
       : undefined;
-    // View-only assignments never collect responses — show a notice instead
-    // of the live monitor. The mode is frozen at creation, so any session
-    // that arrives here as view-only stays that way for its entire life.
     if (liveSession.mode === 'view-only') {
       return (
         <div
@@ -3996,9 +3723,6 @@ const TeacherQuizWidget: React.FC<{
             await advanceQuestion();
           }}
           onEnd={async () => {
-            // "End" now deactivates at the assignment level so the URL
-            // dies but responses are preserved. Confirmation happens inside
-            // QuizLiveMonitor.
             const assignmentId = config.activeAssignmentId;
             if (assignmentId) {
               await deactivateAssignment(assignmentId);
@@ -4067,8 +3791,6 @@ const TeacherQuizWidget: React.FC<{
           onHideAnswer={hideAnswer}
           {...gradeFlow.monitor}
           onBack={() => {
-            // Navigate back to the In Progress tab without ending the quiz.
-            // The assignment stays active/paused — students are unaffected.
             updateWidget(widget.id, {
               config: {
                 ...config,
@@ -4122,7 +3844,6 @@ const TeacherQuizWidget: React.FC<{
     );
   }
 
-  // Default: manager view (with editor modal rendered as sibling)
   return (
     <>
       {studentView && (
@@ -4187,7 +3908,6 @@ const TeacherQuizWidget: React.FC<{
             ? async (meta) => {
                 const data = await loadQuiz(meta);
                 if (!data) return;
-                // Bank pulls resolve now, so every sheet prints its own draw.
                 let resolved: ResolvedQuizAssignment | null = null;
                 if (quizHasBankSlots(data)) {
                   try {
@@ -4221,13 +3941,11 @@ const TeacherQuizWidget: React.FC<{
                   .filter((b) =>
                     opts?.copies
                       ? copyIds.includes(b.id) ||
-                        // Scans from before Paper cards stay importable once copies are printed.
                         (!!assignment.hasPaperResponses &&
                           !assignment.paperBatchId &&
                           !linkedPaperBatchIds.has(b.id))
                       : assignment.paperBatchId
                         ? b.id === assignment.paperBatchId ||
-                          // A paper assignment's blank copies scan in with its own stack.
                           (!!assignment.paper && copyIds.includes(b.id))
                         : copyIds.length
                           ? copyIds.includes(b.id)
@@ -4265,7 +3983,6 @@ const TeacherQuizWidget: React.FC<{
                   )
                 );
                 const copyIds = assignment.paperCopyBatchIds ?? [];
-                // Blank copies have no students to print again.
                 const copies = stacks.filter(
                   (b) => copyIds.includes(b.id) && !b.printedGroup?.blank
                 );
@@ -4422,7 +4139,6 @@ const TeacherQuizWidget: React.FC<{
         onDuplicate={(meta) => void quizDuplicate.duplicate(meta)}
         isDuplicating={quizDuplicate.isDuplicating}
         onBulkDelete={quizDelete.onBulkDelete}
-        // ─── Archive tab ─────────────────────────────────────────────────────
         managerTab={config.managerTab ?? 'library'}
         pageTitle={
           page
@@ -4433,7 +4149,6 @@ const TeacherQuizWidget: React.FC<{
         }
         classLifecycle={assignedTabLifecycle}
         onTabChange={(tab) => handleUpdateQuizConfig({ managerTab: tab })}
-        // ─── Banks tab ───────────────────────────────────────────────────────
         banks={banks}
         banksLoading={banksLoading}
         sharedBankSources={sharedBankSources}
@@ -4543,7 +4258,6 @@ const TeacherQuizWidget: React.FC<{
             : undefined
         }
         onArchiveStart={async (a) => {
-          // Block start if no class periods are selected; a Staff assignment has none by design.
           const periods = a.periodNames ?? (a.periodName ? [a.periodName] : []);
           if (periods.length === 0 && !(await isStaffQuizAssignment(a))) {
             addToast(
@@ -4553,7 +4267,6 @@ const TeacherQuizWidget: React.FC<{
             setEditingAssignment(a);
             return;
           }
-          // Resume the paused assignment, then open the monitor view.
           const meta = quizzes.find((q) => q.id === a.quizId);
           if (!meta) {
             addToast(
@@ -4573,7 +4286,6 @@ const TeacherQuizWidget: React.FC<{
             );
             return;
           }
-          // Only a paused assignment that was opened before is a resume; a first start stays silent.
           if (a.openedAt != null) addToast('Assignment resumed.', 'success');
           updateWidget(
             widget.id,
@@ -4616,9 +4328,6 @@ const TeacherQuizWidget: React.FC<{
                   title: a.className ?? a.quizTitle,
                   dueAt: a.dueAt ?? null,
                   dueAtHasTime: a.dueAtHasTime,
-                  // Re-posting an existing assignment: the assignment doc keeps
-                  // rosterIds (not classIds), so resolve its ClassLink classes
-                  // from the rosters to drive the Item D auto-target lookup.
                   classlinkClassIds: deriveSessionTargetsFromRosters(
                     rosters.filter((r) => a.rosterIds?.includes(r.id))
                   ).classIds,
@@ -4646,9 +4355,6 @@ const TeacherQuizWidget: React.FC<{
           }
         }}
         onArchiveDeactivate={async (a) => {
-          // Branch the success / failure copy on the assignment's frozen
-          // mode — view-only shares haven't collected anything to "preserve"
-          // and "Assignment" is the wrong noun for a tracked link.
           const isViewOnlyAssignment = a.mode === 'view-only';
           try {
             await deactivateAssignment(a.id);
@@ -4699,7 +4405,6 @@ const TeacherQuizWidget: React.FC<{
               if (hadColumn) columns.push(a.id);
             })
           );
-          // The deletes already happened, so a failed column offer never counts against them.
           try {
             await offerToolColumnsRemoval({
               functions,
@@ -4751,7 +4456,6 @@ const TeacherQuizWidget: React.FC<{
         onSyncAssignment={async (a) => {
           try {
             const quizMeta = quizzes.find((q) => q.id === a.quizId);
-            // Only District library copies get this check; a failed check never blocks the sync.
             const { removed, responseCount } = await previewSyncRemovals(a.id, {
               linkedCopy: !!quizMeta && isDistrictCopy(quizMeta),
             }).catch((err: unknown) => {
@@ -4862,8 +4566,6 @@ const TeacherQuizWidget: React.FC<{
               : 0
           }
           bankApi={bankApi}
-          // A synced quiz publishes a new version to its PLC on every save, so
-          // that path keeps an explicit Save.
           autosave={!editingMeta?.sync}
           behavior={editingMeta ? getQuizBehavior(editingMeta) : undefined}
           folders={editingMeta ? quizFolders : undefined}
@@ -4898,7 +4600,6 @@ const TeacherQuizWidget: React.FC<{
               }
             : {})}
           onClose={() => {
-            // Only finished wording: an autosave can catch a half-typed choice.
             const saved = latestSavedQuiz.current;
             const finished = saved ?? editingQuiz;
             latestSavedQuiz.current = null;
@@ -4920,12 +4621,9 @@ const TeacherQuizWidget: React.FC<{
                 editingMeta?.driveFileId,
                 behavior
               );
-              // Adopt what was written. Without this a new quiz keeps saving
-              // with no drive file id, so every retitled autosave orphans a file.
               setEditingMeta(saved);
               setLoadedQuizFileId(saved.driveFileId ?? null);
               latestSavedQuiz.current = updated;
-              // Keep every PLC library row for this quiz in step with what was published.
               if (saved.sync && plcs.length > 0) {
                 const published = getQuizBehavior(saved);
                 void mirrorPlcQuizHeadersBySyncGroup(
@@ -4942,17 +4640,6 @@ const TeacherQuizWidget: React.FC<{
               }
             } catch (err) {
               if (err instanceof SyncedQuizVersionConflictError) {
-                // A peer published a newer version of this synced quiz
-                // between when the editor opened and Save was clicked. The
-                // earlier behavior was to keep the editor open and tell the
-                // teacher to "pull and re-apply" — but the pull affordance
-                // (library-card pill) is unreachable while the modal is
-                // open, leaving the user stuck. Better UX: auto-pull the
-                // canonical content into the local Drive replica and close
-                // the editor with a clear, actionable toast. The teacher's
-                // unsaved edits ARE lost, but the system reaches a
-                // coherent state and they can re-open against the fresh
-                // canonical to re-apply.
                 if (editingMeta) {
                   try {
                     await pullSyncedQuiz(editingMeta);
@@ -4976,7 +4663,6 @@ const TeacherQuizWidget: React.FC<{
               setSavingQuizId(null);
             }
             setLoadedQuizData(updated);
-            // Autosaved writes are not news; a synced Save publishes, so it is.
             if (isNew) addToast('Quiz created!', 'success');
             else if (editingMeta?.sync)
               addToast('Update published to your PLC.', 'success');
@@ -5008,16 +4694,10 @@ const TeacherQuizWidget: React.FC<{
       )}
       {pendingAssignmentSetupId &&
         (() => {
-          // Resolve the freshly-imported assignment from the live list.
-          // If the listener hasn't surfaced it yet (one snapshot tick of
-          // delay between createAssignment's batch.commit and the
-          // assignments onSnapshot callback), render nothing this pass —
-          // the next render will pick it up.
           const target = assignments.find(
             (a) => a.id === pendingAssignmentSetupId
           );
           if (!target) return null;
-          // Don't double-render the prompt over the full settings modal.
           if (editingAssignment?.id === target.id) return null;
           return (
             <QuizAssignmentImportSetupModal
@@ -5145,7 +4825,6 @@ const TeacherQuizWidget: React.FC<{
               quiz,
               resolved,
             }) => {
-              // Pools with the PLC the quiz syncs from unless Sharing was turned off.
               await createPaperAssignment(
                 paperPrintMeta,
                 quiz ?? paperPrintQuiz,
@@ -5166,8 +4845,6 @@ const TeacherQuizWidget: React.FC<{
           onSavePrintSetup={
             paperPrintMeta
               ? async ({ stimuli: paperSheetStimuli, boxSizes, boxStyles }) => {
-                  // Dropping the key rather than writing an empty array, so
-                  // clearing the last one clears it everywhere it synced to.
                   const next: QuizData = withPaperBoxStyles(
                     withPaperBoxSizes({ ...paperPrintQuiz }, boxSizes),
                     boxStyles
@@ -5175,7 +4852,6 @@ const TeacherQuizWidget: React.FC<{
                   if (paperSheetStimuli.length > 0)
                     next.paperSheetStimuli = paperSheetStimuli;
                   else delete next.paperSheetStimuli;
-                  // A District library copy is read-only: this print uses the setup and its batch records the layout.
                   if (isDistrictCopy(paperPrintMeta)) {
                     setPaperPrintQuiz(next);
                     return next;
@@ -5185,9 +4861,6 @@ const TeacherQuizWidget: React.FC<{
                       await saveQuiz(next, paperPrintMeta.driveFileId)
                     );
                   } catch (err) {
-                    // A peer published first. The paper is the point of this
-                    // click, so it still prints; only the record of what is on
-                    // it did not stick.
                     if (!(err instanceof SyncedQuizVersionConflictError))
                       throw err;
                     addToast(
@@ -5239,7 +4912,6 @@ const TeacherQuizWidget: React.FC<{
                 },
               })}
           onImported={(assignmentId) => {
-            // Imported paper work is done: a paper card moves to Completed.
             const row = assignments.find((a) => a.id === assignmentId);
             const isPaper =
               createdPaperIdsRef.current.has(assignmentId) || !!row?.paper;
@@ -5292,13 +4964,11 @@ const TeacherQuizWidget: React.FC<{
               isAdmin: isAdmin === true,
               nowMs: Date.now(),
             });
-            // Transcription switched off by an admin: crops import for grading by eye.
             return canAccessFeature(PAPER_HANDWRITING_AI_FEATURE)
               ? quota
               : { ...quota, disabled: true };
           }}
           onSaveQuiz={async (data) => {
-            // A District library copy already has its key and tags and is read-only, so the import skips that save.
             if (isDistrictCopy(paperImport.meta)) return;
             await saveQuiz(data, paperImport.meta.driveFileId);
           }}
@@ -5369,8 +5039,6 @@ const TeacherQuizWidget: React.FC<{
           onPickFromDrive={pickScanFromDrive}
           {...(canImportDocuments
             ? {
-                // The same readers the import wizard uses, so a stub fills
-                // with choices and a key rather than stem text alone (D17).
                 readDocument: (test, { useAi, key } = {}) =>
                   readTestAndKey(test, {
                     ...(canUseAiReader
@@ -5390,7 +5058,6 @@ const TeacherQuizWidget: React.FC<{
   );
 };
 
-/** Views that show one quiz; on a shared board, a colleague's open quiz shows read-only. */
 function quizItemView(config: QuizConfig): string | null {
   return config.view === 'preview' ||
     config.view === 'results' ||
@@ -5410,11 +5077,6 @@ const QUIZ_LIBRARY_CONFIG = {
   resultsSessionId: null,
 } satisfies Partial<QuizConfig>;
 
-/**
- * A substitute gets the bundled quiz instead of the teacher's library, so the
- * two paths are separate components: the teacher's mounts Drive, assignment
- * and live-session listeners a sub has no access to.
- */
 export const QuizWidget: React.FC<{ widget: WidgetData }> = ({ widget }) =>
   useInSubShare() ? (
     <SubShareQuizWidget widget={widget} />
@@ -5442,7 +5104,6 @@ export const QuizWidget: React.FC<{ widget: WidgetData }> = ({ widget }) =>
     />
   );
 
-/** Live review games over the same quiz library (docs/plans/shipped/QUIZ_REVIEW_SPLIT.md). Never shared with subs (D13). */
 export const ReviewWidget: React.FC<{ widget: WidgetData }> = ({ widget }) =>
   useInSubShare() ? (
     <ScaledEmptyState icon={Gamepad2} title="Not available to substitutes" />
@@ -5450,7 +5111,6 @@ export const ReviewWidget: React.FC<{ widget: WidgetData }> = ({ widget }) =>
     <TeacherQuizWidget widget={widget} variant="review" />
   );
 
-/** The teacher's Quiz library on the Library page, with editors opening as pages. */
 export const QuizLibraryPageView: React.FC<{
   widget: WidgetData;
   backLabel: string;

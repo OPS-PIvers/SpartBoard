@@ -1,4 +1,3 @@
-// The question prompt as a formatted box: bold, italic, underline and lists, stored as text marks.
 import React, {
   useEffect,
   useImperativeHandle,
@@ -15,7 +14,6 @@ import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
 
 export interface PromptRichEditorHandle {
-  /** Types text at the teacher's last caret spot (or the end), with a space before it when needed. */
   insertText: (text: string, spaceBefore?: boolean) => void;
 }
 
@@ -29,12 +27,9 @@ interface PromptRichEditorProps {
   placeholder?: string;
   anchor: TourAnchorAttrs;
   ref?: React.Ref<PromptRichEditorHandle>;
-  /** Widget type the toolbar's tour anchors are scoped to. */
   tourWidgetType?: SharedEditorTourType;
   ariaLabel?: string;
-  /** Extra controls at the end of the toolbar, each set off by a divider. */
   toolbarEnd?: React.ReactElement[];
-  /** A hairline row inside the box, under the text. */
   footer?: React.ReactNode;
 }
 
@@ -129,7 +124,6 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   footer,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
-  // The text the DOM shows now; a different value came from outside and is redrawn.
   const renderedRef = useRef<string | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const [active, setActive] = useState<Set<Tool>>(() => new Set());
@@ -250,7 +244,6 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
                 aria-pressed={on}
                 title={tool.label}
                 disabled={readOnly}
-                // Keep the selection the command applies to.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => run(tool.id)}
                 className={`rounded p-1 transition-colors disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-blue-primary ${

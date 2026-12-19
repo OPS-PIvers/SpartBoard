@@ -16,11 +16,9 @@ import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyPasteLinkProps {
-  /** The teacher's ClassLink and admin test-class rosters. */
   rosters: ClassRoster[];
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>;
-  /** Every roster, so a replaced link's mirror is cleared too. */
   allRosters?: ClassRoster[];
   onReplaced?: (contextIds: string[]) => void;
 }
@@ -28,7 +26,6 @@ interface SchoologyPasteLinkProps {
 const errorMessage = (err: unknown, fallback: string): string =>
   err instanceof Error && err.message ? err.message : fallback;
 
-/** Paste a Schoology course link, pick the matching class, link (SCHOOLOGY_TOOL_COLUMNS.md D1–D2). */
 export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
   rosters,
   addToast,
@@ -45,7 +42,6 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
 
   const overlapFor = (id: string): number =>
     preview?.suggestions.find((s) => s.rosterId === id)?.overlap ?? 0;
-  // Classes sharing students come first; a class with none can't be linked.
   const ordered = [...rosters].sort(
     (a, b) => overlapFor(b.id) - overlapFor(a.id)
   );

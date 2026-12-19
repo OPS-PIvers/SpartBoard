@@ -39,7 +39,6 @@ const scoreTone = (w: CaseloadStudentWork): string => {
   return 'bg-red-100 text-red-800';
 };
 
-/** Staff-only marks beside the student's own row: New since the staff member was added, and the score. */
 const StaffMarks: React.FC<{ work: CaseloadStudentWork }> = ({ work }) => (
   <>
     {work.isNew && (
@@ -62,12 +61,10 @@ const StaffMarks: React.FC<{ work: CaseloadStudentWork }> = ({ work }) => (
   </>
 );
 
-/** The student's own My Assignments page, with every row opening the staff view of that work. */
 export const CoursesTab: React.FC<{
   source: CaseloadSource;
   student: CaseloadStudent;
   now: number;
-  /** Work to open straight away, from All students. */
   initialOpen?: string | null;
 }> = ({ source, student, now, initialOpen = null }) => {
   const { state, reload } = useCaseloadStudent(source, student.sourcedId);
@@ -158,7 +155,6 @@ export const CoursesTab: React.FC<{
     );
   }
 
-  // Every row is the student's real link; staff get their own view of that work instead.
   const intercept = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
     const row = target.closest<HTMLElement>('[data-tour-field]');
@@ -167,7 +163,6 @@ export const CoursesTab: React.FC<{
       row && ROW_ANCHORS.has(row.dataset.tour ?? '')
         ? row.dataset.tourField
         : undefined;
-    // Agenda and other real links pass through; only the student's work links are swallowed.
     if (link || (id && landing.byId.has(id))) {
       e.preventDefault();
       e.stopPropagation();

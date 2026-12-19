@@ -88,7 +88,6 @@ describe('useLiveSessionQuiz', () => {
       liveFileId: 'frozen-b',
     });
     expect(hook.result.current).toBeNull();
-    // saveDriveSnapshot gives the frozen copy a fresh id; the session keeps the library quiz id.
     const frozen = quiz('frozen-copy-id', 'b1-drawn');
     hook.rerender({
       loaded: frozen,
@@ -115,11 +114,9 @@ describe('useLiveSessionQuiz', () => {
     const reloadLive = vi.fn(() => Promise.resolve<QuizData | null>(rekeyed));
     const base = { session, liveFileId: 'frozen-b', reloadLive };
     const hook = render({ ...base, loaded: frozen, fileId: 'frozen-b' });
-    // Opening the library quiz in the editor is not an edit.
     hook.rerender({ ...base, loaded: live, fileId: 'file-b' });
     expect(hook.result.current).toBe(frozen);
     expect(reloadLive).not.toHaveBeenCalled();
-    // An editor save hands back a new object for the same library file.
     hook.rerender({ ...base, loaded: { ...live }, fileId: 'file-b' });
     await waitFor(() => expect(hook.result.current).toBe(rekeyed));
     expect(hook.result.current?.questions[0].correctAnswer).toBe('3');

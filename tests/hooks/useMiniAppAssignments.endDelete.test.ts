@@ -1,4 +1,3 @@
-// End and Delete write the archive row and the live session in one batch (widget state audit MA-2, MA-3, MA-5).
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {

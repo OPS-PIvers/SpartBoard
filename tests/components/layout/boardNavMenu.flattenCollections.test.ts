@@ -13,9 +13,6 @@ const collection = (over: Partial<Collection>): Collection => ({
 
 describe('flattenCollections — orphaned subtree', () => {
   it('keeps every descendant of an orphaned collection reachable', () => {
-    // Mirrors a partial deleteCollection failure: the parent doc is gone
-    // (per useCollections.ts's own phase-tracked chunked deletes) but a
-    // descendant chunk didn't commit, leaving a dangling parentCollectionId.
     const collections: Collection[] = [
       collection({
         id: 'a',
@@ -39,8 +36,6 @@ describe('flattenCollections — orphaned subtree', () => {
   });
 
   it('sorts multiple orphans sharing the same missing parent by order, not array position', () => {
-    // Input array order is reversed relative to `order` to catch a fix that
-    // walks `collections` directly instead of sorting orphan roots first.
     const collections: Collection[] = [
       collection({
         id: 'later',

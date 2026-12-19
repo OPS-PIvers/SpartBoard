@@ -1,6 +1,3 @@
-// Per-account library collections are shared across boards by design, so their titles and row wording are not a G4 leak.
-
-// Collections under `users/<uid>/` that hold a per-account library.
 const ACCOUNT_LIBRARY_COLLECTIONS = new Set([
   'projects',
   'quizzes',
@@ -12,7 +9,6 @@ const ACCOUNT_LIBRARY_COLLECTIONS = new Set([
   'miniapps',
 ]);
 
-// Widget type mapped to the fixed row wording its library list shows.
 const LIBRARY_ROW_WORDS: Record<string, string[]> = {
   projects: ['steps', 'Updated', 'Set up groups'],
   writing: ['Ungraded', 'points', 'Updated', 'Assign'],
@@ -21,7 +17,6 @@ const LIBRARY_ROW_WORDS: Record<string, string[]> = {
   miniApp: ['Assign'],
 };
 
-/** Titles and row wording of fixture docs in a per-account library collection. */
 export function accountLibraryText(
   docs: Record<string, Record<string, unknown>> | undefined,
   type = ''
@@ -38,7 +33,6 @@ export function accountLibraryText(
   return [...words].join(' ');
 }
 
-// Fixed wording a roster-list widget shows for any roster; the rosters themselves are shared across boards.
 const ROSTER_LIST_WORDS: Record<string, string[]> = {
   classes: ['Active', 'Students', 'Switch To'],
 };

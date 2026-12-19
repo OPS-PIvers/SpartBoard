@@ -1,4 +1,3 @@
-// Enterprise Managed Auth: exchange a Claude-issued identity assertion (ID-JAG) for an access token.
 import * as admin from '../firebaseAdmin';
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
@@ -18,11 +17,9 @@ type Firestore = admin.firestore.Firestore;
 
 export const JWT_BEARER_GRANT = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 export const ID_JAG_TYP = 'oauth-id-jag+jwt';
-/** Org field only SpartBoard super admins set, in Organization > Overview. */
 export const MANAGED_AUTH_FIELD = 'claudeManagedAuth';
 
 const CLOCK_SKEW_S = 60;
-/** Claude-issued assertions live under a minute; this bounds replay records too. */
 const MAX_LIFETIME_S = 300;
 const DISCOVERY_CACHE_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 3000;
@@ -36,7 +33,6 @@ export interface ManagedUser {
   student: boolean;
 }
 
-/** I/O seams so tests can supply keys, documents, users and a clock. */
 export interface ManagedAuthDeps {
   fetchJson: (url: string) => Promise<unknown>;
   keySet: (jwksUri: string) => JWTVerifyGetKey;
@@ -47,7 +43,6 @@ export interface ManagedAuthDeps {
 const discoveryCache = new Map<string, { jwksUri: string; at: number }>();
 const keySets = new Map<string, JWTVerifyGetKey>();
 
-/** Test hook. */
 export function resetManagedAuthCache(): void {
   discoveryCache.clear();
   keySets.clear();
@@ -95,7 +90,6 @@ export const defaultDeps: ManagedAuthDeps = {
 export const isManagedAuthEnabled = (db: Firestore, now = Date.now()) =>
   isSwitchOn(db, MANAGED_AUTH_SETTINGS_PATH, now);
 
-/** A plain https URL on a public DNS name, port 443: no IP literals or single-label hosts. */
 export function isValidIssuerUrl(raw: string): boolean {
   if (raw.length > 300) return false;
   try {
@@ -130,7 +124,6 @@ function readConfig(raw: unknown): OrgManagedAuth | null {
 
 const deny = (message: string) => new OAuthError('invalid_grant', message);
 
-/** Exactly one org: the one `aud_tenant` names, else the only org that registered `iss`. */
 export async function resolveOrg(
   db: Firestore,
   iss: string,
@@ -151,7 +144,6 @@ export async function resolveOrg(
     .collection('organizations')
     .where(`${MANAGED_AUTH_FIELD}.issuer`, '==', iss)
     .get();
-  // Only switched-on orgs count, so a switched-off copy of another org's issuer can't block it.
   const live = hits.docs.filter(
     (d) => readConfig(d.get(MANAGED_AUTH_FIELD))?.enabled === true
   );
@@ -195,14 +187,12 @@ async function claimJti(
         ),
       });
   } catch {
-    // Already used, or we could not check: either way the assertion is refused.
     throw deny('Assertion was already used');
   }
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** RFC 7523 jwt-bearer grant with the ID-JAG checks, in the order the Claude docs list them. */
 export async function exchangeAssertion(
   db: Firestore,
   body: Record<string, unknown>,
@@ -232,10 +222,8 @@ export async function exchangeAssertion(
   const iss = str(unverified.iss);
   if (!isValidIssuerUrl(iss)) throw deny('Issuer is not trusted');
 
-  // 1. Issuer, against the one org it resolves to, before any key fetch.
   const orgId = await resolveOrg(db, iss, unverified.aud_tenant);
 
-  // 2-5, 8. Keys from the issuer's own discovery document, signature, typ, aud and time.
   const jwksUri = await jwksUriFor(iss, deps);
   const nowS = Math.floor(deps.now() / 1000);
   let payload: JWTPayload;
@@ -252,7 +240,6 @@ export async function exchangeAssertion(
   } catch {
     throw deny('Assertion did not verify');
   }
-  // jose accepts an array containing us; refuse any other audience alongside this server.
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (aud.length !== 1 || aud[0] !== publicOrigin())
     throw deny('Assertion audience is not exact');
@@ -266,15 +253,12 @@ export async function exchangeAssertion(
     throw deny('Assertion lifetime is too long');
   }
 
-  // 6-7. Client and subject.
   if (payload.client_id !== clientId)
     throw deny('Assertion is for another client');
-  // Client lookup only after the signature, so unsigned requests never trigger a CIMD fetch.
   const client = await verifyClientId(db, clientId);
   if (!client) throw deny('Unknown client');
   if (!str(payload.sub)) throw deny('Assertion has no subject');
 
-  // Claude-issued: find the user by email, only on a domain this org has verified.
   const email = str(payload.email).toLowerCase();
   const domain = email ? normalizeEmailDomain(email) : '';
   if (!domain || (await resolveOrgIdForDomain(db, domain)) !== orgId) {
@@ -288,13 +272,11 @@ export async function exchangeAssertion(
   if (!eligibility.ok || eligibility.orgId !== orgId) {
     throw deny('This account cannot connect Claude yet');
   }
-  // Students and staff share the domain, so only a staff member doc may sign in unattended.
   const member = await db.doc(`organizations/${orgId}/members/${email}`).get();
   if (!isStaffMemberData(member.data())) {
     throw deny('Only staff can sign in to Claude automatically');
   }
 
-  // 9. Replay, last, so a refused assertion never burns its jti.
   const jti = str(payload.jti);
   if (!jti || jti.length > 256 || typeof payload.exp !== 'number') {
     throw deny('Assertion has no usable jti');

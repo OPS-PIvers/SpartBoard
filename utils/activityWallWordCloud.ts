@@ -1,5 +1,3 @@
-/** Word-cloud helpers shared by the widget, gallery, and wall render package. */
-
 import type { ActivityWallSubmission } from '@/types';
 
 export interface WordWeight {
@@ -8,7 +6,6 @@ export interface WordWeight {
   weight: number;
 }
 
-/** Maximum words rendered in a cloud (redesign plan P2-1). */
 export const WORD_CLOUD_MAX_WORDS = 80;
 
 const STOP_WORDS = new Set([
@@ -66,7 +63,6 @@ const STOP_WORDS = new Set([
   'been',
 ]);
 
-/** Deterministic per-word hue; unchanged from the original widget helper. */
 export const wordColor = (word: string): string => {
   let hash = 0;
   for (let i = 0; i < word.length; i++) {
@@ -75,7 +71,6 @@ export const wordColor = (word: string): string => {
   return `hsl(${Math.abs(hash) % 360}, 65%, 38%)`;
 };
 
-/** Counts words across submissions, drops stop words, and caps the result. */
 export const buildWordCloud = (
   submissions: Pick<ActivityWallSubmission, 'content'>[],
   maxWords: number = WORD_CLOUD_MAX_WORDS

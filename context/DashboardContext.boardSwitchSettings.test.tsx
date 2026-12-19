@@ -5,10 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
-
 vi.mock('./useAuth', () => ({
   useAuth: () => ({
     user: {
@@ -115,10 +111,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
 });
-
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
 
 interface ContextSnapshot {
   dashboards: Dashboard[];
@@ -230,7 +222,6 @@ describe('DashboardContext board switch closes open settings', () => {
       expect(stateRef.current?.activeDashboard?.id).toBe('dash-2');
     });
     expect(findWidget(stateRef, 'dash-1', 'w1').flipped).toBe(false);
-    // Untouched widgets keep identity; the incoming board is left alone.
     expect(findWidget(stateRef, 'dash-1', 'w2')).toBe(w2Before);
     expect(findWidget(stateRef, 'dash-2', 'w3').flipped).toBe(true);
   });

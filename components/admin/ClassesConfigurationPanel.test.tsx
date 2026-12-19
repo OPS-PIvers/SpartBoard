@@ -4,7 +4,6 @@ import { ClassesConfigurationPanel } from './ClassesConfigurationPanel';
 import { ClassesGlobalConfig } from '@/types';
 import type { Building } from '@/config/buildings';
 
-// useAdminBuildings() can return a legacy long-form id — see config/buildings.ts's BUILDING_ID_ALIASES.
 const mockUseAdminBuildings = vi.fn<() => Building[]>();
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockUseAdminBuildings(),
@@ -18,7 +17,6 @@ describe('ClassesConfigurationPanel', () => {
   });
 
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', () => {
-    // Saved config is keyed canonically ('schumann') but the building doc still resolves to the legacy long-form id.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'schumann-elementary',
@@ -41,7 +39,6 @@ describe('ClassesConfigurationPanel', () => {
       <ClassesConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the toggle would fall back to the default (checked) instead of the saved 'off' value.
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
   });
 

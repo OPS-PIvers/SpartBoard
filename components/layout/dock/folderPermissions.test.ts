@@ -10,10 +10,6 @@ import type { DockItem, WidgetType } from '@/types';
 
 describe('shouldShowFolder', () => {
   it('hides a folder with no items when not in edit mode (Array.prototype.some on [] is always false)', () => {
-    // Regression: `!isEditMode && !items.some(...)` must not permanently
-    // hide a freshly-created folder (addFolder seeds items: []) or one
-    // drained to empty one item at a time (moveItemOutOfFolder) — both are
-    // legitimate mid-edit states, not "some/all items gated" states.
     expect(shouldShowFolder(false, [], () => true)).toBe(false);
   });
 
@@ -44,9 +40,6 @@ describe('shouldShowFolder', () => {
   });
 
   it('does not throw when items is undefined (legacy/partially-written Firestore doc)', () => {
-    // Firestore and localStorage load dock data with a bare type cast and no
-    // per-item shape validation; DockFolder.items is typed as required but a
-    // legacy document could omit it at runtime.
     expect(() => shouldShowFolder(false, undefined, () => true)).not.toThrow();
     expect(shouldShowFolder(false, undefined, () => true)).toBe(false);
     expect(shouldShowFolder(true, undefined, () => true)).toBe(true);
@@ -54,13 +47,7 @@ describe('shouldShowFolder', () => {
 });
 
 describe('reorderPreservingHidden', () => {
-  // 'clock' and 'time-tool' stand in for visible items; 'weather' stands in
-  // for a permission-gated (hidden) item that must not move.
   it('reorders visible items while leaving a hidden item at its original absolute index', () => {
-    // folder.items = ['clock', 'weather'(hidden), 'time-tool'];
-    // visibleItems = ['clock', 'time-tool']. Dragging 'time-tool' before
-    // 'clock' in visible-space must NOT shift 'weather' out of index 1 — a
-    // restored permission should find it exactly where it was left.
     const result = reorderPreservingHidden(
       ['clock', 'weather', 'time-tool'],
       ['clock', 'time-tool'],
@@ -93,10 +80,6 @@ describe('reorderPreservingHidden', () => {
 });
 
 describe('reorderDockItemsPreservingHidden', () => {
-  // Top-level dock sequence: 'clock' and 'time-tool' are ordinary tools the
-  // user can drag; 'weather' stands in for a tool gated behind a beta/admin
-  // FeaturePermission the user doesn't currently have, so it renders nothing
-  // and can never itself be the dragged or dropped-on entry.
   const clock: DockItem = { type: 'tool', toolType: 'clock' };
   const weather: DockItem = { type: 'tool', toolType: 'weather' };
   const timeTool: DockItem = { type: 'tool', toolType: 'time-tool' };
@@ -104,11 +87,6 @@ describe('reorderDockItemsPreservingHidden', () => {
     item.type !== 'tool' || item.toolType !== 'weather';
 
   it('reorders visible entries while leaving a permission-gated tool at its original absolute index', () => {
-    // Regression: dnd-kit hands us the visible drag/drop ids, but the prior
-    // implementation ran arrayMove over the *full* dockItems array — so
-    // dragging 'time-tool' before 'clock' also silently dragged the hidden
-    // 'weather' entry from index 1 to index 2 even though nothing about it
-    // was ever visible or interacted with.
     const result = reorderDockItemsPreservingHidden(
       [clock, weather, timeTool],
       isVisible,
@@ -164,10 +142,6 @@ describe('isDockItemVisible', () => {
   });
 
   it('is invisible for a tool with access but no longer present in TOOLS (stale/renamed toolType)', () => {
-    // Regression: the render loop hides an entry when TOOLS.find comes back
-    // empty, not just when canAccessTool fails — this must match, or
-    // reorderDockItemsPreservingHidden treats a never-rendered entry as
-    // draggable and drifts its slot.
     const item: DockItem = {
       type: 'tool',
       toolType: 'no-longer-a-real-tool' as WidgetType,

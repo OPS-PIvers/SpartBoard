@@ -1,10 +1,3 @@
-// Regression tests for the Appearance Defaults section: (1) the two labels
-// must be programmatically associated with their controls (WCAG 1.3.1), and
-// (2) touching only the colour/opacity controls must never force-write
-// DEFAULT_TALKING_TOOL_CATEGORIES into a config that never had `categories`
-// persisted — that would silently freeze the default stem library into
-// Firestore as a side effect of an unrelated action.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { TalkingToolGlobalConfig } from '@/types';

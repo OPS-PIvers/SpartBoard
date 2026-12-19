@@ -7,7 +7,6 @@ type ScoreHoldButtonProps = Omit<
   'onClick' | 'type'
 > & {
   onTap: () => void;
-  /** When set, holding the button opens the custom amount keypad. */
   onHold?: () => void;
 };
 

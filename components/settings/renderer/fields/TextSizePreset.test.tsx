@@ -28,7 +28,6 @@ describe('TextSizePreset field', () => {
   });
 
   it('derives the selected preset from a legacy scaleMultiplier when textSizePreset is unset', () => {
-    // Pre-preset widgets persisted a raw scaleMultiplier; the field must forward it through.
     const ctx = makeCtx({ scaleMultiplier: 1.5 });
     render(
       <FieldRenderer
@@ -44,8 +43,6 @@ describe('TextSizePreset field', () => {
     );
   });
 
-  // Pins every branch of presetFromScale's thresholds, including both sides of
-  // each boundary — nothing else in the repo covers that mapping directly.
   it.each([
     [0.5, 'Small'],
     [0.92, 'Small'],

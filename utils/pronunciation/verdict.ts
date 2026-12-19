@@ -1,5 +1,3 @@
-// Flashcards Speak verdict (docs/multilingual-pronunciation-engine.md §4.1, §4.4); pure, no I/O.
-
 import type {
   FlashcardSpeakReference,
   FlashcardSpeakSettings,
@@ -26,25 +24,20 @@ import {
   type SpeakLogProbs,
 } from './likelihood';
 
-/** §4.4 rule 1: under this much voiced audio after trimSilence reads as unclear. */
 export const SPEAK_MIN_VOICED_MS = 150;
 
 export interface SpeakJudgeInput {
   refs: readonly FlashcardSpeakReference[];
-  /** Recognized tokens. */
   spoken: readonly string[];
-  /** Detected 0-based target syllable for this dialect's alignment, or null when stress can't be detected. */
   stressFor: (
     ref: FlashcardSpeakReference,
     alignment: readonly AlignmentEntry[]
   ) => number | null;
-  /** Mean max-posterior over non-blank frames. */
   confidence: number;
   voicedMs: number;
   language: SpeakLanguage;
   settings: Pick<FlashcardSpeakSettings, 'strict' | 'groups'>;
   unclearConfidence: number;
-  /** The take's per-frame log-probabilities; with them segments are judged by likelihood, without them by the greedy tokens. */
   logProbs?: SpeakLogProbs | null;
 }
 
@@ -60,19 +53,13 @@ export type SpeakSoundTally = Record<
 
 export interface SpeakJudgement {
   verdict: SpeakVerdict;
-  /** Null when unclear. */
   dialect: SpeakDialect | null;
-  /** 0-100 segment score with tolerated pairs counted correct; progress only, never the verdict. */
   accuracy: number;
   entries: SpeakJudgeEntry[];
   stress: 'correct' | 'forgiven' | 'error' | 'not-judged';
-  /** Forgiven group ids in the language's group order. */
   forgivenGroups: string[];
-  /** This attempt's F8 delta, keyed by target token. */
   tally: SpeakSoundTally;
-  /** The matched reference's `text`, when it isn't the term's first variant. */
   text?: string;
-  /** Index in the judged refs of the reference the marks sit on (several teacher readings share a dialect). */
   refIndex?: number;
 }
 
@@ -82,7 +69,6 @@ const VERDICT_RANK: Record<Exclude<SpeakVerdict, 'unclear'>, number> = {
   exact: 2,
 };
 
-/** Follow resolves through the Strict switch; a missing or unknown setting follows it. */
 export function effectiveGroupSettings(
   language: SpeakLanguage,
   settings: Pick<FlashcardSpeakSettings, 'strict' | 'groups'>
@@ -193,13 +179,11 @@ function judgeDialect(
       ? 'accepted'
       : 'exact';
 
-  // T3: held entries are not edits; tolerated pairs count as correct.
   const edits = entries.filter(
     (e) => e.kind === 'error' || e.kind === 'forgiven'
   ).length;
   const accuracy = Math.max(0, Math.round((1 - edits / n) * 100));
 
-  // F8: n per target token attempted; m for an unforgiven substitution or omission; f for forgiven.
   const tally: SpeakSoundTally = {};
   for (const e of entries) {
     if (e.targetIPA === null) continue;
@@ -220,7 +204,6 @@ function judgeDialect(
   };
 }
 
-// A non-finite reading counts as unclear rather than as a verdict.
 const isUnclear = (input: SpeakJudgeInput) =>
   !Number.isFinite(input.voicedMs) ||
   !Number.isFinite(input.confidence) ||
@@ -228,7 +211,6 @@ const isUnclear = (input: SpeakJudgeInput) =>
   input.spoken.length === 0 ||
   input.confidence < input.unclearConfidence;
 
-/** Best verdict across the accepted dialects (Exact > Accepted > Not yet), ties broken by accuracy. */
 export function judgeSpeech(input: SpeakJudgeInput): SpeakJudgement {
   if (
     input.refs.length === 0 ||
@@ -236,7 +218,6 @@ export function judgeSpeech(input: SpeakJudgeInput): SpeakJudgement {
   ) {
     throw new EmptyReferenceError();
   }
-  // A bad cut-off would read every take as unclear, which costs no attempt and never ends.
   if (!Number.isFinite(input.unclearConfidence)) {
     throw new RangeError(
       `unclearConfidence must be finite, received ${input.unclearConfidence}`
@@ -287,7 +268,6 @@ export function judgeSpeech(input: SpeakJudgeInput): SpeakJudgement {
     : { ...withRef, text: best.ref.text };
 }
 
-// A voice reference has no letter spans, so its marks move onto the dialect's espeak reference.
 function onLetterRef(
   ref: FlashcardSpeakReference,
   result: DialectJudgement,
@@ -300,7 +280,6 @@ function onLetterRef(
   );
   if (!letters) return result;
   const { alignment } = alignPronunciation(letters.tokens, ref.tokens);
-  // Each voice token's espeak position, and the espeak sound when the two line up.
   const toLetters: Array<{ position: number; token: string | null }> = [];
   for (const a of alignment) {
     if (a.spokenIPA === null) continue;

@@ -29,10 +29,6 @@ const resolvedSite = (ctx: FieldCtx): LunchCountSchoolSite =>
     typeof ctx.config.schoolSite === 'string' ? ctx.config.schoolSite : ''
   ) ?? 'schumann-elementary';
 
-// One segmented control per site (rather than a single dependent Custom
-// field): validateSchema doesn't reject a repeated field key, and only one of
-// these is ever visible at a time, so they never collide in the rendered
-// list or the Tab order.
 const gradeLevelFields: SegmentedField<'gradeLevel'>[] = (
   Object.keys(GRADE_OPTIONS_BY_SITE) as LunchCountSchoolSite[]
 ).map((site) => ({

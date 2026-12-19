@@ -30,7 +30,6 @@ const EXPECTED: Record<string, RegExp> = {
 describe('AudioCaptureDevView', () => {
   it.each(AUDIO_CAPTURE_STATES)('renders the %s state', async (state) => {
     render(<AudioCaptureDevView state={state} />);
-    // The fixture drives the live states through the real buttons.
     expect(
       await screen.findByText(EXPECTED[state], undefined, { timeout: 3000 })
     ).toBeTruthy();

@@ -27,7 +27,6 @@ const walk = (dir: string): string[] =>
 const functionSources = (): string[] =>
   walk(FUNCTIONS_SRC).map((f) => readFileSync(f, 'utf8'));
 
-// Groups queried through a helper's argument, which no literal scan sees.
 const VIA_HELPERS = [
   'claude_activity',
   'mcp_grants',

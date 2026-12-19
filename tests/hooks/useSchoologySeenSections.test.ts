@@ -3,7 +3,6 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
 
-// Capture the onSnapshot callback so the test can push doc sets.
 let onNext:
   ((snap: { docs: { id: string; data: () => unknown }[] }) => void) | null =
   null;

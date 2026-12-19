@@ -1,5 +1,3 @@
-// The Comment bank's pure part: sanitizing, edits and highlight tags (docs/plans/COMMENT_BANK.md).
-
 import {
   COMMENT_BANK_MAX_GROUPS,
   COMMENT_BANK_MAX_ITEMS,
@@ -42,7 +40,6 @@ export const newBankId = (): string => {
   return id;
 };
 
-/** Runs an edit, recording the ids it makes, or reusing `ids` so a replay on newer data keeps the same ids. */
 export function runBankEdit(
   bank: CommentBank,
   edit: (bank: CommentBank) => CommentBank,
@@ -69,7 +66,6 @@ const cleanName = (v: unknown): string =>
 const cleanText = (v: unknown): string =>
   typeof v === 'string' ? v.trim().slice(0, COMMENT_BANK_TEXT_MAX) : '';
 
-/** Reads a stored bank defensively: drops malformed rows, duplicates and anything past the caps. */
 export function tidyBank(raw: unknown): CommentBank {
   if (!isRecord(raw)) return EMPTY_COMMENT_BANK;
   const groups: CommentBankGroup[] = [];
@@ -113,7 +109,6 @@ export function tidyBank(raw: unknown): CommentBank {
   return { groups, items };
 }
 
-/** A short name from the first words of a comment, cut on a word boundary. */
 export function nameFromText(text: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
   if (flat.length <= COMMENT_BANK_NAME_MAX) return flat;
@@ -124,7 +119,6 @@ export function nameFromText(text: string): string {
   return (space >= 12 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, '');
 }
 
-/** Paper grading's old saved comments as bank items, ungrouped (D-R2). */
 export function bankFromSnippets(snippets: readonly string[]): CommentBank {
   const items: CommentBankItem[] = [];
   for (const raw of snippets) {
@@ -138,7 +132,6 @@ export function bankFromSnippets(snippets: readonly string[]): CommentBank {
 
 export type BankItemDraft = Omit<CommentBankItem, 'id'>;
 
-/** Adds an item; null when the bank is full or the name is blank. */
 export function addBankItem(
   bank: CommentBank,
   draft: BankItemDraft
@@ -165,7 +158,6 @@ export function updateBankItem(
     return next;
   });
   const tidy = tidyBank({ groups: bank.groups, items });
-  // A blank rename is refused rather than dropping the item.
   return tidy.items.length === bank.items.length ? tidy : bank;
 }
 
@@ -173,7 +165,6 @@ export function removeBankItem(bank: CommentBank, id: string): CommentBank {
   return { ...bank, items: bank.items.filter((it) => it.id !== id) };
 }
 
-/** Moves an item one place up or down among the items of its own group. */
 export function moveBankItem(
   bank: CommentBank,
   id: string,
@@ -218,7 +209,6 @@ export function renameBankGroup(
   };
 }
 
-/** Removes a group; its items stay, ungrouped. */
 export function removeBankGroup(bank: CommentBank, id: string): CommentBank {
   return {
     groups: bank.groups.filter((g) => g.id !== id),
@@ -231,7 +221,6 @@ export function removeBankGroup(bank: CommentBank, id: string): CommentBank {
   };
 }
 
-/** Adds the starter Writing group and its names, skipping names already in the bank. */
 export function addStarterItems(bank: CommentBank): CommentBank {
   const added = addBankGroup(bank, STARTER_GROUP_NAME);
   if (!added) return bank;
@@ -246,7 +235,6 @@ export function addStarterItems(bank: CommentBank): CommentBank {
   return next;
 }
 
-/** Items in display order under their group headings; ungrouped items come first. */
 export function groupedBankItems(
   bank: CommentBank
 ): { group: CommentBankGroup | null; items: CommentBankItem[] }[] {
@@ -261,7 +249,6 @@ export function groupedBankItems(
   return out;
 }
 
-/** Toggles one item on a highlight's tags, kept in bank order; undefined when empty. */
 export function toggleBankTag(
   current: CommentBankTag[] | undefined,
   item: Pick<CommentBankItem, 'id' | 'name'>,
@@ -280,7 +267,6 @@ export function toggleBankTag(
   );
 }
 
-/** Live name while the item is in the bank, else the saved copy (D2). */
 export function bankTagLabel(
   tag: CommentBankTag,
   bank: CommentBank | null | undefined
@@ -288,7 +274,6 @@ export function bankTagLabel(
   return bank?.items.find((it) => it.id === tag.itemId)?.name ?? tag.name;
 }
 
-/** A highlight's comment with an item's text added, skipped when already there. */
 export function withBankText(
   comment: string | undefined,
   text: string | undefined
@@ -304,7 +289,6 @@ type BankFields = Pick<
   'bankComments' | 'comment' | 'highlightColor'
 >;
 
-/** The change to a highlight when a bank item is toggled: tags, plus its text and color when added (G2, G3). */
 export function bankTogglePatch(
   a: BankFields,
   item: Pick<CommentBankItem, 'id' | 'name' | 'text' | 'color'>,
@@ -322,7 +306,6 @@ export function bankTogglePatch(
   };
 }
 
-/** Counts one more tag of an item, for the most used list. */
 export function bumpBankUse(bank: CommentBank, id: string): CommentBank {
   if (!bank.items.some((it) => it.id === id)) return bank;
   return {
@@ -335,7 +318,6 @@ export function bumpBankUse(bank: CommentBank, id: string): CommentBank {
   };
 }
 
-/** True when every word typed appears in the item's name or text. */
 export function bankItemMatches(
   item: Pick<CommentBankItem, 'name' | 'text'>,
   query: string
@@ -346,7 +328,6 @@ export function bankItemMatches(
   return words.every((w) => hay.includes(w));
 }
 
-/** The most tagged items, most first; items never tagged are left out. */
 export function mostUsedBankItems<T extends Pick<CommentBankItem, 'uses'>>(
   items: readonly T[],
   limit: number
@@ -357,7 +338,6 @@ export function mostUsedBankItems<T extends Pick<CommentBankItem, 'uses'>>(
     .slice(0, limit);
 }
 
-/** What was typed in a note beyond the text of its tagged comments: the words that search the bank. */
 export function noteBankQuery(
   note: string,
   tags: CommentBankTag[] | undefined,
@@ -371,10 +351,8 @@ export function noteBankQuery(
   return rest.replace(/\s+/g, ' ').trim();
 }
 
-/** Longest typed text treated as a search rather than a note to keep. */
 const SEARCH_WORDS_MAX = 3;
 
-/** A note without its search words, when the typed words look like a search (a few words); longer typed text is kept. */
 export function noteWithoutQuery(note: string, query: string): string {
   const words = query.split(/\s+/).filter(Boolean);
   if (!words.length || words.length > SEARCH_WORDS_MAX) return note;
@@ -389,7 +367,6 @@ export function noteWithoutQuery(note: string, query: string): string {
     .trim();
 }
 
-/** The first comment the typed words find that isn't tagged yet, most used first. */
 export function topBankMatch(
   bank: CommentBank,
   query: string,

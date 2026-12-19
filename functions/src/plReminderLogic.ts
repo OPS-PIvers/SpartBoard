@@ -1,4 +1,3 @@
-// Professional Learning reminders (docs/plans/PROFESSIONAL_LEARNING.md L29): who has open required work, and the emails about it.
 import {
   currentCycle,
   type PlAssignment,
@@ -8,7 +7,6 @@ import { assignedPeople } from './plReportLogic';
 import type { PlMember } from './plProgressLogic';
 
 export const DAY_MS = 86_400_000;
-/** The due-soon email goes once, within this long of the due date (L29). */
 export const DUE_SOON_MS = 3 * DAY_MS;
 const ZONE = 'America/Chicago';
 
@@ -23,7 +21,6 @@ export interface PlOpenItem {
   id: string;
   title: string;
   dueAt: number | null;
-  /** The assignment with the soonest due date for this person. */
   assignmentId: string;
 }
 
@@ -33,10 +30,8 @@ export interface PlMail {
   html: string;
 }
 
-/** Each person's unfinished required modules, soonest due first; a lapsed repeat counts as open (L14). */
 export function openWork(input: {
   assignments: readonly PlAssignmentRow[];
-  /** Published modules by id. */
   titles: ReadonlyMap<string, string>;
   staff: { members: readonly PlMember[]; left?: ReadonlySet<string> };
   progress: ReadonlyMap<string, ReadonlyMap<string, PlProgress>>;
@@ -86,7 +81,6 @@ export function openWork(input: {
   return out;
 }
 
-/** Whether an open item gets its one due-soon email now: due within three days, and assigned before that window opened. */
 export const dueSoon = (
   item: Pick<PlOpenItem, 'dueAt'>,
   createdAt: number,
@@ -105,7 +99,6 @@ export const dateText = (ms: number): string =>
     day: 'numeric',
   });
 
-/** The calendar day in Minnesota, for once-a-day and once-a-week mail ids. */
 export const dayKey = (ms: number): string =>
   new Date(ms).toLocaleDateString('en-CA', { timeZone: ZONE });
 

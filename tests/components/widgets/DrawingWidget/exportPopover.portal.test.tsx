@@ -59,7 +59,6 @@ describe('DrawingWidget export popover — portal attribute', () => {
 
     const exportBtn = screen.queryByRole('button', { name: /export/i });
     if (!exportBtn) {
-      // Toolbar may not render in jsdom without a canvas context — skip gracefully.
       return;
     }
     fireEvent.click(exportBtn);

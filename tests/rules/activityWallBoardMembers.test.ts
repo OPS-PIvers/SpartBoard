@@ -1,11 +1,3 @@
-// Rules for board members on an Activity Wall shown on a Synced or View-Only board:
-// the wall owner lists the board's share as "shareId/hostUid" in `boardAccess/boards`; verified
-// district members of that share read approved posts, and the host and collaborators
-// also moderate and post.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -42,7 +34,6 @@ const HOST_SESSION = `${HOST_UID}_${ACTIVITY_ID}`;
 const COLLAB_SESSION = `${COLLAB_UID}_${ACTIVITY_ID}`;
 const SHARE_ID = 'share-1';
 const OTHER_SHARE_ID = 'share-2';
-// What the owner's client writes: the share id pinned to its host.
 const ENTRY = `${SHARE_ID}/${HOST_UID}`;
 const OTHER_ENTRY = `${OTHER_SHARE_ID}/${OUTSIDER_UID}`;
 
@@ -256,7 +247,6 @@ describe('board members read the owner wall', () => {
 
   it('access ends when the member leaves the share', async () => {
     await seed({ [HOST_SESSION]: session(HOST_UID, [ENTRY]) });
-    // shareMembershipV1 removes the member with the Admin SDK.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore(), `shared_boards/${SHARE_ID}`), {
         [`participants.${VIEWER_UID}`]: deleteField(),
@@ -285,7 +275,6 @@ describe('board members read the owner wall', () => {
   });
 
   it('student and anonymous members cannot read', async () => {
-    // Posts hidden from students, so only the board-member branch could admit them.
     await seed({
       [HOST_SESSION]: {
         ...session(HOST_UID, [ENTRY]),
@@ -302,7 +291,6 @@ describe('board members read the owner wall', () => {
       )
     );
     await assertFails(approvedQuery(asAnonymous('anon-uid'), HOST_SESSION));
-    // A student's own Google account shares the staff domain but holds no staff member doc.
     await assertFails(
       approvedQuery(
         asOutsideAccount(VIEWER_UID, '704522@orono.k12.mn.us'),
@@ -514,7 +502,6 @@ describe('review hardening', () => {
       intendedMode: 'synced',
       participants: { [HOST_UID]: participant('collaborator') },
     };
-    // A client can't create a share with members; the rule check below covers one that has them anyway.
     await assertFails(setDoc(doc(db, `shared_boards/${SHARE_ID}`), recreated));
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
@@ -690,7 +677,6 @@ describe('view-only members cannot write the owner wall', () => {
 
   it('a former collaborator loses moderation when they leave', async () => {
     await seed({ [HOST_SESSION]: session(HOST_UID, [ENTRY]) });
-    // shareMembershipV1 removes the member with the Admin SDK.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore(), `shared_boards/${SHARE_ID}`), {
         [`participants.${COLLAB_UID}`]: deleteField(),
@@ -793,7 +779,6 @@ describe('the owner closes walls to a board', () => {
     const db = asTeacher(HOST_UID);
     const found = await assertSucceeds(ownWallsQuery(db, HOST_UID));
     expect(found.docs.map((d) => d.id)).toEqual([HOST_SESSION]);
-    // The same batch the client sends.
     const batch = writeBatch(db);
     batch.update(
       doc(db, `activity_wall_sessions/${HOST_SESSION}/boardAccess/boards`),
@@ -803,7 +788,6 @@ describe('the owner closes walls to a board', () => {
       boardAccessAt: deleteField(),
     });
     await assertSucceeds(batch.commit());
-    // Once closed, the board's members lose the posts.
     await assertFails(approvedQuery(asTeacher(VIEWER_UID), HOST_SESSION));
   });
 

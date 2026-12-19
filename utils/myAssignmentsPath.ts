@@ -2,7 +2,6 @@ export type StudentClassTab = 'assignments' | 'grades';
 
 const COURSE_LINK_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
-/** `/my-assignments/{classId}/grades` (D35), or a Course's Class page link `/my-assignments/course/{linkId}` (D18). */
 export function parseMyAssignmentsPath(pathname: string): {
   classId: string | null;
   tab: StudentClassTab;
@@ -29,7 +28,6 @@ export function parseMyAssignmentsPath(pathname: string): {
   };
 }
 
-/** True for a Course's Class page link path, which must come back after sign-in. */
 export function isCourseLinkPath(pathname: string): boolean {
   const [, root, course, linkId, extra] = pathname.split('/');
   return (
@@ -40,7 +38,6 @@ export function isCourseLinkPath(pathname: string): boolean {
   );
 }
 
-/** The first of the link's classes the student is in, or null. */
 export function pickCourseLinkClass(
   linkClassIds: readonly unknown[],
   studentClassIds: readonly string[]

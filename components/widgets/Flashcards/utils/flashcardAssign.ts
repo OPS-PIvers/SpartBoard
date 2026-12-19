@@ -68,7 +68,6 @@ export const DEFAULT_FLASHCARD_ASSIGN_FORM: FlashcardAssignForm = {
   scoreVisibility: 'score',
 };
 
-/** Mirrors the player's test count steps: 5s below the deck size, then All. */
 export const flashcardTestCountOptions = (
   deckSize: number
 ): Array<number | 'all'> => {
@@ -82,7 +81,6 @@ export const flashcardTestCountOptions = (
 export const isMcAvailable = (cardCount: number): boolean =>
   cardCount >= FLASHCARD_MC_MIN_CARDS;
 
-/** Test types that can actually run for this deck (MC needs 4+ cards). */
 export const effectiveTestTypes = (
   form: FlashcardAssignForm,
   cardCount: number
@@ -138,7 +136,6 @@ export type FlashcardAssignKindFields = Pick<
   | 'scoreVisibility'
 >;
 
-/** Kind-specific fields; Study omits every Check-only key. */
 export const buildFlashcardAssignKindFields = (
   form: FlashcardAssignForm,
   cardCount: number
@@ -159,11 +156,9 @@ export interface FlashcardAssignSubmission {
   input: CreateFlashcardAssignmentInput;
   rosterIds: string[];
   expandedTargeting: AssignTargetingValue;
-  /** Stepper only: session classes narrowed to their picked students (D5b). */
   studentTargetClassIds?: string[];
 }
 
-/** Drops rosters that were deleted or failed to load since they were picked. */
 export const visibleRosterIds = (
   rosterIds: string[],
   rosters: ClassRoster[]
@@ -180,11 +175,8 @@ export const buildFlashcardAssignSubmission = (args: {
   rosters: ClassRoster[];
   rosterIds: string[];
   targeting: AssignTargetingValue;
-  /** The per-period context's bell lookup; undefined while the flag is off. */
   bellWindow?: (roster: PeriodRoster, date: Date) => EpochWindow | null;
-  /** Stepper only: per-class student picks, expanded as mixed targets. */
   classes?: AssignClassesValue;
-  /** Stepper Manual: every class starts paused, one class included. */
   manualStart?: boolean;
 }): FlashcardAssignSubmission => {
   const rosterIds = visibleRosterIds(args.rosterIds, args.rosters);
@@ -211,7 +203,6 @@ export const buildFlashcardAssignSubmission = (args: {
       rosters: args.rosters,
       selectedRosterIds: rosterIds,
     });
-  // A per-period session and its pointers carry no shared window.
   const expandedTargeting = periodGate
     ? { ...expanded, openAt: undefined, closeAt: undefined }
     : expanded;
@@ -239,12 +230,10 @@ export const buildFlashcardAssignSubmission = (args: {
   };
 };
 
-/** True when a roster can reach SSO students (ClassLink or test class). */
 export const rosterHasSsoClass = (roster: ClassRoster): boolean =>
   !roster.loadError &&
   (Boolean(roster.classlinkClassId) || Boolean(roster.testClassId));
 
-/** F21: what students read; present means Speak is shown. */
 export type FlashcardSpeakStamp = FlashcardSpeakStudentSettings & {
   locked: boolean;
 };
@@ -273,7 +262,6 @@ const knownGroups = (
   return out;
 };
 
-/** F21/F22: the set's Speak settings, else the district defaults; undefined without the flag or language. */
 export function buildSpeakStamp(
   set: Pick<FlashcardSet, 'termLanguage' | 'speak'>,
   canSpeak: boolean,
@@ -321,7 +309,6 @@ export function buildSpeakStamp(
   };
 }
 
-/** The set with the assign-time Speak choice laid over its own settings (dialects stay the set's). */
 export const withSpeakChoice = <
   T extends Pick<FlashcardSet, 'termLanguage' | 'speak'>,
 >(
@@ -333,7 +320,6 @@ export const withSpeakChoice = <
   if (!language) return set;
   const ids = speakGroupIds(language);
   const fits = Object.keys(choice.groups).every((id) => ids.includes(id));
-  // A named level's groups follow the set's current language; a Custom from another language becomes Intermediate.
   const preset: SpeakPreset =
     choice.preset === 'custom' && !fits ? 'intermediate' : choice.preset;
   const groups =
@@ -351,7 +337,6 @@ export const withSpeakChoice = <
   };
 };
 
-/** A stored choice, or undefined; buildSpeakStamp cleans each field. */
 export function parseSpeakChoice(
   raw: unknown
 ): FlashcardSpeakChoice | undefined {
@@ -380,7 +365,6 @@ export function parseSpeakChoice(
   };
 }
 
-/** Students get card references only alongside a stamp. */
 export const speakCardsFor = (
   cards: FlashcardCard[],
   stamp: FlashcardSpeakStamp | undefined

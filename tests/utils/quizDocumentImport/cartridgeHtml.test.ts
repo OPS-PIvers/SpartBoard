@@ -1,5 +1,3 @@
-// LMS question HTML to readable plain text.
-
 import { describe, it, expect } from 'vitest';
 import { readableText } from '@/utils/quizDocumentImport/cartridgeHtml';
 

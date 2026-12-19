@@ -1,10 +1,3 @@
-// AssignmentDetailPane — per-student status roster (M17 spec §5 D2). Fills the
-// detail pane placeholder D1 left behind. Name resolution: teacher-side
-// getPseudonymsForAssignmentV1 via useAssignmentPseudonymsMulti. Response
-// matching: byStudentUid for quiz/VA/GL, byAssignmentPseudonym for mini-app
-// only (useAssignmentPseudonyms.ts contract) — mini-app doesn't need a name
-// map keyed by uid since its submissions ARE keyed by the resolved pseudonym.
-
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
@@ -79,7 +72,6 @@ interface GuidedProgress {
 
 const RosterRow: React.FC<{
   row: AssignmentRosterRow;
-  /** Guided Learning rows only, with the session read. */
   progress?: GuidedProgress;
 }> = ({ row, progress }) => {
   const { t } = useTranslation();
@@ -132,7 +124,6 @@ const RosterRow: React.FC<{
   );
 };
 
-/** Study rows, and GL or Mini App rows nothing closes, edit as a resource so no close is made up. */
 function rowWorkKind(row: UnifiedAssignmentRow): WorkKind | undefined {
   if (row.kind === 'flashcards')
     return row.flashcardKind === 'study' ? 'resource' : undefined;
@@ -146,7 +137,6 @@ function rowWorkKind(row: UnifiedAssignmentRow): WorkKind | undefined {
 
 export const AssignmentDetailPane: React.FC<{
   row: UnifiedAssignmentRow;
-  /** Quiz-only PLC results actions (D12); absent hides the controls. */
   quizPlcActions?: QuizPlcActions;
 }> = ({ row, quizPlcActions }) => {
   const { t } = useTranslation();
@@ -154,7 +144,6 @@ export const AssignmentDetailPane: React.FC<{
   const { rosters, addToast } = useDashboard();
   const { saveEdit, closeNow } = useAssignmentDetailActions();
   const { plcs } = usePlcs();
-  // Keyed by row id so a row switch can't carry the modal or busy state over.
   const [sharePlcRowId, setSharePlcRowId] = useState<string | null>(null);
   const [plcBusyRowId, setPlcBusyRowId] = useState<string | null>(null);
   const sharePlcOpen = sharePlcRowId === row.id;
@@ -189,9 +178,6 @@ export const AssignmentDetailPane: React.FC<{
     }
   };
 
-  // Edit-in-place (M17 §5 D3). "Adjusting state while rendering" (CLAUDE.md)
-  // resets the draft + closes the editor whenever the selected assignment
-  // changes, instead of an effect that would cause a redundant extra render.
   const toDraft = (r: UnifiedAssignmentRow): AssignTargetingValue => ({
     ...assignmentRowToTargetingValue(r),
     availability: storedWhenAvailability(r, [], rowWorkKind(r)),
@@ -218,7 +204,6 @@ export const AssignmentDetailPane: React.FC<{
     editTokenRef.current += 1;
   }, [row.id]);
   const openEditor = () => {
-    // A wall's classes change through Assign; it has no student picks to edit.
     if (row.kind === 'activity-wall') return;
     editTokenRef.current += 1;
     setEditing(true);
@@ -294,13 +279,11 @@ export const AssignmentDetailPane: React.FC<{
     }
   };
 
-  // Schoology sections ride the session's `classIds` as `schoology:<contextId>`.
   const schoologyClassIds = useMemo(
     () => (row.classIds ?? []).filter((id) => id.startsWith(SCHOOLOGY_PREFIX)),
     [row.classIds]
   );
 
-  // A section resolves to a SpartBoard class when a roster mirrors its contextId.
   const sections = useMemo(
     () =>
       schoologyClassIds.map((classId) => {
@@ -322,8 +305,6 @@ export const AssignmentDetailPane: React.FC<{
     [sections]
   );
 
-  // Union the linked rosters into the rosterIds path; identical to the plain
-  // rosterIds result when no section resolves.
   const effectiveRosterIds = useMemo(() => {
     if (linkedSectionRosters.length === 0) return row.rosterIds;
     return Array.from(
@@ -359,9 +340,6 @@ export const AssignmentDetailPane: React.FC<{
     [rosters, effectiveRosterIds]
   );
 
-  // Only treat this as a class-mode edit when EVERY roster resolved. A roster
-  // that failed to load would otherwise look like an empty class and wipe the
-  // pointer docs the assignment already fanned out.
   const rostersFullyResolved =
     matchedRosters.length > 0 &&
     matchedRosters.length === (effectiveRosterIds ?? []).length;
@@ -436,15 +414,12 @@ export const AssignmentDetailPane: React.FC<{
     return map;
   }, [rosterRows]);
 
-  // Read-aloud manifest status (plan §6.1): only subscribed for quiz rows with the flag on.
   const readAloudAvailable =
     row.kind === 'quiz' && canAccessFeature('quiz-read-aloud');
   const [readAloudStatus, setReadAloudStatus] = useState<
     QuizReadAloudManifest['status'] | null
   >(null);
-  // Locales the live session actually serves — the §10 advisory's baseline.
   const [servedLocales, setServedLocales] = useState<string[] | null>(null);
-  // The next row's session starts blank instead of showing the last row's status.
   const [prevSessionId, setPrevSessionId] = useState(row.sessionId);
   if (prevSessionId !== row.sessionId) {
     setPrevSessionId(row.sessionId);
@@ -453,7 +428,6 @@ export const AssignmentDetailPane: React.FC<{
   }
   const translationAvailable =
     row.kind === 'quiz' && canAccessFeature('quiz-translation');
-  // Subscribed only when a flag needs it, so existing users open no new listener.
   const sessionWatchNeeded = readAloudAvailable || translationAvailable;
   useEffect(() => {
     if (!sessionWatchNeeded) return;
@@ -476,7 +450,6 @@ export const AssignmentDetailPane: React.FC<{
           setServedLocales(localesOf(data?.publicQuestions));
           return;
         }
-        // A per-period session keeps its questions in the content doc.
         getDoc(
           doc(
             db,
@@ -504,7 +477,6 @@ export const AssignmentDetailPane: React.FC<{
       unsubscribe();
     };
   }, [sessionWatchNeeded, row.sessionId]);
-  // A language this edit introduces that the live session does not serve (§10).
   const postPublishLocales = useMemo(
     () =>
       row.kind === 'quiz' && translationAvailable && servedLocales
@@ -543,7 +515,6 @@ export const AssignmentDetailPane: React.FC<{
     return c;
   }, [rosterRows]);
 
-  // Hold the roster until names resolve so students don't flash as "Not started".
   if (loading || pseudonyms.loading) {
     return (
       <div className="w-full h-full p-4 space-y-2" aria-busy="true">

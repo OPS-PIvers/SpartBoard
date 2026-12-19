@@ -1,9 +1,6 @@
-// Step analytics (GL Studio plan P2-5): the progress doc shape, event aggregation and Results summaries.
 import type { PlaybackMode, StepEvent } from '../types/stage';
 
-/** Misclick positions kept per step, in image-%. */
 export const MAX_CLICKS_PER_STEP = 20;
-/** Mirrors the rules' cap on the `steps` map. */
 export const MAX_TRACKED_STEPS = 200;
 
 export interface StepProgress {
@@ -13,9 +10,7 @@ export interface StepProgress {
   clicks?: { x: number; y: number }[];
 }
 
-/** Firestore `guided_learning_sessions/{id}/progress/{uid}` minus the timestamps. */
 export interface GuidedLearningProgress {
-  /** Legacy Watch/Try fields: read from old docs, never written. */
   mode?: PlaybackMode;
   modeSwitches?: number;
   furthestStepIdx: number;
@@ -32,7 +27,6 @@ export const emptyProgress = (): GuidedLearningProgress => ({
 const roundPct = (v: number) =>
   Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
 
-/** Folds one player event into the progress doc. `stepIdx` is the step's position in the set. */
 export function applyStepEvent(
   prev: GuidedLearningProgress,
   e: StepEvent,
@@ -50,7 +44,6 @@ export function applyStepEvent(
     case 'enter':
       if (stepIdx >= 0)
         next.furthestStepIdx = Math.max(prev.furthestStepIdx, stepIdx);
-      // A structured run is finished once it reaches the last step, whatever that step is.
       if (e.mode === 'try' && stepIdx === lastIdx) next.completed = true;
       break;
     case 'leave':
@@ -86,7 +79,6 @@ export function applyStepEvent(
   return next;
 }
 
-/** Reads a stored doc defensively; anything malformed falls back to empty values. */
 export function parseProgressDoc(raw: unknown): GuidedLearningProgress {
   const d = (raw ?? {}) as Record<string, unknown>;
   const steps: Record<string, StepProgress> = {};
@@ -123,11 +115,8 @@ export function parseProgressDoc(raw: unknown): GuidedLearningProgress {
 
 export interface EngagementSummary {
   viewers: number;
-  /** Per step in set order: viewers who reached it and the median time spent. */
   funnel: { stepId: string; reached: number; medianMs: number | null }[];
-  /** Misclick dots per slide index, in image-%. */
   misclicksBySlide: Map<number, { x: number; y: number; stepId: string }[]>;
-  /** Viewers whose run reached the end. */
   completed: number;
 }
 
@@ -172,11 +161,9 @@ export function summarizeEngagement(
   return { viewers: docs.length, funnel, misclicksBySlide, completed };
 }
 
-/** One student's place in the set, for the per-student lines on Results and the hub. */
 export interface StudentProgressSummary {
   furthestStepIdx: number;
   completed: boolean;
-  /** Epoch ms of the last write; null while the server timestamp is pending or absent. */
   updatedAt: number | null;
 }
 

@@ -15,7 +15,6 @@ interface Props {
   sessionId: string;
 }
 
-/** Engagement section of Results (GL Studio plan P2-5); mount only for `playerV2` sessions. */
 export const GuidedLearningEngagement: React.FC<Props> = ({
   set,
   sessionId,

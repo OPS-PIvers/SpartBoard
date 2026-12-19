@@ -18,11 +18,9 @@ const WHEN = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-/** One student's record, the same for Support staff and the student's teachers (CASELOAD_REDESIGN.md C21). */
 export const ActivityLog: React.FC<{
   studentSourcedId: string;
   studentName: string;
-  /** Class id to its name, shown when the student has more than one Class here. */
   classNames: Record<string, string>;
   load?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
   retryAnchor: TourAnchorAttrs;

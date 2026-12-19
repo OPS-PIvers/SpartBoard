@@ -4,19 +4,11 @@ import type { SubLaunchedSessionFields } from '@/types';
 import { launchedBySubLabel } from '@/utils/launchedBySub';
 
 interface LaunchedBySubTagProps {
-  /** The session's own stamp. Absent on every run the teacher started. */
   launchedBy: SubLaunchedSessionFields['launchedBy'];
-  /** When the run started: `startedAt` on a quiz, `createdAt` on the rest. */
   at?: number | null;
-  /** Set on a dark results surface, where slate-600 falls below AA. */
   onDark?: boolean;
 }
 
-/**
- * Says who started a run the teacher did not start themselves
- * (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.6). Renders nothing on the teacher's
- * own runs, which is every run without the stamp.
- */
 export const LaunchedBySubTag: React.FC<LaunchedBySubTagProps> = ({
   launchedBy,
   at,

@@ -1,20 +1,3 @@
-// Firestore security-rules regression for the PLC pooling link on
-// `quiz_sessions/{sessionId}` (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §3.1 / §4).
-//
-// A session may carry `plcId` + `syncGroupId` so the recompute function can
-// pool results across a PLC. The rule pins:
-//   - create with a link requires the caller to be in `plcs/{plcId}.memberUids`
-//     AND a non-empty `syncGroupId`
-//   - update that sets or changes `plcId` re-runs the same gate; clearing it
-//     (or leaving it unchanged) needs no PLC read
-//   - writes stay owner-only, so a different member cannot link (or unlink)
-//     someone else's session
-//   - D12 retroactive link: the owner may clear the link, or move it to
-//     another PLC they belong to; moving it to a PLC they are not in is denied
-//   - plain sessions without `plcId` behave exactly as before
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -26,10 +9,6 @@ import {
 } from '@firebase/rules-unit-testing';
 import { setDoc, updateDoc, deleteField, doc } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
 
 const PROJECT_ID = 'spartboard-quiz-session-plc-link';
 const PLC_ID = 'plc-link-test';
@@ -75,7 +54,6 @@ const asNonMember = () =>
 const sessionRef = (db: ReturnType<typeof asMember>) =>
   doc(db, `quiz_sessions/${SESSION_ID}`);
 
-// Minimal owner-authored session payload; the link fields are layered on top.
 const baseSession = (
   teacherUid: string,
   overrides: Record<string, unknown> = {}
@@ -128,8 +106,6 @@ beforeEach(async () => {
       'nonmember@example.com',
     ])
   );
-  // Two PLCs: the caller belongs to PLC_ID only, so OTHER_PLC_ID exercises the
-  // "changed plcId re-runs the gate" path against a PLC they are not in.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `plcs/${PLC_ID}`), {
@@ -151,7 +127,6 @@ beforeEach(async () => {
       createdAt: 1,
       updatedAt: 1,
     });
-    // A second PLC the caller also belongs to, for the "switch pools" path.
     await setDoc(doc(db, `plcs/${SECOND_PLC_ID}`), {
       name: 'Second PLC',
       leadUid: MEMBER_UID,
@@ -162,10 +137,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// create
-// ---------------------------------------------------------------------------
 
 describe('quiz_sessions — create with a PLC link', () => {
   it('a PLC member creates a session linked to their PLC', async () => {
@@ -227,10 +198,6 @@ describe('quiz_sessions — create with a PLC link', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// update
-// ---------------------------------------------------------------------------
 
 describe('quiz_sessions — update the PLC link', () => {
   it('owner adds a valid link to a previously plain session', async () => {
@@ -320,10 +287,6 @@ describe('quiz_sessions — update the PLC link', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// D12: retroactive share / stop sharing (owner-only, membership re-checked)
-// ---------------------------------------------------------------------------
 
 describe('quiz_sessions — retroactive PLC link (D12)', () => {
   it('owner links an existing plain session and re-keys the pool in one write', async () => {

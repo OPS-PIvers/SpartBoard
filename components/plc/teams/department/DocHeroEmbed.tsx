@@ -1,5 +1,3 @@
-// The pinned Google Doc shown inside the hub hero.
-
 import React from 'react';
 import { useAuth } from '@/context/useAuth';
 import {

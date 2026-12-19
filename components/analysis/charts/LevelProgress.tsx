@@ -24,7 +24,6 @@ const day = (ms: number) =>
 const pct = (part: number, n: number) =>
   n ? `${Math.round((part / n) * 100)}%` : '0%';
 
-/** x per point, 0 to W by date; a single date spans the whole width. */
 function xsFor(points: LevelSharePoint[]): number[] {
   const first = points[0].at;
   const span = points[points.length - 1].at - first;
@@ -33,7 +32,6 @@ function xsFor(points: LevelSharePoint[]): number[] {
   );
 }
 
-/** Stacked bands with the top level at the bottom, so growth reads as the bottom band widening. */
 function bands(points: LevelSharePoint[], levels: number): string[] {
   const shown = points.length === 1 ? [points[0], points[0]] : points;
   const xs = points.length === 1 ? [0, W] : xsFor(points);
@@ -51,7 +49,6 @@ function bands(points: LevelSharePoint[], levels: number): string[] {
   });
 }
 
-/** One small stacked area per standard: the share of students at each level after each assessment date. */
 export const LevelProgress: React.FC<LevelProgressProps> = ({
   scale,
   targets,
@@ -96,7 +93,6 @@ const ProgressChart: React.FC<{
   const last = points[points.length - 1];
   const top = scale.levels[0].name;
   const active = hover === null ? null : points[hover];
-  // The tooltip stays inside the chart: pinned left, centered or pinned right by where the crosshair is.
   const tipX = hover === null ? 0 : xs[hover] / W;
   const tipAt =
     tipX < 1 / 3

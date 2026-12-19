@@ -6,7 +6,6 @@ import ts from 'typescript';
 
 // Fails when a srcDoc iframe could run with the parent's origin: allow-same-origin, no sandbox, or a sandbox it can't read.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// Root-level folders that never ship to the browser.
 const SKIP_ROOTS = new Set([
   'node_modules',
   'dist',
@@ -36,7 +35,6 @@ const attrName = (prop: ts.JsxAttribute): string => prop.name.getText();
 
 const isSrcDoc = (name: string) => name.toLowerCase() === 'srcdoc';
 
-// The literal sandbox value, or null when it is computed and can't be checked here.
 const literalSandbox = (prop: ts.JsxAttribute): string | null => {
   const init = prop.initializer;
   if (!init) return '';
@@ -52,7 +50,6 @@ const literalSandbox = (prop: ts.JsxAttribute): string | null => {
 const SCRIPT_KINDS: Record<string, ts.ScriptKind> = {
   '.tsx': ts.ScriptKind.TSX,
   '.jsx': ts.ScriptKind.JSX,
-  // Plain .js may hold JSX too.
   '.js': ts.ScriptKind.JSX,
 };
 
@@ -118,7 +115,6 @@ const problemsIn = (file: string, text: string): Problem[] => {
         }
       }
     }
-    // createElement and DOM writes skip the JSX checks above.
     if (
       ts.isCallExpression(node) &&
       node.arguments.some(

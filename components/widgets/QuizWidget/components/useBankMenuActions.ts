@@ -13,7 +13,6 @@ export interface BankMenuActionsOptions {
   plcs: readonly Plc[];
   onEditBank: (meta: QuestionBankMetadata) => void;
   onDuplicateBank: (meta: QuestionBankMetadata) => void | Promise<void>;
-  /** Confirms and deletes one bank. */
   onDeleteBank: (meta: QuestionBankMetadata) => unknown;
   onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
   onUnshareBankFromPlc?: (
@@ -22,7 +21,6 @@ export interface BankMenuActionsOptions {
   ) => void | Promise<void>;
 }
 
-// A bank row's overflow menu, shared by the Question banks list and bank rows in Quiz folders.
 export function useBankMenuActions({
   userId,
   plcs,

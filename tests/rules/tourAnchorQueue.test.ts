@@ -1,8 +1,3 @@
-// Firestore security-rules regression for the Live Tours v2 unmapped-anchor queue:
-// `/tour_anchor_queue` and `/tour_anchor_batches` are admin read and write only.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

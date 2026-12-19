@@ -1,4 +1,3 @@
-// PLC meeting notes: request, queue trigger and draft resolve (docs/plans/shipped/PLC_MEETING_RECORDING.md, phase 2).
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -48,7 +47,6 @@ type Token = AiCallerToken;
 export const PLC_MEETING_AI_FEATURE_ID = 'plc-meeting-ai-notes';
 export const TRANSCRIBE_DAILY_LIMIT = 3;
 export const REGENERATE_DAILY_LIMIT = 10;
-// A run that has not finished in this long (function timeout plus margin) may be requested again.
 export const STALE_JOB_MS = 12 * 60 * 1000;
 export const AUDIO_PREFIX = 'plc_meeting_audio';
 
@@ -80,7 +78,6 @@ export interface MeetingNotesDeps {
     mode: NotesMode
   ) => Promise<AiUsageCharge>;
   refund: (charge: AiUsageCharge) => Promise<void>;
-  /** Counts an admin's request with no limit checks. */
   record: (
     token: Token,
     uid: string,
@@ -89,7 +86,6 @@ export interface MeetingNotesDeps {
 }
 
 export interface JobDeps extends MeetingNotesDeps {
-  /** Returns a gs:// URI of the whole recording as one file, and a cleanup for any temp file it made. */
   prepareAudio: (
     plcId: string,
     recordingId: string,
@@ -141,7 +137,6 @@ export function parseResolveRequest(raw: unknown): ResolveRequest {
   };
 }
 
-/** Mirrors `plcCanEditContent` in firestore.rules: members except viewers. */
 export function canEditPlc(plc: Data | undefined, uid: string): boolean {
   if (!plc) return false;
   const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
@@ -165,7 +160,6 @@ const recordingRef = (db: Firestore, plcId: string, recordingId: string) =>
 const transcriptRef = (db: Firestore, plcId: string, recordingId: string) =>
   recordingRef(db, plcId, recordingId).collection('transcript').doc('main');
 
-// One doc per queued step so the trigger fires only for real work, never for recorder heartbeats.
 const jobRef = (
   db: Firestore,
   plcId: string,
@@ -177,7 +171,6 @@ const isStaleJob = (rec: Data, now: number) =>
   (rec.status === 'queued' || rec.status === 'transcribing') &&
   now - num(rec.jobUpdatedAt) > STALE_JOB_MS;
 
-/** Why this recording can't start the requested run, or null when it can. */
 export function notesBlocker(
   rec: Data | undefined,
   mode: NotesMode,
@@ -258,7 +251,6 @@ async function queueJob(
   if (staleCharge) await deps.refund(staleCharge).catch(() => undefined);
 }
 
-/** Queues a transcription or a regenerate; any editor may ask (MR-D14, MR-D15). */
 export async function requestMeetingNotes(
   req: NotesRequest,
   uid: string,
@@ -283,7 +275,6 @@ export async function requestMeetingNotes(
   return { status: 'queued' };
 }
 
-/** Called by finalize after Stop: queues a transcription when the recorder has AI access, else leaves it ready (MR-D14). */
 export async function autoQueueMeetingNotes(
   plcId: string,
   recordingId: string,
@@ -319,7 +310,6 @@ function readCharge(v: unknown): AiUsageCharge | null {
 
 const FAILED_MESSAGE = "Couldn't make notes from this recording.";
 
-/** Claims a queued job; returns its job name, or null if another run already took it. */
 async function claimJob(
   deps: JobDeps,
   plcId: string,
@@ -388,7 +378,6 @@ async function runTranscribe(
     segments,
     generatedAt: now,
   });
-  // The summarize step runs as its own trigger so each Gemini call gets the full timeout.
   await deps.db.runTransaction(async (tx) => {
     const cur = (await tx.get(ref)).data();
     if (!cur || cur.jobId !== jobId) return;
@@ -464,11 +453,9 @@ async function runSummarize(
     });
     return true;
   });
-  // MR-D9: the audio goes as soon as the transcript and the draft are saved.
   if (applied && hadAudio) await deps.deleteAudio(plcId, recordingId);
 }
 
-/** Runs one queued step for a recording; safe to re-deliver because the claim is transactional. */
 export async function runMeetingNotesJob(
   deps: JobDeps,
   plcId: string,
@@ -480,7 +467,6 @@ export async function runMeetingNotesJob(
     if (!job) return;
     const rec = (await recordingRef(deps.db, plcId, recordingId).get()).data();
     if (!rec) return;
-    // The teacher who asked pays, through their district's ledger.
     const requestedBy =
       typeof rec.requestedBy === 'string' ? rec.requestedBy : null;
     try {
@@ -497,7 +483,6 @@ export async function runMeetingNotesJob(
   }
 }
 
-/** Marks a draft inserted or dismissed; `reopen` undoes the caller's own resolve when their insert failed (MR-D19). */
 export async function resolveMeetingNotesDraft(
   req: ResolveRequest,
   uid: string,
@@ -541,14 +526,11 @@ export async function resolveMeetingNotesDraft(
   return { ok: true };
 }
 
-// ── Default deps + entry points ─────────────────────────────────────────────
-
 const LIMIT_MESSAGE: Record<NotesMode, string> = {
   transcribe: `You can make notes from ${TRANSCRIBE_DAILY_LIMIT} recordings a day. Try again tomorrow.`,
   regenerate: `You can regenerate notes ${REGENERATE_DAILY_LIMIT} times a day. Try again tomorrow.`,
 };
 
-/** Admins skip the quota, but a flag switched off still stops them. */
 async function adminSkipsQuota(
   db: admin.firestore.Firestore,
   token: Token
@@ -559,7 +541,6 @@ async function adminSkipsQuota(
       db.collection('global_permissions').doc(id).get()
     )
   );
-  // An excluded admin falls to the teacher gate, which refuses them.
   return flags.every(
     (d) => d.data()?.enabled !== false && !isExcludedFrom(d.data(), token.email)
   );
@@ -649,7 +630,6 @@ function defaultJobDeps(): JobDeps {
           cleanup: () => Promise.resolve(),
         };
       }
-      // Gemini takes one audio file per prompt, so parts are joined without re-encoding.
       const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'meeting-'));
       const combinedPath = `${AUDIO_PREFIX}/${plcId}/${recordingId}/combined.webm`;
       try {

@@ -1,39 +1,8 @@
-/**
- * Regression test for the normalizeSession field-stripping bug.
- *
- * Root cause: the internal `normalizeSession` in `useVideoActivitySession.ts`
- * returned a hand-enumerated literal that silently dropped every optional field
- * on `VideoActivitySession` not explicitly listed — including `classIds`,
- * `classId`, `sessionOptions`, `ltiAttachment`, `revealedAnswers`, `mode`,
- * `periodNames`, `rosterIds`, `classPeriodByClassId`, `sync`, `ltiNrps`.
- *
- * Impact: `subscribeToSession`'s `onSnapshot` callback runs the normalizer on
- * every live update. Once the first snapshot arrived, `liveSession` replaced
- * `selectedSession` in `VideoActivityWidget/Widget.tsx`, and
- * `VideoActivityLiveMonitor` received a session object missing `classIds` /
- * `classId` → `useAssignmentPseudonymsMulti` was called with an empty class
- * list → all ClassLink SSO student display names disappeared from the live
- * monitor mid-session without any error surfacing.
- *
- * Fix: extracted `normalizeSession` to `utils/videoActivityNormalize.ts` as
- * the exported `normalizeVideoActivitySession`. The function now spreads
- * `...data` as the first property of the returned object so all unrecognized
- * optional fields survive, then overrides only the fields that require
- * normalization or defaulting.
- *
- * This test imports the real exported function so a regression (removing
- * `...data`) would immediately cause the "preserves optional fields" tests
- * to fail.
- */
-
 import { describe, it, expect } from 'vitest';
 import { normalizeVideoActivitySession } from '@/utils/videoActivityNormalize';
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
 const SESSION_ID = 'sess-001';
 
-/** Minimal required fields that normalizeVideoActivitySession must default. */
 const MINIMAL_INPUT = {
   activityId: 'act-1',
   activityTitle: 'Test Video',
@@ -45,8 +14,6 @@ const MINIMAL_INPUT = {
   allowedPins: [],
   createdAt: 1_700_000_000_000,
 };
-
-// ─── optional field preservation ─────────────────────────────────────────────
 
 describe('normalizeVideoActivitySession — optional field preservation', () => {
   it('preserves classIds when present', () => {
@@ -111,8 +78,6 @@ describe('normalizeVideoActivitySession — optional field preservation', () => 
     expect(result.classPeriodByClassId).toEqual(map);
   });
 });
-
-// ─── required field normalization (these must still be overridden) ────────────
 
 describe('normalizeVideoActivitySession — required field defaults', () => {
   it('sets id from sessionId argument (overrides any id in data)', () => {

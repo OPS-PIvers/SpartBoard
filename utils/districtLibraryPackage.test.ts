@@ -316,14 +316,12 @@ describe('validateDistrictPackage', () => {
       });
       return run([bankEntry()], file).ok;
     };
-    // One-part key for a stem with two written blanks.
     expect(fib({ text: 'From ____ to ____.', correctAnswer: 'hot' })).toBe(
       false
     );
     expect(fib({ text: 'Heat flows from ____.', correctAnswer: 'hot' })).toBe(
       true
     );
-    // Dropdown: the answer must be one of that blank's choices.
     expect(
       fib({
         text: 'Heat flows from ____.',
@@ -347,7 +345,6 @@ describe('validateDistrictPackage', () => {
         blankType: 'dropdown',
       })
     ).toBe(false);
-    // Drag: the answer must be in the word bank.
     expect(
       fib({
         text: 'Heat flows from ____.',

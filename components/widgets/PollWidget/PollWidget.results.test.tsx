@@ -314,7 +314,6 @@ describe('PollWidget results controls', () => {
       );
       expect(screen.getByTitle('gravity (2)')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Hide friction' }));
-      // The word goes to the owner-only doc; shared board config never holds it.
       await waitFor(() =>
         expect(mockSetDoc).toHaveBeenCalledWith(
           { __path: 'poll_sessions/teacher-1_K3F9Q/hidden_words/q1' },
@@ -335,13 +334,11 @@ describe('PollWidget results controls', () => {
         />
       );
       expect(screen.queryByTitle('friction (1)')).not.toBeInTheDocument();
-      // An older hashed key in board config is no longer honoured or counted.
       expect(screen.getByTitle('gravity (2)')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /Show 1 hidden/ }));
       expect(mockDeleteDoc).toHaveBeenCalledWith({
         __path: 'poll_sessions/teacher-1_K3F9Q/hidden_words/q1',
       });
-      // The old hashed key is dropped from config on that write.
       expect(lastConfig().hiddenResponses).toEqual([]);
     });
 

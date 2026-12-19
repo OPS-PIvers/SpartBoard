@@ -1,10 +1,3 @@
-// Regression test: useAdminBuildings() can hand back a legacy long-form
-// building doc id (e.g. `orono-high-school`) when an org's building record
-// predates the short-id migration — see config/buildings.ts's
-// BUILDING_ID_ALIASES. Building-defaults reads/writes must key off the
-// canonical id or a saved default becomes invisible on read and a new
-// save silently writes under the wrong key.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { NoteGlobalConfig } from '@/types';
@@ -38,8 +31,6 @@ describe('NoteConfigurationPanel — legacy building id canonicalization', () =>
 
     render(<NoteConfigurationPanel config={config} onChange={vi.fn()} />);
 
-    // If the lookup missed (raw-id bug), the panel would fall back to the
-    // default font size (18/Medium) instead of the saved 32/X-Large.
     const xLargeButton = screen.getByRole('button', { name: /X-Large/ });
     expect(xLargeButton.className).toContain('bg-brand-blue-primary');
   });

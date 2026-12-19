@@ -1,4 +1,3 @@
-// One student's or group's standing accommodations, laid out like the assign Modifications step.
 import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import React, { useContext } from 'react';
 import {
@@ -37,12 +36,10 @@ import { AccommodationLanguageSelect } from '@/components/common/library/assignS
 
 export interface StandingAccommodationRulesProps {
   override: StudentOverride;
-  /** Takes an updater, so a slow Drive share applies to the latest settings. */
   onUpdate: (fn: (prev: StudentOverride) => StudentOverride) => void;
   readAloudAvailable: boolean;
   speechToTextAvailable: boolean;
   onSharingChange?: (sharing: boolean) => void;
-  /** Shows one group without its heading, for a stepper step. */
   only?: 'Questions' | 'Time' | 'Help' | 'Focus';
 }
 

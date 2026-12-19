@@ -1,4 +1,3 @@
-// D14: the regions each Shell gives a blank Frame, in Frame pixels. Drawn as outlines and used as snap targets.
 import type { SketchFrame } from '@/types/sketch';
 import type { Rect } from './sketchOps';
 

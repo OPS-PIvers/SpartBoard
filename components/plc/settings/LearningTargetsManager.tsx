@@ -56,7 +56,6 @@ const PRIMARY_BTN =
 const SECONDARY_BTN =
   'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Chosen benchmarks as chips, plus the shared standards picker; selection is a list of benchmark ids. */
 const StandardsPicker: React.FC<{
   standards: StandardBenchmark[];
   selected: string[];
@@ -112,7 +111,6 @@ const StandardsPicker: React.FC<{
           })}
           initial={initial}
           onApply={(tags) => {
-            // Keep linked ids the loaded catalog can't show.
             onChange([
               ...selected.filter((id) => !byId.has(id)),
               ...tags.map((tag) => tag.id),

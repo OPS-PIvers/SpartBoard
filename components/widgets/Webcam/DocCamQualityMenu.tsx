@@ -23,7 +23,6 @@ interface Props {
 const ROW =
   'w-full flex items-center text-left text-white hover:bg-white/15 rounded-lg';
 
-/** Resolution choice plus focus and exposure switches the camera says it supports. */
 export const DocCamQualityMenu: React.FC<Props> = ({
   widgetId,
   widgetType,
@@ -55,7 +54,6 @@ export const DocCamQualityMenu: React.FC<Props> = ({
     <div
       className="relative"
       onKeyDown={(e) => {
-        // Escape would otherwise minimize the widget.
         if (open && e.key === 'Escape') {
           e.stopPropagation();
           setOpen(false);

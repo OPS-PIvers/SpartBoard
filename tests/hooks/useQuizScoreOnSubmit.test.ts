@@ -40,7 +40,6 @@ describe('useQuizScoreOnSubmit', () => {
       }
     );
     expect(call).toHaveBeenCalledTimes(1);
-    // Scored, then the teacher reopens: score cleared, count refunded.
     rerender({
       r: {
         status: 'completed',
@@ -57,7 +56,6 @@ describe('useQuizScoreOnSubmit', () => {
         submittedAt: null,
       },
     });
-    // Resubmit lands under the same attempt number.
     rerender({
       r: {
         status: 'completed',

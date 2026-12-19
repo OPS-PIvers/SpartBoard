@@ -1,11 +1,8 @@
-// Professional Learning licensure counts (docs/plans/PROFESSIONAL_LEARNING.md L19, L28): how many staff still need each mandatory topic, never who.
 import { PL_TOPICS } from './plAuthoring';
 
 export type PlTopic = (typeof PL_TOPICS)[number];
 
-/** Years a renewal window covers, by tier; mirrors config/professionalLearningLicensure.ts. */
 const TIER_YEARS: Record<3 | 4, number> = { 3: 3, 4: 5 };
-/** Minnesota is about UTC-5 or -6; dates here only need the right day. */
 const CENTRAL_OFFSET_MS = 6 * 3600_000;
 
 export interface PlLicensure {
@@ -18,7 +15,6 @@ export interface PlLicensure {
 const isTopic = (v: unknown): v is PlTopic =>
   typeof v === 'string' && (PL_TOPICS as readonly string[]).includes(v);
 
-/** A stored licensure profile, or null when it lacks a tier, a renewal date or an email. */
 export function readLicensure(data: unknown): PlLicensure | null {
   if (!data || typeof data !== 'object') return null;
   const d: Record<string, unknown> = { ...data };
@@ -34,7 +30,6 @@ export function readLicensure(data: unknown): PlLicensure | null {
   };
 }
 
-/** The renewal window [start, end) in ms. */
 export function renewalWindow(p: Pick<PlLicensure, 'tier' | 'renewalDate'>): {
   start: number;
   end: number;
@@ -52,15 +47,12 @@ export interface PlTopicRecord {
 }
 
 export interface PlTopicCounts {
-  /** Staff with a licensure profile. */
   profiles: number;
-  /** Counts hide until this many staff have a profile. */
   minGroup: number;
   hidden: boolean;
   needed: { id: PlTopic; count: number }[];
 }
 
-/** Per topic, how many current staff haven't marked it done and have no record covering it in their window. */
 export function topicCounts(input: {
   profiles: readonly PlLicensure[];
   records: ReadonlyMap<string, readonly PlTopicRecord[]>;

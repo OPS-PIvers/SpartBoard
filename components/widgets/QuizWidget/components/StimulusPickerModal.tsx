@@ -34,42 +34,31 @@ const TYPE_TEXT: Record<QuizStimulusType, string> = {
   audio: 'text-amber-800',
   video: 'text-blue-700',
   youtube: 'text-rose-700',
-  'gdoc-embed': 'text-indigo-700',
+  'gdoc-embed': 'text-cyan-800',
   text: 'text-slate-600',
   'word-bank': 'text-sky-800',
   calculator: 'text-teal-700',
 };
 
-/** Picks the stimuli for one question or bank slot: list on the left, preview on the right. */
 export const StimulusPickerModal: React.FC<{
   stimuli: QuizStimulus[];
   attachedIds: string[] | undefined;
-  /** "question" or "bank": names what the stimuli attach to. */
   ownerNoun: 'question' | 'bank' | 'modified version';
-  /** Short name on the add button, e.g. "Q3". */
   ownerLabel: string;
-  /** Where each stimulus is used, e.g. "Q1, Q3". */
   usedOn: (stimulusId: string) => string[];
   onToggle: (stimulusId: string) => void;
-  /** A stimulus id, or PICKER_ADD for the add sources. */
   selectedId: string;
   onSelect: (id: string) => void;
-  /** Upload, Drive, link and calculator sources, with the picker's own buttons in the row. */
   addArea: (extraSources: React.ReactNode) => React.ReactNode;
   busy: boolean;
-  /** Adds files pasted anywhere in the picker, as the Stimuli tab does. */
   onPasteFiles: (files: File[]) => void;
   onAddText: () => void;
-  /** Absent when word banks are off. */
   onAddWordBank?: () => void;
-  /** Paper tests are on: each stimulus gets an "On paper" switch. */
   onPaperPlacement?: (
     stimulusId: string,
     placement: QuizStimulusPaperPlacement
   ) => void;
-  /** Questions a stimulus can print with; a bank draw counts as several. */
   paperUseCount?: (stimulusId: string) => number;
-  /** Edits a passage or word bank in place. */
   onUpdateStimulus?: (id: string, updates: Partial<QuizStimulus>) => void;
   onClose: () => void;
 }> = ({
@@ -102,7 +91,6 @@ export const StimulusPickerModal: React.FC<{
 
   const title = `Stimuli for this ${ownerNoun}`;
   const autosave = useEditorAutosave();
-  // Focus stays inside the picker, so a paste lands here even after a click on blank space.
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener =
@@ -112,7 +100,6 @@ export const StimulusPickerModal: React.FC<{
     bodyRef.current?.focus({ preventScroll: true });
     return () => opener?.focus({ preventScroll: true });
   }, []);
-  // Stays on while uploading, so a second paste is dropped instead of reaching the board.
   const onPaste = useCallback(
     (files: File[]) => {
       if (!busy) onPasteFiles(files);
@@ -425,13 +412,11 @@ export const StimulusPickerModal: React.FC<{
   );
 };
 
-/** Rename box; a default label starts empty so the list's name shows as the placeholder. */
 const StimulusNameField: React.FC<{
   stimulus: QuizStimulus;
   placeholder: string;
   onRename: (label: string) => void;
 }> = ({ stimulus, placeholder, onRename }) => {
-  // Only the label it opened with is hidden, so typing "Text 2" never blanks at "Text".
   const [hideDefault, setHideDefault] = useState(() =>
     isDefaultStimulusLabel(stimulus.type, stimulus.label)
   );
@@ -461,7 +446,6 @@ const StimulusNameField: React.FC<{
 const COLUMN_VALUES = { '1': 1, '2': 2, '3': 3 } as const;
 const COLUMN_KEYS = { 1: '1', 2: '2', 3: '3' } as const;
 
-/** Passage or word bank text, edited right in the picker. */
 const TextStimulusEditor: React.FC<{
   stimulus: QuizStimulus;
   onChange: (updates: Partial<QuizStimulus>) => void;

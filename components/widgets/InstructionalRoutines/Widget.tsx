@@ -19,7 +19,6 @@ import { prepareLaunchConfig } from './constants';
 import { tourAttr } from '@/config/tourAnchors';
 import { RetirementNotice } from './RetirementNotice';
 
-// Color mapping for routines
 const ROUTINE_COLORS: Record<
   string,
   { bg: string; text: string; border: string; hoverBorder: string }
@@ -354,11 +353,9 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
   const { userGradeLevels } = useAuth();
   const { routines: cloudRoutines } = useInstructionalRoutines();
 
-  // Merge cloud routines with defaults
   const ROUTINES = useMemo(() => {
     if (cloudRoutines.length === 0) return DEFAULT_ROUTINES;
 
-    // Create a map by ID to ensure cloud ones override defaults if IDs match
     const routineMap = new Map<string, InstructionalRoutine>();
     DEFAULT_ROUTINES.forEach((r) => routineMap.set(r.id, r));
     cloudRoutines.forEach((r) => routineMap.set(r.id, r));
@@ -398,36 +395,25 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
 
   const selectedRoutine = ROUTINES.find((r) => r.id === selectedRoutineId);
 
-  // Mathematical Scaling (Preferred values for CSS Container Queries)
   const scalingStyles = useMemo(() => {
     if (!selectedRoutineId) {
-      // Library view scaling: ensure it scales with both width and height
-      // 5.5cqh ensures 5 cards fit with readable text
       return {
         fontSize: `calc(min(20px, 4.5cqw, 5.5cqh) * ${scaleMultiplier} * var(--widget-text-scale, 1))`,
       };
     }
 
-    // Routine view scaling: Estimate total vertical "ems" to fit without scrolling
-    // Header back-button row: ~3.5em (1em padding-top + 1.5em button + 1em padding-bottom)
     let totalVerticalEms = 3.5;
 
-    // Bloom's specific buttons section: ~3.5em (buttons + paddingBottom)
     if (selectedRoutineId === 'blooms-analysis') {
       totalVerticalEms += 3.5;
     }
 
-    // Each step card (list mode): 1em padding-top + 2.5em badge height + 1em padding-bottom = 4.5em
-    // Plus 1em gap between steps (N-1 gaps, but approximating as N for simplicity at N>=2)
-    // Combined per-step cost including gap: ~5.5em
-    // Content div bottom padding: 1em (included in the per-step amortization)
     const stepCount = customSteps.length || 1;
     totalVerticalEms += stepCount * 5.5;
 
     const vScale = (100 / totalVerticalEms).toFixed(2);
-    const hScale = (100 / 25).toFixed(2); // Horizontal capacity estimate
+    const hScale = (100 / 25).toFixed(2);
 
-    // Use cqh for vertical and cqw for horizontal so each axis is independently constrained
     return {
       fontSize: `calc(min(18px, min(${vScale}cqh, ${hScale}cqw)) * ${scaleMultiplier} * var(--widget-text-scale, 1))`,
       '--dynamic-font-size': `calc(min(18px, min(${vScale}cqh, ${hScale}cqw)) * ${scaleMultiplier} * var(--widget-text-scale, 1))`,
@@ -436,9 +422,7 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
 
   const displayedRoutines = useMemo(() => {
     const filtered = ROUTINES.filter((r) => {
-      // No buildings selected → show all routines
       if (userGradeLevels.length === 0) return true;
-      // Show routine if it applies to any of the user's grade levels
       return r.gradeLevels?.some((gl) => userGradeLevels.includes(gl));
     });
     return filtered.sort((a, b) => {

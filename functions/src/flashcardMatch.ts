@@ -1,4 +1,3 @@
-// Mirrors utils/flashcardMatch.ts; functions cannot import the root package.
 export type FlashcardMatchKind = 'exact' | 'accepted' | 'wrong';
 
 export interface FlashcardDiffSegment {
@@ -40,7 +39,6 @@ const ARTICLES: Record<string, string[]> = {
 const primaryLanguage = (language: string): string =>
   language.trim().toLocaleLowerCase().split(/[-_]/u)[0] ?? '';
 
-// A hand-typed tag like es_ES makes toLocaleLowerCase throw.
 const validLocale = (language: string): string | undefined => {
   try {
     return Intl.getCanonicalLocales(language.trim().replace(/_/gu, '-'))[0];
@@ -102,7 +100,6 @@ const expandOptional = (value: string): string[] => {
       const before = variant.slice(0, match.index);
       const after = variant.slice(match.index + match[0].length);
       next.push(`${before}${match[1] ?? ''}${after}`);
-      // Past the cap, later optional groups are treated as required.
       if (variants.length * 2 <= MAX_OPTIONAL_VARIANTS) {
         next.push(`${before}${after}`);
       }
@@ -127,15 +124,12 @@ const PLURAL_WORD_ENDING = /[aeo]s?$/u;
 const VOWEL_END = /[aeiouáéíóú]$/u;
 const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '');
 
-// A gendered or plural ending written after a slash, spelled out as Spanish writes it.
 const withEnding = (first: string, part: string): string => {
-  // "inglés/esa", "dormilón/ona": the ending restates the word's last letters.
   for (let k = Math.min(part.length, 3); k >= 2; k--) {
     if (plain(first.slice(-k)) === plain(part.slice(0, k))) {
       return first.slice(0, -k) + part;
     }
   }
-  // "mesero/a", "amigo/os", "este/os", "chicos/as" swap the ending; "este/a" swaps its last vowel.
   const wordEnding = part.endsWith('s') ? PLURAL_WORD_ENDING : WORD_ENDING;
   if (SWAPPED_ENDING.test(part) && wordEnding.test(first)) {
     return first.replace(wordEnding, part);
@@ -143,7 +137,6 @@ const withEnding = (first: string, part: string): string => {
   if (part.length === 1 && VOWEL_END.test(part) && VOWEL_END.test(first)) {
     return first.slice(0, -1) + part;
   }
-  // "profesor/a", "flor/es" add it; "francés/a" drops the accent the longer word no longer needs.
   const stem = /^[aeiou]/u.test(part)
     ? first.replace(
         /([áéíóú])([ns])$/u,
@@ -153,7 +146,6 @@ const withEnding = (first: string, part: string): string => {
   return stem + part;
 };
 
-// Short words a slash part can stand beside without being an ending ("de/a", "nos/os").
 const WHOLE_WORDS = new Set([
   'de',
   'en',
@@ -167,7 +159,6 @@ const WHOLE_WORDS = new Set([
   'vos',
 ]);
 
-// "os" after "ese", "a" after "un", "as" after "los" are endings even though the words are about as long.
 const isEnding = (first: string, part: string, spanish: boolean): boolean =>
   part.length <= 3 &&
   (first.length > part.length + 1 ||
@@ -176,7 +167,6 @@ const isEnding = (first: string, part: string, spanish: boolean): boolean =>
       first.length > part.length &&
       !WHOLE_WORDS.has(first.toLowerCase())));
 
-// "el/la" are whole words; a short part after a longer word is an ending. "¡Bienvenido/a!" keeps its marks on every option.
 const slashOptions = (word: string, spanish: boolean): string[] => {
   const [, lead, core, trail] =
     /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su.exec(word) ?? [
@@ -196,7 +186,6 @@ const slashOptions = (word: string, spanish: boolean): string[] => {
   ].map((option) => lead + option + trail);
 };
 
-/** Slash words pair up by position ("el/la mesero/a" is el mesero, la mesera); a shorter list repeats its last option. */
 export const expandSlashWords = (text: string, spanish: boolean): string[] => {
   const words = text.split(' ').map((word) => slashOptions(word, spanish));
   const longest = Math.max(...words.map((o) => o.length));
@@ -207,7 +196,6 @@ export const expandSlashWords = (text: string, spanish: boolean): string[] => {
 
 const wordsOf = (text: string): string[] => text.split(/\s+/u).filter(Boolean);
 
-// Infinitive markers and articles that can lead either side of a one-word swap.
 const SHARED_LEADS = new Set([
   'to',
   'a',
@@ -224,7 +212,6 @@ const SHARED_LEADS = new Set([
   'une',
 ]);
 
-/** "sacar una buena / mala nota" and "to start / begin" also mean the whole phrase with either word. */
 export const spacedSlashSwaps = (expected: string): string[] => {
   const parts = expected
     .trim()
@@ -232,7 +219,6 @@ export const spacedSlashSwaps = (expected: string): string[] => {
     .map(wordsOf);
   if (parts.length !== 2) return [];
   const [left, right] = parts;
-  // Splice only around shared words: a tail ("buena / mala nota") or a short lead ("to start / begin").
   if (left.length <= right.length) return [];
   const withHead = [...left.slice(0, -1), ...right].join(' ');
   if (right.length === 1) {
@@ -244,7 +230,6 @@ export const spacedSlashSwaps = (expected: string): string[] => {
   return [[...left, ...right.slice(1)].join(' '), withHead];
 };
 
-// "km/h" and "y/o" stay whole: a one-letter option is a unit or symbol, not a word.
 const spellOutSlashes = (variant: string, spanish: boolean): string[] => {
   const source = variant.split(' ');
   const options = expandSlashWords(variant, spanish);
@@ -260,11 +245,9 @@ const spellOutSlashes = (variant: string, spanish: boolean): string[] => {
   return loneLetter ? [] : options;
 };
 
-/** Whole-phrase swaps with their optional "(words)" spelled out. */
 export const spacedSlashSwapVariants = (expected: string): string[] =>
   spacedSlashSwaps(expected).flatMap(expandOptional).filter(Boolean);
 
-/** Every answer a typed response may match: the listed alternates, whole-phrase swaps, then "el/la doctor/a" spelled out. */
 export const flashcardAnswerVariants = (
   expected: string,
   language = ''
@@ -282,7 +265,6 @@ export const flashcardAnswerVariants = (
   return [...new Set(variants)];
 };
 
-/** Optimal-string-alignment Damerau-Levenshtein distance. */
 export const flashcardEditDistance = (left: string, right: string): number => {
   const a = Array.from(left);
   const b = Array.from(right);

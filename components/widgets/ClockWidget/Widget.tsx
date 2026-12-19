@@ -80,7 +80,6 @@ export const fitClockText = (
     const dateSize = Math.min(withDate * ratio, w / dateEm);
     if (dateSize >= MIN_DATE_PX)
       return { time: withDate, date: dateSize, stacked: lines > 1 };
-    // Time fills the width: keep the date at its smallest readable size and shrink the time to make room.
     const floor = MIN_DATE_PX;
     const time = Math.min(w / em, (h - floor * 1.25) / (lines * 1.04));
     if (w / dateEm < MIN_DATE_PX || time < floor) return timeOnly;
@@ -133,23 +132,18 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (showDial) markPreviewUsed('clock-analog-face');
   }, [showDial]);
   const showDigital = face !== 'analog';
-  // Beside a dial the digital part is never blank; digital alone keeps its old date-only fallback.
   const showTime = showTimeConfig || (showDial && !showDate);
 
   const textScale = resolveBaseTextScale(widget.baseTextSize);
   const tickSeconds = showSeconds && (showTime || showDial);
   const dateOnly = !showTime;
 
-  // Resync the display the instant the tick rate changes, so a toggle right
-  // after a minute rollover doesn't leave a stale minute up for up to 60s.
   const [prevTickSeconds, setPrevTickSeconds] = useState(tickSeconds);
   if (prevTickSeconds !== tickSeconds) {
     setPrevTickSeconds(tickSeconds);
     setTime(new Date());
   }
 
-  // Seconds hidden: tick once a minute instead of every second, re-deriving the
-  // delay from the wall clock each tick so throttling/jank can't accumulate drift.
   useEffect(() => {
     if (tickSeconds) {
       const timer = setInterval(() => setTime(new Date()), 1000);
@@ -212,7 +206,6 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const probeHours = displayHours.replace(/\d/g, '8');
   const stackRows = (showSeconds ? 3 : 2) + (format24 ? 0 : 0.3);
 
-  // Re-fit when the card resizes, fonts load, or the time format or date text changes.
   useLayoutEffect(() => {
     const el = containerRef.current;
     const timeProbe = timeProbeRef.current;
@@ -300,7 +293,6 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     showDigital,
   ]);
 
-  // Both faces: dial beside the digits when the card is wide, above them otherwise.
   useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el || face !== 'both') return;
@@ -441,7 +433,6 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       ? `${dateFit.size}px`
                       : CLOCK_DATE_ONLY_FONT_SIZE,
                     lineHeight: DATE_ONLY_LINE,
-                    // Balances the trailing letter-spacing so the lines sit centered.
                     paddingLeft: '0.2em',
                     fontWeight: 900,
                     color: dateTextColor,

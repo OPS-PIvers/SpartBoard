@@ -1,4 +1,3 @@
-// The one request layer every Drive and Sheets client call goes through: auth header, timeout, retry, token refresh, folder cache.
 import { authError } from './driveAuthErrors';
 
 export const DRIVE_API_URL = 'https://www.googleapis.com/drive/v3';
@@ -17,17 +16,14 @@ export type DriveTokenRefresher = () => Promise<string | null>;
 
 export interface DriveRequestOptions {
   timeoutMs?: number;
-  /** Retry 5xx too; defaults to every method but POST, which could make a duplicate. */
   retryServerErrors?: boolean;
   timeoutMessage?: string;
 }
 
-/** Escape backslash then single quote for Drive q-string literals. */
 export function driveQueryEscape(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-/** Drive disallows `/` and some OS-reserved characters in a file name. */
 export function sanitizeDriveFileName(title: string): string {
   return title.replace(/[/\\:*?"<>|]/g, '_').trim() || 'untitled';
 }
@@ -53,7 +49,6 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  // A caller's own abort still cancels the request.
   const outer = init.signal;
   const onOuterAbort = () => controller.abort();
   outer?.addEventListener('abort', onOuterAbort);
@@ -74,7 +69,6 @@ async function fetchWithTimeout(
   }
 }
 
-/** Drive sends some rate limits as a 403 with a rateLimitExceeded reason. */
 export async function isRateLimited(res: Response): Promise<boolean> {
   if (res.status !== 403) return false;
   try {
@@ -84,11 +78,9 @@ export async function isRateLimited(res: Response): Promise<boolean> {
   }
 }
 
-// Folder id per access token and path; expires so a folder trashed mid-session is looked up again.
 const FOLDER_CACHE_MS = 10 * 60 * 1000;
 const folderIds = new Map<string, { id: Promise<string>; at: number }>();
 
-/** One signed-in Drive connection: holds the token and refreshes it once on a 401. */
 export class DriveSession {
   private token: string;
   private readonly refresh: DriveTokenRefresher | undefined;
@@ -102,7 +94,6 @@ export class DriveSession {
     return this.token;
   }
 
-  /** Retries 429 (and 5xx when safe) with backoff; a 401 refreshes the token once, then returns the 401. */
   async request(
     url: string,
     init: RequestInit = {},
@@ -138,7 +129,6 @@ export class DriveSession {
     }
   }
 
-  /** Finds a folder by name under `parentId` (or anywhere when omitted); never creates it. */
   async findFolder(name: string, parentId?: string): Promise<string | null> {
     let q = `name = '${driveQueryEscape(name)}' and mimeType = '${FOLDER_MIME_TYPE}' and trashed = false`;
     if (parentId) q += ` and '${driveQueryEscape(parentId)}' in parents`;
@@ -158,7 +148,6 @@ export class DriveSession {
     return data.files?.[0]?.id ?? null;
   }
 
-  /** Finds or creates one folder; cached per token. */
   getOrCreateFolder(name: string, parentId?: string): Promise<string> {
     const key = `${this.token}\u0000${parentId ?? ''}\u0000${name}`;
     const cached = folderIds.get(key);
@@ -183,7 +172,6 @@ export class DriveSession {
     return lookup;
   }
 
-  /** Walks `segments` from `rootName` in My Drive, creating what's missing. */
   async getOrCreateFolderPath(
     rootName: string,
     segments: readonly string[]
@@ -195,7 +183,6 @@ export class DriveSession {
     return parentId;
   }
 
-  /** Drops cached folder ids for this token, for when one turns out to be gone. */
   forgetFolders(): void {
     const prefix = `${this.token}\u0000`;
     for (const key of folderIds.keys()) {
@@ -204,7 +191,6 @@ export class DriveSession {
   }
 }
 
-// Test hook: forget cached folders and skip backoff waits.
 export const resetDriveRequestStateForTests = (backoffMs = 0): void => {
   folderIds.clear();
   retryBaseMs = backoffMs;

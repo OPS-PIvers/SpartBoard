@@ -1,11 +1,3 @@
-// launchSubAssignmentV1 — a substitute starts an activity in the teacher's own
-// account (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.6, D7, D14). The substitute
-// cannot write `users/{hostUid}/*` and the session must carry
-// `teacherUid = host`, so the write runs here as admin once the caller is
-// proven. Everything students can read is derived here from the answer key the
-// share bundled; the caller supplies only run settings, from a closed
-// allowlist. Rationale for not re-deriving the whole session: see the PR.
-
 import { parseCalcSpec } from './quizCalculated';
 import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -37,7 +29,6 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { refusedClassTargets } from './verifiedClassList';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
 
-/** Only the kinds D8 puts in v1; Poll and Activity Wall stay unlaunchable. */
 const LAUNCHABLE_KINDS = [
   'quiz',
   'videoActivity',
@@ -52,20 +43,12 @@ const PASSAGE_TOOLS_FEATURE = 'quiz-passage-tools';
 const INPUT_SIGNALS_FEATURE = 'input-signals';
 const EXTRA_PICKS_FEATURE = 'choose-all-extra-picks';
 const ANONYMOUS_JOIN_FEATURE = 'anonymous-join';
-/** A session doc is capped at ~1 MiB by Firestore; stay well inside it. */
 const MAX_PAYLOAD_BYTES = 700_000;
 
-/** A code a student can still join, so a live one is a collision. */
 const JOINABLE_STATUSES = new Set(['waiting', 'active', 'paused']);
 const CODE_ATTEMPTS = 5;
-/** Pointers read per candidate code; matches the client's own lookup cap. */
 const MAX_POINTERS_PER_CODE = 20;
 
-/**
- * Session fields a substitute may choose: how the run behaves, never what it
- * contains. Content, identity, targeting, grading visibility and the PLC
- * linkage are all set here or left off.
- */
 const ALLOWED_SESSION_FIELDS = new Set([
   'status',
   'sessionMode',
@@ -99,7 +82,6 @@ const ALLOWED_SESSION_FIELDS = new Set([
   'shuffleAnswerOptions',
 ]);
 
-/** The same for the teacher-side archive row. */
 const ALLOWED_ASSIGNMENT_FIELDS = new Set([
   'className',
   'sessionMode',
@@ -117,12 +99,6 @@ const ALLOWED_ASSIGNMENT_FIELDS = new Set([
   'updatedAt',
 ]);
 
-/** Any of these anywhere in a payload means the answer key is riding along. */
-/**
- * The same boundary for a video activity. `settings` and `sessionOptions` are
- * nested behaviour bags (skipping, require-correct, score visibility); neither
- * carries a question or an answer.
- */
 const ALLOWED_VA_SESSION_FIELDS = new Set([
   'status',
   'mode',
@@ -135,7 +111,6 @@ const ALLOWED_VA_SESSION_FIELDS = new Set([
   'dueAt',
 ]);
 
-/** A teacher's clip range with only finite, non-negative seconds kept. */
 export const vaClipFrom = (
   raw: unknown
 ): { start?: number; end?: number } | null => {
@@ -150,7 +125,6 @@ export const vaClipFrom = (
   return Object.keys(clip).length > 0 ? clip : null;
 };
 
-/** A teacher's note stops, keeping only well-formed ones with text (at most 200). */
 export const vaNotesFrom = (
   raw: unknown
 ): {
@@ -198,12 +172,6 @@ const ALLOWED_VA_ASSIGNMENT_FIELDS = new Set([
   'updatedAt',
 ]);
 
-/**
- * The same for a guided activity, which has no pacing and no join code to
- * choose. `periodNames` is derived from the rosters here rather than accepted,
- * and `scoreVisibility` is not offered at all: publishing scores reveals the
- * answers and stays the teacher's own decision.
- */
 const ALLOWED_GL_SESSION_FIELDS = new Set([
   'assignmentMode',
   'openAt',
@@ -220,11 +188,6 @@ const ALLOWED_GL_ASSIGNMENT_FIELDS = new Set([
   'updatedAt',
 ]);
 
-/**
- * The same for a flashcard set. `kind` is not offered: a sub starts a Study
- * run, which is the teacher's own default, and the Check kind brings grading,
- * a mastery threshold and a score-visibility setting that reveals answers.
- */
 const ALLOWED_FC_SESSION_FIELDS = new Set([
   'status',
   'openAt',
@@ -259,26 +222,19 @@ export interface LaunchSubAssignmentInput {
   boardId: string;
   widgetId: string;
   kind: LaunchKind;
-  /** The item the widget has open — the id the share bundled a key for. */
   itemId: string;
-  /** Run settings for the session doc; see `ALLOWED_SESSION_FIELDS`. */
   session: Record<string, unknown>;
-  /** Run settings for the teacher's archive row. */
   assignment: Record<string, unknown>;
-  /** Rosters from the share to target. Class-wide only in v1. */
   rosterIds: string[];
 }
 
 export interface LaunchSubAssignmentResult {
   sessionId: string;
-  /** Quiz only. A video activity or guided activity is reached by class. */
   code?: string;
 }
 
-/** Kept as the callable's own name for its caller; see `SubShareCaller`. */
 export type SubLaunchCaller = SubShareCaller;
 
-/** Walks a payload for an answer-bearing key at any depth. */
 export function findAnswerField(
   value: unknown,
   depth: number = 0
@@ -299,7 +255,6 @@ export function findAnswerField(
   return null;
 }
 
-/** Keeps only the allowlisted keys, and refuses anything else by name. */
 export function pickAllowed(
   payload: Record<string, unknown>,
   allowed: Set<string>,
@@ -344,7 +299,6 @@ interface KeyQuestion {
   promptAudio?: unknown;
 }
 
-// Mirrors the QuestionAudio shape; anything malformed is dropped.
 function publicPromptAudio(raw: unknown): Record<string, unknown> | null {
   if (!raw || typeof raw !== 'object') return null;
   const a = raw as Record<string, unknown>;
@@ -359,12 +313,10 @@ function publicPromptAudio(raw: unknown): Record<string, unknown> | null {
   };
 }
 
-// Mirrors FIB_BLANK_SEP in utils/quizFibBlanks.ts.
 const FIB_BLANK_SEP = '\u001F';
 const cleanBlankWord = (s: unknown): string =>
   typeof s === 'string' ? s.split(FIB_BLANK_SEP).join('').trim() : '';
 
-// Mirrors utils/quizBlankTypes publicBlankFields: choices and the word bank travel, the key never does.
 export function publicBlankFieldsFromKey(
   q: KeyQuestion
 ): Record<string, unknown> {
@@ -415,7 +367,6 @@ export function publicBlankFieldsFromKey(
   return {};
 }
 
-// Mirrors utils/quizBlankTypes blankTypeProblem: true when a dropdown or drag blank cannot be answered as authored.
 export function blankCannotBeAnswered(q: KeyQuestion): boolean {
   if (q.type !== 'FIB') return false;
   const answers = (q.correctAnswer ?? '')
@@ -468,16 +419,8 @@ function shuffled<T>(items: T[]): T[] {
   return out;
 }
 
-// Mirrors AnswerKeyboard in types.ts and ACCENT_SETS in config/studentKeyboards.ts.
 const ANSWER_KEYBOARDS = new Set(['math', 'es', 'fr', 'de', 'it', 'pt']);
 
-/**
- * Server mirror of the student-safe projection in `toPublicQuestion`
- * (`hooks/useQuizSession.ts`), minus translations, learning targets and
- * recording: a sub-launched run has no reviewed locales and no media gate, so
- * those are simply absent rather than mirrored.
- */
-// Mirrors utils/quizAnswerImages imagesForLabels: https only, aligned, absent when empty.
 function imagesForLabels(
   labels: string[],
   images: KeyQuestion['answerImages']
@@ -492,7 +435,6 @@ function imagesForLabels(
   return out.some(Boolean) ? out : undefined;
 }
 
-// Mirrors utils/quizAnswerImages publicImageOnlyAnswers: only labels the payload shows with a picture.
 function publicImageOnlyAnswers(
   q: KeyQuestion,
   base: Record<string, unknown>
@@ -526,7 +468,6 @@ function publicImageOnlyAnswers(
         : { text: entry.text }
     );
   }
-  // Sorted by label so the list never gives away the key order.
   out.sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
   return out.length > 0 ? out : undefined;
 }
@@ -551,7 +492,6 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
   } else if (q.type === 'MA') {
-    // Right options then wrong (utils/quizMultiAnswer multiAnswerOptions), shuffled so neither side shows.
     const nonBlank = (s: string) => s.trim().length > 0;
     const options = [
       ...(q.correctAnswer ?? '').split('|').filter(nonBlank),
@@ -564,8 +504,6 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
   } else if (q.type === 'Matching') {
-    // Only the first colon separates term from definition, so a definition
-    // containing one survives intact.
     const pairs = (q.correctAnswer ?? '').split('|').map((p) => {
       const sep = p.indexOf(':');
       return sep < 0
@@ -574,8 +512,6 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     });
     const left = pairs.map((p) => p.left);
     base.matchingLeft = left;
-    // Shuffled with the distractors mixed in, and the distractor list itself
-    // never travels — otherwise a student reads the wrong options off devtools.
     const right = shuffled([
       ...pairs.map((p) => p.right),
       ...(q.matchingDistractors ?? []).filter(Boolean),
@@ -589,7 +525,6 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     const items = (q.correctAnswer ?? '').split('|');
     const order = shuffled(items.map((_, i) => i));
     base.orderingItems = order.map((i) => items[i]);
-    // Mirrors utils/quizOrderingImages alignedOrderingImages: https only, padded, absent when empty.
     const rawImages = Array.isArray(q.orderingImages) ? q.orderingImages : [];
     const images = order.map((i) => {
       const url: unknown = rawImages[i];
@@ -612,14 +547,12 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     ANSWER_KEYBOARDS.has(q.answerKeyboard)
   )
     base.answerKeyboard = q.answerKeyboard;
-  // Mirrors toPublicQuestion: ranges and seed only, never the formula.
   const calc = q.type === 'FIB' ? parseCalcSpec(q.calc) : undefined;
   if (calc) {
     base.calcVariables = calc.variables;
     base.calcSeed = calc.seed;
   }
   if (q.type === 'FIB') {
-    // Mirrors useQuizSession toPublicQuestion: blankCount only for two or more blanks.
     const blanks = (q.correctAnswer ?? '').split(FIB_BLANK_SEP).length;
     if (blanks >= 2) base.blankCount = blanks;
     Object.assign(base, publicBlankFieldsFromKey(q));
@@ -630,7 +563,6 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   return base;
 }
 
-/** The whole shared quiz, student-safe, in the key's own order. */
 export function publicQuestionsFromKey(
   keyQuestions: unknown
 ): Record<string, unknown>[] {
@@ -653,12 +585,6 @@ export function publicQuestionsFromKey(
   return out;
 }
 
-/**
- * The question set a sub-launched video activity runs on: the teacher's own
- * key, deduped so "Question X of N" can't be inflated by a repeated id, and
- * the student-safe projection of it. `toVaPublicQuestion` is the same mirror
- * the scrub trigger uses, so a sub-launched run grades like any other.
- */
 export function vaQuestionsFromKey(keyQuestions: unknown): {
   key: VaKeyQuestion[];
   publicQuestions: Record<string, unknown>[];
@@ -705,11 +631,6 @@ interface GlKeySet {
   watchPace?: unknown;
 }
 
-/**
- * The steps a sub-launched guided activity runs on: deduped so a repeated id
- * cannot inflate "Step X of N", then projected through the same mirror the
- * teacher's own `createSession` uses.
- */
 export function glPublicStepsFromKey(
   steps: unknown
 ): Record<string, unknown>[] {
@@ -730,11 +651,6 @@ export function glPublicStepsFromKey(
   return out;
 }
 
-/**
- * The display settings the student player reads, mirrored on the same terms
- * the teacher's own `createSession` mirrors them: only when they differ from
- * the default, so a sub-launched session doc looks like any other.
- */
 export function glSessionPresentation(set: GlKeySet): Record<string, unknown> {
   const imageUrls = Array.isArray(set.imageUrls) ? set.imageUrls : [];
   const kinds = Array.isArray(set.imageKinds) ? set.imageKinds : null;
@@ -796,17 +712,10 @@ interface FcCard {
   definitionImageUrl?: string;
 }
 
-// Mirrors isFlashcardImageUrl in utils/flashcardImageUrls.ts.
 const isCardImageUrl = (url: unknown): url is string =>
   typeof url === 'string' &&
   /^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]{10,200}$/u.test(url);
 
-/**
- * The deck a sub-launched run studies. Field by field rather than a spread:
- * `content/` is broadly readable, so whatever else a bundled card picked up
- * does not travel onto a session doc the world can read. Deduped by id for
- * the same reason every other kind is — a repeated id miscounts the deck.
- */
 export function fcCardsFromBundle(cards: unknown): FcCard[] {
   if (!Array.isArray(cards) || cards.length === 0) {
     denied('The shared flashcard set has no cards.');
@@ -843,12 +752,6 @@ export interface SubLaunchTargeting {
   classPeriodByClassId: Record<string, string>;
 }
 
-/**
- * Resolves the rosters the sub picked into the class ids a session targets.
- * A sub can only name rosters the share itself lists — the only ids they can
- * see — and the class ids come from the host's own roster docs, so there is no
- * class id for a caller to guess or supply.
- */
 export async function resolveTargeting(
   db: admin.firestore.Firestore,
   hostUid: string,
@@ -877,12 +780,10 @@ export async function resolveTargeting(
     if (typeof classId !== 'string' || !classId) continue;
     if (classIds.includes(classId)) continue;
     classIds.push(classId);
-    // SSO students read this at join time to stamp their own class period.
     if (typeof data.name === 'string' && data.name) {
       classPeriodByClassId[classId] = data.name;
     }
   }
-  // Roster docs are host-written, so only classes on the host's verified list are kept.
   const unverified = new Set(await refusedClassTargets(db, hostUid, classIds));
   const kept = classIds.filter((id) => !unverified.has(id));
   for (const id of unverified) delete classPeriodByClassId[id];
@@ -892,12 +793,6 @@ export async function resolveTargeting(
   return { classIds: kept, classPeriodByClassId };
 }
 
-/**
- * Server mirror of `allocateJoinCode` (`hooks/useQuizAssignments.ts`): a code
- * has one owner for good, so a candidate someone has claimed is rejected, as is
- * an unclaimed legacy code with a joinable session. Falls back to an unchecked
- * code; the batch's owner `create` then fails rather than sharing a code.
- */
 export async function allocateJoinCode(
   db: admin.firestore.Firestore,
   newCode: () => string
@@ -932,23 +827,19 @@ export interface SubLaunchDeps {
   now: () => number;
   newId: () => string;
   newCode: () => string;
-  /** Server twin of the host teacher's own canAccessFeature. */
   hostHasFeature: (
     db: admin.firestore.Firestore,
     hostUid: string,
     featureId: string
   ) => Promise<boolean>;
-  /** Server twin of the host's `canAccessFeature('anonymous-join') !== false`: a missing permission doc counts as allowed. */
   hostAllowsAnonymousJoin: (
     db: admin.firestore.Firestore,
     hostUid: string,
     rosterIds: readonly string[]
   ) => Promise<boolean>;
-  /** The host's district claim; '' or 'orono' leaves the session unstamped, as the host's own assign does. */
   hostOrgId?: (hostUid: string) => Promise<string>;
 }
 
-/** The teacher client's own shape: six uppercase alphanumerics. */
 function randomJoinCode(): string {
   return Math.random()
     .toString(36)
@@ -986,7 +877,6 @@ async function liveHostOrgId(hostUid: string): Promise<string> {
       ?.orgId;
     return typeof orgId === 'string' ? orgId : '';
   } catch {
-    // No district on an Auth error: Orono launches keep working, other districts' students fail closed.
     return '';
   }
 }
@@ -996,7 +886,6 @@ async function liveHostAllowsAnonymousJoin(
   hostUid: string,
   rosterIds: readonly string[]
 ): Promise<boolean> {
-  // The value is stamped once at create time, so a failed read asks the sub to retry instead of closing joins.
   const unavailable = () =>
     new HttpsError('unavailable', 'Could not start this activity. Try again.');
   try {
@@ -1017,7 +906,6 @@ async function liveHostAllowsAnonymousJoin(
       ))
     )
       return false;
-    // Each picked class's own building decides, as the teacher's join-code display does.
     const { classBuildingsAllowJoinCodes } =
       await import('./anonymousJoinBuildings');
     return await classBuildingsAllowJoinCodes(
@@ -1054,11 +942,6 @@ interface VaLaunchArgs {
   stamp: Record<string, unknown>;
 }
 
-/**
- * A video activity has no join code: students reach it by class, the same way
- * the teacher's own assign does. The key rides in the session's own
- * `key/answers` doc, which is where the grading callable already looks.
- */
 async function launchVideoActivity(
   args: VaLaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
@@ -1120,7 +1003,6 @@ async function launchVideoActivity(
     ...stamp,
     ...targeting,
     classId: targeting.classIds[0],
-    // The PIN rules and pinLoginV1 treat a session without rosterIds as not ClassLink-rostered.
     rosterIds: args.pickedRosters,
     id: sessionId,
     activityId: itemId,
@@ -1128,7 +1010,6 @@ async function launchVideoActivity(
     youtubeUrl,
     ...(clip ? { clip } : {}),
     ...(notes.length > 0 ? { notes } : {}),
-    // The key never rides the session doc; it goes in `key/answers` below.
     questions: [],
     publicQuestions,
     allowedPins: [],
@@ -1172,11 +1053,6 @@ interface GlLaunchArgs {
   stamp: Record<string, unknown>;
 }
 
-/**
- * A guided activity has no join code and no answer-key doc of its own: the
- * session carries only `publicSteps`, and grading happens against the
- * teacher's own set, which the share already bundled for the sub.
- */
 async function launchGuidedLearning(
   args: GlLaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
@@ -1200,8 +1076,6 @@ async function launchGuidedLearning(
   const answerField = findAnswerField(session) ?? findAnswerField(assignment);
   if (answerField) bad(`${answerField} must not reach a student session.`);
 
-  // The teacher's own library is the authority that the set still exists; a
-  // share outlives a delete, and a row pointing at nothing grades nothing.
   const setSnap = await args.db
     .doc(`users/${hostUid}/guided_learning/${itemId}`)
     .get();
@@ -1212,7 +1086,6 @@ async function launchGuidedLearning(
   const setTitle =
     typeof set.title === 'string' && set.title ? set.title : 'Guided activity';
   const publicSteps = glPublicStepsFromKey(set.steps);
-  // The post-PIN period picker reads these; the sub never supplies them.
   const periodNames = Array.from(
     new Set(Object.values(targeting.classPeriodByClassId))
   );
@@ -1227,7 +1100,6 @@ async function launchGuidedLearning(
     rosterIds: args.pickedRosters,
     id: sessionId,
     title: setTitle,
-    // GL's own `mode` is the play mode, not the assignment mode.
     mode: GL_MODES.has(String(set.mode)) ? set.mode : 'guided',
     publicSteps,
     createdAt: now,
@@ -1248,8 +1120,6 @@ async function launchGuidedLearning(
       sessionId,
       setId: itemId,
       setTitle,
-      // A bundled set always came from the teacher's Drive; a building set is
-      // never bundled, so it can't be launched from a share.
       source: 'personal',
       targetMode: 'class',
       archivedAt: null,
@@ -1276,12 +1146,6 @@ interface FcLaunchArgs {
   stamp: Record<string, unknown>;
 }
 
-/**
- * A flashcard set has no answer to withhold — the back of a card is what the
- * student is learning — so it bundles into `content/` rather than `keys/`, and
- * this is the one kind whose deck is read from there. The run is a Study one:
- * see `ALLOWED_FC_SESSION_FIELDS`.
- */
 async function launchFlashcards(
   args: FcLaunchArgs
 ): Promise<LaunchSubAssignmentResult> {
@@ -1330,8 +1194,6 @@ async function launchFlashcards(
   const periodNames = Array.from(
     new Set(Object.values(targeting.classPeriodByClassId))
   );
-  // The teacher's own assign form defaults to collecting no submission, which
-  // is this kind; a graded Check stays theirs to set up.
   const kind = 'study';
 
   const sessionDoc = {
@@ -1435,7 +1297,6 @@ export async function handleLaunchSubAssignment(
     .get();
   const board = boardSnap.data();
   if (!boardSnap.exists || !board) denied('That board is not in the share.');
-  // The share stores the frozen board under `dashboard`, not flat.
   const dashboard = (board as { dashboard?: { widgets?: unknown } }).dashboard;
   const widgets: unknown[] = Array.isArray(dashboard?.widgets)
     ? dashboard.widgets
@@ -1446,9 +1307,6 @@ export async function handleLaunchSubAssignment(
   );
   if (!onBoard) denied('That widget is not on the shared board.');
 
-  // A session is visible to students purely by `classIds`, so the caller names
-  // rosters the share lists and the class ids are resolved here (plan §3.6
-  // step 4). A sub never supplies a class id at all.
   const targeting = await resolveTargeting(
     db,
     hostUid,
@@ -1456,8 +1314,6 @@ export async function handleLaunchSubAssignment(
     pickedRosters
   );
 
-  // Flashcards are the one kind bundled into `content/` rather than `keys/`:
-  // a card's back is the thing being learned, so there is no key to withhold.
   const bundlePath =
     kind === 'flashcards'
       ? `shared_collections/${shareId}/content/flashcards_${itemId}`
@@ -1466,14 +1322,12 @@ export async function handleLaunchSubAssignment(
   const sessionId = deps.newId();
   const now = deps.now();
   const hostOrgId = deps.hostOrgId ? await deps.hostOrgId(hostUid) : '';
-  // Ownership, the ids and the monitor window are written here or not at all.
   const stamp = {
     teacherUid: hostUid,
     ...(hostOrgId && hostOrgId !== 'orono' ? { orgId: hostOrgId } : {}),
     launchedBy: { uid: sub.uid, email, shareId },
     subMonitorUids: [sub.uid],
     subMonitorUntil: expiresAt,
-    // Quiz and video sessions carry the value the host's own assign stamps, so PIN joins honor the sign-in rule.
     ...(kind === 'quiz' || kind === 'videoActivity'
       ? {
           allowAnonymousJoin: await deps.hostAllowsAnonymousJoin(
@@ -1556,23 +1410,16 @@ export async function handleLaunchSubAssignment(
     ALLOWED_ASSIGNMENT_FIELDS,
     'assignment'
   );
-  // Belt and braces: the allowlists already exclude every answer-bearing
-  // field, so a hit here means one has been added without being reviewed.
   const answerField = findAnswerField(session) ?? findAnswerField(assignment);
   if (answerField) bad(`${answerField} must not reach a student session.`);
 
-  // The teacher's own record is the authority for the Drive file the monitor
-  // hydrates from; the caller never names it.
   const quizSnap = await db.doc(`users/${hostUid}/quizzes/${itemId}`).get();
   const quizDriveFileId: unknown = quizSnap.data()?.driveFileId;
   if (typeof quizDriveFileId !== 'string' || !quizDriveFileId) {
     denied('That quiz is no longer in the teacher’s library.');
   }
 
-  // Minted here, not accepted: a code is global across every teacher, so a
-  // caller's own code could eclipse another teacher's live session.
   const code = await allocateJoinCode(db, deps.newCode);
-  // Same stamp the teacher's own assign writes: on by default, only with their flag.
   const stimulusQuotesOn = await deps.hostHasFeature(
     db,
     hostUid,
@@ -1598,8 +1445,6 @@ export async function handleLaunchSubAssignment(
   const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
-  // Derived from the key, so a sub cannot change what students see. Media
-  // response and learning targets stay off: neither gate travels in a share.
   const content = {
     code,
     quizId: itemId,
@@ -1651,7 +1496,6 @@ export async function handleLaunchSubAssignment(
     createdAt: now,
     updatedAt: now,
   });
-  // create, not set: it fails if another account claimed the code meanwhile.
   batch.create(db.doc(`quiz_join_codes/${code}`), {
     teacherUid: hostUid,
     createdAt: now,

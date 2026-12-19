@@ -36,11 +36,9 @@ const pickAnchors = (row: string): StudentGroupPickAnchors => ({
   done: tourAttr('assign-password.students-done'),
 });
 
-/** "Require a password": the class password and groups of students with their own one (flag `assignment-passwords`). */
 export const QuizPasswordRows: React.FC<{
   value: AssignPasswordsValue;
   onChange: (next: AssignPasswordsValue) => void;
-  /** The picked classes; their students can get their own password. */
   rosters: readonly ClassRoster[];
 }> = ({ value, onChange, rosters }) => {
   const classId = useId();
@@ -138,7 +136,6 @@ export const QuizPasswordRows: React.FC<{
   );
 };
 
-/** One line: a label or students button on the left, a password box and its remove button on the right. */
 const PasswordLine: React.FC<{
   left: React.ReactNode;
   children: React.ReactNode;
@@ -159,7 +156,6 @@ const PasswordLine: React.FC<{
           onClick={onRemove}
         />
       ) : (
-        // Keeps boxes in line with rows that end with a remove button.
         <span className="w-7 shrink-0" aria-hidden />
       )}
     </div>
@@ -173,7 +169,6 @@ const namesLabel =
     return keys.length > 1 ? `${name} +${keys.length - 1}` : name;
   };
 
-/** Each group of students and their shared password, plus Add. */
 const StudentPasswordList: React.FC<{
   value: AssignPasswordsValue;
   onChange: (next: AssignPasswordsValue) => void;
@@ -181,7 +176,6 @@ const StudentPasswordList: React.FC<{
   classGroups: ModificationClassGroup[];
 }> = ({ value, onChange, rows, classGroups }) => {
   const rowByKey = new Map(rows.map((r) => [r.key, r] as const));
-  // A student picked here leaves any other group, so each has one password.
   const setGroup = (id: string, patch: Partial<PasswordGroup>) => {
     const picked = new Set(patch.keys ?? []);
     onChange({

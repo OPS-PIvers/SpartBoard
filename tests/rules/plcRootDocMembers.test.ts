@@ -1,29 +1,3 @@
-// Firestore rules regression coverage for the PLC root doc (`plcs/{plcId}`)
-// under the canonical `members` map model (Decisions 1.1 / 1.2 / 1.3, T6).
-//
-// This suite is the dedicated T7 coverage for EVERY new/changed root-doc
-// branch introduced by T6. It mirrors the structure of plcRootDoc.test.ts /
-// plcMembership.test.ts but is organized by the security invariant under test,
-// covering each branch end-to-end:
-//
-//   (1) READ gate — a member keyed in the canonical `members` map OR in the
-//       denormalized `memberUids` index may read; a non-member (in neither) is
-//       denied.
-//   (2) CREATE — refused for every client (plcSettingsV1 creates the root).
-//   (3) transferLead (isTransferringPlcLead) — lead/coLead may move the crown
-//       (outgoing lead → member, incoming → lead, leadUid mirror moves in
-//       lockstep); plain member/viewer cannot; a transfer that leaves zero or
-//       two leads is denied (the exactly-one-lead invariant).
-//   (4) changeRole (isChangingMemberRole) — lead/coLead may set a member to
-//       coLead/member/viewer; promoting a SECOND lead is denied; plain
-//       member/viewer cannot change roles.
-//   (5) accept-invite + leave — both still pass AND now maintain the members
-//       map (append self / flip self to 'removed') in lockstep with the
-//       denormalized indexes.
-//   (6) broad lead edits (rename, updatedAt) — refused (plcSettingsV1 does them).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -73,8 +47,6 @@ const asNonMember = () =>
   testEnv
     .authenticatedContext(NON_MEMBER_UID, { email: NON_MEMBER_EMAIL })
     .firestore();
-// isAcceptingPlcInvite requires email_verified: true (F-EV1) — used only for
-// the legitimate accept-invite (assertSucceeds) cases below.
 const asNonMemberVerified = () =>
   testEnv
     .authenticatedContext(NON_MEMBER_UID, {
@@ -100,8 +72,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// A canonical PlcMember entry. joinedAt defaults to a legacy int (1); callers
-// override it (e.g. serverTimestamp()) where the dual-accept path is tested.
 const member = (
   uid: string,
   email: string,
@@ -117,10 +87,6 @@ const member = (
   status,
 });
 
-// The base root doc carries the canonical `members` map AND the denormalized
-// memberUids/memberEmails/leadUid indexes in lockstep — exactly the shape a
-// T2/T6 mutator writes. LEAD leads; COLEAD is a co-lead manager; MEMBER is a
-// plain member; VIEWER is a viewer.
 const baseRoot = () => ({
   name: 'Test PLC',
   leadUid: LEAD_UID,
@@ -147,7 +113,6 @@ const seedBase = async () => {
   });
 };
 
-// PLC create needs district staff: a verified district address with an active member doc.
 const staffDb = (uid: string) =>
   testEnv
     .authenticatedContext(uid, {
@@ -176,8 +141,6 @@ beforeEach(async () => {
   await seedBase();
 });
 
-// Seed a pending invitation doc keyed `<plcId>_<emailLower>` so the
-// isAcceptingPlcInvite get() lookup resolves.
 const seedPendingInvite = async (emailLower: string, status = 'pending') => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(
@@ -194,13 +157,8 @@ const seedPendingInvite = async (emailLower: string, status = 'pending') => {
   });
 };
 
-// ===========================================================================
-// (1) READ gate — denormalized memberUids only; a bare map entry or non-member denied
-// ===========================================================================
-
 describe('plcs/{plcId} read — members-map gate', () => {
   it('a uid keyed only in the members map (no memberUids) cannot read', async () => {
-    // Removed members keep a map entry, so the map key alone authorizes nothing.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
         name: 'Map-only PLC',
@@ -209,7 +167,6 @@ describe('plcs/{plcId} read — members-map gate', () => {
           [LEAD_UID]: member(LEAD_UID, LEAD_EMAIL, 'lead'),
           [MEMBER_UID]: member(MEMBER_UID, MEMBER_EMAIL, 'member'),
         },
-        // Intentionally EMPTY memberUids — only the map authorizes members.
         memberUids: [],
         memberEmails: {},
         createdAt: 1,
@@ -220,7 +177,6 @@ describe('plcs/{plcId} read — members-map gate', () => {
   });
 
   it('a member keyed only in memberUids (no members map) can read', async () => {
-    // Legacy array-only PLC: authorize via the denormalized index.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
         name: 'Array-only PLC',
@@ -230,7 +186,6 @@ describe('plcs/{plcId} read — members-map gate', () => {
           [LEAD_UID]: LEAD_EMAIL,
           [MEMBER_UID]: MEMBER_EMAIL,
         },
-        // No `members` map at all (un-migrated).
         createdAt: 1,
         updatedAt: 1,
       });
@@ -243,15 +198,9 @@ describe('plcs/{plcId} read — members-map gate', () => {
   });
 
   it('a non-member (in neither map nor memberUids) is denied', async () => {
-    // Base seed has no orgId, so the org-directory branch is inert and the
-    // non-member has no membership-map key and no memberUids entry.
     await assertFails(getDoc(doc(asNonMember(), `plcs/${PLC_ID}`)));
   });
 });
-
-// ===========================================================================
-// (2) CREATE — lead-only sole-member map; tenancy + timestamp dual-accept
-// ===========================================================================
 
 describe('plcs/{plcId} create — refused (plcSettingsV1 creates the root)', () => {
   const newDoc = (id: string) => doc(staffDb(LEAD_UID), `plcs/${id}`);
@@ -316,10 +265,6 @@ describe('plcs/{plcId} create — refused (plcSettingsV1 creates the root)', () 
     );
   });
 });
-
-// ===========================================================================
-// (3) transferLead (isTransferringPlcLead) — lead/coLead move the crown
-// ===========================================================================
 
 describe('plcs/{plcId} update — transferLead', () => {
   it('client write refused (plcMembershipV1 does it): the lead can transfer leadership to an existing member', async () => {
@@ -411,8 +356,6 @@ describe('plcs/{plcId} update — transferLead', () => {
   });
 
   it('rejects a transfer that leaves TWO leads (old lead not demoted)', async () => {
-    // leadUid moves to MEMBER but the outgoing LEAD keeps role 'lead' — the map
-    // lockstep check requires the outgoing lead to be demoted.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         leadUid: MEMBER_UID,
@@ -435,8 +378,6 @@ describe('plcs/{plcId} update — transferLead', () => {
   });
 
   it('rejects a transfer that leaves ZERO leads (new lead not promoted)', async () => {
-    // leadUid moves to MEMBER but MEMBER's map role stays 'member' — the map
-    // lockstep check requires the incoming leadUid member to be role 'lead'.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         leadUid: MEMBER_UID,
@@ -511,10 +452,6 @@ describe('plcs/{plcId} update — transferLead', () => {
   });
 });
 
-// ===========================================================================
-// (4) changeRole (isChangingMemberRole) — lead/coLead set non-lead roles
-// ===========================================================================
-
 describe('plcs/{plcId} update — changeRole', () => {
   it('client write refused (plcMembershipV1 does it): the lead can promote a member to coLead (roleChangeUid pointer)', async () => {
     await assertFails(
@@ -532,7 +469,6 @@ describe('plcs/{plcId} update — changeRole', () => {
   });
 
   it('client write refused (plcMembershipV1 does it): a co-lead can set a member to member', async () => {
-    // VIEWER (viewer → member), driven by the co-lead manager.
     await assertFails(
       updateDoc(doc(asCoLead(), `plcs/${PLC_ID}`), {
         members: {
@@ -563,12 +499,6 @@ describe('plcs/{plcId} update — changeRole', () => {
   });
 
   it('rejects promoting a member to a SECOND lead via the role-change branch', async () => {
-    // The role-change branch forbids minting 'lead' — only transferLead moves
-    // the crown. Promoting MEMBER to 'lead' (named by roleChangeUid) must be
-    // denied: 'lead' is not in the role-change branch's allowed {coLead, member,
-    // viewer} set. The actor is the lead, so this ALSO probes the broad branch —
-    // which now rejects it too (plcBroadMembersOk permits only a lone removal,
-    // not a role promotion), so the write fails closed on every branch.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         members: {
@@ -584,13 +514,6 @@ describe('plcs/{plcId} update — changeRole', () => {
   });
 
   it('rejects the LEAD minting a second lead via the broad branch (no role pointer)', async () => {
-    // Regression for the broad sitting-lead update branch. Without a
-    // roleChangeUid the write can't be excused as the role-change branch, so it
-    // can only match the broad lead branch — which previously imposed NO
-    // members-map constraint and would have ALLOWED a two-lead map. With
-    // plcBroadMembersOk() in place the broad branch limits members mutations to
-    // a single named removal, so promoting COLEAD to a second 'lead' fails
-    // closed. (See migratePlcs.ts: "Multiple active leads" is corruption.)
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         members: {
@@ -605,8 +528,6 @@ describe('plcs/{plcId} update — changeRole', () => {
   });
 
   it('client write refused (plcMembershipV1 does it): the lead can still remove a member via the broad branch (removeMemberUid)', async () => {
-    // The exactly-one-lead guard must NOT break the legitimate broad-branch
-    // members write: a lone removal named by removeMemberUid still succeeds.
     await assertFails(
       updateDoc(doc(asLead(), `plcs/${PLC_ID}`), {
         members: {
@@ -713,10 +634,6 @@ describe('plcs/{plcId} update — changeRole', () => {
   });
 });
 
-// ===========================================================================
-// (5) accept-invite + leave — both pass AND maintain the members map
-// ===========================================================================
-
 describe('plcs/{plcId} update — accept-invite (members-map maintenance)', () => {
   it('client write refused (plcMembershipV1 does it): a non-member with a pending invite self-appends to BOTH the map and indexes', async () => {
     await seedPendingInvite(NON_MEMBER_EMAIL);
@@ -749,8 +666,6 @@ describe('plcs/{plcId} update — accept-invite (members-map maintenance)', () =
   });
 
   it('rejects an accept whose members entry mints the caller as lead', async () => {
-    // The accept branch only permits appending the caller as role 'member'
-    // (active). Self-appending as 'lead' must be denied.
     await seedPendingInvite(NON_MEMBER_EMAIL);
     await assertFails(
       updateDoc(doc(asNonMember(), `plcs/${PLC_ID}`), {
@@ -781,8 +696,6 @@ describe('plcs/{plcId} update — accept-invite (members-map maintenance)', () =
   });
 
   it('rejects an accept whose members diff also rewrites a teammate entry', async () => {
-    // Only the caller's own members-map key may be added; rewriting MEMBER's
-    // role while self-appending must be denied.
     await seedPendingInvite(NON_MEMBER_EMAIL);
     await assertFails(
       updateDoc(doc(asNonMember(), `plcs/${PLC_ID}`), {
@@ -900,8 +813,6 @@ describe('plcs/{plcId} update — leave (members-map maintenance)', () => {
   });
 
   it('rejects a leave whose members diff rewrites a teammate instead of self-removing', async () => {
-    // MEMBER leaves but the members diff rewrites LEAD's entry and never marks
-    // MEMBER 'removed' — membersUntouchedOrSelfRemoved rejects it.
     await assertFails(
       updateDoc(doc(asMember(), `plcs/${PLC_ID}`), {
         memberUids: [LEAD_UID, COLEAD_UID, VIEWER_UID],
@@ -982,10 +893,6 @@ describe('plcs/{plcId} update — leave (members-map maintenance)', () => {
     );
   });
 });
-
-// ===========================================================================
-// (6) updatedAt dual-accept — int AND timestamp on the broad lead branch
-// ===========================================================================
 
 describe('plcs/{plcId} update — broad lead edits refused (plcSettingsV1 does them)', () => {
   it('the lead can no longer bump updatedAt with an int or a Timestamp', async () => {

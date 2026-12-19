@@ -112,10 +112,8 @@ describe('useLibraryView', () => {
     act(() => {
       result.current.toolbarProps.onFilterChange?.('hasC', 'yes');
     });
-    // grade=K-2 AND title contains "c" → only "Charlie Test"
     expect(result.current.visibleItems.map((i) => i.id)).toEqual(['c']);
 
-    // Clearing a filter (empty string) removes it from active set.
     act(() => {
       result.current.toolbarProps.onFilterChange?.('grade', '');
     });
@@ -213,7 +211,6 @@ describe('useLibraryView', () => {
         initialFilterValues: { grade: 'K-2' },
       })
     );
-    // grade=K-2 AND title ~ "quiz" → only Alpha Quiz
     expect(result.current.visibleItems.map((i) => i.id)).toEqual(['a']);
     expect(result.current.reorderLocked).toBe(true);
   });

@@ -1,28 +1,3 @@
-// Firestore security-rules regression coverage for
-// `/announcements/{announcementId}/pollVotes/{optionIndex}` — the live vote
-// tally subcollection the front-of-room PollWidget writes to when a poll is
-// embedded in an announcement (components/widgets/PollWidget/Widget.tsx).
-//
-// Contract under test (tightened from the prior `allow write: if request.auth
-// != null` with no shape/value validation — see docs/scheduled-tasks/
-// firestore-rules.md "MEDIUM pollVotes subcollection write is unrestricted"):
-//   - Any authed user may create/update a tally doc, but ONLY with the exact
-//     value the widget's `setDoc(..., {count: increment(1)}, {merge: true})`
-//     produces: a create must land on `{count: 1}`, an update on previous + 1.
-//     Field transforms are resolved into `request.resource` before rules run,
-//     so the real call site passes while a same-shaped overwrite — `{count: 0}`
-//     to wipe a tally, `{count: 999999}` to inflate one — is denied. (Scope
-//     note: this is not per-voter dedup; a caller can still vote repeatedly.
-//     It caps the damage per write at +1 instead of arbitrary, which is what
-//     makes a tally reset or one-shot inflation impossible. True dedup needs a
-//     per-voter vote doc redesign, out of scope here.)
-//   - Delete is admin-only (mirrors the poll_sessions/votes sibling's
-//     teacher/admin-only reset — no client ever deletes a pollVotes doc
-//     today, so this closes an unused, unrestricted delete surface).
-//   - Read stays open to any authed user (unchanged — anonymous tallies).
-//
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -151,8 +126,6 @@ describe('announcement pollVotes — write shape validation', () => {
   });
 
   it('a plain +1 overwrite matching the current tally is allowed (indistinguishable from a real vote)', async () => {
-    // Seeded tally is 5, so a literal {count: 6} is exactly what increment(1)
-    // resolves to — the rule authorises the value, not the transform used.
     await assertSucceeds(setDoc(voteRef(asVoter(), 0), { count: 6 }));
   });
 
@@ -161,11 +134,6 @@ describe('announcement pollVotes — write shape validation', () => {
   });
 
   it('KNOWN EDGE CASE: a legacy doc with an extra field (written before this rule existed) rejects all future increment-merge votes', async () => {
-    // Documents the one gap flagged by review on this fix: `hasOnly(['count'])`
-    // applies to the resulting merged document, not just the write payload, so
-    // a pre-existing doc carrying any field beyond `count` — impossible via the
-    // current PollWidget.vote() call site, but not impossible via a pre-fix
-    // write or manual edit — would have every subsequent vote silently denied.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(ctx.firestore(), `announcements/${ANNOUNCEMENT_ID}/pollVotes/2`),

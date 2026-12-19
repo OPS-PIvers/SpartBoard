@@ -6,7 +6,6 @@ import { driveViewUrl, uploadDriveAsset } from '@/utils/driveAssetUpload';
 
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
-/** Uploads a starting-page image the same way a quiz image stimulus is uploaded (D6). */
 export function useWhiteboardImageUpload() {
   const { driveService } = useGoogleDrive();
   const { showAlert } = useDialog();

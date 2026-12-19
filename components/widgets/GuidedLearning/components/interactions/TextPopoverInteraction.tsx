@@ -23,17 +23,12 @@ import { FIT_BODY_VAR, useFitCalloutText } from './useFitCalloutText';
 interface Props {
   step: GuidedLearningPublicStep;
   onClose: () => void;
-  /** Target to keep clear, in container px; absent = always centred. */
   target?: PxRect;
-  /** Pinned card centre in container px. */
   pinned?: Point;
   containerWidth?: number;
   containerHeight?: number;
-  /** Studio inline editor shown in place of the label and text. */
   editor?: React.ReactNode;
-  /** Explicit box in container px; overrides pin and auto placement, and fits the text. */
   box?: PxRect;
-  /** Studio only: outline the box when its text overflows at the floor size. */
   showFit?: boolean;
 }
 
@@ -62,7 +57,6 @@ export const TextPopoverInteraction: React.FC<Props> = ({
     const el = cardRef.current;
     if (!el) return;
     const read = () => {
-      // A Studio resize preview sizes the card itself; placement waits for the release.
       if (el.hasAttribute('data-gl-previewing')) return;
       setBox({ w: el.offsetWidth, h: el.offsetHeight });
     };
@@ -107,7 +101,6 @@ export const TextPopoverInteraction: React.FC<Props> = ({
         : placePopover(box, target as PxRect, container);
 
   const tone = CALLOUT_TONE_STYLES[calloutToneOf(step)];
-  // Unset inherits, as before alignment existed.
   const popoverAlign =
     step.calloutAlign === undefined ? undefined : calloutAlignOf(step);
   const overflowing = showFit && fit?.overflow === true;

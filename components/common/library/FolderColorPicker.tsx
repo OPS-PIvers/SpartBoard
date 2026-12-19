@@ -7,13 +7,10 @@ import { FOLDER_COLORS } from './folderColors';
 interface FolderColorPickerProps {
   value: LibraryFolderColor | null | undefined;
   onChange: (color: LibraryFolderColor | null) => void;
-  /** Live-tour anchor put on every swatch. */
   swatchAnchor?: TourAnchorAttrs;
-  /** Live-tour anchor on the whole colour row. */
   groupAnchor?: TourAnchorAttrs;
 }
 
-/** Colour row for a folder's "…" menu: no colour, then the eight palette swatches. */
 export const FolderColorPicker: React.FC<FolderColorPickerProps> = ({
   value,
   onChange,

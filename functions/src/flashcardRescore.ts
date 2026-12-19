@@ -1,4 +1,3 @@
-// Re-scores submitted Write and Test Checks after the teacher fixes the set's cards.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue } from 'firebase-admin/firestore';
 import * as admin from './firebaseAdmin';
@@ -35,7 +34,6 @@ const isAnswer = (entry: unknown): entry is StoredAnswer =>
   typeof entry.cardId === 'string' &&
   typeof entry.response === 'string';
 
-/** One submission re-graded against `cards`; null when nothing changes. */
 export function rescoredSubmission(
   progress: Record<string, unknown>,
   cards: FlashcardCard[],
@@ -48,11 +46,8 @@ export function rescoredSubmission(
   const answerLog = progress.answerLog.map((entry: unknown) => {
     if (!isAnswer(entry)) return entry as StoredAnswer;
     const card = byId.get(entry.cardId);
-    // Blank answers were left unanswered (forced submit); Speak verdicts come from the device.
     if (!card || entry.response === '' || entry.type === 'speak') return entry;
-    // A card with no answer left to grade against keeps its verdict.
     if (grader.answerFor(card).trim() === '') return entry;
-    // A picked choice keeps its verdict: the student chose the keyed answer they were shown.
     const correct =
       entry.type === 'mc'
         ? entry.correct === true || entry.response === grader.answerFor(card)
@@ -115,7 +110,6 @@ export async function handleRescoreFlashcardCheck(
     .get();
   const writes = submitted.docs.flatMap((progressDoc) => {
     const next = rescoredSubmission(progressDoc.data(), cards, grader);
-    // Guarded on the read, so a reopen or a student's write since then is never overwritten.
     return next
       ? [
           () =>
@@ -134,7 +128,6 @@ export async function handleRescoreFlashcardCheck(
     rescored += results.filter((r) => r.status === 'fulfilled').length;
     failed += results.filter((r) => r.status === 'rejected').length;
   }
-  // Cleared only when every write landed and no newer save changed the marker mid-run.
   const started = session.rescorePending;
   if (failed === 0 && (typeof started === 'string' || started === true))
     await db.runTransaction(async (tx) => {

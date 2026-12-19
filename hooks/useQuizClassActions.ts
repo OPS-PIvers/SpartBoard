@@ -18,7 +18,6 @@ import {
   finalizeClassQuizResponses,
 } from '@/utils/quizFinalizeOpenResponses';
 
-/** The whole-assignment writes `useQuizAssignments` already owns; D21 drives them. */
 export type QuizLifecycle = Pick<
   UseQuizAssignmentsResult,
   | 'pauseAssignment'
@@ -27,7 +26,6 @@ export type QuizLifecycle = Pick<
   | 'reopenAssignment'
 >;
 
-/** Per-class actions for the Assigned tab; a null key is the whole single-line assignment (D15). */
 export type QuizClassActions = AssignmentClassActions;
 
 const QUIZ_COLLECTIONS = {
@@ -35,12 +33,10 @@ const QUIZ_COLLECTIONS = {
   assignmentCollection: 'quiz_assignments',
 };
 
-/** Quiz class actions that keep the stored overall status in step (ASSIGNED_TAB.md D21). */
 export function useQuizClassActions(
   assignment: QuizAssignment | null,
   lifecycle: QuizLifecycle,
   rosters: readonly Pick<ClassRoster, 'id' | 'bellPeriod'>[] | undefined,
-  /** Shown which scheduled students kept the quiz live after a Close. */
   onHeld?: AssignmentLifecycle['onHeld']
 ): QuizClassActions {
   const {
@@ -50,7 +46,6 @@ export function useQuizClassActions(
     reopenAssignment,
   } = lifecycle;
   const { setAssignmentTargets } = useSetAssignmentTargets();
-  // Accommodated and skipped students read the window off their pointer docs.
   const syncStudentWindows = useCallback(
     (
       assignmentId: string,
@@ -84,13 +79,10 @@ export function useQuizClassActions(
       turnInDelayMs: END_TURN_IN_DELAY_MS,
       endTurnsIn: true,
       reopenClearsMarks: true,
-      // A fully closed quiz stays live for its scheduled students.
       keepLiveForPasses: true,
       onHeld,
-      // Once the class close is gone, any per-student close (even one not yet reached) would cut that student off alone.
       onWindowCleared: (assignmentId, patch) =>
         syncStudentWindows(assignmentId, patch, clearedWindowRule(patch)),
-      // A class row has its own clock; only a student's expired close or later start still holds them out.
       onClassOpened: (assignmentId) =>
         syncStudentWindows(assignmentId, null, {
           closeAt: 'expired',

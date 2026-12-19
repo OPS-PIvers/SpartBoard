@@ -166,7 +166,6 @@ describe('connectorPoints', () => {
     const below = { x: 0, y: 560, w: 420, h: 400 };
     const pts = connectorPoints(from, source, below);
     expect(pts[0]).toEqual({ x: 380, y: 120 });
-    // The gutter clears both Frames, and the arrow lands on the target's side near its top.
     expect(pts[1].x).toBeGreaterThan(420);
     expect(pts.at(-1)).toEqual({ x: 420, y: 576 });
   });

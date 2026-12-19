@@ -1,4 +1,3 @@
-/** Minutes/hours/days since `timestamp`; "not started" when it is zero. */
 export const relativeTime = (timestamp: number, now: number): string => {
   if (!timestamp) return 'not started';
   if (!now) return '';

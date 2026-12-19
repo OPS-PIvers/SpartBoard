@@ -48,7 +48,6 @@ describe('CollectionSwitcherMenu', () => {
       />
     );
     const menuItems = screen.getAllByRole('menuitem');
-    // "No Collection" + 4 Collections = 5 items, in DFS order: root, A, B, C, D.
     const labels = menuItems.map((el) => el.textContent?.trim());
     expect(labels).toEqual([
       expect.stringContaining('No Folder'),
@@ -102,14 +101,6 @@ describe('CollectionSwitcherMenu', () => {
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 
-  // Regression test: this menu lives outside any `.widget` DraggableWindow.
-  // Pressing Escape while a menu item has focus previously bubbled the
-  // keydown past the menu, all the way to DashboardView's global
-  // window-level Escape handler — which finds no typing field and no
-  // `.widget` ancestor for the focused item, so it falls back to minimizing
-  // the topmost widget on the board. Simulates that window-level listener
-  // directly rather than mounting the full DashboardView, mirroring the
-  // pattern in ToolDockItem.test.tsx (#2266).
   it('does not leak the Escape keydown to window-level listeners', () => {
     render(
       <CollectionSwitcherMenu
@@ -148,7 +139,6 @@ describe('CollectionSwitcherMenu', () => {
         onReorder={onReorder}
       />
     );
-    // The menu reads the focused row, so focus it before pressing keys.
     const pressAlt = (name: string, key: string) => {
       const item = screen.getByRole('menuitem', { name });
       item.focus();
@@ -160,17 +150,11 @@ describe('CollectionSwitcherMenu', () => {
     pressAlt('C', 'ArrowUp');
     expect(onReorder).toHaveBeenLastCalledWith('a', ['c', 'b']);
 
-    // Already last among its siblings: no write.
     onReorder.mockClear();
     pressAlt('D', 'ArrowDown');
     expect(onReorder).not.toHaveBeenCalled();
   });
 
-  // Regression: flattenCollections() surfacing an orphan in its flat output
-  // is not enough — this menu re-groups by parent id for nested rendering,
-  // so a surfaced orphan whose real (dangling) parentCollectionId is used
-  // for that re-grouping never lands in a rendered bucket and stays
-  // invisible, defeating the whole fix (#3088 review).
   it('renders an orphaned Collection (dangling parentCollectionId) at root', () => {
     render(
       <CollectionSwitcherMenu

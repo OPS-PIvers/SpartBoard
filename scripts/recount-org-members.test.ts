@@ -1,4 +1,3 @@
-// Pure-helper coverage for recount-org-members.js; emailDomain must match organizationMemberCounters.ts's copy exactly.
 import { describe, it, expect } from 'vitest';
 import { emailDomain, tallyMembers, parseArgs } from './recount-org-members';
 
@@ -42,7 +41,6 @@ describe('tallyMembers', () => {
       { email: 'b@ orono.k12.mn.us', buildingIds: [] },
     ];
     const { byDomain } = tallyMembers(members, false);
-    // Both members must land in the same bucket, not a phantom " orono.k12.mn.us" split.
     expect(byDomain.get('orono.k12.mn.us')).toBe(2);
     expect(byDomain.size).toBe(1);
   });

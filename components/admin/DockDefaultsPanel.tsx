@@ -19,7 +19,6 @@ export const DockDefaultsPanel: React.FC<DockDefaultsPanelProps> = ({
   onChange,
 }) => {
   const buildings = useAdminBuildings();
-  // useAdminBuildings() can return a legacy long-form id; key dockDefaults off the canonical id.
   const dockDefaults = useMemo(
     () => canonicalizeBuildingKeyedRecord(config.dockDefaults ?? {}),
     [config.dockDefaults]

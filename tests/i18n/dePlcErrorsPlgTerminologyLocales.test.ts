@@ -1,14 +1,7 @@
-// DE locale's `sidebar.nav.plcs` label and `plc.errors.*` namespace used the untranslated
-// English acronym "PLC" instead of the project's established "PLG" term (see plcDashboard.subtitle:
-// "PLG-Dashboard", sidebar.plcs.*, plcDashboard.members.*) — this is a separate namespace from
-// plcDashboard (covered by deDashboardPlgTerminologyLocales.test.ts), so it needs its own scoped
-// recursive scan to avoid conflicting with legitimately-scoped "PLC" usage elsewhere in de.json.
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 
-/** Dotted path walker — returns the leaf string or undefined. */
 function getLeaf(root: unknown, path: string): string | undefined {
   let node: unknown = root;
   for (const segment of path.split('.')) {
@@ -18,7 +11,6 @@ function getLeaf(root: unknown, path: string): string | undefined {
   return typeof node === 'string' ? node : undefined;
 }
 
-/** Recursively collects [path, value] pairs for every string leaf. */
 function collectStrings(
   obj: unknown,
   path: string,

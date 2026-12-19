@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 
 const PRINT_BLOCK_CSS = '@media print { body { display: none !important; } }';
 
-/** Prints a blank page and swallows Ctrl/Cmd+P while enabled. */
 export function usePrintBlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -24,7 +23,6 @@ export function usePrintBlock(enabled: boolean): void {
   }, [enabled]);
 }
 
-/** Blocks copy, cut, paste and drop anywhere on the page while enabled. */
 export function useClipboardBlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -47,7 +45,6 @@ const COPY_BLOCK_EVENTS = [
   'selectstart',
 ] as const;
 
-/** Blocks copying, right-click, selecting and dragging page content while enabled. */
 export function useCopyBlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -69,20 +66,17 @@ export const subscribeFullscreen = (onChange: () => void) => {
 };
 export const isFullscreenNow = () => document.fullscreenElement != null;
 
-/** iPhone or iPad in any browser, which has a touchscreen; an iPad asking for desktop sites reports as a Mac. */
 export const isAppleTouchDevice = (): boolean =>
   typeof navigator !== 'undefined' &&
   navigator.maxTouchPoints > 1 &&
   /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
 
-/** Whether this browser lets a page stay fullscreen; iPads drop it whenever an answer box takes focus, and some embeds can't open it. */
 export const fullscreenSupported = (): boolean =>
   typeof document !== 'undefined' &&
   !isAppleTouchDevice() &&
   document.fullscreenEnabled === true &&
   typeof document.documentElement.requestFullscreen === 'function';
 
-/** Opens page fullscreen; must run inside a click. Resolves false when the browser refuses. */
 export const enterFullscreen = (): Promise<boolean> =>
   document.documentElement.requestFullscreen().then(
     () => true,

@@ -35,7 +35,6 @@ const Message: React.FC<{ text: string }> = ({ text }) => (
   </div>
 );
 
-/** One picture at a time, the target ringed, with the tour's own step bar and tip; read only. */
 export const StepsWalkthrough: React.FC<WalkthroughProps> = ({
   steps,
   pictures,
@@ -46,7 +45,6 @@ export const StepsWalkthrough: React.FC<WalkthroughProps> = ({
 }) => {
   const [asked, setAsked] = useState(0);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  // Opening Walk through puts focus on the stage, so the arrow keys work at once.
   useLayoutEffect(() => {
     stageRef.current?.focus({ preventScroll: true });
   }, []);
@@ -196,7 +194,6 @@ export const StepsWalkthrough: React.FC<WalkthroughProps> = ({
           step={{
             title: step.title.trim() || labels.untitledStep,
             text: step.text,
-            // The bar's Next is the one Next on every step.
             observe: false,
           }}
           index={index}

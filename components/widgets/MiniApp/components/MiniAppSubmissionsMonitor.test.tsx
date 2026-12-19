@@ -1,4 +1,3 @@
-// Older Mini App submissions on the Quiz monitor layout: names, Not started / Done counts, class picker.
 import '@testing-library/jest-dom';
 import {
   cleanup,

@@ -1,4 +1,3 @@
-// Professional Learning staff sessions (docs/plans/PROFESSIONAL_LEARNING.md, build note B11): one per activity Part, owned by the module.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { randomUUID } from 'crypto';
 import * as admin from './firebaseAdmin';
@@ -27,20 +26,17 @@ import {
   type PlPart,
 } from './plProgressLogic';
 
-/** The owner every Professional Learning session carries in place of a teacher's uid. */
 export const plOwner = (moduleId: string) => `pl:${moduleId}`;
 
 export interface PlSessionEntry {
   kind: string;
   itemId: string;
   sessionId: string;
-  /** How the session runs, where the Part's requirement decides it (a Flashcards Check or Study). */
   variant: string;
   code?: string;
   at: number;
 }
 
-/** Where each kind's sessions live. */
 export const SESSION_COLLECTIONS: Record<string, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
@@ -57,7 +53,6 @@ const rec = (v: unknown): Doc =>
 const text = (v: unknown, fallback: string) =>
   typeof v === 'string' && v ? v.slice(0, 300) : fallback;
 
-/** The staff quiz session, self-paced and open until the module drops it. */
 export function quizSessionDoc(args: {
   moduleId: string;
   partId: string;
@@ -104,7 +99,6 @@ export function quizSessionDoc(args: {
   };
 }
 
-/** The staff video session and its answer key, self-paced with no exit limit. */
 export function videoSessionDocs(args: {
   moduleId: string;
   partId: string;
@@ -135,7 +129,6 @@ export function videoSessionDocs(args: {
       youtubeUrl,
       ...(clip ? { clip } : {}),
       ...(notes.length > 0 ? { notes } : {}),
-      // The key lives in `key/answers`; the scrub trigger rewrites a non-empty list.
       questions: [],
       publicQuestions,
       settings: {
@@ -159,7 +152,6 @@ export function videoSessionDocs(args: {
 
 const GL_MODES = new Set(['structured', 'guided', 'explore']);
 
-/** The staff guided activity, in submissions mode so a finish is recorded. */
 export function glSessionDoc(args: {
   moduleId: string;
   partId: string;
@@ -187,7 +179,6 @@ export function glSessionDoc(args: {
   };
 }
 
-/** The staff Mini App session, taking submissions. */
 export function miniAppSessionDoc(args: {
   moduleId: string;
   partId: string;
@@ -217,7 +208,6 @@ export function miniAppSessionDoc(args: {
     status: 'active',
     submissionsEnabled: true,
     mode: 'submissions',
-    // Results v2 gives the frame the SpartBoard.submit helper; old apps' posts still save.
     resultsVersion: 2,
     showCorrectAnswers: true,
     ...(app.manifest && typeof app.manifest === 'object'
@@ -227,7 +217,6 @@ export function miniAppSessionDoc(args: {
   };
 }
 
-/** The staff Flashcards session: a self-rated Check when the Part needs a submission, else Study. */
 export function flashcardSessionDoc(args: {
   moduleId: string;
   partId: string;
@@ -261,7 +250,6 @@ export function flashcardSessionDoc(args: {
   };
 }
 
-/** The Parts that need a new session: activity Parts with none yet, or whose activity changed. */
 export function partsNeedingSessions(
   parts: PlPart[],
   existing: Record<string, PlSessionEntry>
@@ -304,7 +292,6 @@ export function readSessionEntries(
   return out;
 }
 
-/** A site admin, Manager or the module's Author may publish its sessions (L17, L27). */
 async function canEditModule(
   db: admin.firestore.Firestore,
   email: string,
@@ -313,7 +300,6 @@ async function canEditModule(
   return plCanEdit(await plEditorRole(db, email), email, ownerEmail);
 }
 
-/** Makes the staff session for each activity Part of a published module that has none (B11). */
 export const plPublishModuleV1 = onCall(
   { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
@@ -381,7 +367,6 @@ export const plPublishModuleV1 = onCall(
       if (part.kind === 'quiz') {
         code = await allocateJoinCode(db, liveSubLaunchDeps.newCode);
         batch.set(sessionRef, quizSessionDoc({ ...at, code, quiz: given }));
-        // Where the quiz scorers already look for a session's key.
         batch.set(
           db.doc(
             `users/${plOwner(moduleId)}/quiz_assignments/${sessionId}/key/answers`
@@ -405,7 +390,6 @@ export const plPublishModuleV1 = onCall(
         batch.set(sessionRef, glSessionDoc({ ...at, set: given }));
       } else if (part.kind === 'mini-app') {
         batch.set(sessionRef, miniAppSessionDoc({ ...at, app: given }));
-        // Where the Mini App grader reads the author's answer key.
         const key = rec(given.key);
         if (Object.keys(key).length > 0)
           batch.set(sessionRef.collection('private').doc('key'), key);
@@ -423,7 +407,6 @@ export const plPublishModuleV1 = onCall(
         ...(code ? { code } : {}),
         at: now,
       };
-      // In the same batch, so a later Part's failure leaves no unlisted session.
       batch.set(
         sessionsRef,
         { parts: { [part.id]: entry }, updatedAt: now },

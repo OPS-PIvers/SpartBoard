@@ -19,25 +19,10 @@ import {
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { getMaterialDefinitions } from '@/components/widgets/MaterialsWidget/materialsCatalog';
 
-/**
- * Validates a CSS hex color string. Accepts the three forms an HTML color
- * picker / Tailwind palette can emit: `#abc` (shortform), `#aabbcc`
- * (standard), `#aabbccdd` (with alpha). Mirrors the panel-side `isValidHex`
- * helper so admin-side validators don't silently accept malformed values
- * (`'banana'`, `'rgb(0,0,0)'`, `'#fff '` with stray whitespace) that would
- * round-trip through Firestore and degrade downstream widgets.
- */
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const isHexColor = (value: unknown): value is string =>
   typeof value === 'string' && HEX_COLOR_RE.test(value);
 
-/**
- * The `GlobalFontFamily` union values, used to validate per-building
- * `fontFamily` defaults so an admin can only persist a font the widgets
- * actually know how to render. Mirrors the `GlobalFontFamily` type in
- * `types.ts` — kept as a runtime array because TypeScript unions are
- * erased at runtime and the validator needs a membership check.
- */
 const VALID_FONT_FAMILIES = [
   'sans',
   'serif',
@@ -55,14 +40,6 @@ const isGlobalFontFamily = (value: unknown): value is string =>
   typeof value === 'string' &&
   (VALID_FONT_FAMILIES as readonly string[]).includes(value);
 
-/**
- * The prefixed `FONTS`-id value space written by the shared `TypographySettings`
- * primitive (`'font-sans'`, `'font-mono'`, …). Distinct from the bare
- * `GlobalFontFamily` set above: widgets that use `TypographySettings`
- * (e.g. `stations`) store and consume these prefixed ids, decoded by
- * `getFontClass()`. Derived from `FONTS` (minus the `'global'` sentinel, which
- * is persisted as absence) so the validator stays in lockstep with the panel.
- */
 const VALID_WIDGET_FONT_FAMILIES = FONTS.map((f) => f.id).filter(
   (id) => id !== 'global'
 );
@@ -70,41 +47,25 @@ const isWidgetFontFamily = (value: unknown): value is string =>
   typeof value === 'string' &&
   (VALID_WIDGET_FONT_FAMILIES as readonly string[]).includes(value);
 
-/**
- * Validates a `cardOpacity` default: a finite number within the panel slider's
- * `0–1` range. Shared by every widget case that exposes a card-surface opacity
- * default so the range check lives in one place — previously this four-line
- * guard was copy-pasted across the `numberLine`, `checklist`, `stations`, and
- * `concept-web` cases, where one copy had already drifted in structure.
- */
 const isCardOpacity = (value: unknown): value is number =>
   typeof value === 'number' &&
   Number.isFinite(value) &&
   value >= 0 &&
   value <= 1;
 
-// Single source for the TextSizePreset whitelist — four cases below shared an inline copy.
 const isTextSizePreset = (value: unknown): value is TextSizePreset =>
   value === 'small' ||
   value === 'medium' ||
   value === 'large' ||
   value === 'x-large';
 
-/**
- * The non-null `timerEndTrafficColor` values a TimeTool building default may
- * carry (the panel also allows `null` = "None"). Hoisted to module scope for
- * consistency with the other module-level validators rather than re-allocating
- * inside the `time-tool` case on every call.
- */
 const VALID_TRAFFIC_COLORS = ['red', 'yellow', 'green'] as const;
 
-// Drops null/primitive entries so per-item reads on admin-stored lists can't throw.
 const objectEntries = (value: unknown[]): Array<Record<string, unknown>> =>
   value.filter(
     (e): e is Record<string, unknown> => typeof e === 'object' && e !== null
   );
 
-// Validates admin-stored markers: requires non-empty id, finite value, hex color; drops malformed/dup-id entries.
 const sanitizeNumberLineMarkers = (value: unknown): NumberLineMarker[] => {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
@@ -130,7 +91,6 @@ const sanitizeNumberLineMarkers = (value: unknown): NumberLineMarker[] => {
   return out;
 };
 
-// Validates admin-stored jumps: requires non-empty id, finite startValue/endValue; drops malformed/dup-id entries.
 const sanitizeNumberLineJumps = (value: unknown): NumberLineJump[] => {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
@@ -159,15 +119,6 @@ const sanitizeNumberLineJumps = (value: unknown): NumberLineJump[] => {
   return out;
 };
 
-/**
- * Extracts building-level config overrides for a widget type from the admin's
- * feature_permissions config. These are applied between widget defaults and
- * explicit overrides so that per-building admin settings pre-configure new
- * widget instances for the teacher's building.
- *
- * Pure helper — moved out of `context/DashboardContext.tsx` so the validation
- * logic is independently testable and the context file shrinks.
- */
 export const getAdminBuildingConfig = (
   type: WidgetType,
   featurePermissions: FeaturePermission[],
@@ -180,9 +131,6 @@ export const getAdminBuildingConfig = (
     perm?.config as
       { buildingDefaults?: Record<string, Record<string, unknown>> } | undefined
   )?.buildingDefaults;
-  // Same legacy-key issue as `dockDefaults` — canonicalize so
-  // `orono-high-school`-keyed entries still resolve for canonical
-  // `buildingId` lookups.
   const buildingDefaults = rawBuildingDefaults
     ? canonicalizeBuildingKeyedRecord(rawBuildingDefaults)
     : undefined;
@@ -252,11 +200,6 @@ export const getAdminBuildingConfig = (
         const clampedStorageLimit = Math.max(0, storageLimit);
         out.storageLimitMb = clampedStorageLimit;
       }
-      // Only `storageLimitMb` is admin-configurable. The appearance fields
-      // (cardColor/cardOpacity/fontFamily/fontColor) in SmartNotebookConfig are
-      // intentionally user-level only — SmartNotebook renders image/SVG pages
-      // and themes no surface/text, so building defaults for them would set
-      // values the widget never reads. See SmartNotebookConfig in types.ts.
       break;
     }
     case 'numberLine': {
@@ -281,7 +224,6 @@ export const getAdminBuildingConfig = (
       if (isCardOpacity(raw.cardOpacity)) out.cardOpacity = raw.cardOpacity;
       if (isGlobalFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
-      // Only seed when ≥1 entry survives — empty means "unconfigured", not "explicitly cleared to none".
       const markers = sanitizeNumberLineMarkers(raw.markers);
       if (markers.length > 0) out.markers = markers;
       const jumps = sanitizeNumberLineJumps(raw.jumps);
@@ -303,9 +245,6 @@ export const getAdminBuildingConfig = (
       }
       break;
     case 'clock': {
-      // Clock and TimeTool share one display-style vocabulary — identical
-      // values and the same `widgets.clock.styles.*` i18n keys — so both
-      // reference the single shared constant rather than re-declaring it.
       if (typeof raw.format24 === 'boolean') out.format24 = raw.format24;
       if (raw.fontFamily) out.fontFamily = raw.fontFamily;
       if (raw.themeColor) out.themeColor = raw.themeColor;
@@ -345,17 +284,11 @@ export const getAdminBuildingConfig = (
         out.mode = mode;
       }
       if (typeof raw.duration === 'number' && Number.isFinite(raw.duration)) {
-        // Clamp to the shared panel input ceiling so a malformed/oversized
-        // value can't overflow the timer readout layout.
         const clampedDuration = Math.max(
           0,
           Math.min(TIME_TOOL_MAX_DURATION_SECONDS, Math.round(raw.duration))
         );
         out.duration = clampedDuration;
-        // A timer counts down from `duration`, so seed elapsedTime to the full
-        // value; a stopwatch counts up from zero. The base widget default seeds
-        // elapsedTime=600 for timer mode, so reset it when defaulting to a
-        // stopwatch (otherwise a new stopwatch would start at 600s).
         out.elapsedTime = mode === 'stopwatch' ? 0 : clampedDuration;
       } else if (mode === 'stopwatch') {
         out.elapsedTime = 0;
@@ -372,8 +305,6 @@ export const getAdminBuildingConfig = (
         out.selectedSound = raw.selectedSound;
       if (isHexColor(raw.themeColor)) out.themeColor = raw.themeColor;
       if (typeof raw.glow === 'boolean') out.glow = raw.glow;
-      // TimeTool's appearance panel uses the shared TypographySettings primitive,
-      // so `fontFamily` lives in the prefixed `FONTS`-id space (like `stations`).
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (
         typeof raw.clockStyle === 'string' &&
@@ -408,8 +339,6 @@ export const getAdminBuildingConfig = (
         typeof raw.scaleMultiplier === 'number' &&
         Number.isFinite(raw.scaleMultiplier)
       )
-        // Clamp to the panel slider's range so a malformed/out-of-range value
-        // can't break the widget layout; in-range legacy values pass through.
         out.scaleMultiplier = Math.max(0.5, Math.min(2.5, raw.scaleMultiplier));
       if (isGlobalFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
@@ -417,21 +346,12 @@ export const getAdminBuildingConfig = (
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       break;
     case 'stations':
-      // `stations` uses the shared TypographySettings/SurfaceColorSettings
-      // primitives, so fontFamily lives in the prefixed `FONTS`-id space
-      // (validated by `isWidgetFontFamily`, not the bare GlobalFontFamily set).
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
       if (isCardOpacity(raw.cardOpacity)) out.cardOpacity = raw.cardOpacity;
       break;
     case 'need-do-put-then': {
-      // Like `stations`, the widget uses the shared TypographySettings /
-      // SurfaceColorSettings / TextSizePresetSettings primitives, so
-      // `fontFamily` is a prefixed `FONTS`-id (validated by
-      // `isWidgetFontFamily`). All five fields are actively consumed by
-      // NeedDoPutThen/Widget.tsx (getFontClass, hexToRgba, fontColor,
-      // resolveTextPresetMultiplier).
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
@@ -445,10 +365,6 @@ export const getAdminBuildingConfig = (
       if (raw.sensitivity !== undefined) out.sensitivity = raw.sensitivity;
       break;
     case 'text': {
-      // The Note/Text widget consumes the prefixed `FONTS`-id space for
-      // fontFamily (via `getFontClass`, default `'global'`), so it is validated
-      // by `isWidgetFontFamily` like `stations`/`need-do-put-then` — not the
-      // bare `GlobalFontFamily` set. `bgColor` is a STICKY_NOTE_COLORS hex.
       const validVerticalAligns = ['top', 'center', 'bottom'] as const;
       if (isHexColor(raw.bgColor)) out.bgColor = raw.bgColor;
       if (typeof raw.fontSize === 'number' && Number.isFinite(raw.fontSize))
@@ -473,9 +389,6 @@ export const getAdminBuildingConfig = (
       if (typeof raw.count === 'number') out.count = raw.count;
       break;
     case 'drawing':
-      // Note: `mode` is no longer configurable per-building — annotation
-      // vs windowed whiteboard is now an explicit runtime choice via the
-      // Dock popover. Only width/colors remain as building defaults.
       if (typeof raw.width === 'number') {
         const roundedWidth = Math.round(raw.width);
         if (roundedWidth >= 1 && roundedWidth <= 20) {
@@ -492,7 +405,6 @@ export const getAdminBuildingConfig = (
             normalized.push(normalized[normalized.length - 1]);
           }
           out.customColors = normalized;
-          // Also set the active color to the first preset
           out.color = normalized[0];
         }
       }
@@ -552,9 +464,6 @@ export const getAdminBuildingConfig = (
       if (raw.popoverTheme) out.popoverTheme = raw.popoverTheme;
       break;
     case 'talking-tool':
-      // Only cardColor/cardOpacity are seeded — fontFamily/fontColor are
-      // currently dead controls at the user level (Widget.tsx never reads
-      // them), so seeding them would replicate the ConceptWeb anti-pattern.
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
       if (isCardOpacity(raw.cardOpacity)) out.cardOpacity = raw.cardOpacity;
       break;
@@ -580,8 +489,6 @@ export const getAdminBuildingConfig = (
       if (isGlobalFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
       if (isCardOpacity(raw.cardOpacity)) out.cardOpacity = raw.cardOpacity;
-      // No `fontColor` default: ConceptWeb's widget renders node text with a
-      // hardcoded `text-slate-800` and never reads `config.fontColor`.
       break;
     case 'classes':
       if (typeof raw.classLinkEnabled === 'boolean') {
@@ -637,23 +544,18 @@ export const getAdminBuildingConfig = (
           id: crypto.randomUUID(),
         }));
       }
-      // Appearance defaults — fontFamily uses the prefixed FONTS-id space.
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       if (isTextSizePreset(raw.textSizePreset))
         out.textSizePreset = raw.textSizePreset;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
       if (isCardOpacity(raw.cardOpacity)) out.cardOpacity = raw.cardOpacity;
-      // Behaviour defaults — auto-advance / auto-scroll toggles.
       if (typeof raw.autoProgress === 'boolean')
         out.autoProgress = raw.autoProgress;
       if (typeof raw.autoScroll === 'boolean') out.autoScroll = raw.autoScroll;
       break;
     }
     case 'embed':
-      // Building embed defaults (hideUrlField, whitelistUrls) are
-      // admin-level constraints consumed by the EmbedWidget via direct
-      // permission config lookup, not widget config fields.
       break;
     case 'qr':
       if (typeof raw.defaultUrl === 'string' && raw.defaultUrl.trim() !== '')
@@ -679,11 +581,6 @@ export const getAdminBuildingConfig = (
       break;
     }
     case 'work-symbols': {
-      // WorkSymbols uses the shared TypographySettings / TextSizePresetSettings
-      // primitives, so `fontFamily` lives in the prefixed `FONTS`-id space
-      // (validated by `isWidgetFontFamily`, like `stations`/`need-do-put-then`).
-      // All four fields are actively consumed by WorkSymbols/Widget.tsx
-      // (getFontClass, resolveTextPresetMultiplier, fontColor, titlePosition).
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       if (isTextSizePreset(raw.textSizePreset))
@@ -696,15 +593,6 @@ export const getAdminBuildingConfig = (
       break;
     }
     case 'graphic-organizer': {
-      // GraphicOrganizer's Appearance tab uses the shared TypographySettings /
-      // SurfaceColorSettings primitives, so `fontFamily` lives in the prefixed
-      // `FONTS`-id space (validated by `isWidgetFontFamily`, like
-      // stations/need-do-put-then/work-symbols). `templateType` is restricted to
-      // the five built-in layouts — per-building custom template ids live under
-      // a separate `config.buildings[id].templates` path and are not
-      // admin-defaultable here. Derived from the same `GRAPHIC_ORGANIZER_LAYOUT_TYPES`
-      // const the `GraphicOrganizerLayoutType` union is built from, so adding a
-      // sixth layout can't silently drift this validator out of sync.
       if (
         typeof raw.templateType === 'string' &&
         (GRAPHIC_ORGANIZER_LAYOUT_TYPES as readonly string[]).includes(
@@ -715,18 +603,9 @@ export const getAdminBuildingConfig = (
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;
       if (isCardOpacity(raw.cardOpacity)) out.cardOpacity = raw.cardOpacity;
-      // No `fontColor` default: the Appearance tab renders a fontColor picker,
-      // but GraphicOrganizer/Widget.tsx hardcodes node text colors and never
-      // reads config.fontColor (dead control, same as ConceptWeb).
       break;
     }
     case 'calendar': {
-      // Calendar's Appearance tab uses the shared TypographySettings /
-      // SurfaceColorSettings primitives, so `fontFamily` lives in the prefixed
-      // `FONTS`-id space (validated by `isWidgetFontFamily`, like
-      // schedule/stations/work-symbols/graphic-organizer). All six fields are
-      // actively consumed by Calendar/Widget.tsx (daysVisible event window,
-      // getFontClass, fontColor row text, hexToRgba surface, textSizePreset).
       if (
         typeof raw.daysVisible === 'number' &&
         Number.isFinite(raw.daysVisible) &&
@@ -743,7 +622,6 @@ export const getAdminBuildingConfig = (
       break;
     }
     case 'activity-wall': {
-      // Widget-face appearance only; distinct from the activity-library defaults sharing this record.
       if (isWidgetFontFamily(raw.fontFamily)) out.fontFamily = raw.fontFamily;
       if (isHexColor(raw.fontColor)) out.fontColor = raw.fontColor;
       if (isHexColor(raw.cardColor)) out.cardColor = raw.cardColor;

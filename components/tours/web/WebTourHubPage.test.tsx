@@ -429,7 +429,6 @@ describe('WebTourHubPage', () => {
     expect(h.log.update).toHaveBeenCalledWith({ furthest: 1 });
     expect(h.log.match).toHaveBeenCalledWith('b', 'text');
 
-    // A suggested fix lands on the run, scrubbed; a check run's never does (C14).
     act(() => {
       h.onEvent?.({
         type: 'web-tour/suggest',
@@ -487,7 +486,6 @@ describe('WebTourHubPage', () => {
     h.ping = { kind: 'ready', protocol: 2, version: '1', profile: 'staff' };
     render(<WebTourHubPage />);
     await screen.findByRole('button', { name: /Start tour/ });
-    // The page subscribes in an effect, which can land after the button shows.
     await waitFor(() => expect(h.onEvent).not.toBeNull());
     act(() => {
       h.onEvent?.({
@@ -549,7 +547,6 @@ describe('WebTourHubPage', () => {
     h.ping = { kind: 'ready', protocol: 2, version: '1', profile: 'staff' };
     render(<WebTourHubPage />);
     await screen.findByRole('button', { name: /Start tour/ });
-    // The page subscribes in an effect, which can land after the button shows.
     await waitFor(() => expect(h.onEvent).not.toBeNull());
     act(() => {
       h.onEvent?.({
@@ -585,7 +582,6 @@ describe('WebTourHubPage', () => {
     );
     render(<WebTourHubPage />);
     await screen.findByRole('button', { name: /Start tour/ });
-    // The page subscribes in an effect, which can land after the button shows.
     await waitFor(() => expect(h.onEvent).not.toBeNull());
     act(() => {
       h.onEvent?.({
@@ -620,7 +616,6 @@ describe('WebTourHubPage', () => {
     h.start.mockResolvedValue({ ok: false, error: 'no-reply' });
     render(<WebTourHubPage />);
     await screen.findByRole('button', { name: /Start tour/ });
-    // The page subscribes in an effect, which can land after the button shows.
     await waitFor(() => expect(h.onEvent).not.toBeNull());
     act(() => {
       h.onEvent?.({

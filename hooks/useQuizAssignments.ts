@@ -1,16 +1,3 @@
-/**
- * useQuizAssignments hook
- *
- * Manages the per-teacher archive of quiz assignments. An "assignment" is a
- * single instance of a quiz being assigned out to students — it pairs a
- * QuizAssignment document (under /users/{teacherUid}/quiz_assignments/) with
- * a QuizSession document (under /quiz_sessions/{sessionId}) 1:1.
- *
- * Multiple concurrent assignments per teacher are supported. The assignment
- * can be Active (URL live, accepting submissions), Paused (URL live, no
- * submissions) or Inactive (URL dead, responses preserved).
- */
-
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   QUIZ_TIME_LIMIT_FEATURE,
@@ -81,6 +68,7 @@ import type {
   QuizPublicQuestion,
   QuizQuestion,
   QuizResponse,
+  QuizResultsOverride,
   QuizSession,
   QuizSessionMode,
   QuizSessionOptions,
@@ -200,7 +188,7 @@ import {
   buildRevealedRubricExamples,
   buildRevealedRubrics,
   classPublishPatch,
-  classPublishPatcher,
+  classPublishWriter,
   gradeResponseForPublish,
   hiddenResultsPatch,
   limitKeyToServed,
@@ -234,14 +222,17 @@ import {
 } from './quizAssignments/sessionPatch';
 
 import { convertQuizToPerClass } from './quizAssignments/perClassConversion';
+import { quizGradeDoc, quizGradeRef } from './quizAssignments/gradeDocs';
 import {
   allocateJoinCode,
+  applyGradeWrite,
   commitPaperWrittenPatches,
   commitQuizLifecycle,
   commitResponsePatches,
   QUIZ_ASSIGNMENTS_COLLECTION,
   readSessionSections,
   type ResponsePatch,
+  type ResponseWrite,
 } from './quizAssignments/writers';
 
 export {
@@ -283,12 +274,10 @@ export type {
 } from './quizAssignments/publishGrading';
 import { librarySharePath } from '@/utils/shareRoutes';
 
-/** A pass for a student reopened after End runs until the teacher ends the quiz again. */
 const REOPEN_PASS_MS = 365 * 24 * 60 * 60 * 1000;
 
 const SHARED_ASSIGNMENTS_COLLECTION = 'shared_assignments';
 
-/** Server-only answer key `scoreQuizOnSubmitV1` grades with. */
 const scoreKeyRef = (userId: string, assignmentId: string) =>
   doc(
     db,
@@ -307,26 +296,15 @@ export const useQuizAssignments = (
   const [loading, setLoading] = useState<boolean>(!!userId);
   const [error, setError] = useState<string | null>(null);
 
-  // Latest snapshot of `assignments` accessible from stable callbacks
-  // without re-creating them every render. Status mutators read from
-  // here to look up `settings.plc.id` so they can mirror status changes
-  // to the PLC index. Updated via `useEffect` (rather than during
-  // render) to keep the `react-hooks/refs` lint happy — by the time a
-  // mutator fires, the effect has run and the ref is up to date.
   const assignmentsRef = useRef<QuizAssignment[]>(assignments);
   useEffect(() => {
     assignmentsRef.current = assignments;
   }, [assignments]);
   const { setAssignmentTargets } = useSetAssignmentTargets();
 
-  // The fail-closed media gate lives here because `/quiz` mounts no
-  // AuthProvider: the teacher decides at assign time, and the decision travels
-  // on the session doc. Read via `useContext` rather than `useAuth()` so a
-  // provider-less caller denies instead of throwing.
   const authContext = useContext(AuthContext);
   const googleAccessToken = authContext?.googleAccessToken ?? null;
   const refreshGoogleToken = authContext?.refreshGoogleToken;
-  // Drive handle for publish-time sidecar reads; null when Drive isn't connected.
   const translationLoader = useCallback((): TranslationLoader | null => {
     if (isAuthBypass) return userId ? new MockQuizDriveService(userId) : null;
     return googleAccessToken
@@ -335,7 +313,6 @@ export const useQuizAssignments = (
   }, [googleAccessToken, refreshGoogleToken, userId]);
   const mediaResponseGranted =
     authContext?.canAccessQuizMediaResponse?.() === true;
-  // Same two checks as canAccessQuizWhiteboardResponse, tolerant of a partial context.
   const whiteboardResponseGranted =
     mediaResponseGranted &&
     authContext?.canAccessFeature?.(QUIZ_WHITEBOARD_FEATURE_ID) === true;
@@ -345,7 +322,6 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.('quiz-score-on-submit') === true;
   const previousAnswersOn =
     authContext?.canAccessFeature?.('previous-attempt-answers') === true;
-  // Score on submit shares Publish's levels and Protection.
   const submitPublishOn = scoreOnSubmitOn;
   const extraPicksOn =
     authContext?.canAccessFeature?.('choose-all-extra-picks') === true;
@@ -361,12 +337,6 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn =
     authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
-  // Admin raise-hand gate for this teacher's buildings; resolved onto the
-  // session doc at assign time. Read through a ref so createAssignment can wait
-  // for the profile + permission snapshots instead of failing open to
-  // teacher-choice while the buildings are still unknown.
-  // Mirrored in an effect, not during render: `react-hooks/refs` forbids
-  // render-phase ref writes (same pattern as `assignmentsRef` above).
   const authRef = useRef(authContext);
   useEffect(() => {
     authRef.current = authContext;
@@ -385,8 +355,6 @@ export const useQuizAssignments = (
     );
   }, []);
 
-  // Ungated teachers publish the question without its recording block, so the
-  // student app has nothing to mount even if it wanted to.
   const toGatedPublicQuestion = useCallback(
     (
       question: QuizQuestion,
@@ -413,10 +381,6 @@ export const useQuizAssignments = (
     [mediaResponseGranted, whiteboardResponseGranted]
   );
 
-  // Recorded answers are a self-paced (student mode) feature: only there does a
-  // per-student submit exist to satisfy the Tennessen notice's promise. Strip the
-  // recording block for any other session mode, regardless of the media gate.
-  // Learning-target tags reach students only when the assignment opts in.
   const projectPublicQuestionForMode = useCallback(
     (
       question: QuizQuestion,
@@ -439,9 +403,6 @@ export const useQuizAssignments = (
     [toGatedPublicQuestion]
   );
 
-  // Adjust state during render when userId transitions away — avoids the
-  // "set-state-in-effect" anti-pattern while still clearing stale data when
-  // the user signs out.
   const [prevUserId, setPrevUserId] = useState(userId);
   if (userId !== prevUserId) {
     setPrevUserId(userId);
@@ -469,8 +430,6 @@ export const useQuizAssignments = (
             const raw = { ...d.data(), id: d.id } as QuizAssignment &
               LegacyPlcShape &
               LegacySyncLinkageShape;
-            // Pipe through the PLC mapper AND the sync-linkage mapper so
-            // consumers only ever see the canonical sub-object shapes.
             const assignment: QuizAssignment = migrateSyncLinkageShape(
               migrateLegacyAssignmentShape(raw)
             );
@@ -524,13 +483,11 @@ export const useQuizAssignments = (
       if (!userId) throw new Error('Not authenticated');
       const perPeriod =
         !!accessMode && !!periodAccess && Object.keys(periodAccess).length > 0;
-      // A Manual due date (close equal to due) locks each period at the due instead of the whole run.
       const dueLocks =
         perPeriod &&
         accessMode === 'assessment' &&
         closeAt != null &&
         closeAt === settings.dueAt;
-      // `dueLocks: false` marks a Manual due with late work allowed, so edits still read it as Manual.
       const dueLockField = dueLocks
         ? { dueLocks: true }
         : perPeriod &&
@@ -543,7 +500,6 @@ export const useQuizAssignments = (
       const studentTimesField =
         perPeriod && studentTimes ? { studentTimes: true as const } : {};
       const hasBankSlots = !!bankSlots && bankSlots.length > 0;
-      // Review games draw per student too (plan D17).
       if (
         hasBankSlots &&
         settings.sessionMode !== 'student' &&
@@ -551,10 +507,6 @@ export const useQuizAssignments = (
       ) {
         throw new Error('Random bank draws need Assessment Mode');
       }
-      // Defensive sanitization at the hook boundary: drop empty/non-string
-      // entries so this stays robust against future call sites that may
-      // not pre-sanitize via `deriveSessionTargetsFromRosters`. Mirrors
-      // the same filter already applied in `setAssignmentRosters`.
       const targetClassIds = (classIds ?? []).filter(
         (id): id is string => typeof id === 'string' && id.length > 0
       );
@@ -569,20 +521,15 @@ export const useQuizAssignments = (
       const assignmentId = crypto.randomUUID();
       const code = await allocateJoinCode();
       const now = Date.now();
-      // View-only shares have no live teacher, so never resolve the gate for them.
       const isViewOnlyShare = assignmentMode === 'view-only';
       const handRaiseMode = isViewOnlyShare
         ? 'force-off'
         : await resolveHandRaiseMode();
-      // Stamped so the student app and pinLoginV1 follow each class's join-code building.
       const allowAnonymousJoin = await resolveAllowAnonymousJoin(
         () => authRef.current,
         userId,
         targetRosterIds
       );
-      // Freeze a compact teacher-private tag snapshot for PLC aggregate
-      // recomputes. Student session projection remains governed separately by
-      // `showLearningTargets`.
       const sessionQuestions = dedupeQuestionsById(quiz.questions);
       const questionSnapshot = sessionQuestions.flatMap((question) =>
         (question.targets?.length ?? 0) > 0 || question.dok != null
@@ -615,15 +562,10 @@ export const useQuizAssignments = (
         className: settings.className,
         sessionMode: settings.sessionMode,
         sessionOptions: settings.sessionOptions,
-        // PLC linkage: present iff the caller opted into PLC mode at create
-        // time. Stored as the new sub-object shape (PR #1442 follow-up).
         ...(settings.plc ? { plc: settings.plc } : {}),
         teacherName: settings.teacherName,
         periodName: settings.periodName,
         periodNames: settings.periodNames,
-        // Persist the due date set in the initial Assign modal so it survives to
-        // the Settings modal + the "Assign to Google Classroom" pre-fill (it was
-        // previously dropped on create — only edits-after-create stuck).
         ...(settings.dueAt != null ? { dueAt: settings.dueAt } : {}),
         ...(settings.dueAtHasTime
           ? { dueAtHasTime: settings.dueAtHasTime }
@@ -634,17 +576,8 @@ export const useQuizAssignments = (
           : {}),
         attemptLimit: settings.attemptLimit ?? null,
         ...(targetRosterIds.length > 0 ? { rosterIds: targetRosterIds } : {}),
-        // Synced linkage: present iff the assignment was created from a
-        // synced library quiz (set by importSharedAssignment in sync mode,
-        // or by createAssignment when the source quiz already participates
-        // in a group). The session doc carries the same fields so the
-        // monitor + results views can detect divergence without reading
-        // back the assignment doc.
         ...(syncedFrom ? { sync: syncedFrom } : {}),
         mode: assignmentMode,
-        // M17 individual-assignment targeting (spec §5 B3/A1). `targetStudents`
-        // is deliberately absent — `setAssignmentTargetsV1` is the sole writer
-        // of that field; the caller invokes it separately after this commits.
         ...(targetMode ? { targetMode } : {}),
         ...(targetGroupIds && targetGroupIds.length > 0
           ? { targetGroupIds }
@@ -652,7 +585,6 @@ export const useQuizAssignments = (
         ...(overridesBySourcedId && Object.keys(overridesBySourcedId).length > 0
           ? { overridesBySourcedId }
           : {}),
-        // Per-period sessions carry each period's window instead of a shared one.
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
@@ -677,18 +609,15 @@ export const useQuizAssignments = (
       };
 
       const mode = settings.sessionMode;
-      // Speed, streak, podium and sounds never reach a Quiz assessment.
       const reviewGame = isReviewGame({
         widgetKind,
         sessionMode: mode,
         mode: assignmentMode,
       });
       const opts = settings.sessionOptions;
-      // Staff never hear read aloud, so a staff assignment prepares no audio.
       const readAloudAll =
         opts.readAloudAll === true && options?.audience !== 'staff';
       const sessionTimeLimit = clampQuizTimeLimitMinutes(opts.timeLimitMinutes);
-      // Dedupe once so totalQuestions and publicQuestions can't drift apart.
       const sessionReadAloudText = readAloudTextByStimulusId({
         questions: sessionQuestions,
         stimuli: quiz.stimuli,
@@ -706,8 +635,6 @@ export const useQuizAssignments = (
               ? 'active'
               : 'waiting';
 
-      // Translations ride the projection so locale strings share the English shuffle (§4.2).
-      // Bank-slot quizzes are never translated (D29).
       const targetedLocaleCountByCode = hasBankSlots
         ? {}
         : targetedLocaleCounts(overridesBySourcedId);
@@ -778,16 +705,10 @@ export const useQuizAssignments = (
         ...(hasBankSlots ? { bankSlots } : {}),
         ...(sessionSections.length > 0 ? { sections: sessionSections } : {}),
         ...(mode === 'game' && gameDurationMs ? { gameDurationMs } : {}),
-        // Opts this session into server-side `unresponded` completeness writes;
-        // sessions from older clients omit it and keep pre-feature finalize behaviour.
         completenessModel: 1,
-        // Carries the teacher-side media gate to `/quiz`, which has no AuthProvider.
         ...(sessionHasRecording ? { mediaResponseEnabled: true } : {}),
         ...(sessionHasWhiteboard ? { whiteboardResponseEnabled: true } : {}),
-        // Stimuli referenced by at least one question, labels stripped.
-        // Omitted entirely for stimulus-free quizzes.
         ...(sessionStimuli.length > 0 ? { stimuli: sessionStimuli } : {}),
-        // Read-aloud snapshot (docs/plans/shipped/QUIZ_READ_ALOUD.md §3); omitted when off.
         ...(readAloudAll ? { readAloudAll: true } : {}),
         ...(resolveQuizHandRaiseEnabled(handRaiseMode, opts.handRaiseEnabled)
           ? { handRaiseEnabled: true }
@@ -799,7 +720,6 @@ export const useQuizAssignments = (
         ...(Object.keys(sessionReadAloudText).length > 0
           ? { readAloudTextByStimulusId: sessionReadAloudText }
           : {}),
-        // Phase 1 toggles
         tabWarningsEnabled: opts.tabWarningsEnabled ?? true,
         ...(opts.tabWarningThreshold !== undefined
           ? { tabWarningThreshold: opts.tabWarningThreshold }
@@ -849,40 +769,25 @@ export const useQuizAssignments = (
           ? { timeLimitMinutes: sessionTimeLimit }
           : {}),
         revealedAnswers: {},
-        // Phase 2 gamification
         speedBonusEnabled: reviewGame && (opts.speedBonusEnabled ?? false),
         streakBonusEnabled: reviewGame && (opts.streakBonusEnabled ?? false),
-        // Default matches DEFAULT_QUIZ_BEHAVIOR (off) for legacy quizzes
-        // with no saved behavior.
         showPodiumBetweenQuestions:
           reviewGame && (opts.showPodiumBetweenQuestions ?? false),
         ...(opts.boardRankLimit ? { boardRankLimit: opts.boardRankLimit } : {}),
         soundEffectsEnabled: reviewGame && (opts.soundEffectsEnabled ?? false),
-        // Per-student per-attempt shuffling. `shuffleAnswerOptions` defaults
-        // to true to preserve the always-on behavior that pre-dates this
-        // toggle; `shuffleQuestions` is opt-in.
         shuffleQuestions: opts.shuffleQuestions ?? false,
         shuffleAnswerOptions: opts.shuffleAnswerOptions ?? true,
         questionPhase: 'answering',
         periodNames: settings.periodNames,
-        // Phase 5A: multi-class ClassLink targeting. Write `classIds` when
-        // non-empty; also mirror `classIds[0]` to the legacy `classId` field
-        // so both multi-class targeting and the legacy single-class fallback
-        // continue to gate access correctly until the fallback is removed.
         ...(targetClassIds.length > 0
           ? { classIds: targetClassIds, classId: targetClassIds[0] }
           : {}),
         ...(targetRosterIds.length > 0 ? { rosterIds: targetRosterIds } : {}),
-        // SSO classPeriod snapshot: lets students write `classPeriod`
-        // directly on their response at join time without a roster lookup.
-        // Omit when empty so the session doc stays as small as possible.
         ...(Object.keys(targetClassPeriodByClassId).length > 0
           ? { classPeriodByClassId: targetClassPeriodByClassId }
           : {}),
         attemptLimit: settings.attemptLimit ?? null,
         mode: assignmentMode,
-        // M17 window (spec §5 A1/B3). `individualTargeting` is written only
-        // by `setAssignmentTargetsV1` (§2a ordering guarantee), never here.
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
@@ -892,16 +797,11 @@ export const useQuizAssignments = (
         ...(paperWritten && !paperBatchId
           ? { paperWrittenQuestionIds: paperWritten.questionIds }
           : {}),
-        // /my-assignments reads the due date off the SESSION doc for class-wide
-        // students, so mirror it here alongside the window (the archive doc
-        // above already carries it).
         ...(settings.dueAt != null ? { dueAt: settings.dueAt } : {}),
         ...(options?.dueAtByClassId &&
         Object.keys(options.dueAtByClassId).length > 0
           ? { dueAtByClassId: options.dueAtByClassId }
           : {}),
-        // PLC pooling marker (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §3.1); the
-        // server keys the shared assessment on `syncGroupId`.
         ...(settings.plc
           ? {
               plcId: settings.plc.id,
@@ -925,7 +825,6 @@ export const useQuizAssignments = (
           (o) => o?.readAloud === true
         );
       if (Object.keys(translations.byLocale).length > 0) {
-        // A per-period session's questions land in their own doc, which is what must fit.
         enforceSessionSizeBudget(
           perPeriod
             ? {
@@ -945,7 +844,6 @@ export const useQuizAssignments = (
         );
       }
 
-      // A per-period session keeps its questions where only an open period can read them.
       let sessionDoc: QuizSession = session;
       let sessionContent: QuizSessionContent | null = null;
       if (perPeriod) {
@@ -972,13 +870,10 @@ export const useQuizAssignments = (
       }
 
       const district = await sessionDistrictStamp();
-      // A batch can't be re-committed, so the class list retry rebuilds it.
       const commitCreate = () => {
         const batch = writeBatch(db);
         batch.set(
           doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
-          // Teacher-side twin of the session marker, so a later sync knows
-          // whether to look for committed takes without reading the session.
           sessionHasRecording
             ? { ...assignment, mediaResponseEnabled: true }
             : assignment
@@ -987,8 +882,6 @@ export const useQuizAssignments = (
           ...sessionDoc,
           ...district,
         });
-        // Written whenever the flag is on, so switching the setting on later has a key to grade with.
-        // Review games always need it: checkQuizGameAnswerV1 grades from it (plan D31).
         if (scoreOnSubmitOn || mode === 'game') {
           batch.set(scoreKeyRef(userId, assignmentId), {
             questions: buildScoreOnSubmitKey(sessionQuestions),
@@ -1006,8 +899,6 @@ export const useQuizAssignments = (
             sessionContent
           );
         }
-        // Same batch as the session: a session whose pointer never landed would be
-        // unjoinable by code.
         addJoinCodeOwnerToBatch(batch, code, userId, now);
         addJoinCodePointerToBatch(batch, code, assignmentId, userId, now);
         return batch.commit();
@@ -1018,40 +909,15 @@ export const useQuizAssignments = (
         commitCreate
       );
 
-      // R1: synthesize up front, billed to the teacher; the student fallback
-      // covers the assign-then-start race. Override-only flags added later go
-      // through `setAssignmentTargetsV1`, which re-triggers server-side.
       if (readAloudPlanned) {
         prepareQuizReadAloudInBackground(assignmentId, readAloudLocales);
       }
 
-      // PLC dashboard index: when this assignment opts into PLC mode,
-      // record a snapshot under `plcs/{plcId}/assignment_index` so every
-      // teammate sees it on the PLC Dashboard's PLC Assignments tab.
-      // Fire-and-forget — we deliberately don't `await` so the assign
-      // action returns as soon as the canonical assignment + session
-      // batch has committed. The helper has its own try/catch and never
-      // rejects, so there's no unhandled-promise concern. Covers every
-      // flow that goes through `createAssignment`, including
-      // `importSharedAssignment` when the importer is a PLC member.
-      //
-      // Phase 3: also fires a template write to `plcs/{plcId}/assignments`
-      // so teammates can pick the assignment up onto their own boards. The
-      // `skipPlcTemplateWrite` option suppresses this when the importer is
-      // already PICKING UP a template (avoids recursive template creation).
       if (settings.plc) {
         const current = auth.currentUser;
         const ownerName = current?.displayName ?? '';
         const ownerEmail = (current?.email ?? '').toLowerCase();
 
-        // Template write — only if the source quiz already participates
-        // in a synced group (either via the user's library `sync.groupId`
-        // surfaced to us via `plcTemplateSyncGroupId`, or via a syncedFrom
-        // linkage attached to this very assignment). Drive-only quizzes
-        // don't create templates here — promoting them to a synced group
-        // requires Drive content the hook doesn't have. The QuizWidget
-        // `handleShareWithPlc` flow does the explicit promotion when a
-        // user opts in via the kebab.
         const resolvedSyncGroupId =
           plcTemplateSyncGroupId ?? syncedFrom?.groupId;
         if (!skipPlcTemplateWrite && resolvedSyncGroupId) {
@@ -1096,18 +962,10 @@ export const useQuizAssignments = (
       event: Exclude<AssignmentLifecycleEvent, { type: 'reopen' }>
     ): Promise<void> => {
       if (!userId) throw new Error('Not authenticated');
-      // Pause and End null autoProgressAt so an in-flight auto-advance can't fire.
       const written = await commitQuizLifecycle(userId, assignmentId, event);
       if (!written) return;
       const assignmentStatus: QuizAssignmentStatus = written.assignmentStatus;
 
-      // Phase 3: mirror status to the PLC index entry so the
-      // In-progress / Completed sub-tabs stay in sync. Fire-and-forget
-      // (helper logs + swallows). Looks up the assignment in the live
-      // snapshot to read `settings.plc.id` — any assignment created
-      // before the snapshot landed locally won't have an entry yet,
-      // and that's fine: the index write in `createAssignment` already
-      // stamped the initial status.
       const live = assignmentsRef.current.find((a) => a.id === assignmentId);
       if (live?.plc?.id) {
         void mirrorPlcAssignmentStatus(
@@ -1134,20 +992,12 @@ export const useQuizAssignments = (
   >(
     async (assignmentId) => {
       if (!userId) throw new Error('Not authenticated');
-      // Resume to the correct session status depending on whether gameplay
-      // has begun. For teacher-mode sessions that were imported as paused
-      // (or paused before the teacher advanced to question 1), startedAt is
-      // still null and currentQuestionIndex is -1 — in that case the
-      // students should see the waiting room again, not the active-quiz UI
-      // with no question loaded.
       const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
-      // Read in a transaction: getDoc can still return this tab's pre-reopen copy.
       const session = await runTransaction(
         db,
         async (tx) =>
           (await tx.get(sessionRef)).data() as QuizSession | undefined
       );
-      // A stale tab's Resume on an ended quiz does nothing.
       if (session && deriveRunState('quiz', session)?.phase === 'ended') {
         return;
       }
@@ -1155,25 +1005,6 @@ export const useQuizAssignments = (
         !!session &&
         (session.startedAt == null || session.currentQuestionIndex < 0);
 
-      // Refresh `lastWriteAt` on every joined / in-progress response BEFORE
-      // flipping session status off 'paused'. Order matters: the hourly
-      // idle-finalize cron (functions/src/finalizeIdleQuizAttempts.ts) skips
-      // docs whose parent session is 'paused' or 'waiting'. If we flipped
-      // status to 'active' first, a cron tick landing between the flip and
-      // the response refresh would see status='active', stale `lastWriteAt`,
-      // and force-finalize every paused student — the exact failure this
-      // refresh is meant to prevent. Refreshing while still 'paused' is
-      // safe (cron skips paused anyway) and any failure here leaves the
-      // session paused, so a retry is clean.
-      //
-      // Skip only docs written in the last 5 minutes (rapid pause/resume); anything older
-      // could cross the cron's 90-minute idle threshold soon after resume.
-      //
-      // Teacher branch in `firestore.rules` is unrestricted, so writing
-      // `lastWriteAt: serverTimestamp()` on student-owned response docs is
-      // allowed here. Batched so a typical 30-student session is one
-      // Firestore round-trip; sessions over the 500-op batch cap chunk
-      // into multiple batches.
       const IDLE_REFRESH_CUTOFF_MS = 5 * 60 * 1000;
       const refreshCutoff = Timestamp.fromMillis(
         Date.now() - IDLE_REFRESH_CUTOFF_MS
@@ -1191,7 +1022,7 @@ export const useQuizAssignments = (
         )
       );
       if (!responsesSnap.empty) {
-        const BATCH_LIMIT = 450; // headroom under the 500-op Firestore cap
+        const BATCH_LIMIT = 450;
         let batch = writeBatch(db);
         let opsInBatch = 0;
         for (const respSnap of responsesSnap.docs) {
@@ -1219,7 +1050,6 @@ export const useQuizAssignments = (
   >(
     async (assignmentId) => {
       await setStatus(assignmentId, { type: 'end' });
-      // Turn in once student saves can no longer land; the idle sweep backs this up if the tab closes.
       setTimeout(() => {
         finalizeOpenQuizResponses(assignmentId).catch((err: unknown) =>
           console.error('[useQuizAssignments] End turn-in failed:', err)
@@ -1234,17 +1064,6 @@ export const useQuizAssignments = (
   >(
     async (assignmentId) => {
       if (!userId) throw new Error('Not authenticated');
-      // A "natural" auto-end (useQuizSession.advanceQuestion end-of-quiz
-      // branch) leaves `currentQuestionIndex == totalQuestions`, which is
-      // out-of-bounds for `publicQuestions`. If we just flipped status back
-      // to 'paused', the next resume would jump to 'active' and every
-      // student would look up `publicQuestions[totalQuestions]` — undefined
-      // — and stall on the loading UI. Reset the index to a sensible resume
-      // point: -1 for teacher-paced sessions (teacher re-advances from the
-      // lobby) and 0 for student-paced sessions (students pick up from the
-      // start). A "manual stop" (deactivateAssignment) doesn't touch
-      // currentQuestionIndex, so we only reset when the index is actually
-      // out-of-bounds.
       const written = await commitQuizLifecycle(
         userId,
         assignmentId,
@@ -1252,13 +1071,8 @@ export const useQuizAssignments = (
         reopenSessionPatch
       );
       if (!written) return;
-      // Drop any cached view count so the Shared row re-issues the
-      // aggregation query on next mount; submissions-mode reopens get the
-      // call too (no-op against a missing key).
       invalidateSessionViewCount('quiz_sessions', assignmentId);
 
-      // Mirror reopen → 'paused' onto the PLC index entry so the row
-      // moves from Completed back to In-progress on every member's tab.
       const live = assignmentsRef.current.find((a) => a.id === assignmentId);
       if (live?.plc?.id) {
         void mirrorPlcAssignmentStatus(
@@ -1277,13 +1091,10 @@ export const useQuizAssignments = (
     async (assignmentId, { uids, letInUids, rosters = [] }) => {
       if (!userId) throw new Error('Not authenticated');
       const live = assignmentsRef.current.find((a) => a.id === assignmentId);
-      // Passes only count on per-class rows, so a whole-quiz session moves to them first.
       const periodAccess =
         live?.periodAccess ??
         (await convertQuizToPerClass(userId, assignmentId, rosters));
-      // Without class rows a resume would open the quiz to everyone.
       if (!periodAccess) throw new Error('Could not reopen for these students');
-      // A quiz-wide close that has passed would still hold the chosen students out.
       await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
       const now = Date.now();
       const until = now + REOPEN_PASS_MS;
@@ -1329,9 +1140,6 @@ export const useQuizAssignments = (
     async (assignmentId) => {
       if (!userId) throw new Error('Not authenticated');
 
-      // Delete all response documents first (batched). Read in bounded pages
-      // so a session with thousands of responses can't pull the whole
-      // subcollection into memory in a single unbounded read.
       const responseDocs = await readAllDocsPaged(
         collection(
           db,
@@ -1340,11 +1148,11 @@ export const useQuizAssignments = (
           RESPONSES_COLLECTION
         )
       );
-      // Each response's Live view position doc goes with it; no rule reaches it once the session is gone.
-      const BATCH_LIMIT = 250;
+      const BATCH_LIMIT = 160;
       for (let i = 0; i < responseDocs.length; i += BATCH_LIMIT) {
         const batch = writeBatch(db);
         responseDocs.slice(i, i + BATCH_LIMIT).forEach((d) => {
+          batch.delete(quizGradeRef(assignmentId, d.id));
           batch.delete(
             doc(
               db,
@@ -1361,16 +1169,12 @@ export const useQuizAssignments = (
         await batch.commit();
       }
 
-      // Read the code off the session before it goes, so its join-code pointer
-      // goes with it. A pointer left behind is inert (the lookup skips sessions
-      // that no longer exist), so a failed read must not block the delete.
       const sessionSnap = await getDoc(
         doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId)
       ).catch(() => null);
       const sessionCodeField: unknown = sessionSnap?.data()?.code;
       const sessionCode =
         typeof sessionCodeField === 'string' ? sessionCodeField : '';
-      // Its own write, and it must land first: once the session goes, no rule can reach it.
       if (sessionSnap?.data()?.questionsInContent === true) {
         await deleteDoc(
           doc(
@@ -1392,12 +1196,10 @@ export const useQuizAssignments = (
         );
       }
 
-      // The Live view log sits under the assignment doc; it goes first so nothing is orphaned.
       await deleteLiveLog(userId, assignmentId).catch((err: unknown) =>
         console.error('[deleteAssignment] live log cleanup failed:', err)
       );
 
-      // Delete the session doc and the assignment doc in one batch
       const batch = writeBatch(db);
       batch.delete(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId));
       deleteJoinCodePointerFromBatch(batch, sessionCode, assignmentId);
@@ -1416,13 +1218,6 @@ export const useQuizAssignments = (
     async (assignmentId, patch, dueAtByClassId) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
-      // Firestore is initialized with `ignoreUndefinedProperties: true`
-      // (config/firebase.ts), which silently drops keys whose value is
-      // `undefined`. That breaks the toggle-OFF use case for `plc` —
-      // the modal sends `{ plc: undefined }` to mean "clear it" but the
-      // existing field stays on the doc. Translate explicit-undefined on
-      // the `plc` key to `deleteField()` so the doc actually loses PLC
-      // mode. (Final-review finding on PR #1442.)
       const {
         periodAccessEdits,
         periodAccessRows,
@@ -1452,11 +1247,9 @@ export const useQuizAssignments = (
       if (clearingPerClassDue) {
         assignmentPatch.dueAtByRosterId = deleteField();
       }
-      // Read before the write: the local snapshot updates the row as soon as the batch commits.
       const priorRow = assignmentsRef.current.find(
         (a) => a.id === assignmentId
       );
-      // On-submit Protection lands on both docs, as Publish writes it.
       const protectionWrite = submitProtectionEdit(
         priorRow,
         sessionOptionEdits,
@@ -1473,14 +1266,11 @@ export const useQuizAssignments = (
         assignmentId
       );
       batchUpdateWithPaths(batch, assignmentRef, assignmentPatch, rowWrites);
-      // Mirror period and session-option changes to the session doc so
-      // students can read available periods and updated toggles.
       const sessionPatch: Record<string, unknown> = {};
       if ('periodNames' in patch) sessionPatch.periodNames = patch.periodNames;
       if ('periodName' in patch) sessionPatch.periodName = patch.periodName;
       if ('attemptLimit' in patch)
         sessionPatch.attemptLimit = patch.attemptLimit ?? null;
-      // /my-assignments reads due dates off the session doc.
       if ('dueAt' in patch) sessionPatch.dueAt = patch.dueAt ?? null;
       if ('openAt' in patch) sessionPatch.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) sessionPatch.closeAt = patch.closeAt ?? null;
@@ -1508,7 +1298,6 @@ export const useQuizAssignments = (
         if (protectionWrite !== undefined)
           sessionPatch.protection = protectionWrite;
       }
-      // Clearing `plc` must also drop the session's plcId/syncGroupId/plcLinkedAt (mirrors stopSharingAssignmentWithPlc) — markPlcAssessmentDirty reads those, not assignment.plc, to keep pooling responses.
       if (clearingPlc) {
         sessionPatch.plcId = deleteField();
         sessionPatch.syncGroupId = deleteField();
@@ -1530,7 +1319,6 @@ export const useQuizAssignments = (
         ],
         () => batch.commit()
       );
-      // Whole-class read aloud switched on after assign: prepare the audio now.
       if (
         sessionOptionEdits?.readAloudAll === true &&
         priorRow?.sessionOptions?.readAloudAll !== true
@@ -1542,7 +1330,6 @@ export const useQuizAssignments = (
             true
           )
         );
-      // Accommodated and skipped students read the window off their own pointer doc.
       const pointerWindow: {
         openAt?: number | null;
         closeAt?: number | null;
@@ -1603,7 +1390,6 @@ export const useQuizAssignments = (
       const pickedPeriodNames = targets.periodNames.filter(
         (n): n is string => typeof n === 'string' && n.length > 0
       );
-      // Fails the save rather than dropping linked sections on a bad read.
       const currentSession = (
         await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId))
       ).data() as QuizSession | undefined;
@@ -1620,25 +1406,11 @@ export const useQuizAssignments = (
 
       const assignmentPatch: Record<string, unknown> = {
         updatedAt: now,
-        // Always overwrite — deleteField semantics aren't needed here
-        // because empty arrays are equivalent to "no targeting" for the
-        // resolver in resolveAssignmentTargets.
         rosterIds: cleanedRosterIds,
         periodNames: cleanedPeriodNames,
-        // Mirror periodName legacy field to the first selected period so
-        // pre-Phase-5A consumers (if any remain) still see a value.
         periodName: cleanedPeriodNames[0] ?? '',
       };
 
-      // Session doc carries the same targeting. classIds[0] is mirrored
-      // to classId for the legacy single-class gate — same dual-write
-      // the "Phase 5A: multi-class ClassLink targeting" branch in
-      // createAssignment uses at create time.
-      // Always overwrite `classPeriodByClassId` (even with `{}`) so a
-      // retarget that drops every SSO-eligible roster clears the stale
-      // prior map rather than leaving it lingering. Sanitization keeps
-      // the keyset in lock-step with `cleanedClassIds` even if the
-      // caller's map drifted.
       const cleanedClassPeriodByClassId = carried.classPeriodByClassId;
       const nextRowKeys = new Set(
         Object.keys(currentSession?.periodAccess ?? {})
@@ -1735,8 +1507,6 @@ export const useQuizAssignments = (
       await updateDoc(
         doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
         {
-          // Cast to plain string[] at the Firestore boundary — the brand
-          // is application-level only, the wire format is `string[]`.
           exportedResponseIds: responseIds as string[],
           ...(attempts ? { exportedAttempts: attempts } : {}),
           updatedAt: Date.now(),
@@ -1754,14 +1524,9 @@ export const useQuizAssignments = (
       throw new Error('Shared assignment not found.');
     }
     const data = snap.data() as SharedQuizAssignment;
-    // Run the legacy-PLC-shape mapper so callers see the canonical `plc`
-    // sub-object regardless of whether the share was written before or
-    // after the PLC refactor (see migrateLegacyAssignmentShape for the
-    // migration rules).
     const settings: QuizAssignmentSettings = migrateLegacyAssignmentShape(
       data.assignmentSettings as QuizAssignmentSettings & LegacyPlcShape
     );
-    // Hide Synced when the share's author has left the group; joining would be refused.
     const offerSync =
       !!data.syncGroupId &&
       (await isSyncedQuizGroupParticipant(
@@ -1781,7 +1546,6 @@ export const useQuizAssignments = (
   >(
     async (assignmentId, quizData, loadBankContents, districtOrigin) => {
       if (!userId) throw new Error('Not authenticated');
-      // Load the banks first so a missing one fails before any sync-group write.
       const content = await buildSharedQuizContent(
         quizData,
         loadBankContents,
@@ -1791,11 +1555,6 @@ export const useQuizAssignments = (
         doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)
       );
       if (!snap.exists()) throw new Error('Assignment not found');
-      // Pipe through BOTH migrators to match every other assignment-read
-      // site in this file. shareAssignment doesn't currently read the
-      // `sync` sub-object, but consistency keeps the invariant
-      // ("every read goes through both migrators") intact so a future
-      // change can rely on it.
       const assignment: QuizAssignment = migrateSyncLinkageShape(
         migrateLegacyAssignmentShape(
           snap.data() as QuizAssignment &
@@ -1804,45 +1563,21 @@ export const useQuizAssignments = (
         )
       );
 
-      // Sync-mode plumbing: every share now carries a `syncGroupId` so the
-      // importer's mode picker can offer "Synced" as an option. If the
-      // source quiz is already part of a group (because the sharer
-      // imported it as Synced themselves, or shared it once before), reuse
-      // that group id — keeps the canonical participants list intact and
-      // avoids fragmenting peer groups across re-shares of the same quiz.
-      // Otherwise we promote the source quiz to a synced quiz: create a
-      // brand-new group with the sharer as the sole participant, then
-      // patch the local quiz_metadata so the editor's saveQuiz can
-      // publish future edits to peers.
       const quizMetaRef = doc(
         db,
         'users',
         userId,
-        // String literal duplicated rather than imported because
-        // useQuiz.ts keeps its `QUIZZES_COLLECTION` constant
-        // module-private. If you find yourself needing this in a third
-        // place, lift it into a shared constants module.
         'quizzes',
         assignment.quizId
       );
       const quizMetaSnap = await getDoc(quizMetaRef);
       if (!quizMetaSnap.exists()) {
-        // Defensive fail-fast: shareAssignment expects the source quiz
-        // to live in the local library. Without the metadata doc we'd
-        // either have to skip the sync-linkage patch (leaving the local
-        // user's library unsynced even though canonical exists — exactly
-        // the divergence the picker is supposed to prevent) or invent a
-        // synthetic metadata write. Erroring is the only sound outcome.
         throw new Error(
           'Source quiz is missing from your library — cannot share.'
         );
       }
-      // Read the metadata through the legacy mapper so we see the
-      // canonical `sync` sub-object regardless of when the doc was
-      // written.
       const existingQuizMeta = migrateQuizMetadataShape(quizMetaSnap.data());
       let syncGroupId = existingQuizMeta.sync?.groupId;
-      // A group the sharer has since left can't be offered as Synced; share as a copy.
       let shareSyncGroupId: string | undefined = syncGroupId;
       if (
         syncGroupId &&
@@ -1859,17 +1594,8 @@ export const useQuizAssignments = (
           title: quizData.title,
           questions: quizData.questions,
           ...syncedQuizContentFields(quizData),
-          // Plumb the PLC id through so downstream notification routing
-          // can scope stale-content alerts to the right inbox. Not
-          // consumed today; the field is reserved for future use.
           ...(assignment.plc?.id ? { plcId: assignment.plc.id } : {}),
         });
-        // Patch the local quiz metadata in place. We cannot use the
-        // canonical saveQuiz path here because it would re-publish the
-        // questions (and the canonical was just seeded with the same
-        // content — that would be a wasted version bump and a fresh
-        // listener fan-out). Direct merge keeps the linkage tight to the
-        // create-and-attach gesture.
         await updateDoc(quizMetaRef, {
           sync: { groupId: syncGroupId, lastSyncedVersion: 1 },
         });
@@ -1911,10 +1637,6 @@ export const useQuizAssignments = (
         doc(db, SHARED_ASSIGNMENTS_COLLECTION, shareId)
       );
       if (!snap.exists()) throw new Error('Shared assignment not found');
-      // Apply legacy-shape migration so older share docs (written before
-      // the PlcLinkage refactor with flat `plcMode`/`plcSheetUrl`/etc.
-      // fields on `assignmentSettings`) read as the canonical `plc`
-      // sub-object shape — every downstream branch below sees one shape.
       const sharedRaw = snap.data() as SharedQuizAssignment;
       const shared: SharedQuizAssignment = {
         ...sharedRaw,
@@ -1924,22 +1646,10 @@ export const useQuizAssignments = (
         ),
       };
 
-      // 1. Copy the quiz into the importer's library.
-      //
-      // Synced-mode resolution: if the importer chose 'sync' AND the share
-      // doc carries a `syncGroupId`, we'll join the canonical group below
-      // and use ITS content as the seed for the local Drive copy (rather
-      // than the inlined `shared.questions`, which may be stale relative
-      // to the canonical doc when a peer published while the URL was
-      // sitting in someone's clipboard). The mode silently degrades to
-      // 'copy' when the share has no `syncGroupId` — defensive handling
-      // for clients that pass mode='sync' against a legacy share doc.
       const requestedMode: SharedAssignmentImportMode = options?.mode ?? 'copy';
       const effectiveMode: SharedAssignmentImportMode =
         requestedMode === 'sync' && shared.syncGroupId ? 'sync' : 'copy';
 
-      // Copies keep everything the share carries (bank draws, sections,
-      // printable stimuli); a synced import takes the canonical doc's content.
       const restored =
         effectiveMode === 'copy'
           ? await restoreSharedQuizContent(shared, options?.saveBank)
@@ -1955,15 +1665,6 @@ export const useQuizAssignments = (
       let canonicalFields: SyncedQuizContentFields | undefined;
       let canonicalVersion: number | undefined = undefined;
       if (effectiveMode === 'sync' && shared.syncGroupId) {
-        // Fail the sync import outright if the canonical doc is
-        // unreachable. Falling back to the inlined `shared.questions`
-        // would leave the importer with a sync-linked assignment whose
-        // local content was seeded from a (possibly stale) snapshot
-        // while `syncedVersion` claimed the canonical's current
-        // version — the assignment would render "Sync available"
-        // immediately after creation, confusing the importer. Better to
-        // surface the failure so they can retry or fall back to
-        // "Make a copy" in the picker.
         const canonical = await pullSyncedQuizContent(shared.syncGroupId);
         initialTitle = canonical.title;
         initialQuestions = normalizeSharedRubricSnapshots(canonical.questions);
@@ -1971,7 +1672,6 @@ export const useQuizAssignments = (
         initialLanguage = canonical.language;
         canonicalVersion = canonical.version;
         canonicalFields = syncedQuizContentFields(canonical);
-        // Bank pins from the canonical doc are only kept for a member of the share's PLC.
         const pre = shared.assignmentSettings.plc;
         const preMember =
           !!pre && !!plcHandling && plcHandling.isMember(pre.id);
@@ -1979,7 +1679,6 @@ export const useQuizAssignments = (
           canonicalFields = {
             ...canonicalFields,
             bankSlots: canonicalFields.bankSlots.map((slot) => {
-              // District slots stay linked but unpinned, so the loader verifies the district item.
               if (slot.districtItemId) {
                 const { syncOwnerUid: _p, ...district } = slot;
                 return district;
@@ -2007,15 +1706,6 @@ export const useQuizAssignments = (
       };
       const savedMeta = await saveQuiz(newQuiz);
 
-      // 1a. If syncing, join the canonical group + patch local metadata
-      // BEFORE creating the assignment so the assignment's `sync`
-      // sub-object lands in its canonical first-write state.
-      //
-      // Rollback shape: we track whether the join actually completed so
-      // a failure in `attachSyncLinkage` (or any later step in this
-      // block) can undo it. Without the leave call the importer would
-      // be left as a phantom participant of the canonical group while
-      // their local quiz copy got rolled back — defeating the rollback.
       let assignmentSyncedFrom: QuizAssignmentSyncLinkage | undefined =
         undefined;
       let joinedGroupId: string | null = null;
@@ -2023,12 +1713,6 @@ export const useQuizAssignments = (
         try {
           const joinResult = await callJoinSyncedQuizGroup(shareId);
           joinedGroupId = joinResult.groupId;
-          // Prefer the higher of canonicalVersion (read at step 1) and
-          // joinResult.version (read inside the join transaction). If a peer
-          // published between those two reads, joinResult.version is fresher
-          // — using only canonicalVersion would tag the new local copy as
-          // already-stale and surface a false "Sync available" prompt right
-          // after import. Math.max picks the most recent observed version.
           const liveVersion = Math.max(
             canonicalVersion ?? 0,
             joinResult.version
@@ -2074,34 +1758,6 @@ export const useQuizAssignments = (
         }
       }
 
-      // 2. Create a Paused assignment with the shared settings.
-      // Clear all originator-scoped fields so the importer starts fresh
-      // with their own targeting, identity, and PLC wiring:
-      //   - teacherName / periodName / periodNames: originator's free text
-      //     and class periods.
-      //   - className: originator's class label (e.g. "Mrs. Smith's
-      //     3rd Period"). Cosmetic-only but confusing UX if left in
-      //     place — Teacher B sees Teacher A's label as the subtitle
-      //     on her own assignment card.
-      //   - plc.sheetUrl: points at the ORIGINATOR's PLC Google Sheet.
-      //     If left in place, the importer's first results export takes
-      //     this URL (see QuizResults.tsx → exportResultsToSheet) and
-      //     calls Drive against a sheet the importer isn't shared on —
-      //     a 403. Clearing the whole `plc` linkage lets the auto-create
-      //     path on first PLC assignment populate the importer's own
-      //     sheet instead.
-      //   - plc.memberEmails: originator's PLC roster. Not consumed by
-      //     the importer's start-flow today (Widget.tsx derives sharing
-      //     from the live `plc` doc via getPlcTeammateEmails), but
-      //     cleared for hygiene — leaving someone else's email roster
-      //     on the doc is a future-foot-gun.
-      //   - plc itself: cleared so the importer explicitly opts back in
-      //     to PLC mode for their own assignment via the settings modal,
-      //     keeping repopulation tied to the importer's own PLC selection
-      //     rather than the originator's.
-      //
-      // EXCEPTION: members of the share's PLC get `plc` wiring rebuilt from
-      // their own live view of that PLC, never from the share's copy.
       const sharedPlc = shared.assignmentSettings.plc;
       const importerIsPlcMember =
         !!sharedPlc && !!plcHandling && plcHandling.isMember(sharedPlc.id);
@@ -2133,20 +1789,8 @@ export const useQuizAssignments = (
           );
         }
       }
-      // Intentionally omit classIds/rosterIds: the shared doc's targeting
-      // refers to rosters in the ORIGINATOR's account and would be dangling
-      // refs here. The importer retargets on first launch via AssignClassPicker,
-      // which pre-seeds empty because lastRosterIdsByQuizId is only written at
-      // assign-confirm time (QuizWidget/Widget.tsx) — never during import.
-      // 3. Stand up the assignment + its session doc. If this fails
-      // AFTER the quiz copy already succeeded, the importer is left
-      // with an orphan quiz in their library and a generic "Failed to
-      // import" toast. Roll back best-effort, and re-throw with the
-      // orphaned quiz id surfaced so the caller can be specific.
       let created: { id: string; code: string };
       try {
-        // Bank draws freeze into a pool with a Drive snapshot, the same way
-        // the Assign flow does it, so the paused assignment isn't empty.
         const restoredBanks = restored?.banks;
         const content =
           restoredBanks &&
@@ -2177,7 +1821,6 @@ export const useQuizAssignments = (
               ? { resolvedDriveFileId: content.resolvedDriveFileId }
               : {}),
           },
-          // The importer retargets on first launch, so no classes or window carry over.
           buildAssignCreateOptions({
             mode: importedSettings.sessionMode,
             now: Date.now(),
@@ -2201,12 +1844,6 @@ export const useQuizAssignments = (
           })
         );
       } catch (err) {
-        // Same rollback shape as the sync-join catch above: if we
-        // joined a synced group earlier, leave it before tearing down
-        // the local quiz copy. Without the leave call, a failed
-        // assignment-create would strand the importer as a phantom
-        // participant — exactly what the rollback is supposed to
-        // prevent.
         if (joinedGroupId) {
           try {
             await callLeaveSyncedQuizGroup(joinedGroupId);
@@ -2226,9 +1863,6 @@ export const useQuizAssignments = (
           try {
             await rollbackQuiz(savedMeta);
           } catch (rollbackErr) {
-            // Don't mask the original error — orphan quiz is the
-            // lesser problem; the caller still needs to know what
-            // really failed.
             logError(
               'useQuizAssignments.importSharedAssignment.rollbackQuiz',
               rollbackErr,
@@ -2252,7 +1886,6 @@ export const useQuizAssignments = (
   >(
     async (assignmentId, { linkedCopy }) => {
       const none = { removed: [], responseCount: 0 };
-      // Ordinary synced assignments skip this entirely, so their sync reads and behaves as before.
       if (!userId || !linkedCopy) return none;
       const assignmentSnap = await getDoc(
         doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)
@@ -2295,7 +1928,6 @@ export const useQuizAssignments = (
             ).data() as QuizSessionContent | undefined)
           : session;
       const previousIds = (served?.publicQuestions ?? []).map((pq) => pq.id);
-      // The canonical's own fixed questions; draws were excluded above.
       const nextIds = canonical.questions.map((q) => q.id);
       if (previousIds.every((id) => nextIds.includes(id))) return none;
       const responsesSnap = await getDocs(
@@ -2339,24 +1971,16 @@ export const useQuizAssignments = (
         )
       );
       if (!assignment.sync) {
-        // Not a synced assignment — nothing to do. Returning a no-op result
-        // (rather than throwing) lets callers wire the action without
-        // having to gate on `assignment.sync` ahead of every call.
         return { updated: false, version: 0, taggedResponseCount: 0 };
       }
-      // `resolvedDriveFileId` is written iff the session carries `bankSlots`.
       if (assignment.resolvedDriveFileId) {
         throw new Error(
           'This assignment was built from question-bank draws; re-assign the quiz to pick up bank changes'
         );
       }
-      // A pull rewrites publicQuestions, so the locales the session already
-      // serves must be re-projected alongside them. Read the session once here;
-      // the media-marker branch below reuses this snapshot.
       const sessionSnap = await getDoc(
         doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId)
       );
-      // A deleted session hands back nothing; treat that as untranslated, not a throw.
       const rawSessionData = sessionSnap?.data() as
         (QuizSession & { mediaResponseEnabled?: boolean }) | undefined;
       const contentRef = doc(
@@ -2375,7 +1999,6 @@ export const useQuizAssignments = (
                 QuizSessionContent | undefined),
             }
           : rawSessionData;
-      // Exactly the locales already being served — a re-sync never widens coverage.
       const servedLocales = new Set<string>(
         Object.keys(sessionData?.quizTitleLocalized ?? {})
       );
@@ -2396,45 +2019,25 @@ export const useQuizAssignments = (
           taggedResponseCount: 0,
         };
       }
-      // The fixed questions alone would drop every bank draw.
       if (quizHasBankSlots(canonical)) {
         throw new Error(
           'This quiz now draws from a question bank; re-assign the quiz to pick up the changes'
         );
       }
-      // Floor the tag value at 1 so a response is never tagged with `0`.
-      // Canonical versions start at 1, so a synced assignment should
-      // always carry `syncedVersion >= 1` — but a future canonical-init
-      // change or a corrupt doc that lands with `syncedVersion: 0` would
-      // otherwise tag responses with `0`, the same value
-      // `where('preSyncVersion', '==', 0)` queries for. That would loop:
-      // every subsequent sync would re-fetch and re-tag the same rows
-      // forever. The floor turns a hypothetical bug into a no-op tag.
       const tagValue = Math.max(previousSyncedVersion, 1);
 
-      // A paused pickup also adopts the author's published run-settings; a
-      // running or archived session keeps the settings it started with.
       const behavior =
         assignment.status === 'paused' ? canonical.behavior : undefined;
       const sessionMode = behavior?.sessionMode ?? assignment.sessionMode;
       const modeChanged = sessionMode !== assignment.sessionMode;
 
-      // Build the student-safe publicQuestions array from the canonical
-      // content. This MUST match the shuffle/strip logic used at session
-      // create time (toPublicQuestion) so the student-side rendering path
-      // doesn't have to special-case post-sync state.
-      // Dedupe once so totalQuestions and publicQuestions can't drift apart.
       const canonicalQuestions = dedupeQuestionsById(canonical.questions);
-      // The group doc carries the sidecars themselves (plan §11 PR5), so this
-      // path needs no Drive access to re-project the served locales.
       const servedTranslations: QuizTranslationsByLocale = {};
       for (const [locale, payload] of Object.entries(
         canonical.translations ?? {}
       )) {
         if (servedLocales.has(locale)) servedTranslations[locale] = payload;
       }
-      // Degrading a live session is worse than refusing the sync: if the
-      // canonical no longer carries a locale the session serves, stop.
       const missingServed = [...servedLocales].filter(
         (locale) => !servedTranslations[locale]
       );
@@ -2456,9 +2059,6 @@ export const useQuizAssignments = (
           hasServedTranslations ? servedTranslations : undefined,
           freshByLocale
         );
-        // Untranslated sessions take the canonical order verbatim so a
-        // teacher's deliberate reorder still lands; a translated session keeps
-        // the order it already served so committed answers stay valid.
         return servedLocales.size > 0
           ? alignToPreviousOrder(projected, previousById.get(q.id))
           : projected;
@@ -2480,29 +2080,6 @@ export const useQuizAssignments = (
         stimuli: canonical.stimuli,
       });
 
-      // Tag any pre-existing responses with the OLD `syncedVersion` so
-      // the results UI can render "Answered before v{N+1} update" chips.
-      //
-      // The first batch ALWAYS contains the assignment + session writes
-      // so a crash before any responses are tagged still leaves the
-      // session at the new version (the worst-case is some responses
-      // missing their pre-sync chip — recoverable by re-running). We
-      // chunk additional response tags into separate batches because
-      // Firestore caps a single batch at 500 writes; a PLC-shared
-      // assignment with hundreds of submissions across all peer
-      // teachers could otherwise blow the limit and reject the entire
-      // sync.
-      //
-      // Server-side filter: every response is initialized with
-      // `preSyncVersion: 0` at create time (see `useQuizSession.ts`)
-      // and the firestore rule pins creates to 0, so a `== 0` query
-      // returns exactly the rows that still need tagging. Equality
-      // (rather than `<`) ensures already-tagged responses keep the
-      // version at which they first fell behind — the chip on the
-      // results card needs that original snapshot, not the latest
-      // pre-sync version. It also avoids re-fetching/re-writing every
-      // previously-tagged response on every subsequent sync (write
-      // amplification).
       const responsesSnap = await getDocs(
         query(
           collection(
@@ -2514,15 +2091,8 @@ export const useQuizAssignments = (
           where('preSyncVersion', '==', 0)
         )
       );
-      // Revoking the recording block stops NEW capture; it must not strand
-      // takes already committed. Clearing the marker would hide the grader,
-      // withhold the score and deny playback for work the student finished,
-      // so the marker is sticky while any response still carries artifacts.
-      // The already-loaded assignment carries the same marker, so a quiz that
-      // never recorded costs no extra reads at all.
       let stickyMediaMarker = false;
       if (!syncHasRecording && assignment.mediaResponseEnabled !== false) {
-        // Absent mirror predates this field; fall back to the session doc.
         let shouldScanArtifacts = assignment.mediaResponseEnabled === true;
         if (assignment.mediaResponseEnabled === undefined) {
           shouldScanArtifacts =
@@ -2545,23 +2115,8 @@ export const useQuizAssignments = (
       const now = Date.now();
       const responsesToTag = responsesSnap.docs;
 
-      // Batch budget: leave headroom under the 500-write cap so an
-      // off-by-one (or a future field added to the assignment/session
-      // writes) doesn't push the first batch over the edge.
       const MAX_BATCH_WRITES = 400;
 
-      // First batch: assignment + session writes plus as many response
-      // tags as fit. Committing this first means partial progress is
-      // safe: even if the second/third batch fails, the session is on
-      // the new version and a subsequent call will pick up the rest of
-      // the responses (the filter above skips already-tagged ones).
-      //
-      // We deliberately do NOT overwrite `quizTitle` on the assignment
-      // (or the session). The teacher-local quiz title is independent
-      // of the canonical synced title — an importer can rename their
-      // local copy, and rewriting that on every sync would be a
-      // surprise. Sync only touches the question content + version
-      // bookkeeping.
       const syncedFibAnswers = keepTeacherAccepted(
         collectLocalizedFibAnswers(
           canonicalQuestions,
@@ -2573,7 +2128,6 @@ export const useQuizAssignments = (
       );
       const firstBatch = writeBatch(db);
       firstBatch.update(assignmentRef, {
-        // Re-derived every sync so an edited or unreviewed answer key stops grading.
         localizedFibAnswers:
           Object.keys(syncedFibAnswers).length > 0
             ? syncedFibAnswers
@@ -2582,7 +2136,6 @@ export const useQuizAssignments = (
           groupId: assignment.sync.groupId,
           syncedVersion: canonical.version,
         },
-        // Kept in lockstep with the session marker below.
         mediaResponseEnabled:
           syncHasRecording || stickyMediaMarker ? true : deleteField(),
         updatedAt: now,
@@ -2610,7 +2163,6 @@ export const useQuizAssignments = (
                   sessionMode: behavior.sessionMode,
                 }),
               }),
-              // A mode flip restarts the cursor the way session-create would.
               ...(modeChanged
                 ? {
                     currentQuestionIndex: sessionMode === 'student' ? 0 : -1,
@@ -2621,8 +2173,6 @@ export const useQuizAssignments = (
           : {}),
         ...(inContent ? {} : { publicQuestions }),
         totalQuestions: canonicalQuestions.length,
-        // Only touched for a session that already serves locales, so an
-        // untranslated assignment's session doc gains no new field.
         ...(servedLocales.size > 0
           ? {
               quizTitleLocalized:
@@ -2631,9 +2181,6 @@ export const useQuizAssignments = (
                   : deleteField(),
             }
           : {}),
-        // Keep the session's stimuli in lockstep with the rebuilt
-        // publicQuestions; deleteField clears stale entries when the
-        // canonical edit removed the last stimulus.
         ...(inContent
           ? {}
           : {
@@ -2645,11 +2192,8 @@ export const useQuizAssignments = (
                   : deleteField(),
             }),
         language: canonical.language ?? deleteField(),
-        // Re-derived every sync, so revoking the gate clears a stale marker —
-        // unless committed takes still depend on it.
         mediaResponseEnabled:
           syncHasRecording || stickyMediaMarker ? true : deleteField(),
-        // Capture gate only; committed whiteboard takes ride the media marker.
         whiteboardResponseEnabled: syncHasWhiteboard ? true : deleteField(),
       });
       if (inContent) {
@@ -2662,7 +2206,6 @@ export const useQuizAssignments = (
         };
         firstBatch.set(contentRef, syncedContent);
       }
-      // Without the flag the key can't be refreshed, so drop it rather than grade with stale answers.
       if (scoreOnSubmitOn) {
         firstBatch.set(scoreKeyRef(userId, assignmentId), {
           questions: buildScoreOnSubmitKey(canonicalQuestions),
@@ -2676,7 +2219,6 @@ export const useQuizAssignments = (
         Object.values(assignment.overridesBySourcedId ?? {}).some(
           (o) => o?.readAloud === true
         );
-      // Assignment + session (+ content) writes already used; fill the rest.
       const firstChunkSize = Math.min(
         responsesToTag.length,
         MAX_BATCH_WRITES - (inContent ? 4 : 3)
@@ -2687,7 +2229,6 @@ export const useQuizAssignments = (
         });
       }
       await firstBatch.commit();
-      // Rebuilt publicQuestions may carry new text; re-hash and fill the manifest.
       if (syncReadAloud)
         prepareQuizReadAloudInBackground(
           assignmentId,
@@ -2698,7 +2239,6 @@ export const useQuizAssignments = (
           )
         );
 
-      // Subsequent chunks for any remaining responses.
       for (
         let cursor = firstChunkSize;
         cursor < responsesToTag.length;
@@ -2745,14 +2285,6 @@ export const useQuizAssignments = (
         assignmentId
       );
       const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
-      // Wipe the visibility flags on both docs and the revealed-answers
-      // map on the session. Already-written `score` and per-answer
-      // `isCorrect` fields on response docs are left in place: the
-      // reader gates on `scoreVisibility`, so leaving the numbers
-      // behind is harmless and avoids a multi-batch wipe on a gesture
-      // the teacher may immediately undo. Using `deleteField()` for
-      // `scoreVisibility` on both docs collapses the "unpublished" and
-      // "never published" states into a single shape on disk.
       const unpublishLevel = publishSubmitLevelWrites(
         'none',
         undefined,
@@ -2762,10 +2294,6 @@ export const useQuizAssignments = (
       batch.update(assignmentRef, {
         scoreVisibility: deleteField(),
         scorePublishedAt: deleteField(),
-        // Clear results-protection settings alongside the publication flags.
-        // Leaving stale `protection` on disk after unpublish would let the
-        // next publish silently inherit old watermark/tab-warning config
-        // the teacher may have already disabled.
         protection: deleteField(),
         writtenReturnMode: deleteField(),
         ...unpublishLevel.assignment,
@@ -2773,50 +2301,42 @@ export const useQuizAssignments = (
       });
       batch.update(sessionRef, {
         scoreVisibility: deleteField(),
-        // Mirror `scorePublishedAt` removal on the session so the student's
-        // `parsePublicationFields` (which requires BOTH fields) doesn't
-        // see a stale timestamp lingering after unpublish.
         scorePublishedAt: deleteField(),
         revealedAnswers: deleteField(),
-        // The student app reads protection from the session doc, so it
-        // must be cleared here too — otherwise watermark/tab-warning
-        // would keep rendering against a no-longer-published result set.
         protection: deleteField(),
         writtenReturnMode: deleteField(),
         ...unpublishLevel.session,
       });
-      // The answer key also sits on each response since D4; clear it there too.
-      const keyedRefs = (
-        await readAllDocsPaged(
-          collection(
-            db,
-            QUIZ_SESSIONS_COLLECTION,
-            assignmentId,
-            RESPONSES_COLLECTION
-          )
+      const responseDocs = await readAllDocsPaged(
+        collection(
+          db,
+          QUIZ_SESSIONS_COLLECTION,
+          assignmentId,
+          RESPONSES_COLLECTION
         )
-      )
-        .filter((d) => {
-          const data = d.data() as QuizResponse;
-          return (
-            data.revealedAnswers != null ||
-            data.revealedRubricExamples != null ||
-            data.revealedExplanations != null ||
-            data.revealedRubrics != null
-          );
-        })
-        .map((d) => d.ref);
+      );
+      const keyed = (data: QuizResponse) =>
+        data.revealedAnswers != null ||
+        data.revealedRubricExamples != null ||
+        data.revealedExplanations != null ||
+        data.revealedRubrics != null;
       try {
         await commitResponsePatches(
           batch,
           2,
-          keyedRefs.map((ref) => ({
-            ref,
-            patch: {
-              revealedAnswers: deleteField(),
-              revealedRubricExamples: deleteField(),
-              revealedExplanations: deleteField(),
-              revealedRubrics: deleteField(),
+          responseDocs.map((d) => ({
+            ref: d.ref,
+            patch: keyed(d.data() as QuizResponse)
+              ? {
+                  revealedAnswers: deleteField(),
+                  revealedRubricExamples: deleteField(),
+                  revealedExplanations: deleteField(),
+                  revealedRubrics: deleteField(),
+                }
+              : null,
+            grade: {
+              ref: quizGradeRef(assignmentId, d.id),
+              data: quizGradeDoc(d.data() as QuizResponse, null, 'none', now),
             },
           }))
         );
@@ -2857,11 +2377,6 @@ export const useQuizAssignments = (
       writtenReturnMode
     ) => {
       if (!userId) throw new Error('Not authenticated');
-      // Belt-and-suspenders against a future caller that bypasses the
-      // type-level `Exclude<…, 'none'>`. The unpublish path lives in
-      // `unpublishAssignmentScores` and has different semantics
-      // (deleteField vs. mirroring); routing 'none' here would write
-      // the literal string and break the gradingStateFrom rule.
       if ((visibility as string) === 'none') {
         throw new Error(
           'publishAssignmentScores: visibility "none" is not allowed — use unpublishAssignmentScores instead.'
@@ -2887,7 +2402,6 @@ export const useQuizAssignments = (
         sections,
       };
       if (submitPublishOn) ctx.answerPoints = true;
-      // A frozen key is fixed at assign; refresh the server's copy so it grades like this publish.
       const serverKey =
         typeof assignmentFrozenFileId(assignmentSnap.data()) === 'string' &&
         hasEveryCurrentAnswerKey(quizData)
@@ -2897,10 +2411,6 @@ export const useQuizAssignments = (
         ? mergeScoreOnSubmitKey(serverKey.data()?.questions, quizData.questions)
         : null;
       const refreshServerKey = refreshedServerKey !== null;
-      // Read responses in bounded pages (limit + documentId cursor) rather
-      // than one unbounded `getDocs` so a PLC-shared assignment with
-      // thousands of submissions can't pull the whole subcollection in a
-      // single read.
       const responseDocs = await readAllDocsPaged(
         collection(
           db,
@@ -2910,7 +2420,7 @@ export const useQuizAssignments = (
         )
       );
 
-      const buildPublishPatch = classPublishPatcher(quizData, ctx, {
+      const buildPublishWrite = classPublishWriter(quizData, ctx, {
         visibility,
         now,
         showExplanations:
@@ -2929,12 +2439,25 @@ export const useQuizAssignments = (
           paperWrittenRefs.push(d.ref);
           continue;
         }
-        updates.push({ ref: d.ref, patch: buildPublishPatch(data, d.id) });
+        const write = buildPublishWrite(data, d.id);
+        updates.push({
+          ref: d.ref,
+          patch: write.patch,
+          grade: { ref: quizGradeRef(assignmentId, d.id), data: write.grade },
+        });
       }
-      // Paper rows go first so the visibility flip never exposes a stale transcript.
       if (paperWrittenRefs.length > 0) {
         try {
-          await commitPaperWrittenPatches(paperWrittenRefs, buildPublishPatch);
+          await commitPaperWrittenPatches(paperWrittenRefs, (data, key) => {
+            const write = buildPublishWrite(data, key);
+            return {
+              patch: write.patch,
+              grade: {
+                ref: quizGradeRef(assignmentId, key),
+                data: write.grade,
+              },
+            };
+          });
         } catch (err) {
           logError('useQuizAssignments.publishAssignmentScores.paper', err, {
             assignmentId,
@@ -2944,17 +2467,8 @@ export const useQuizAssignments = (
         }
       }
 
-      // First batch carries the assignment + session writes so the
-      // visibility flag flips atomically with at least the first chunk
-      // of response updates. If subsequent chunks fail, a re-publish
-      // safely overwrites — the operation is idempotent.
       const MAX_BATCH_WRITES = 400;
       const firstBatch = writeBatch(db);
-      // When the caller omits protection (older sites that haven't been
-      // wired up yet, or an explicit "no protection" publish), write
-      // `deleteField()` so any prior protection on the doc is wiped. This
-      // matches the unpublish semantics: republishing without protection
-      // must NOT silently re-apply settings from a stale prior publish.
       const protectionWrite:
         ResultsProtection | ReturnType<typeof deleteField> =
         protection ?? deleteField();
@@ -2975,22 +2489,11 @@ export const useQuizAssignments = (
       });
       const sessionPatch: Record<string, unknown> = {
         scoreVisibility: visibility,
-        // Mirror `scorePublishedAt` onto the session so the student's
-        // `/my-assignments` row can flip from "Not graded" to
-        // "View results". `parsePublicationFields` requires BOTH fields,
-        // and the student listener only subscribes to the session doc —
-        // writing it only on the teacher-owned assignment doc (the prior
-        // behavior) silently left every student stuck on "Not graded".
         scorePublishedAt: now,
-        // Mirror protection onto the session doc too — the student app
-        // only subscribes to the session, so watermark + tab-warning
-        // settings have to live here for the student review screen to
-        // honor them.
         protection: protectionWrite,
         ...modeWrite,
         ...submitLevel.session,
       };
-      // Clears a legacy key; a live-reveal map is moot once results are published.
       sessionPatch.revealedAnswers = deleteField();
       sessionPatch.recapAllOptions = true;
       if (submitPublishOn) sessionPatch.answerPoints = true;
@@ -3001,14 +2504,20 @@ export const useQuizAssignments = (
         });
       }
 
-      // Assignment + session (+ key) writes already consumed; fill the rest
-      // of the first batch with response updates.
+      const RESPONSES_PER_BATCH = MAX_BATCH_WRITES / 2;
       const firstChunkSize = Math.min(
         updates.length,
-        MAX_BATCH_WRITES - (refreshServerKey ? 3 : 2)
+        Math.floor((MAX_BATCH_WRITES - (refreshServerKey ? 3 : 2)) / 2)
       );
+      const writeUpdate = (
+        target: ReturnType<typeof writeBatch>,
+        u: ResponsePatch
+      ) => {
+        if (u.patch) target.update(u.ref, u.patch);
+        if (u.grade) applyGradeWrite(target, u.grade);
+      };
       for (let i = 0; i < firstChunkSize; i++) {
-        firstBatch.update(updates[i].ref, updates[i].patch);
+        writeUpdate(firstBatch, updates[i]);
       }
       try {
         await firstBatch.commit();
@@ -3023,27 +2532,16 @@ export const useQuizAssignments = (
       }
       let responsesCommitted = firstChunkSize;
 
-      // Remaining responses in subsequent batches (assignments with > ~398
-      // submissions across a PLC). Each chunk is independently committed.
-      // If a chunk fails partway, the assignment + session visibility
-      // flags are already published (committed in `firstBatch`) — students
-      // will start seeing the review screen for already-graded responses,
-      // while the remaining `updates.length - responsesCommitted` rows
-      // still carry whatever `score`/`isCorrect` they had pre-publish.
-      // Re-running publish is safe and idempotent (the chunk reconstructs
-      // every patch from scratch), so we throw a structured error the
-      // caller can surface verbatim — "X of Y graded, re-run Publish to
-      // finish" — instead of a generic "Failed to publish."
       try {
         for (
           let cursor = firstChunkSize;
           cursor < updates.length;
-          cursor += MAX_BATCH_WRITES
+          cursor += RESPONSES_PER_BATCH
         ) {
-          const chunk = updates.slice(cursor, cursor + MAX_BATCH_WRITES);
+          const chunk = updates.slice(cursor, cursor + RESPONSES_PER_BATCH);
           const chunkBatch = writeBatch(db);
           for (const u of chunk) {
-            chunkBatch.update(u.ref, u.patch);
+            writeUpdate(chunkBatch, u);
           }
           await chunkBatch.commit();
           responsesCommitted += chunk.length;
@@ -3101,7 +2599,6 @@ export const useQuizAssignments = (
         ...buildResponseGradingContext(quizData, assignmentSnap.data()),
         sections: session?.sections?.length ? session.sections : undefined,
       };
-      // Clearing or an expiry puts the student back on the class level, so that level counts too.
       const keepVerdicts =
         visibilityShowsResponses(visibility) ||
         visibilityShowsResponses(session?.scoreVisibility);
@@ -3164,29 +2661,52 @@ export const useQuizAssignments = (
           ),
           graded.servedIds
         );
+        const resultsOverride: QuizResultsOverride = {
+          mode: 'shown',
+          visibility,
+          publishedAt: now,
+          expiresAt,
+          ...(answersForStudent ? { revealedAnswers: answersForStudent } : {}),
+          ...(examplesForStudent
+            ? { revealedRubricExamples: examplesForStudent }
+            : {}),
+          ...(explanationsForStudent
+            ? { revealedExplanations: explanationsForStudent }
+            : {}),
+          ...(rubricsForStudent ? { revealedRubrics: rubricsForStudent } : {}),
+          ...(protection ? { protection } : {}),
+        };
         return {
-          ...publishScoreFields(graded),
-          answers: keepVerdicts
-            ? graded.answers
-            : answersWithoutVerdicts(graded.answers),
-          resultsOverride: {
-            mode: 'shown',
-            visibility,
-            publishedAt: now,
-            expiresAt,
-            ...(answersForStudent
-              ? { revealedAnswers: answersForStudent }
-              : {}),
-            ...(examplesForStudent
-              ? { revealedRubricExamples: examplesForStudent }
-              : {}),
-            ...(explanationsForStudent
-              ? { revealedExplanations: explanationsForStudent }
-              : {}),
-            ...(rubricsForStudent
-              ? { revealedRubrics: rubricsForStudent }
-              : {}),
-            ...(protection ? { protection } : {}),
+          graded,
+          resultsOverride,
+          patch: {
+            ...publishScoreFields(graded),
+            answers: keepVerdicts
+              ? graded.answers
+              : answersWithoutVerdicts(graded.answers),
+            resultsOverride,
+          },
+        };
+      };
+      const buildStudentWrite = (
+        data: QuizResponse,
+        responseKey: string
+      ): ResponseWrite => {
+        const built = buildStudentPatch(data, responseKey);
+        return {
+          patch: built.patch,
+          grade: {
+            ref: quizGradeRef(assignmentId, responseKey),
+            data: quizGradeDoc(
+              {
+                ...data,
+                resultsOverride: built.resultsOverride,
+                answers: built.patch.answers,
+              },
+              built.graded,
+              session?.scoreVisibility,
+              now
+            ),
           },
         };
       };
@@ -3195,7 +2715,6 @@ export const useQuizAssignments = (
       let skipped = 0;
       for (const snap of snaps) {
         const data = snap.exists() ? (snap.data() as QuizResponse) : null;
-        // D8: only a finished response can be shown.
         if (!data || data.status !== 'completed') {
           skipped += 1;
           continue;
@@ -3204,10 +2723,7 @@ export const useQuizAssignments = (
           paperWrittenRefs.push(snap.ref);
           continue;
         }
-        patches.push({
-          ref: snap.ref,
-          patch: buildStudentPatch(data, snap.id),
-        });
+        patches.push({ ref: snap.ref, ...buildStudentWrite(data, snap.id) });
       }
       if (patches.length === 0 && paperWrittenRefs.length === 0) {
         return { responsesUpdated: 0, skipped };
@@ -3219,7 +2735,7 @@ export const useQuizAssignments = (
             paperWrittenRefs,
             (data, responseKey) =>
               data.status === 'completed'
-                ? buildStudentPatch(data, responseKey)
+                ? buildStudentWrite(data, responseKey)
                 : null
           );
           skipped += paperWrittenRefs.length - paperWritten;
@@ -3251,6 +2767,7 @@ export const useQuizAssignments = (
       context: string
     ) => {
       if (!userId) throw new Error('Not authenticated');
+      const now = Date.now();
       const patches: ResponsePatch[] = Array.from(new Set(responseKeys)).map(
         (key) => ({
           ref: doc(
@@ -3261,6 +2778,10 @@ export const useQuizAssignments = (
             key
           ),
           patch: { resultsOverride: value },
+          grade: {
+            ref: quizGradeRef(assignmentId, key),
+            clearPublishedAt: now,
+          },
         })
       );
       if (patches.length === 0) return;
@@ -3274,15 +2795,11 @@ export const useQuizAssignments = (
     [userId]
   );
 
-  // Re-reads each chosen response in a transaction so an answer the student saves meanwhile is kept.
   const patchChosenResponses = useCallback(
     async (
       assignmentId: string,
       responseKeys: string[],
-      buildPatch: (
-        data: QuizResponse,
-        responseKey: string
-      ) => Record<string, unknown>,
+      buildPatch: (data: QuizResponse, responseKey: string) => ResponseWrite,
       context: string
     ) => {
       if (!userId) throw new Error('Not authenticated');
@@ -3313,7 +2830,13 @@ export const useQuizAssignments = (
       return patchChosenResponses(
         assignmentId,
         responseKeys,
-        (data) => hiddenResultsPatch(data, override),
+        (data, responseKey) => ({
+          patch: hiddenResultsPatch(data, override),
+          grade: {
+            ref: quizGradeRef(assignmentId, responseKey),
+            clearPublishedAt: override.publishedAt,
+          },
+        }),
         'useQuizAssignments.hideResultsForStudents'
       );
     },
@@ -3336,7 +2859,6 @@ export const useQuizAssignments = (
           'useQuizAssignments.clearResultsOverride'
         );
       }
-      // Back on the class level: put back what the class publish shows, which a hide removed.
       if (!userId) throw new Error('Not authenticated');
       const assignmentSnap = await getDoc(
         doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)
@@ -3369,26 +2891,35 @@ export const useQuizAssignments = (
         responseKeys,
         (data, responseKey) => {
           const cleared = { ...data, resultsOverride: undefined };
-          return {
-            ...classPublishPatch(
-              cleared,
-              gradeResponseForPublish(cleared, ctx, responseKey),
-              {
-                ...opts,
-                answerKey: withCalcRevealed(
-                  opts.answerKey,
-                  ctx.questionsById.values(),
-                  responseKey,
-                  cleared,
-                  servedModificationLevel(ctx, cleared)
-                ),
-                rubrics: revealedRubricsFor(
-                  opts.rubrics,
-                  servedModificationLevel(ctx, cleared)
-                ),
-              }
-            ),
+          const graded = gradeResponseForPublish(cleared, ctx, responseKey);
+          const patch = {
+            ...classPublishPatch(cleared, graded, {
+              ...opts,
+              answerKey: withCalcRevealed(
+                opts.answerKey,
+                ctx.questionsById.values(),
+                responseKey,
+                cleared,
+                servedModificationLevel(ctx, cleared)
+              ),
+              rubrics: revealedRubricsFor(
+                opts.rubrics,
+                servedModificationLevel(ctx, cleared)
+              ),
+            }),
             resultsOverride: deleteField(),
+          };
+          return {
+            patch,
+            grade: {
+              ref: quizGradeRef(assignmentId, responseKey),
+              data: quizGradeDoc(
+                { ...cleared, answers: patch.answers },
+                graded,
+                visibility,
+                opts.now
+              ),
+            },
           };
         },
         'useQuizAssignments.clearResultsOverride'

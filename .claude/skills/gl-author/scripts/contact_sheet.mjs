@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Draws each step's pin, region, spotlight and callout box over its slide: node contact_sheet.mjs <file.gl.json> [outDir] [--help-size]
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -18,7 +17,6 @@ if (!file) {
 const set = JSON.parse(readFileSync(file, 'utf8'));
 mkdirSync(outDir, { recursive: true });
 
-// The Help Center player is a 16:9 box about 900px wide; --help-size draws slides at that size.
 const HELP_BOX = { w: 900, h: 506 };
 const esc = (s) =>
   String(s ?? '').replace(

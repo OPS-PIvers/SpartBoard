@@ -15,23 +15,17 @@ interface EditorHeaderProps {
   titleReadOnly?: boolean;
   titlePlaceholder: string;
   subtitle?: React.ReactNode;
-  /** What still has to be filled in; replaces the subtitle while set. */
   notice?: string | null;
   autosaveStatus: AutosaveStatus;
   onRetrySave: () => void;
-  /** Shown only when AI drafting is available (`gemini-functions` + `guided-learning-ai`). */
   onDraftWithAi?: () => void;
-  /** Folder picker, device switcher and other header controls. */
   extras?: React.ReactNode;
   onOpenClassic?: () => void;
   onClose: () => void;
-  /** Tighter spacing for narrow screens. */
   compact?: boolean;
-  /** Page mode: a back arrow with this label replaces the close button. */
   backLabel?: string;
 }
 
-/** Studio header: editable title, save state, AI drafting and close. */
 export const EditorHeader: React.FC<EditorHeaderProps> = ({
   title,
   onTitleChange,

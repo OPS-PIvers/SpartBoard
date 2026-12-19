@@ -1,7 +1,3 @@
-/**
- * Underlined and highlighted answers in a PDF: both are shapes drawn with the
- * words, so they are read from the page's drawing and laid over the text.
- */
 import { describe, it, expect } from 'vitest';
 import {
   isDrawnMarked,
@@ -30,7 +26,6 @@ const list = (ops: Op[]) => ({
   fnArray: ops.map(([fn]) => fn),
   argsArray: ops.map(([, args]) => args),
 });
-/** A rectangle filled the way pdf.js reports it: moved into place, then drawn from the origin. */
 const filledRect = (
   colour: string,
   x: number,

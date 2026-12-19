@@ -76,17 +76,14 @@ describe('MobileRemoteView', () => {
     const ctx = dashboardCtx(makeDashboard([makeWidget('w1')]));
     mockedUseDashboard.mockReturnValue(ctx);
     const { rerender } = render(<MobileRemoteView />);
-    // Initially one widget card heading present.
     expect(screen.getAllByRole('button', { name: /spotlight/i })).toHaveLength(
       1
     );
 
-    // Desktop adds a widget -> new snapshot from context.
     ctx.activeDashboard = makeDashboard([makeWidget('w1'), makeWidget('w2')]);
     mockedUseDashboard.mockReturnValue(ctx);
     rerender(<MobileRemoteView />);
 
-    // Reflected automatically, no Sync tap.
     expect(screen.getAllByRole('button', { name: /spotlight/i })).toHaveLength(
       2
     );
@@ -170,7 +167,6 @@ describe('MobileRemoteView', () => {
       1
     );
 
-    // Teacher flips the toggle off on the desktop; the live setting updates.
     mockedRemoteSetting.mockReturnValue(false);
     rerender(<MobileRemoteView />);
 
@@ -201,7 +197,6 @@ describe('MobileRemoteView', () => {
         screen.getByRole('button', { name: 'Remove spotlight' })
       ).toBeInTheDocument();
 
-      // Desktop snapshot arrives inside the guard window without the spotlight.
       ctx.activeDashboard = makeDashboard([makeWidget('w1')]);
       mockedUseDashboard.mockReturnValue(ctx);
       rerender(<MobileRemoteView />);

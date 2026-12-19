@@ -13,15 +13,12 @@ import { StateMark } from '@/components/widgets/Projects/StateMark';
 interface ProjectStepStatePickerProps {
   step: ProjectStep;
   current: ProjectStepState;
-  /** The cell's wrapper, so a tap on the trigger does not count as outside. */
   anchorRef: React.RefObject<HTMLElement | null>;
   onPick: (state: ProjectStepState) => void;
   onClose: (restoreFocus: boolean) => void;
-  /** The teacher may set any state, approval steps included. */
   asTeacher?: boolean;
 }
 
-/** D47 — one tap to a specific state, like the teacher board's status popover. */
 export const ProjectStepStatePicker: React.FC<ProjectStepStatePickerProps> = ({
   step,
   current,
@@ -37,7 +34,6 @@ export const ProjectStepStatePicker: React.FC<ProjectStepStatePickerProps> = ({
     width: number;
   } | null>(null);
 
-  // Portalled with fixed position so the scrolling step strip cannot clip it.
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     if (!anchor) return;
@@ -86,7 +82,6 @@ export const ProjectStepStatePicker: React.FC<ProjectStepStatePickerProps> = ({
         buttons[(index + step + buttons.length) % buttons.length]?.focus();
         return;
       }
-      // Portalled to <body>: tabbing off either end returns to the step instead of leaving the page.
       const atEnd = event.shiftKey ? index === 0 : index === buttons.length - 1;
       if (event.key === 'Tab' && atEnd) {
         event.preventDefault();

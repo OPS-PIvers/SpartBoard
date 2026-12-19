@@ -1,4 +1,3 @@
-// Roster rows behind monitor students, so a row can print that student's paper copy.
 import type { ClassRoster, QuizResponse, QuizSession, Student } from '@/types';
 import {
   resolveStudentTargetRef,
@@ -9,7 +8,6 @@ import type { NotJoinedStudent } from './rosterNotJoined';
 export interface PrintSeat {
   rosterId: string;
   studentId: string;
-  /** Targeting key for the student's overrides; null for a PIN-only roster row. */
   refKey: string | null;
   studentUid: string | null;
   name: string;
@@ -22,7 +20,6 @@ const refKeyOf = (student: Student, roster: ClassRoster): string | null => {
   return ref ? studentTargetRefKey(ref) : null;
 };
 
-/** Monitor row key -> the roster row its paper copy prints for; rows with no roster match are left out. */
 export function buildPrintSeats(params: {
   session: Pick<QuizSession, 'rosterIds'>;
   rosters: readonly ClassRoster[];
@@ -36,7 +33,6 @@ export function buildPrintSeats(params: {
 }): Map<string, PrintSeat> {
   const { session, rosters, joined, notJoined, targetRefKeyByStudentUid } =
     params;
-  // Only the assigning teacher's own rosters, as the Not joined list matches them.
   const owned = (session.rosterIds ?? [])
     .map((id) => rosters.find((r) => r.id === id))
     .filter((r): r is ClassRoster => !!r);
@@ -65,7 +61,6 @@ export function buildPrintSeats(params: {
           .filter((s) => !!s.pin && pinKey(s.pin) === pin)
           .map((student) => ({ roster, student }))
       );
-      // PINs repeat across classes, so only one match is trusted.
       if (hits.length === 1) hit = hits[0];
     }
     if (!hit) continue;

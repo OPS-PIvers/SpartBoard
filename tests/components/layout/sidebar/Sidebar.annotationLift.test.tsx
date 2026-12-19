@@ -90,8 +90,6 @@ vi.mock('@/hooks/useAppVersion', () => ({
 }));
 
 describe('Sidebar pill while annotating', () => {
-  // Regression: the ink canvas covered the pill, so the pencil toggle — the
-  // only way to end annotation from the sidebar — could never be clicked.
   it('REGRESSION: the pencil toggle stays clickable above the ink layer', async () => {
     render(<Sidebar />);
 

@@ -1,8 +1,3 @@
-// The delegated print path plans the batch on the server (D16) while the
-// self-print path plans it in the browser, and `functions/` cannot import the
-// client util. Both copies must seat a stack identically — otherwise a scan
-// decodes against a different seat map than the paper carries.
-
 import { describe, it, expect } from 'vitest';
 import type {
   ClassRoster,
@@ -101,7 +96,6 @@ const clientInput = {
   createdAt: 1_700_000_000_000,
 };
 
-/** The same input, through the server's structurally narrower types. */
 const serverInput = {
   ...clientInput,
   selections: clientInput.selections.map((s) => ({
@@ -148,7 +142,6 @@ describe('client/server paper batch plan parity', () => {
     expect(server.batch).toEqual(client.batch);
     expect(client.batch.columnsPerPage).toBe(1);
     expect(client.batch.pagesPerSheet).toBe(2);
-    // Two columns stays the document it always was: no field, half the pages.
     const asBefore = clientPlan(wide).batch;
     expect('columnsPerPage' in asBefore).toBe(false);
     expect(asBefore.pagesPerSheet).toBe(1);

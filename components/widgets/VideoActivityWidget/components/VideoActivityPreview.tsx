@@ -1,11 +1,3 @@
-/**
- * A video activity, read only: the video plus every question and its answer.
- *
- * Built for a substitute, who cannot launch the activity in v1 (D8) but does
- * have to run the lesson — so what they need is to watch the video and know
- * what each question asks and what counts as right.
- */
-
 import { plainPromptText } from '@/utils/promptMath';
 import React from 'react';
 import { CheckCircle2, Film } from 'lucide-react';
@@ -13,7 +5,6 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { extractYouTubeId } from '@/utils/youtube';
 import type { SubShareVideoActivityView, VideoActivityQuestion } from '@/types';
 
-/** `m:ss` into the video, which is how the editor labels a marker. */
 function atTime(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   const mins = Math.floor(whole / 60);
@@ -21,7 +12,6 @@ function atTime(seconds: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
-/** Every accepted answer, joined for reading rather than for grading. */
 function answersOf(question: VideoActivityQuestion): string[] {
   const canonical = question.correctAnswer ?? '';
   if (question.type === 'MA') {

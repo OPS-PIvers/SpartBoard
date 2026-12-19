@@ -1,12 +1,3 @@
-/**
- * Scoreboard × saved class groups
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D17/D20).
- *
- * Seed-once-then-independent is the whole point of the design, so the two
- * assertions that matter are that an import never projects a group's private
- * name by default, and that a re-sync moves membership without touching a
- * score a team has already earned.
- */
 import { render, screen, fireEvent } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { ScoreboardSettings } from './settingsFields';
@@ -77,7 +68,6 @@ describe('Scoreboard — import class groups', () => {
 
     const teams = lastTeams();
     expect(teams.map((team) => team.name)).toEqual(['Team 1', 'Team 2']);
-    // The reason the checkbox defaults off: this name is projected.
     expect(JSON.stringify(teams)).not.toContain('Tier 3 Intervention');
   });
 

@@ -10,7 +10,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Pins what a teacher with default flags sees and what each action does, end to end on the real widget (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1).
 const QUIZ = 'Fractions check';
 
 test.beforeEach(async ({ page }) => {
@@ -69,7 +68,6 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
     await row.getByRole('button', { name: 'Monitor', exact: true }).click();
     await expect(widget.getByText('Live', { exact: true })).toBeVisible();
     await expect(widget.getByText(QUIZ)).toBeVisible();
-    // A first start is not a resume, so no "Assignment resumed." toast.
     await expect(
       page.getByRole('status').filter({ hasText: 'Assignment resumed.' })
     ).toHaveCount(0);

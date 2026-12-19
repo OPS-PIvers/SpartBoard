@@ -59,7 +59,6 @@ import { tourAttr } from '@/config/tourAnchors';
 
 const nowMs = (): number => performance.now();
 
-/** Each question step's key, read from the author's copy. */
 function answerKeysOf(
   steps: readonly GuidedLearningStep[]
 ): ReadonlyMap<string, QuestionAnswerKey> {
@@ -75,10 +74,8 @@ function answerKeysOf(
   return keys;
 }
 
-/** Step keys: arrows plus a presentation clicker's PageUp/PageDown. */
 const NAV_KEYS = ['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown'];
 
-/** Per-visit state of the current step; replaced whenever the step changes. */
 interface StepRun {
   idx: number;
   seq: number;
@@ -93,36 +90,24 @@ interface StepRun {
 interface Props {
   set: GuidedLearningSet;
   onClose?: () => void;
-  /** Called when a question is answered (student mode) */
   onAnswer?: (
     stepId: string,
     answer: string | string[],
     isCorrect: boolean | null
   ) => void;
-  /** Teacher mode: has access to correct answers */
   teacherMode?: boolean;
-  /** Student's accommodation override (M17 C3-gl) — scales guided-mode auto-advance. */
   timeMultiplier?: StudentOverride['timeMultiplier'];
-  /** Step enter/leave/misclick/hint/complete, for progress and analytics. */
   onStepEvent?: (e: StepEvent) => void;
-  /** Open at this step instead of the first (the Studio's Play from here). */
   startStepId?: string;
-  /** Questions already answered on an earlier visit (read on mount). */
   initialAnsweredStepIds?: readonly string[];
-  /** Saved answers (read on mount); each question reopens on its own. */
   initialAnswers?: readonly {
     stepId: string;
     answer: string | string[];
   }[];
-  /** The progress doc's furthest step, offered when this device saved no place. */
   resumeServerIdx?: number | null;
-  /** Guided sets start playing on mount (the student app, after Start). */
   autoPlay?: boolean;
-  /** Moving on from the last step (timer, target, Next or Continue) finishes the run. */
   onReachedEnd?: () => void;
-  /** Subs and teacher's board: the student UI, with a Reveal answer button per question. */
   revealAnswers?: boolean;
-  /** The host covers the player (period paused, finishing card); clock, media, voice and keys stop. */
   held?: boolean;
 }
 
@@ -144,12 +129,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const mode: GuidedLearningMode = set.mode;
-  // In teacher mode set.steps is GuidedLearningStep[]; in student mode it is
-  // GuidedLearningPublicStep[] (via the student-app cast). We intentionally
-  // narrow to GuidedLearningPublicStep[] here so interaction components never
-  // accidentally read answer-key fields from steps. Answer keys are accessed
-  // through set.steps.find() only when teacherMode is true (see GuidedLearningStage).
-  // Reveal mode plays the student mirror; the keys stay behind Reveal answer.
   const revealMode = revealAnswers && !teacherMode;
   const publicSteps = useMemo(
     () => (revealMode ? set.steps.map(toPublicStep) : null),
@@ -172,7 +151,7 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     steps[startIdx]?.imageIndex ?? 0
   );
   const [playing, setPlaying] = useState(autoPlay && mode === 'guided');
-  const [progress, setProgress] = useState(0); // 0-1 for guided auto-advance
+  const [progress, setProgress] = useState(0);
   const [answeredSteps, setAnsweredSteps] = useState<Set<string>>(
     () =>
       new Set([
@@ -183,12 +162,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
   const [answerMap, setAnswerMap] = useState<
     ReadonlyMap<string, string | string[]>
   >(() => new Map((initialAnswers ?? []).map((a) => [a.stepId, a.answer])));
-  // Ref kept in sync with the latest `answeredSteps` value on every render.
-  // The setInterval callback in startTimer closes over this ref rather than
-  // `answeredSteps` directly — if it captured the state value, every call to
-  // `setAnsweredSteps` would cause `startTimer` to be recreated (answeredSteps
-  // is in its deps), which would restart the timer (resetting progress to 0)
-  // each time the student answered a question in guided mode.
   const answeredStepsRef = useRef(answeredSteps);
   // Keep the ref in sync directly in the render body (not a useEffect) so the
   // setInterval callback in startTimer always reads the latest value
@@ -201,10 +174,8 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
   // eslint-disable-next-line react-hooks/refs
   answeredStepsRef.current = answeredSteps;
 
-  // The author's mode is the only choice: guided plays as Watch, structured as Try.
   const playback: PlaybackMode = defaultPlayback(mode);
 
-  // Track previous mode to reset step index when mode changes (adjusting state while rendering)
   const [prevMode, setPrevMode] = useState(mode);
   if (prevMode !== mode) {
     setPrevMode(mode);
@@ -217,9 +188,7 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     }
   }
 
-  // Keyboard scope: the whole player.
   const rootRef = useRef<HTMLDivElement>(null);
-  // The player's width, for the footer's overflow breakpoint.
   const [rootWidth, setRootWidth] = useState<number | null>(null);
   useEffect(() => {
     const el = rootRef.current;
@@ -246,15 +215,12 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
         watchPace: set.watchPace,
       })
     : 0;
-  // Read by the running interval so a speed change keeps the step's progress.
   const stepDurationRef = useRef(stepDuration);
   // eslint-disable-next-line react-hooks/refs
   stepDurationRef.current = stepDuration;
   const activeStep = steps.find((s) => s.id === activeStepId) ?? null;
 
   const stepPlayback = mode !== 'explore';
-  // Saved place from an earlier visit on this device (sets and sessions alike key on set.id).
-  // Sticky once the learner leaves the start step, so returning to it doesn't reopen a late offer.
   const [moved, setMoved] = useState(false);
   if (!moved && currentIdx !== startIdx) setMoved(true);
   const [resumeOffer, dismissResume] = useResumeOffer(
@@ -305,7 +271,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     prevStep !== null &&
     currentStep !== null &&
     (prevStep.imageIndex ?? 0) === (currentStep.imageIndex ?? 0);
-  // Watch: the cursor glides to the target before the step's zoom and callout.
   const watchGlide = isWatch && cursorAllowed && !stepRun.cursorDone;
   const cameraStep = watchGlide && prevOnSameImage ? prevStep : currentStep;
   const markCursorDone = (seq: number) =>
@@ -331,7 +296,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
           }
         : null;
 
-  // Read-aloud starts once the step is shown (after a Watch glide).
   const voiceHeldRef = useRef(false);
   const handleVoiceDone = () => {
     if (!voiceHeldRef.current) return;
@@ -348,12 +312,10 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
   const speakingRef = useRef(speaking);
   // eslint-disable-next-line react-hooks/refs
   speakingRef.current = speaking;
-  // Audio and uploaded or YouTube video hold the step clock until they end.
   const mediaHeldRef = useRef(false);
   // eslint-disable-next-line react-hooks/refs
   mediaHeldRef.current =
     stepPlayback && holdsForMedia(currentStep) && !stepRun.mediaEnded;
-  // A dismissed or failed clip lets the step clock run again.
   const releaseMedia = () => {
     if (!stepPlayback) return;
     setRun((r) => (r.seq === stepRun.seq ? { ...r, mediaEnded: true } : r));
@@ -365,10 +327,8 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     setActiveStepId(null);
   };
 
-  // Step events: ms counts from the step's enter.
   const enteredAtRef = useRef(0);
   const eventMode: PlaybackMode | null = mode === 'explore' ? null : playback;
-  // The run whose 'complete' was already sent, so finishing never sends it twice.
   const completedSeqRef = useRef<number | null>(null);
   const seqRef = useRef(stepRun.seq);
   // eslint-disable-next-line react-hooks/refs
@@ -387,7 +347,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       ...(at ? { xPct: at.xPct, yPct: at.yPct } : {}),
     });
   };
-  // Read by timers and effect cleanups that outlive this render.
   const emitRef = useRef(emitStepEvent);
   // eslint-disable-next-line react-hooks/refs
   emitRef.current = emitStepEvent;
@@ -400,7 +359,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     return () => emitRef.current('leave', eventStepId);
   }, [eventStepId]);
 
-  // Try: the hint cursor shows the target after a quiet 5s.
   const hintArmed =
     isTry &&
     cursorAllowed &&
@@ -428,7 +386,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
           Math.max(set.imageUrls.length - 1, 0)
         );
 
-  // Derive pan-zoom active state from the camera's step (no effect needed)
   const panZoomTargetStep = mode === 'explore' ? activeStep : cameraStep;
   const panZoomActive =
     panZoomTargetStep?.interactionType === 'pan-zoom' ||
@@ -436,7 +393,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       ? panZoomTargetStep.id
       : null;
 
-  // v2 zoom: pan-zoom steps set the scale, any other step eases back to 100%.
   const [zoomScale, setZoomScale] = useState(1);
   const [prevPanZoomId, setPrevPanZoomId] = useState<string | null>(null);
   if (schemaV2 && panZoomActive !== prevPanZoomId) {
@@ -448,22 +404,16 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     );
   }
 
-  // Steps the learner has moved past or completed, for the outline's marks.
   const [doneIds, setDoneIds] = useState<ReadonlySet<string>>(new Set());
   const markDone = useCallback((id: string) => {
     setDoneIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   }, []);
 
-  // A ref, so a new parent callback never restarts the step timer.
   const onReachedEndRef = useRef(onReachedEnd);
   // eslint-disable-next-line react-hooks/refs
   onReachedEndRef.current = onReachedEnd;
   const goNext = useCallback(() => {
     if (steps.length === 0) return;
-    // Already on the final step — nothing to advance to. Bail out instead of
-    // resetting progress to 0, so a completed session's bar holds at 100%
-    // rather than dropping back down (auto-advance timer, Continue button,
-    // and ArrowRight can all reach this once the last step is done).
     const leaving = steps[currentIdx];
     if (leaving) markDone(leaving.id);
     if (currentIdx >= steps.length - 1) {
@@ -473,7 +423,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       onReachedEndRef.current?.();
       return;
     }
-    // New step starts with a fresh in-step timer/progress (dot-jump semantics).
     progressRef.current = 0;
     setProgress(0);
     setCurrentIdx((prev) => {
@@ -521,12 +470,10 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     if (hint) emitStepEvent('hint', currentStep.id);
   };
 
-  // Guided mode: auto-advance timer (no setState calls — setProgress only from interval cb)
   const startTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     progressRef.current = 0;
     voiceHeldRef.current = false;
-    // Reset display progress at step start (also for zero/unlimited durations).
     setProgress(0);
 
     if (stepDurationRef.current <= 0) return;
@@ -538,12 +485,8 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       progressRef.current += interval / duration;
       setProgress(Math.min(progressRef.current, 1));
       if (progressRef.current >= 1) {
-        // Held media keeps the clock ticking at the end until it ends or is released.
         if (mediaHeldRef.current) return;
         if (timerRef.current) clearInterval(timerRef.current);
-        // Don't auto-advance if it's a question that hasn't been answered.
-        // Read from the ref (not the state closure) so answering a question
-        // doesn't recreate startTimer and restart the timer from zero.
         if (
           currentStep?.interactionType === 'question' &&
           currentStep.id &&
@@ -551,7 +494,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
         ) {
           return;
         }
-        // Read-aloud: the step lasts until the voice finishes too.
         if (speakingRef.current) {
           voiceHeldRef.current = true;
           return;
@@ -562,7 +504,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     }, interval);
   }, [currentStep, answeredStepsRef, goNext]);
 
-  // Watch holds the step's clock until the cursor has landed and the resume question is answered.
   const timerRuns =
     autoAdvance && playing && !watchGlide && !resumeOffer && !isHeld;
   useEffect(() => {
@@ -570,7 +511,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       // eslint-disable-next-line react-hooks/set-state-in-effect -- starts an interval timer
       startTimer();
     } else {
-      // Pause freezes in-step progress; resume restarts the step's timer.
       if (timerRef.current) clearInterval(timerRef.current);
     }
     return () => {
@@ -580,7 +520,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || isHeld) return;
-    // Listens anywhere in the player.
     const scope = rootRef.current;
     const activeElement = document.activeElement;
     const hasKeyboardFocus = Boolean(
@@ -591,7 +530,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
 
     const target = event.target as HTMLElement | null;
     const navKey = NAV_KEYS.includes(event.key);
-    // Step keys still work while a footer button (not the outline list) has focus.
     const footerButton =
       navKey &&
       Boolean(scope && target && scope.contains(target)) &&
@@ -622,7 +560,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     }
 
     const onStage = Boolean(target?.hasAttribute('data-gl-stage'));
-    // Try: Enter or Space on the focused stage activates the target.
     if (
       isTry &&
       onStage &&
@@ -647,7 +584,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Remember the learner's place; skipped while the resume question is open.
   useEffect(() => {
     if (!stepPlayback || resumeOffer) return;
     writeResume({
@@ -669,7 +605,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       setActiveStepId((prev) => (prev === step.id ? null : step.id));
       return;
     }
-    // Structured/guided: the current step's pin reopens a dismissed step.
     if (step.id === currentStep?.id) setActiveStepId(step.id);
   };
 
@@ -691,7 +626,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
       aria-label={t('glPlayer.readAloud')}
       title={t('glPlayer.readAloud')}
       onClick={() => {
-        // Turning it off mid-hold releases the Watch step the voice was holding.
         if (readAloud) handleVoiceDone();
         setReadAloud(!readAloud);
       }}
@@ -717,7 +651,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     </button>
   );
 
-  // Screen-reader announcement of the step now on screen.
   const announcedStep = mode === 'explore' ? activeStep : currentStep;
   const announcedIdx = announcedStep ? steps.indexOf(announcedStep) : -1;
   const liveText =
@@ -734,7 +667,6 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
   const footerButtonClass = `relative flex items-center justify-center rounded-full bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 transition-all duration-200 active:scale-95 ${focusRing}`;
   const nextButtonClass = `relative flex items-center justify-center rounded-full bg-brand-blue-primary hover:bg-brand-blue-dark text-white transition-all duration-200 active:scale-95 ${focusRing}`;
 
-  // With a finish handler, Next on the last step finishes.
   const nextDisabled = currentIdx === steps.length - 1 && !onReachedEnd;
 
   const jumpTo = (i: number) => {
@@ -744,10 +676,8 @@ export const GuidedLearningPlayer: React.FC<Props> = ({
     setActiveStepId(steps[i]?.id ?? null);
   };
 
-  // Media end only advances while guided playback runs; a question's Continue always does.
   const handleStageAdvance = () => {
     const type = activeStep?.interactionType;
-    // Nothing under the resume question or a host hold moves the step.
     const blocked = resumeOffer !== null || isHeld;
     if (type === 'audio' || type === 'video') {
       if (stepPlayback) {

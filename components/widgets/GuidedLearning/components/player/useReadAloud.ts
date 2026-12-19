@@ -10,10 +10,6 @@ export function speechAvailable(): boolean {
   );
 }
 
-/**
- * Reads the shown step aloud: its narration recording when it has one, else
- * speech synthesis. `stepKey` changes on every step visit; null = nothing shown.
- */
 export function useReadAloud(opts: {
   enabled: boolean;
   step: GuidedLearningPublicStep | null;
@@ -27,7 +23,6 @@ export function useReadAloud(opts: {
     opts.onDone?.();
   });
 
-  // Speech and audio playback are external systems; the cleanup stops them on leave.
   useEffect(() => {
     if (!enabled || !step || !stepKey) return;
     const url = step.narration?.url;

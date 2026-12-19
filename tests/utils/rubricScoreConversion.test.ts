@@ -26,7 +26,6 @@ import {
 
 const level = (id: string, points: number) => ({ id, label: id, points });
 
-/** Four criteria of 0..10: a 40-point levels rubric. */
 const levelsRubric = (extra: Partial<Rubric> = {}): Rubric => ({
   id: 'r1',
   title: 'Essay',
@@ -40,7 +39,6 @@ const levelsRubric = (extra: Partial<Rubric> = {}): Rubric => ({
   ...extra,
 });
 
-/** Six one-point parts: the DBQ guide. */
 const guide = (extra: Partial<Rubric> = {}): Rubric => ({
   id: 'g1',
   title: 'DBQ',
@@ -57,7 +55,6 @@ const guide = (extra: Partial<Rubric> = {}): Rubric => ({
 
 const DBQ_SCALE = [60, 75, 80, 85, 90, 95, 100];
 
-/** One 1-to-4 proficiency category: a Levels rubric with no 0 level. */
 const proficiency = (extra: Partial<Rubric> = {}): Rubric => ({
   id: 'p1',
   title: 'Proficiency',
@@ -160,7 +157,6 @@ describe('Scale', () => {
     expect(rubricScoreToScore(r, 4)).toBe(10);
     expect(rubricScoreToScore(r, 3.5)).toBe(9.25);
     expect(rubricScoresToScore(r, [])).toBe(0);
-    // Without Total points the Score is out of the criteria total.
     expect(
       rubricScoreToScore(proficiency({ scale: PROFICIENCY_SCALE }), 1)
     ).toBe(2);
@@ -318,7 +314,6 @@ describe('server mirror', () => {
 });
 
 describe('one conversion', () => {
-  // Fallbacks that read a saved grade without its rubric; a new caller converts through the helpers instead.
   const ALLOWED = new Set([
     'utils/rubricPoints.ts',
     'utils/gradeDraft.ts',

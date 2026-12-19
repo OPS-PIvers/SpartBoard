@@ -92,7 +92,6 @@ const write = (
   eventAt,
 });
 
-/** Mirrors the event into the store first, as Firestore would. */
 async function apply(
   stub: ReturnType<typeof seed>,
   w: AttemptWrite
@@ -434,7 +433,6 @@ describe('applyAttemptWrite', () => {
       write(reset(), done({ completedAttempts: 2, submittedAt: T + 2 }), T + 2)
     );
     expect(stub.has(`${RESPONSE}/attempts/1`)).toBe(true);
-    // Another student takes the key before the removal event is handled.
     const removedAt = T + 5;
     stub.store.set(RESPONSE, reset({ studentUid: 'intruder' }));
     const removal = write(done({ completedAttempts: 2 }), undefined, removedAt);
@@ -442,7 +440,6 @@ describe('applyAttemptWrite', () => {
     expect(stub.has(`${RESPONSE}/attempts/1`)).toBe(false);
     expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
     expect(stub.get(SCORES)?.attempts).toEqual([]);
-    // The new occupant's own attempt survives a retried removal.
     const mine = done({ studentUid: 'intruder', submittedAt: T + 10 });
     await apply(stub, write(reset({ studentUid: 'intruder' }), mine, T + 10));
     await applyAttemptWrite(stub.db as unknown as Db, removal);
@@ -460,7 +457,6 @@ describe('applyAttemptWrite', () => {
     });
     const first = done();
     await apply(stub, write(undefined, first));
-    // The first run copied and deleted the attempts, then failed before the list update.
     const copy = stub.get(`${RESPONSE}/attempts/1`);
     stub.store.set(
       'quiz_sessions/qs1/archived_responses/u1__2/attempts/1',
@@ -493,7 +489,6 @@ describe('applyAttemptWrite', () => {
       copy!
     );
     stub.store.delete(`${RESPONSE}/attempts/1`);
-    // The new student completes their own attempt 1 before the retry.
     const list = stub.get(SCORES)!;
     const mine = { n: 1, at: T + 20, points: 1, max: 2, state: 'scored' };
     stub.store.set(SCORES, {
@@ -572,7 +567,6 @@ describe('blank retakes', () => {
       unresponded: 'abandoned',
     },
   ];
-  // Attempt 1 answered and graded, then a retake left open.
   async function retaken() {
     const stub = seed();
     const first = done({ grading: graded });
@@ -599,7 +593,6 @@ describe('blank retakes', () => {
       autoSubmitted: DELETE,
       unlocked: false,
     });
-    // The sweep didn't count the blank retake, so it costs no slot.
     expect(stub.get(RESPONSE)?.discardedAttempts ?? 0).toBe(0);
     expect(stub.get(`${RESPONSE}/attempts/1`)).toMatchObject({
       closed: DELETE,
@@ -644,7 +637,6 @@ describe('blank retakes', () => {
       tabSwitchWarnings: 3,
       tabExits: exits,
     });
-    // A second blank retake adds to the count instead of handing the slot back.
     const restored = stub.get(RESPONSE) ?? {};
     const restart = reset({ ...restored, status: 'joined', answers: [] });
     await apply(stub, write(restored, restart, T + 200));

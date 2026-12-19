@@ -26,7 +26,6 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-// 1600x900 in 800x600 letterboxes to 800x450, 75px from the top.
 const tiny: GuidedLearningStep = {
   id: 'one',
   xPct: 50,
@@ -35,7 +34,6 @@ const tiny: GuidedLearningStep = {
   interactionType: 'tooltip',
   label: 'Tiny',
   text: 'Press the tiny button',
-  // 2% x 2% of 800x450 → 16x9px around (400, 300).
   region: { shape: 'rect', wPct: 2, hPct: 2 },
 };
 
@@ -113,7 +111,6 @@ describe('P8-6 touch targets', () => {
     renderPlayer(makeSet('structured'), {
       onStepEvent: (e) => events.push(e),
     });
-    // 15px right of centre: outside the 16px-wide region, inside the 44px box.
     fireEvent.click(stage(), { clientX: 415, clientY: 300 });
     expect(events.map((e) => e.type)).toContain('complete');
     expect(screen.getByText('2 / 2')).toBeInTheDocument();

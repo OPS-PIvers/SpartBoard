@@ -1,5 +1,3 @@
-// Server-only record of who ClassLink listed in a teacher's class, so results keep names after a student changes class.
-
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
 import {
@@ -9,19 +7,14 @@ import {
 } from './classlinkShared';
 import { BoundedLruMap } from './utils/boundedLruMap';
 
-/** `classlink_class_members/{teacherUid}__{classId}`: `{ members: { [sourcedId]: lastSeenMs } }`. No client access. */
 export const CLASS_MEMBERS_COLLECTION = 'classlink_class_members';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Only students seen in the class within this window are named after they leave. */
 export const FORMER_MEMBER_WINDOW_MS = 400 * DAY_MS;
-/** Cap on former students looked up per call, most recently seen first. */
 export const MAX_FORMER_MEMBERS = 40;
-/** The whole former-student lookup gives up after this, keeping what it found. */
 export const FORMER_LOOKUP_BUDGET_MS = 6000;
 const LOOKUP_CONCURRENCY = 8;
 const NAME_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-/** Per-instance cache, so reopening results doesn't repeat the lookups. Null means "not a student we can name". */
 const nameCache = new BoundedLruMap<
   string,
   { at: number; student: ClassLinkStudent | null }
@@ -29,7 +22,6 @@ const nameCache = new BoundedLruMap<
 
 export type MemberMap = Record<string, number>;
 
-/** Keyed per teacher, so a teacher is only ever named students they saw in their own class. */
 export function classMembersDocId(teacherUid: string, classId: string): string {
   return `${teacherUid}__${encodeURIComponent(classId)}`;
 }
@@ -43,7 +35,6 @@ function readMembers(raw: unknown): MemberMap {
   return out;
 }
 
-/** Stamps for ids that are new or last seen a day or more ago; null when nothing needs writing. */
 export function nextMembers(
   stored: MemberMap,
   seenIds: readonly string[],
@@ -58,7 +49,6 @@ export function nextMembers(
   return Object.keys(updates).length > 0 ? updates : null;
 }
 
-/** Former members: stored, not enrolled now, seen within the window, newest first and capped. */
 export function formerMemberIds(
   stored: MemberMap,
   currentIds: ReadonlySet<string>,
@@ -91,7 +81,6 @@ export async function loadClassMembers(
   return readMembers(snap.get('members'));
 }
 
-/** Stamps `seenIds` as members of the teacher's class, field by field so concurrent writers never drop an entry. */
 export async function recordClassMembers(
   db: admin.firestore.Firestore,
   teacherUid: string,
@@ -116,7 +105,6 @@ export async function recordClassMembers(
   );
 }
 
-/** Looks each former student up in OneRoster within one time budget; a student ClassLink no longer knows is left out. */
 export async function fetchFormerStudents(
   ids: readonly string[],
   creds: {

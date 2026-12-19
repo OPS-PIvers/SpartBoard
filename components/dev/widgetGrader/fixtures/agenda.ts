@@ -46,7 +46,6 @@ const ENGLISH_COURSE = course('course-eng-9', 'English 9', ENGLISH, {
   title: 'English 9 Daily Agenda',
 });
 
-// The harness has no Course listener, so the stub hands the widget these by fixture name.
 export const AGENDA_FIXTURE_COURSES: Record<FixtureName, Course[]> = {
   empty: [ENGLISH_COURSE],
   typical: [ENGLISH_COURSE],

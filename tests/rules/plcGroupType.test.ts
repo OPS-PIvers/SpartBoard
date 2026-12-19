@@ -1,9 +1,3 @@
-// Rules coverage for My Groups group types on the PLC root doc: typed groups
-// stay readable by members only, and `groupType` / `autoRoster` can no longer
-// be written by a client (plcSettingsV1 does it).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -49,7 +43,6 @@ const leadMember = {
   status: 'active',
 };
 
-/** The doc a teacher writes on create, plus any group fields. */
 const newGroup = (extra: Record<string, unknown> = {}) => ({
   name: 'New group',
   orgId: null,
@@ -94,7 +87,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// PLC create needs district staff: a verified district address with an active member doc.
 const staffDb = (uid: string) =>
   testEnv
     .authenticatedContext(uid, {

@@ -10,11 +10,9 @@ export type StyleDefaultsFooterProps = {
   onReset: () => void;
   t: TranslateFn;
   widget: { id: string; type: string };
-  /** The Settings tab reuses this footer with its own anchors. */
   tab?: 'style' | 'settings';
 };
 
-// Explicit "my default" controls at the foot of the Style tab (D28) and the Settings tab.
 export const StyleDefaultsFooter: React.FC<StyleDefaultsFooterProps> = ({
   state,
   onSave,

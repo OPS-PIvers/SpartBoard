@@ -1,14 +1,3 @@
-/**
- * FolderSelectField — labeled folder chooser for editor modals.
- *
- * Presents the current folder as an inline button. Clicking opens a
- * `FolderPickerPopover` (dialog variant) so the teacher can reassign the
- * item while editing — no need to save, close, open the kebab, and move.
- *
- * Controlled: caller owns the `value` and handles `onChange`. Pairs with
- * `useFolders()` on the manager side to persist.
- */
-
 import React, { useMemo, useRef, useState } from 'react';
 import { Folder as FolderIcon, Inbox, ChevronDown } from 'lucide-react';
 import type { LibraryFolder } from '@/types';
@@ -17,17 +6,12 @@ import { FolderPickerPopover } from './FolderPickerPopover';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface FolderSelectFieldProps {
-  /** All folders for this (user, widget) pair. */
   folders: LibraryFolder[];
-  /** Currently-selected folder id (`null` = root / unfoldered). */
   value: string | null;
   onChange: (folderId: string | null) => void;
-  /** Field label, e.g. "Folder". Defaults to "Folder". */
   label?: string;
-  /** Disables the field and tooltips with `disabledReason`. */
   disabled?: boolean;
   disabledReason?: string;
-  /** `header` drops the visible label for a compact button in an editor header. */
   variant?: 'field' | 'header';
   anchor?: TourAnchorAttrs;
 }

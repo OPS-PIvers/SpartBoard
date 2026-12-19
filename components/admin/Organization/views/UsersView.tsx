@@ -57,26 +57,14 @@ interface Props {
   buildings: BuildingRecord[];
   actorRole: 'super_admin' | 'domain_admin' | 'building_admin';
   actorBuildingIds: string[];
-  /**
-   * `true` when the `getOrgUserActivity` callable reported a partial result —
-   * at least one Firebase Auth `getUsers` batch failed. Some "Never signed in"
-   * rows may actually be active; the banner prompts admins to refresh rather
-   * than act on incomplete data.
-   */
   activityPartial: boolean;
   onUpdate: (id: string, patch: Partial<UserRecord>) => void;
   onBulkUpdate: (ids: string[], patch: Partial<UserRecord>) => void;
-  /** Roster-only: drops the member doc, leaves the account and its data. */
   onRemove: (ids: string[]) => void;
-  /** Full account wipe via the `deleteOrganizationUser` CF. Super admin only. */
   onDeleteAccount: (email: string) => void;
-  /** Super admin View as; absent when the actor can't use it. */
   onViewAs?: (email: string) => void;
-  /** Super admin View as on the Substitute Portal; absent when the actor can't use it. */
   onViewAsSub?: (email: string) => void;
-  /** Sub Presets emails (lowercased): only these rows offer View as sub. */
   viewAsSubEmails?: ReadonlySet<string>;
-  /** The signed-in admin, who can't view as themselves. */
   actorEmail?: string | null;
   onInvite: (
     emails: string[],
@@ -84,15 +72,8 @@ interface Props {
     buildingIds: string[],
     message?: string
   ) => void;
-  // Phase 4: CSV bulk invite. Each row already has its resolved roleId and
-  // buildingIds (from `parseInvitesCsv`). Returns void; the parent surfaces
-  // success/error toasts via its own callback.
   onBulkInvite: (intents: InviteIntent[]) => void;
-  // Resend an existing invite by email. Parent re-invokes the
-  // `createOrganizationInvites` callable with the current role/buildingIds.
   onResendInvite: (user: UserRecord) => void;
-  // Trigger a password reset for a user. Parent calls the
-  // `resetOrganizationUserPassword` callable (Admin SDK).
   onResetPassword: (user: UserRecord) => void;
 }
 
@@ -111,12 +92,6 @@ const STATUS_META: Record<UserStatus, { label: string; description: string }> =
       description: 'Invitation sent; awaiting first sign-in.',
     },
     inactive: {
-      // M1 full sign-in lockout: 'inactive' both removes admin powers (via the
-      // organizationMembersSync CF deleting /admins/{email}) AND blocks the
-      // user from using the app — AuthContext signs an inactive member out and
-      // Firestore rules deny their teacher-data reads/writes (firestore.rules
-      // notDeactivated gate). Reactivation restores access on their next
-      // sign-in.
       label: 'Inactive',
       description: 'Blocks sign-in and revokes all access.',
     },
@@ -169,12 +144,10 @@ export const UsersView: React.FC<Props> = ({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showInvite, setShowInvite] = useState(false);
   const [showImport, setShowImport] = useState(false);
-  // M4 bulk actions: pickers for "Change role" / "Move to building".
   const [showBulkRole, setShowBulkRole] = useState(false);
   const [showBulkBuilding, setShowBulkBuilding] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  // Canonicalize legacy long-form buildingIds (e.g. `orono-high-school`) so scoping/filtering/display match canonical BuildingRecord ids, per lib/buildingUserCounts.ts.
   const canonicalUsers = useMemo(
     () =>
       users.map((u) => ({
@@ -189,10 +162,6 @@ export const UsersView: React.FC<Props> = ({
     [canonicalUsers, editingUserId]
   );
 
-  // Filter changes must clear selection, otherwise bulk actions could fire
-  // against rows the user can no longer see. Per repo convention (see
-  // CLAUDE.md: "Move event-triggered logic into the event handler, not an
-  // effect"), the filter setters are wrapped instead of using useEffect.
   const clearSelection = () => setSelected(new Set());
   const changeSearch = (v: string) => {
     setSearch(v);
@@ -212,26 +181,15 @@ export const UsersView: React.FC<Props> = ({
   };
 
   const isScoped = actorRole === 'building_admin';
-  // In-scope for this actor: row appears, and status is toggleable. Building
-  // admins only ever see their own buildings' members (UI) and the Firestore
-  // rules enforce the same check server-side.
   const isInScope = (u: UserRecord) =>
     !isScoped || u.buildingIds.some((b) => actorBuildingIds.includes(b));
-  // Management actions (role, building assignments, delete, invite) require
-  // domain admin or higher. Building admins can only flip status on members
-  // within their scope; everything else is read-only for them.
   const canManageUsers = actorRole !== 'building_admin';
-  // Wiping a whole account is a heavier action than editing a roster row, so
-  // it stops at super admin even though domain admins can manage users.
   const isSuperAdmin = actorRole === 'super_admin';
 
-  // Building admins should only see (and be able to assign into) the
-  // buildings they actually manage. Everyone else sees the whole org list.
   const visibleBuildings = useMemo(
     () =>
       isScoped
         ? buildings.filter((b) =>
-            // Canonicalize b.id: actorBuildingIds is already canonical, so a legacy stored id would never match raw.
             actorBuildingIds.includes(canonicalBuildingId(b.id))
           )
         : buildings,
@@ -633,13 +591,6 @@ export const UsersView: React.FC<Props> = ({
   );
 };
 
-// ---------- Bulk "Change role" modal (M4) ----------
-
-/**
- * Single-select role picker for the bulk "Change role" action. Reuses the
- * roles list + PopoverOption-style rows inside a LocalModal. Applies the picked
- * role to every selected user via `onBulkUpdate(ids, { role })` in the parent.
- */
 const BulkRoleModal: React.FC<{
   isOpen: boolean;
   count: number;
@@ -649,8 +600,6 @@ const BulkRoleModal: React.FC<{
 }> = ({ isOpen, count, roles, onClose, onApply }) => {
   const [role, setRole] = useState<string>('');
 
-  // Reset the picked role each time the modal opens. Per CLAUDE.md, adjust
-  // state during render rather than reaching for useEffect.
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -726,14 +675,6 @@ const BulkRoleModal: React.FC<{
   );
 };
 
-// ---------- Bulk "Move to building" modal (M4) ----------
-
-/**
- * Building picker for the bulk "Move to building" action. DECIDED semantics =
- * REPLACE: the picked buildings overwrite each selected user's current building
- * assignments (not merge). A confirm step spells out the replacement impact
- * before the write fires. Reuses the Checkbox primitive + Confirm dialog.
- */
 const BulkBuildingModal: React.FC<{
   isOpen: boolean;
   count: number;
@@ -744,7 +685,6 @@ const BulkBuildingModal: React.FC<{
   const [picked, setPicked] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
 
-  // Reset picks/confirm state each time the modal opens (adjust-in-render).
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -852,21 +792,15 @@ const BulkBuildingModal: React.FC<{
   );
 };
 
-// ---------- Row ----------
-
 const UserRow: React.FC<{
   user: UserRecord;
   roles: RoleRecord[];
   buildings: BuildingRecord[];
   selected: boolean;
   onToggle: () => void;
-  // Row is within the actor's scope. Status is editable when in scope.
   inScope: boolean;
-  /** Full account deletion is narrower than canManage — super admin only. */
   canDeleteAccount: boolean;
-  // Actor can manage users (role, buildings, delete). False for building_admin.
   canManage: boolean;
-  /** The actor's own row: the rules refuse a non-super admin's own role or status change. */
   isSelfLocked: boolean;
   onUpdate: (patch: Partial<UserRecord>) => void;
   onDelete: () => void;
@@ -893,10 +827,6 @@ const UserRow: React.FC<{
   onResendInvite,
   onResetPassword,
 }) => {
-  // Granular gating: status toggle only needs in-scope; role/buildings/delete
-  // additionally require manage privileges (domain admin or higher).
-  // A building admin (canManage false) can't change a higher tier's status; the rules refuse it.
-  // Building admins may deactivate but not reactivate; the rules refuse it.
   const canEditStatus =
     inScope &&
     !isSelfLocked &&
@@ -1234,8 +1164,6 @@ const UserRow: React.FC<{
   );
 };
 
-// ---------- Invite modal ----------
-
 const InviteModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
@@ -1406,16 +1334,6 @@ const InviteModal: React.FC<{
   );
 };
 
-// ---------- Bulk import modal (Phase 4) ----------
-
-/**
- * CSV-driven bulk invite. Accepts a file upload or pasted CSV text, runs
- * `parseInvitesCsv` against the current org's roles + buildings, and lets
- * the admin preview valid rows + errors before submitting. Unresolved
- * roles/buildings reject their rows with a per-row error (never a silent
- * drop). On submit, the parent calls `createOrganizationInvites` via the
- * `onBulkInvite` prop.
- */
 const BulkImportModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
@@ -1601,11 +1519,6 @@ const BulkImportModal: React.FC<{
   );
 };
 
-// ---------- Edit user modal ----------
-
-// Pre-populated edit form for an existing member. Submits a patch containing
-// only the fields that actually changed; if nothing changed, `onSave` is
-// called with an empty patch and `updateMember` no-ops (see useOrgMembers).
 const EditUserModal: React.FC<{
   isOpen: boolean;
   existing: UserRecord | null;
@@ -1625,8 +1538,6 @@ const EditUserModal: React.FC<{
   );
   const positions = learning?.positions ?? [];
 
-  // Sync form state when a different user is selected. Per CLAUDE.md, we
-  // reset state during render rather than reaching for useEffect.
   const [lastId, setLastId] = useState<string | null>(null);
   if (existing && existing.id !== lastId) {
     setLastId(existing.id);

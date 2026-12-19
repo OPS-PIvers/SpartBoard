@@ -14,13 +14,11 @@ const ORDINALS = [
   'Tenth',
 ];
 
-/** "First attempt", "Second attempt", then "Attempt 11" past ten. */
 export const attemptLabel = (n: number): string =>
   n >= 1 && n <= ORDINALS.length
     ? `${ORDINALS[n - 1]} attempt`
     : `Attempt ${n}`;
 
-/** Every assignment monitor's "Delete attempt" row; one side-menu row per attempt, oldest first. */
 export function deleteAttemptMenuItem(
   attempts: number,
   tour: TourAnchorAttrs,

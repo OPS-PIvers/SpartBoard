@@ -12,7 +12,6 @@ import {
   type BankContent,
 } from '@/utils/questionBanks';
 
-/** The picker source a slot was built from, or undefined when it is gone. */
 export const findSlotSource = (
   sources: readonly BankSource[] | undefined,
   slot: QuizBankSlot
@@ -21,7 +20,6 @@ export const findSlotSource = (
   return sources?.find((s) => s.key === key);
 };
 
-/** Metadata-only eligible count: exact for an unfiltered slot, unknown otherwise. */
 export const slotEligibleFromSource = (
   source: BankSource | undefined,
   slot: QuizBankSlot
@@ -39,7 +37,6 @@ export interface BankTagCount {
   count: number;
 }
 
-/** Every tag carried by a bank's questions (bank tags inherited), with eligible counts. */
 export function bankTagCounts(
   bank: Pick<BankContent, 'questions' | 'targets'>
 ): BankTagCount[] {
@@ -56,7 +53,6 @@ export function bankTagCounts(
   );
 }
 
-/** Stimuli referenced by at least one of the questions. */
 export const referencedStimuli = (
   questions: readonly QuizQuestion[],
   stimuli: readonly QuizStimulus[]

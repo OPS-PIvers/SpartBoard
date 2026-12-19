@@ -1,4 +1,3 @@
-// A student's accommodations on Student supports, a step at a time in the assign stepper.
 import React from 'react';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { Check } from 'lucide-react';
@@ -20,9 +19,7 @@ import { Spinner } from '@/components/common/Spinner';
 export interface AccommodationsDialogProps {
   studentSourcedId: string;
   studentName: string;
-  /** Class id to its display name, for this student's Classes. */
   classNames: Record<string, string>;
-  /** The Class to open on. */
   initialScope?: string;
   readAloudAvailable: boolean;
   speechToTextAvailable: boolean;
@@ -41,7 +38,6 @@ const SECTIONS: Array<{
   { id: 'acc-focus', section: 'Focus' },
 ];
 
-/** Edits the same shared set as Caseload and Edit Class, through the same calls. */
 export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
   studentSourcedId,
   studentName,

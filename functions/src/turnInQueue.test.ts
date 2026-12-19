@@ -53,7 +53,6 @@ interface Store {
   versions: Map<string, number>;
   updates: Array<[string, Doc]>;
   deletes: string[];
-  /** Runs inside each transaction, before its reads. */
   onTx?: () => void;
   failTx?: boolean;
 }
@@ -200,7 +199,6 @@ const turnedIn = () =>
   store.updates
     .map(([p]) => p.split('/').pop())
     .sort((a, b) => String(a).localeCompare(String(b)));
-// Typed loosely: the stub covers only what the module calls.
 const run = (key = 'p1', closedAt = CLOSED_AT, now = NOW) =>
   turnInClosedVideoClass(db as never, 's1', key, closedAt, now, closedAt);
 

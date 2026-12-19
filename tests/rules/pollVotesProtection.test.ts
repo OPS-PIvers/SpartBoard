@@ -1,19 +1,3 @@
-// Firestore security-rules tests for public-poll voting
-// (poll_sessions/{sessionId}/votes/{questionIndex}_{participantUid}).
-//
-// Contract under test:
-//   - Session doc: any authed user reads; only district staff whose uid
-//     prefixes the sessionId (or an admin) creates/updates; no client delete.
-//   - votes/{voteId}: an authed (incl. anonymous) user may create/update ONLY
-//     the doc whose id == `{questionIndex}_{their own uid}`, with exactly
-//     {questionIndex, optionIndex, votedAt}, questionIndex an int in
-//     [0, optionCounts.size()), optionIndex an int in
-//     [0, optionCounts[questionIndex]), and only while the session is active.
-//     Reads are open to any authed user (anonymous tallies, no PII).
-//     Delete (reset) is teacher/admin-only.
-//
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -50,8 +34,6 @@ const TEXT_SESSION_ID = `${TEACHER_UID}_poll-text`;
 const VOTER_UID = 'voter-anon';
 const OTHER_UID = 'voter-other';
 
-// Question 0 has three options, question 1 has two — so a per-question range
-// check is distinguishable from a single global optionCount.
 const OPTION_COUNTS = [3, 2];
 
 const RULES_PATH = fileURLToPath(
@@ -77,7 +59,6 @@ const asTeacher = () =>
     })
     .firestore();
 
-// A different non-anonymous teacher whose uid does NOT prefix the session id.
 const asOtherTeacher = () =>
   testEnv
     .authenticatedContext('teacher-other', {
@@ -131,7 +112,6 @@ beforeEach(async () => {
       startedAt: 1000,
       updatedAt: 1000,
     });
-    // Live, with question 0 locked and question 1 still open.
     await setDoc(doc(db, `poll_sessions/${LOCKED_SESSION_ID}`), {
       id: 'poll-locked',
       teacherUid: TEACHER_UID,
@@ -149,7 +129,6 @@ beforeEach(async () => {
       doc(db, `poll_sessions/${LOCKED_SESSION_ID}/votes/0_${OTHER_UID}`),
       { questionIndex: 0, optionIndex: 0, votedAt: 1000 }
     );
-    // Q0 choice, Q1 word cloud, Q2 open response (locked).
     await setDoc(doc(db, `poll_sessions/${TEXT_SESSION_ID}`), {
       id: 'poll-text',
       teacherUid: TEACHER_UID,
@@ -173,7 +152,6 @@ beforeEach(async () => {
       },
       { merge: true }
     );
-    // Both devices joined every session (resolvePollCodeV1) before this release, so with no voter id.
     for (const session of [
       ACTIVE_SESSION_ID,
       CLOSED_SESSION_ID,
@@ -181,7 +159,6 @@ beforeEach(async () => {
       TEXT_SESSION_ID,
     ]) {
       for (const uid of [VOTER_UID, OTHER_UID]) {
-        // Voter id equals the uid here so these cases keep their readable ids.
         await setDoc(doc(db, `poll_joins/${session}__${uid}`), {
           sessionId: session,
           uid,
@@ -189,7 +166,6 @@ beforeEach(async () => {
         });
       }
     }
-    // A pre-existing vote so read/delete tests have a target.
     await setDoc(
       doc(db, `poll_sessions/${ACTIVE_SESSION_ID}/votes/0_${OTHER_UID}`),
       { questionIndex: 0, optionIndex: 0, votedAt: 1000 }
@@ -285,7 +261,6 @@ describe('poll votes — create/update', () => {
   });
 
   it('range-checks optionIndex against THIS question’s option count', async () => {
-    // optionIndex 2 is valid for question 0 (3 options) but not question 1 (2).
     await assertSucceeds(
       setDoc(voteRef(asAnonVoter(), `0_${VOTER_UID}`), {
         questionIndex: 0,
@@ -458,7 +433,6 @@ describe('poll votes — delete (reset)', () => {
   });
 
   it('a voter cannot delete their own vote', async () => {
-    // Delete is teacher/admin-only — participants never delete, even their own.
     await assertFails(deleteDoc(voteRef(asAnonVoter(), `0_${VOTER_UID}`)));
   });
 });
@@ -575,7 +549,6 @@ describe('poll answers — word cloud and open response', () => {
     votedAt: Date.now(),
     answeredAt: serverTimestamp(),
   });
-  // An older phone writes no answeredAt.
   const legacyAnswer = (questionIndex: number, text: string) => ({
     questionIndex,
     text,
@@ -638,7 +611,6 @@ describe('poll answers — word cloud and open response', () => {
       setDoc(ref, { ...answer(1, 'a'), answeredAt: new Date(4e12) })
     );
     await assertSucceeds(setDoc(ref, answer(1, 'a')));
-    // A merge can't carry the first write's time forward either.
     await assertFails(setDoc(ref, { text: 'b' }, { merge: true }));
   });
 

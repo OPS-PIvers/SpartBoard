@@ -1,5 +1,3 @@
-// PLC Home v2 header avatars: one cluster, online members ringed and labeled with their section.
-
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlcMembers, usePlcWhoIsHere } from '@/context/usePlcContext';
@@ -87,7 +85,6 @@ export interface HomeAvatarPerson {
   title: string;
 }
 
-/** Presentational avatar stack; online members get the emerald ring. */
 export const HomeAvatarStack: React.FC<{
   people: HomeAvatarPerson[];
   overflow: number;

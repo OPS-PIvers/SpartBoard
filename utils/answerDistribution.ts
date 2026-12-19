@@ -12,7 +12,6 @@ export interface AnswerDistributionRow {
 
 export interface AnswerDistribution {
   totalAnswered: number;
-  /** Ordered rows: MC/MA use the option list, others group normalized answers. */
   rows: AnswerDistributionRow[];
 }
 
@@ -21,7 +20,6 @@ type DistributionQuestion = Pick<
   'type' | 'correctAnswer' | 'incorrectAnswers'
 >;
 
-/** Bar rows for a set of submitted answer strings, one per student. */
 export function distributionFromAnswers<Q extends DistributionQuestion>(
   question: Q,
   answers: readonly string[],
@@ -38,7 +36,6 @@ export function distributionFromAnswers<Q extends DistributionQuestion>(
   };
 }
 
-/** Bar rows for one question across responses; a response without an answer, or a paper answer not read yet, is not counted. */
 export function buildDistribution<
   Q extends DistributionQuestion & { id: string },
   R extends {
@@ -55,7 +52,6 @@ export function buildDistribution<
   question: Q,
   responses: readonly R[],
   gradeAnswer: (q: Q, answer: string) => { isCorrect: boolean },
-  /** Grades each student's answer on its own (random numbers); a row is right when any of its students was. */
   gradeForResponse?: (response: R, answer: string) => boolean
 ): AnswerDistribution {
   const answers: string[] = [];
@@ -63,7 +59,6 @@ export function buildDistribution<
   for (const r of responses) {
     const ans = r.answers.find((a) => a.questionId === question.id);
     if (!ans) continue;
-    // A paper answer not read yet has no text to count.
     const state = gradingPaperTranscript(question, r, ans);
     if (state === 'pending' || state === 'image') continue;
     answers.push(ans.answer);

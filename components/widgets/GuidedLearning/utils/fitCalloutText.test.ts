@@ -9,7 +9,6 @@ import {
   stepUsesCalloutBox,
 } from './calloutStyle';
 
-// A card whose height grows linearly with its body size, like wrapped text.
 const linear =
   (perPx: number, padding = 0) =>
   (px: number) =>
@@ -91,7 +90,6 @@ describe('callout box helpers', () => {
   });
 
   it('maps image-% to container px and keeps the box on the stage', () => {
-    // Image fills 800x400 exactly.
     const toPx = (p: { xPct: number; yPct: number }) => ({
       x: p.xPct * 8,
       y: p.yPct * 4,

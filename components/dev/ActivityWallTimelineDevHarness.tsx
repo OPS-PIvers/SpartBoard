@@ -1,9 +1,3 @@
-/**
- * ActivityWallTimelineDevHarness — DEV-only fixtures for the Activity Wall timeline,
- * old list next to the dated axis at several sizes. Mounted at /activity-wall-timeline-dev.
- * `?view=editor` shows the groups and time periods lists; `?view=composer` shows the post composer (`&groups=1` adds the group picker); `?view=groups` shows group lanes and hidden dates; `?view=student` shows the student page with a long prompt (`&composer=1` opens the composer); `?posts=60` pads the wall for load checks.
- */
-
 import React from 'react';
 import type { ActivityWallSubmission } from '@/types';
 import { LayoutRouter } from '@/components/activityWall/render';

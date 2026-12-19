@@ -46,12 +46,9 @@ describe('AssignModal', () => {
       />
     );
     expect(screen.getByText('Test Mini-App')).toBeInTheDocument();
-    // No mode selector
     expect(screen.queryByText('Session Mode')).not.toBeInTheDocument();
     expect(screen.queryByText('Teacher-paced')).not.toBeInTheDocument();
-    // No assignment name input when not provided
     expect(screen.queryByLabelText('Assignment Name')).not.toBeInTheDocument();
-    // Assign button exists
     expect(screen.getByRole('button', { name: /assign/i })).toBeInTheDocument();
   });
 
@@ -136,8 +133,6 @@ describe('AssignModal', () => {
       />
     );
     const assignButtons = screen.getAllByRole('button', { name: /assign/i });
-    // Grab the footer "Assign" button (not a header Cancel/Assign label),
-    // there is exactly one named "Assign".
     const confirm = assignButtons.find(
       (b) => b.textContent?.trim() === 'Assign'
     );

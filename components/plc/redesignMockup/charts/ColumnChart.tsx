@@ -1,5 +1,3 @@
-// Vertical columns over categories (score histogram, participation), one y axis, per-mark hover.
-
 import React from 'react';
 import {
   AXIS,
@@ -20,7 +18,6 @@ export interface Column {
   bg: string;
   tip: TipContent;
   ariaLabel: string;
-  /** Direct label above the column. */
   label?: string;
 }
 

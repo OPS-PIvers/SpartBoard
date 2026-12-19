@@ -1,4 +1,3 @@
-// Dev-only Sample data: mock ClassLink classes, student work on real assignments, Gradebook marks and targets.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
@@ -54,8 +53,6 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   'activity-wall': 'activity_wall_sessions',
 };
 
-// ── Deterministic randomness, so a rerun rewrites the same data ──────────
-
 function hashSeed(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
@@ -81,7 +78,6 @@ function rng(key: string): Rand {
 const sleep = (ms: number): Promise<void> =>
   new Promise((r) => setTimeout(r, ms));
 
-// Central time, so due dates land at 11:59 pm for the teacher.
 function endOfDay(now: number, offsetDays: number): number {
   const d = new Date(now + offsetDays * DAY - 5 * 3_600_000);
   d.setUTCHours(23, 59, 0, 0);
@@ -91,15 +87,11 @@ function endOfDay(now: number, offsetDays: number): number {
 const ymd = (ms: number): string =>
   new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10);
 
-/** Same formula as computeTestStudentUid in classlinkShared.ts. */
 export const demoStudentUid = (secret: string, email: string): string =>
   createHmac('sha256', secret)
     .update(`sid:test:${email.toLowerCase()}`)
     .digest('hex');
 
-// ── Content builders ─────────────────────────────────────────────────────
-
-/** A sample question in the library item's own shape; ids are stable so the server key matches the session. */
 export interface SampleQuestion {
   id: string;
   type: 'MC' | 'free-response';
@@ -113,7 +105,6 @@ export interface SampleQuestion {
 
 export function sampleQuestions(a: DemoAssignment): SampleQuestion[] {
   const all = a.questions ?? [];
-  // A flashcard's wrong choices are three other cards' definitions.
   const others = (i: number): string[] =>
     [1, 2, 3].map((k) => all[(i + k) % all.length][1]);
   const qs: SampleQuestion[] = all.map(([text, correct, wrong, target], i) => ({
@@ -150,7 +141,6 @@ const fillKey = (a: DemoAssignment): FillKeyQuestion[] =>
     target: q.targets[0]?.code,
   }));
 
-/** Library items the client saves and assigns through the real Quiz and Video Activity code. */
 export interface SampleItem {
   key: string;
   kind: FillKind;
@@ -158,11 +148,8 @@ export interface SampleItem {
   questions: SampleQuestion[];
   attemptLimit: number;
   dueAt: number;
-  /** Scheduled only: when it opens. */
   openAt?: number;
-  /** Live sample that gets modifications for a few students. */
   modifications?: boolean;
-  /** Video Activity only. */
   youtubeUrl?: string;
 }
 
@@ -184,7 +171,6 @@ function sampleDates(
   now: number
 ): { dueAt: number; openAt: number; createdAt: number } {
   const dueAt = endOfDay(now, a.due);
-  // Scheduled samples open at 8 am on their day.
   const openAt =
     a.live === 'scheduled'
       ? endOfDay(now, (a.opens ?? 1) - 1) + 8 * 3_600_000 + 60_000
@@ -214,14 +200,11 @@ export function sampleItems(now: number): SampleItem[] {
   });
 }
 
-// ── Guided Learning demo sessions (one per class, Gradebook and Analysis only) ──
-
 interface Student {
   uid: string;
   email: string;
 }
 
-/** One assignment's work in one class, for picking which students get marks. */
 interface ClassWork {
   a: DemoAssignment;
   sid: string;
@@ -246,7 +229,6 @@ function pickStudent(
   }
   return null;
 }
-// ── Writes ───────────────────────────────────────────────────────────────
 
 class Writer {
   private batch: admin.firestore.WriteBatch;
@@ -291,13 +273,10 @@ export interface DemoClassInfo {
   slug: string;
   title: string;
   students: { firstName: string; lastName: string; email: string }[];
-  /** Student teams by member email. */
   teams: { name: string; emails: string[] }[];
-  /** Standing accommodations by student email. */
   accommodations: Record<string, DemoAccommodation>;
 }
 
-/** What one sample library item became: the saved item and its assignment. */
 export interface CreatedItem {
   key: string;
   kind: FillKind;
@@ -326,17 +305,14 @@ const LIBRARY_COLLECTION: Record<FillKind, string> = {
   'activity-wall': 'activity_wall_activities',
 };
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
-/** Kinds whose library item is a Drive file. */
 const DRIVE_KINDS: ReadonlySet<string> = new Set([
   'quiz',
   'video-activity',
   'guided-learning',
 ]);
 
-/** One Add run at a time per teacher; a run that died frees the lock after this long. */
 export const RUN_LOCK_MS = 15 * 60_000;
 
-/** Claims the run lock in the manifest; a second Add while one runs would make every item twice. */
 export async function claimRunLock(
   db: Firestore,
   uid: string,
@@ -354,7 +330,6 @@ export async function claimRunLock(
   });
 }
 
-/** Frees the run lock when Add finishes or fails. */
 export async function releaseRunLock(
   db: Firestore,
   uid: string
@@ -367,7 +342,6 @@ export async function releaseRunLock(
     );
 }
 
-/** Adds one item to the manifest as soon as it exists, so a run that fails later never makes it twice. */
 export async function recordCreatedItem(
   db: Firestore,
   uid: string,
@@ -396,12 +370,9 @@ async function readManifest(
 export interface PrepareResult {
   classes: DemoClassInfo[];
   items: SampleItem[];
-  /** Sample items already saved and assigned whose session still exists. */
   existing: CreatedItem[];
 }
 
-/** Test classes and flag rows; returns what the client needs to import the classes and make the items. */
-/** Older sample data made one Quiz and Video Activity session per class; those give way to the real assignments. */
 async function dropPerClassSessions(db: Firestore, uid: string): Promise<void> {
   const w = new Writer(db);
   for (const cls of CLASSES)
@@ -439,7 +410,6 @@ async function dropPerClassSessions(db: Firestore, uid: string): Promise<void> {
   await w.flush();
 }
 
-/** Deletes a sample session whose library item is gone, with its assignment record and gradebook rows. */
 async function dropOrphanSession(
   db: Firestore,
   uid: string,
@@ -541,15 +511,11 @@ export interface SeedResult {
   assignments: number;
   submissions: number;
   marks: number;
-  /** Past sample runs the client ends through the real End. */
   end: { kind: FillKind; sessionId: string }[];
-  /** Live quizzes the client pauses for everyone. */
   pause: string[];
-  /** Students the client pauses on a live quiz, by session. */
   studentPauses: { sessionId: string; keys: string[] }[];
 }
 
-/** Backdates the real sample assignments, fills in student work and builds the Gradebook around it. */
 export async function seedGradebookDemo(
   db: Firestore,
   uid: string,
@@ -700,7 +666,6 @@ export async function seedGradebookDemo(
 
   const work: ClassWork[] = [];
 
-  // Real assignments: backdate, publish past scores, fill work.
   const result: SeedResult = {
     assignments: 0,
     submissions: 0,
@@ -721,7 +686,6 @@ export async function seedGradebookDemo(
     const publishedAt =
       a.unpublished || !past ? null : Math.min(now - 3_600_000, dueAt + DAY);
     await sessionRef.update({
-      // Scheduled samples keep the window the assign wrote; the rest only look older.
       createdAt,
       ...(item.kind === 'quiz' && a.live !== 'scheduled'
         ? { startedAt: openAt }
@@ -731,7 +695,6 @@ export async function seedGradebookDemo(
     });
     for (const ref of await assignmentRefs(db, uid, item.kind, item.sessionId))
       await backdateIfExists(ref, createdAt);
-    // The library item predates its backdated assignment, or the row reads "Edited since assigned".
     await backdateIfExists(
       db.doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`),
       createdAt
@@ -765,7 +728,6 @@ export async function seedGradebookDemo(
       });
     }
     const ended = session.status === 'ended' || session.status === 'inactive';
-    // Guided Learning has no End; a past due date closes it.
     if (past && !ended && item.kind !== 'guided-learning')
       result.end.push({ kind: item.kind, sessionId: item.sessionId });
     if (a.live === 'paused' && session.status !== 'paused')
@@ -863,7 +825,6 @@ export async function seedGradebookDemo(
   return result;
 }
 
-/** After the client's End and Pause: backdate End, add retakes and build Gradebook rows. */
 export async function finishGradebookDemo(
   db: Firestore,
   uid: string,
@@ -895,7 +856,6 @@ export async function finishGradebookDemo(
   };
   await rebuild(sessions);
 
-  // Weaker first attempts on a retake-enabled quiz try again and do better.
   let retakes = 0;
   for (const sid of retakeSids) {
     const item = items.find((x) => x.sessionId === sid);
@@ -946,7 +906,6 @@ export async function finishGradebookDemo(
   return { rowsBuilt, retakes };
 }
 
-/** A Check's cards as multiple choice, answered the way the player shows them; Study sets get no work. */
 async function flashcardKey(
   db: Firestore,
   sessionId: string
@@ -979,7 +938,6 @@ async function flashcardKey(
   }));
 }
 
-/** Backdates a doc only if it still exists; a merge set on a deleted item left a title-less stub that crashed the library. */
 export async function backdateIfExists(
   ref: DocRef,
   createdAt: number
@@ -995,7 +953,6 @@ export async function backdateIfExists(
   }
 }
 
-/** A kind's assignment rows for a session; a wall's rows have their own ids and name the session. */
 async function assignmentRefs(
   db: Firestore,
   uid: string,
@@ -1008,7 +965,6 @@ async function assignmentRefs(
   return snap.docs.map((d) => d.ref);
 }
 
-/** Mini App work is keyed by the student's per-assignment pseudonym, as `submitMiniAppResultV1` keys it. */
 const studentDocIds = (
   kind: FillKind,
   secret: string
@@ -1022,7 +978,6 @@ const studentDocIds = (
       ? { docIdFor: (uid) => `${PREFIX}${uid.slice(0, 40)}` }
       : {};
 
-/** A wrong answer in each manifest type's own format, since an app's choices live in its HTML. */
 const miniAppWrong = (type: unknown, correct: unknown): string[] => {
   if (type === 'tf') return [String(correct) === 'true' ? 'false' : 'true'];
   if (type === 'numeric' && typeof correct === 'number')
@@ -1030,7 +985,6 @@ const miniAppWrong = (type: unknown, correct: unknown): string[] => {
   return ['not sure'];
 };
 
-/** A results app's graded questions from its manifest and the session's copy of the key. */
 async function miniAppKey(
   db: Firestore,
   sessionId: string
@@ -1057,7 +1011,6 @@ async function miniAppKey(
       q.type === 'short' && Array.isArray(k.accepted)
         ? (k.accepted as unknown[])[0]
         : k.correct;
-    // Multi and order keys are lists; the app reports them as lists, which the fill can't build.
     if (
       typeof correct !== 'string' &&
       typeof correct !== 'number' &&
@@ -1076,7 +1029,6 @@ async function miniAppKey(
   });
 }
 
-/** Fills mock student work on one of the caller's own assignments that targets the sample classes. */
 export async function fillAssignment(
   db: Firestore,
   uid: string,
@@ -1095,7 +1047,6 @@ export async function fillAssignment(
     key = Array.isArray(raw) ? (raw as FillKeyQuestion[]) : [];
   }
   if (!key && input.kind === 'guided-learning') {
-    // The answer keys ride the teacher's own assignment doc; multiple choice steps only.
     const raw: unknown = (
       await db
         .doc(`users/${uid}/guided_learning_assignments/${input.sessionId}`)
@@ -1136,7 +1087,6 @@ export async function fillAssignment(
     ];
   }
   if (!key && input.kind === 'writing') {
-    // One written piece, worth what the session's grading is worth.
     const grading: unknown = (
       await db.collection(COLLECTION.writing).doc(input.sessionId).get()
     ).get('grading');
@@ -1181,7 +1131,6 @@ export async function fillAssignment(
   }
 }
 
-/** Deletes everything the seed wrote; returns what the client deletes through the real library code. */
 export async function removeGradebookDemo(
   db: Firestore,
   uid: string,
@@ -1206,7 +1155,6 @@ export async function removeGradebookDemo(
 
   const items = await readManifest(db, uid);
   const sids: string[] = [];
-  // Items a lost or doubled run made are not in the manifest; their assignment docs still name them.
   const library = new Map(items.map((i) => [i.libraryId, i]));
   for (const [kind, coll] of Object.entries(COLLECTION)) {
     const snap = await db
@@ -1227,7 +1175,6 @@ export async function removeGradebookDemo(
             a.activityDriveFileId ??
             a.setDriveFileId ??
             '';
-          // Only Quiz, Video Activity and Guided Learning items are Drive files.
           if (
             typeof libraryId === 'string' &&
             typeof driveFileId === 'string' &&
@@ -1300,7 +1247,6 @@ export async function removeGradebookDemo(
       { merge: true }
     );
 
-  // Delete triggers can rewrite a row or projection moments later; sweep once more.
   await sleep(sweepDelayMs);
   await sweep();
   return {
@@ -1368,7 +1314,6 @@ export const gradebookDemoV1 = onCall(
   },
   async (request) => {
     await assertViewAsAllowed(request);
-    // Never in prod: every write below lands in whatever project runs this.
     if (currentProjectId() !== DEV_PROJECT_ID) {
       throw new HttpsError(
         'failed-precondition',

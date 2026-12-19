@@ -37,7 +37,6 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
   </div>
 );
 
-/** Status, progress, last activity and score for one student on one piece of work. */
 export const CaseloadStudentSummary: React.FC<{
   row: Omit<CaseloadWorkRow, 'response'> &
     Partial<Pick<CaseloadNowRow, 'handRaised' | 'waitingForStart' | 'paused'>>;
@@ -132,7 +131,6 @@ const ItemState: React.FC<{ item: CaseloadDetailItem; kind: CaseloadKind }> = ({
   );
 };
 
-/** Each card, slide or video question, with where this student is on it. */
 export const CaseloadStudentItems: React.FC<{
   items: CaseloadDetailItem[];
   kind: CaseloadKind;

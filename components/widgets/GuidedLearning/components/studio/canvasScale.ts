@@ -1,13 +1,10 @@
 import type { StageGeometry } from '../../types/stage';
 
 export interface CanvasScale {
-  /** Screen px per image-%, per axis. */
   pxPerPct: { x: number; y: number };
-  /** Screen px per stage container px (device frame scale × canvas zoom). */
   screenPerPx: number;
 }
 
-/** Screen-space scale of the stage from the frame scale and canvas zoom; pan-zoom is already in the geometry. */
 export function screenScale(
   g: StageGeometry,
   screenPerPx: number
@@ -23,7 +20,6 @@ export function screenScale(
   };
 }
 
-/** The rendered callout box of a step inside `root`. */
 export function findCallout(
   root: Element | null | undefined,
   stepId: string

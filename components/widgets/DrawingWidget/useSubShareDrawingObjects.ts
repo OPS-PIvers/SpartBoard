@@ -3,7 +3,6 @@ import { useShareContent } from '@/hooks/useShareContent';
 import type { DrawableObject, SubShareDrawingPayload } from '@/types';
 
 export interface SubShareDrawingObjects {
-  /** False everywhere but `/subs`, where the caller must use these instead. */
   active: boolean;
   objects: DrawableObject[];
   loading: boolean;
@@ -16,14 +15,6 @@ export interface SubShareDrawingObjects {
 const EMPTY: DrawableObject[] = [];
 const NO_PAGES: ReadonlyMap<string, DrawableObject[]> = new Map();
 
-/**
- * A Drawing's strokes inside a sub share: the teacher's, bundled at share
- * time, plus whatever the sub draws on top, which stays in memory.
- *
- * The sub is a different signed-in user, so the ordinary path reads an empty
- * canvas from their own account and writes their strokes there, where they
- * outlive the share and survive Reset. Both halves are wrong for a sub.
- */
 export function useSubShareDrawingObjects(
   widgetId: string,
   pageId: string | null | undefined
@@ -31,8 +22,6 @@ export function useSubShareDrawingObjects(
   const bundled = useShareContent<SubShareDrawingPayload>('drawing', widgetId);
   const active = bundled.status !== 'off';
 
-  // Every page the sub has visited, because nothing here is persisted: one
-  // slot would lose their strokes the moment they flipped a page and back.
   const seed = `${widgetId}::${bundled.status}`;
   const key = pageId ?? '';
   const [local, setLocal] = useState<{

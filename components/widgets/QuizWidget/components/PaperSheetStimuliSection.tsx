@@ -1,12 +1,3 @@
-/**
- * "Add to the response sheet" — the only place paper sheet stimuli are authored
- * (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md D18). Collapsed until the teacher
- * opens it, so a teacher who never wants one never sees it.
- *
- * Presentational: the parent owns the list and the resolved image sources, so
- * the same sources back the preview here and the print itself.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useLayoutEffect, useRef, useState } from 'react';
@@ -44,7 +35,6 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 
-/** The five templates D9 specifies, with a starting point for each. */
 const TEMPLATE_CHOICES: readonly PaperSheetTemplate[] = [
   {
     kind: 'coordinate-grid',
@@ -94,25 +84,17 @@ const numberField = (
 export interface PaperSheetStimuliSectionProps {
   stimuli: PaperSheetStimulus[];
   onChange: (next: PaperSheetStimulus[]) => void;
-  /** Image stimuli already on the quiz, offered as "From this quiz" (D8). */
   quizImageStimuli: QuizStimulus[];
-  /** Pages the sheet will have once these stimuli force a single column. */
   pageCount: number;
-  /** Resolved `<img>` sources by stimulus id; drives the preview. */
   imageSrc: Record<string, string>;
-  /** Stimuli whose image could not be fetched. */
   failed: PaperSheetStimulus[];
-  /** Images a PLC teammate cannot open yet (D6); empty outside a PLC. */
   unshared?: PaperSheetStimulus[];
-  /** Upload a picked file and return the stimulus it became, or null. */
   onUploadFile: (file: File) => Promise<PaperSheetStimulus | null>;
   busy: boolean;
   disabled?: boolean;
-  /** Body only, always open: a switch above it shows or hides it. */
   bare?: boolean;
 }
 
-/** The parameters D9 gives each template, edited in place on its row. */
 function templateFields(
   template: PaperSheetTemplate,
   onChange: (next: PaperSheetTemplate) => void
@@ -135,7 +117,6 @@ function templateFields(
                 onChange({
                   ...template,
                   quadrants,
-                  // One quadrant starts at the origin, whatever was typed.
                   min: quadrants === 1 ? 0 : Math.min(template.min, 0),
                 });
               }}
@@ -205,7 +186,6 @@ function templateFields(
 const pct = (value: number, total: number): string =>
   `${((value / total) * 100).toFixed(3)}%`;
 
-/** Page 1 as the copier will produce it, at thumbnail scale. */
 const SheetPreview: React.FC<{
   stimuli: PaperSheetStimulus[];
   imageSrc: Record<string, string>;
@@ -303,7 +283,6 @@ export const PaperSheetStimuliSection: React.FC<
   const add = (stimulus: PaperSheetStimulus | null) => {
     if (stimulus) onChange([...stimuli, stimulus]);
   };
-  // The picker hands back a key; the uploaded stimulus waits here until it is added.
   const stimuliRef = useRef(stimuli);
   const pendingRef = useRef(new Map<string, PaperSheetStimulus>());
   useLayoutEffect(() => {

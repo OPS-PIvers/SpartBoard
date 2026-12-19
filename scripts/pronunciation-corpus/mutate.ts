@@ -1,4 +1,3 @@
-// Mutated references (§8, after Kanters et al.): a native clip judged against a reference with one token changed.
 import type { SpeakLanguage } from '@/types';
 import {
   PRONUNCIATION_GROUPS,
@@ -6,7 +5,6 @@ import {
   type PronunciationPair,
 } from '@/config/pronunciationGroups';
 
-/** High-functional-load swaps, applied in both directions; none is a learner near-miss the groups forgive. */
 export const HIGH_LOAD_SWAPS: ReadonlyArray<readonly [string, string]> = [
   ['l', 'n'],
   ['s', 'ʃ'],
@@ -19,11 +17,8 @@ export const HIGH_LOAD_SWAPS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 export interface Mutation {
-  /** 0-based index into the reference tokens. */
   position: number;
-  /** The token the native speaker said (the original reference token). */
   spoken: string;
-  /** The token the mutated reference expects instead. */
   target: string;
   kind: 'high-load' | 'group';
   groupId?: string;
@@ -43,7 +38,6 @@ const matches = (
   pair.spoken === spoken &&
   applies(pair, position, last);
 
-/** Every one-token change of `tokens` the gate checks, in position order. */
 export function generateMutations(
   tokens: readonly string[],
   language: SpeakLanguage
@@ -53,7 +47,6 @@ export function generateMutations(
   const tolerance = RECOGNIZER_TOLERANCE[language];
   const out: Mutation[] = [];
   tokens.forEach((spoken, position) => {
-    // A group pair "target → spoken": the reference now expects `target` where the speaker said `spoken`.
     for (const group of groups) {
       for (const pair of group.pairs) {
         if (pair.spoken === spoken && applies(pair, position, last)) {

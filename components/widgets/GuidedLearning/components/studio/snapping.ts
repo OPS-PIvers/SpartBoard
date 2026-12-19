@@ -2,7 +2,6 @@ import type { GuidedLearningStep } from '@/types';
 import type { PctBox } from './regionEdits';
 import { stepBox } from './regionEdits';
 
-/** Snap distance in screen px. */
 export const SNAP_PX = 6;
 
 export interface SnapTargets {
@@ -15,7 +14,6 @@ export interface SnapGuides {
   y: number | null;
 }
 
-/** Edges and centres of the other regions on the slide, plus the image centre lines. */
 export function snapTargets(
   steps: GuidedLearningStep[],
   excludeId: string | null
@@ -36,7 +34,6 @@ export function snapTargets(
   return { xs, ys };
 }
 
-/** Smallest correction that brings one of `values` onto a target within `limit`. */
 function nearest(
   values: number[],
   targets: number[],
@@ -57,7 +54,6 @@ function nearest(
   return best;
 }
 
-/** Snaps a moving box's edges and centre; returns the shift to apply and the guides to draw. */
 export function snapMove(
   box: PctBox,
   targets: SnapTargets,
@@ -80,7 +76,6 @@ export function snapMove(
   };
 }
 
-/** Snaps a single dragged point (a resize edge, vertex or draw corner). */
 export function snapPoint(
   p: { xPct: number; yPct: number },
   targets: SnapTargets,
@@ -96,7 +91,6 @@ export function snapPoint(
   };
 }
 
-/** Callout box targets: image edges and centre lines, every hotspot (its own too) and the other boxes. */
 export function calloutSnapTargets(
   steps: GuidedLearningStep[],
   stepId: string

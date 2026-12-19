@@ -1,4 +1,3 @@
-// The Web tours page on seeded tours, for screenshots. Dev builds with auth bypass only.
 import React from 'react';
 import type {
   GuidedLearningSet,

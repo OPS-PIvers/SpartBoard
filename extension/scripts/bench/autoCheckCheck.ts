@@ -1,5 +1,3 @@
-// Runs an author's check through the real extension: it presses the steps it was told to, opens a menu to reach the next one, and stops on the step left to the author.
-// Usage: node scripts/build.ts --bench && node scripts/bench/autoCheckCheck.ts
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +47,6 @@ const ctx = await chromium.launchPersistentContext(
 );
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
 const extId = new URL(sw.url()).host;
-// Every page counts the presses it hears, and whether a person made them.
 await ctx.addInitScript(() => {
   const w = window as unknown as { heard: string[] };
   w.heard = [];

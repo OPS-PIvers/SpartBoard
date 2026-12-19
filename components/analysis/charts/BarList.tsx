@@ -6,27 +6,20 @@ import { bandFor } from './bands';
 export interface BarListRow {
   id: string;
   label: React.ReactNode;
-  /** 0-100 unless `max` says otherwise; null draws an empty track. */
   value: number | null;
-  /** Right-hand text; defaults to the rounded percent. */
   text?: React.ReactNode;
-  /** A second, lighter bar (Compare classes). */
   compare?: number | null;
-  /** Middle column, e.g. the assignments a student is missing. */
   detail?: React.ReactNode;
-  /** Plain-text label for the row's tooltip and accessible name. */
   title?: string;
 }
 
 interface BarListProps {
   rows: BarListRow[];
-  /** Colour each bar by its band and name the band in the tooltip; omit for neutral bars. */
   scale?: ProficiencyScale;
   max?: number;
   compareLabel?: string;
   onSelect?: (id: string) => void;
   empty?: string;
-  /** Label column width; the mockup uses 34% for cards and more for Explore. */
   labelWidth?: string;
 }
 

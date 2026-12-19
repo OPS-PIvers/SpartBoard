@@ -4,7 +4,6 @@ import { SECTION } from '@/components/gradebook/settings/GradebookSettingsEditor
 import { ScaleLevelsEditor } from '@/components/gradebook/settings/ScaleLevelsEditor';
 import type { UndoEntry } from '@/components/gradebook/settings/useUndoToast';
 
-/** D17 organization proficiency scale: 2-6 named, colored levels and their cutoffs. */
 export const DistrictScaleCard: React.FC<{
   title: string;
   scale: ProficiencyScale;

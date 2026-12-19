@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Rules between `// shorthands: off` and `// shorthands: on` are left alone (each call costs evaluation steps).
-// Rewrites firestore.rules to use the signedIn()/incoming()/existing()/authUid()/unchanged()/isX() shorthands.
-// Idempotent. Prove the result with: java -cp <emulator jar> scripts/rulesAst/RulesAst.java equiv <before> <after>
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const TYPES = {
@@ -22,7 +19,9 @@ const SAME = new RegExp(
   'g'
 );
 const IS = new RegExp(
-  PRE + String.raw`incoming\(\)\.(\w+) is (${Object.keys(TYPES).join('|')})\b` + POST,
+  PRE +
+    String.raw`incoming\(\)\.(\w+) is (${Object.keys(TYPES).join('|')})\b` +
+    POST,
   'g'
 );
 const HELPER_LINE =
@@ -37,7 +36,8 @@ const HELPERS = [
   '    function authUid() { return request.auth.uid; }',
   '    function unchanged(k) { return request.resource.data[k] == resource.data[k]; }',
   ...Object.entries(TYPES).map(
-    ([t, n]) => `    function is${n}(k) { return request.resource.data[k] is ${t}; }`
+    ([t, n]) =>
+      `    function is${n}(k) { return request.resource.data[k] is ${t}; }`
   ),
 ];
 
@@ -46,7 +46,8 @@ export function applyShorthands(source) {
   const lines = source.split('\n').map((line) => {
     const marker = line.match(/^\s*\/\/ shorthands: (on|off)\b/);
     if (marker) on = marker[1] === 'on';
-    if (!on || line.trimStart().startsWith('//') || HELPER_LINE.test(line)) return line;
+    if (!on || line.trimStart().startsWith('//') || HELPER_LINE.test(line))
+      return line;
     const at = line.indexOf(' //');
     const split = at >= 0 && !line.slice(at).includes("'");
     let code = split ? line.slice(0, at) : line;

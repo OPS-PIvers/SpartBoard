@@ -9,7 +9,6 @@ import {
 import { WidgetData, DEFAULT_GLOBAL_STYLE } from '@/types';
 import { DEFAULT_THEN_ITEMS } from './constants';
 
-// Mock the mount-stable dashboard store surfaces the widget consumes.
 vi.mock('@/context/dashboardCanvasStore');
 
 describe('NeedDoPutThenWidget', () => {
@@ -33,9 +32,6 @@ describe('NeedDoPutThenWidget', () => {
     config,
   });
 
-  // The Need/Put/Then drawers render via createPortal, anchored to the
-  // nearest `[data-widget-id]` ancestor. Production provides this via
-  // DraggableWindow; tests must provide it explicitly.
   const renderWidget = (widget: WidgetData) =>
     render(
       <div data-widget-id={widget.id}>
@@ -44,8 +40,6 @@ describe('NeedDoPutThenWidget', () => {
     );
 
   it('shows the ScaledEmptyState fallback in an open Need/Put drawer with zero items', () => {
-    // thenItems keeps the widget out of its top-level "nothing configured"
-    // state so the Need/Put drawers (and their TileGrid) actually render.
     const widget = createWidgetData({
       needItems: [],
       putItems: [],
@@ -55,7 +49,6 @@ describe('NeedDoPutThenWidget', () => {
     renderWidget(widget);
 
     const emptyLabels = screen.getAllByText('Flip to add items');
-    // One TileGrid empty state per empty drawer (Need and Put).
     expect(emptyLabels).toHaveLength(2);
   });
 
@@ -71,12 +64,10 @@ describe('NeedDoPutThenWidget', () => {
     renderWidget(widget);
 
     expect(screen.getByText('Pencil')).toBeInTheDocument();
-    // Only the Put drawer is still empty now.
     expect(screen.getAllByText('Flip to add items')).toHaveLength(1);
   });
 
   describe('Do list touch dragging', () => {
-    // DraggableWindow skips touch drags that start inside these.
     const TOUCH_DRAG_BLOCKING =
       '.overflow-y-auto, .overflow-auto, [data-scrollable="true"]';
     const stubHeights = (scrollHeight: number, clientHeight: number) => {

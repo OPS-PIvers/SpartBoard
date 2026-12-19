@@ -58,7 +58,6 @@ const widget = {
   config,
 } as WidgetData;
 
-// jsdom has no layout, so axe's color-contrast rule can only report "incomplete".
 const STRUCTURAL_ONLY = { rules: { 'color-contrast': { enabled: false } } };
 
 const renderDrawer = () =>
@@ -88,7 +87,6 @@ describe('time-tool settings drawer accessibility', () => {
   it('gives every Settings-tab control an accessible name', () => {
     renderDrawer();
     const dialog = screen.getByRole('dialog');
-    // FieldRenderer's disabled-state <fieldset> wrappers carry the group role without being controls.
     const notWrapper = (el: HTMLElement) => el.tagName !== 'FIELDSET';
     for (const role of ['radiogroup', 'spinbutton', 'group']) {
       const all = within(dialog).getAllByRole(role).filter(notWrapper);
@@ -158,7 +156,6 @@ describe('time-tool settings drawer accessibility', () => {
       'timeToolStartSeconds',
       150
     );
-    // 0 minutes first holds 0:00, so the seconds box finishes a sub-minute length.
     fireEvent.change(
       within(group).getByRole('spinbutton', { name: 'Minutes' }),
       {

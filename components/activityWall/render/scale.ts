@@ -1,7 +1,6 @@
 import type { ActivityWallSubmission } from '@/types';
 import type { WallRenderMode } from './types';
 
-/** Font/spacing tokens per render mode: `cqmin` on the widget face, viewport units elsewhere. */
 export interface WallScale {
   title: string;
   body: string;
@@ -50,7 +49,6 @@ const TEACHER_SCALE: WallScale = {
   indent: '12px',
 };
 
-/** Sizing tokens for a render mode. */
 export const wallScale = (mode: WallRenderMode): WallScale =>
   mode === 'widget'
     ? WIDGET_SCALE
@@ -58,7 +56,6 @@ export const wallScale = (mode: WallRenderMode): WallScale =>
       ? GALLERY_SCALE
       : TEACHER_SCALE;
 
-/** Pending posts are teacher-only; the student page already holds only the viewer's own pending posts. */
 export const visibleSubmissions = (
   submissions: ActivityWallSubmission[],
   mode: WallRenderMode
@@ -67,7 +64,6 @@ export const visibleSubmissions = (
     ? submissions
     : submissions.filter((submission) => submission.status !== 'pending');
 
-/** Pinned first, then newest-last by submission time. */
 export const sortForDisplay = (
   submissions: ActivityWallSubmission[]
 ): ActivityWallSubmission[] =>
@@ -76,7 +72,6 @@ export const sortForDisplay = (
     return a.submittedAt - b.submittedAt;
   });
 
-/** Timeline ordering: pinned first, then explicit `order`, then submission time. */
 export const sortForTimeline = (
   submissions: ActivityWallSubmission[]
 ): ActivityWallSubmission[] =>
@@ -87,7 +82,6 @@ export const sortForTimeline = (
     return orderA - orderB;
   });
 
-/** Prepared list for a layout: pending filtered by mode, pinned first. */
 export const prepareSubmissions = (
   submissions: ActivityWallSubmission[],
   mode: WallRenderMode

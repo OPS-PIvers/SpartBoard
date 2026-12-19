@@ -1,4 +1,3 @@
-// A quiz with every question type, a shared passage, a section and a bank draw, for the Export quiz harness.
 import type { QuizData, QuizQuestion } from '@/types';
 
 const q = (

@@ -40,17 +40,14 @@ export const WidgetAnnotateToolbar: React.FC<WidgetAnnotateToolbarProps> = ({
 
   const tourRunning = useTourRunning();
   const fitted = getAnnotateToolbarLayout(availableWidth);
-  // Live tours point at the inline tool anchors, so tools never fold away during one.
   const layout =
     tourRunning && fitted === 'compact' ? 'colors-collapsed' : fitted;
-  // A popover the current layout no longer renders counts as closed.
   const open: OpenPopover =
     (requested === 'colors' && layout !== 'full') ||
     (requested === 'tools' && layout === 'compact')
       ? requested
       : null;
 
-  // Tapped buttons don't take focus on Safari/touch, so catch Escape on window before the widget exits annotate mode.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

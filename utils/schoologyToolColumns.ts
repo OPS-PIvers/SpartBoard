@@ -1,8 +1,3 @@
-/**
- * Client seam for Schoology gradebook columns SpartBoard creates
- * (docs/plans/shipped/SCHOOLOGY_TOOL_COLUMNS.md D8–D9, D12–D13): the callable wrappers,
- * Missing entries for students with no submission, and the push toast.
- */
 import { httpsCallable, type Functions } from 'firebase/functions';
 import {
   collection,
@@ -19,7 +14,6 @@ import { awaitingSkippedNote } from '@/utils/ltiGradePush';
 
 export type ToolColumnKind = 'quiz' | 'va';
 
-/** A score, or Schoology's Missing flag for a student with no submission. */
 export type ToolColumnGradeEntry =
   | { pseudonymUid: string; pointsEarned: number }
   | { pseudonymUid: string; missing: true };
@@ -34,9 +28,7 @@ export interface ToolColumnSectionInfo {
   contextId: string;
   title: string | null;
   hasColumn: boolean;
-  /** A new column, or one Schoology hides because it sits in no category. */
   needsCategory: boolean;
-  /** Null when categories couldn't be read; the push then goes ahead without one. */
   categories: ToolColumnCategory[] | null;
   defaultCategoryId: string | null;
 }
@@ -65,7 +57,6 @@ export interface ToolColumnPushData {
   results: ToolColumnPushResult[];
   pushed: number;
   total: number;
-  /** Final-score pushes only: students left out while a grade is owed. */
   awaiting?: number;
   sections: {
     contextId: string;
@@ -81,21 +72,13 @@ export interface ToolColumnPushRequest {
   kind: ToolColumnKind;
   maxPoints: number;
   grades: ToolColumnGradeEntry[];
-  /** AB-389: the server sends the gradebook final scores and ignores `grades` and `maxPoints`. */
   source?: 'final-scores';
-  /** Final scores only: also send Missing for students flagged Missing. */
   includeMissing?: boolean;
-  /** Final scores only: roster students the client saw with no work, sent as Missing. */
   missingWithoutWork?: string[];
-  /** Final scores only: a Retry resends just these students. */
   onlyUids?: string[];
-  /** Final scores only: limit the push to one class's students, as the gradebook shows them. */
   scopeUids?: string[];
-  /** Only an explicit "Push to Schoology" creates the column. */
   create: boolean;
-  /** Picked category per section id. */
   categories?: Record<string, string>;
-  /** YYYY-MM-DD due date for a new column. */
   dueDate?: string;
 }
 
@@ -134,7 +117,6 @@ export async function pushToolColumn(
   const call = httpsCallable<ToolColumnPushRequest, ToolColumnPushData>(
     functions,
     'ltiPushToolColumnV1',
-    // Past the function's 300s timeout, so a slow push still returns its results.
     { timeout: 310_000 }
   );
   return (await call(req)).data;
@@ -151,7 +133,6 @@ export async function deleteToolColumns(
   return (await call({ sessionId })).data;
 }
 
-/** Students the teacher excused in the Gradebook, who must never be marked Missing. */
 export async function fetchExcusedStudentUids(
   sessionId: string,
   ownerUid: string
@@ -177,7 +158,6 @@ export async function fetchExcusedStudentUids(
   return out;
 }
 
-/** Add a Missing entry for each targeted student with no score, unless excused or a PIN joiner. */
 export function withMissingEntries(
   scored: { pseudonymUid: string; pointsEarned: number }[],
   rosterUids: Iterable<string>,
@@ -202,7 +182,6 @@ export function withMissingEntries(
   return out;
 }
 
-/** Targeted student ref keys for a per-student assignment; null when it targets whole classes. */
 async function fetchTargetedRefKeys(
   kind: ToolColumnKind,
   ownerUid: string,
@@ -223,17 +202,12 @@ async function fetchTargetedRefKeys(
   return new Set((a.targetStudents ?? []).map(studentTargetRefKey));
 }
 
-/**
- * Scores plus Missing for targeted students with no submission (D12). Any lookup
- * failure sends the scores alone, so nobody is marked Missing by mistake.
- */
 export async function buildToolColumnGrades(args: {
   kind: ToolColumnKind;
   ownerUid: string | null | undefined;
   sessionId: string;
   assignmentId: string | null | undefined;
   scored: { pseudonymUid: string; pointsEarned: number }[];
-  /** Every student on the targeted class rosters. */
   rosterUids: Iterable<string>;
   refKeyByUid: ReadonlyMap<string, string>;
   submittedUids: ReadonlySet<string>;
@@ -257,7 +231,6 @@ export async function buildToolColumnGrades(args: {
   }
 }
 
-/** Skip reasons that are expected, not failures to retry. */
 export const TOOL_COLUMN_BENIGN_REASONS: ReadonlySet<string> = new Set([
   'not in Schoology section',
   'pin student',
@@ -275,7 +248,6 @@ const RETRYABLE_REASONS: ReadonlySet<string> = new Set([
   'column being created',
 ]);
 
-/** A timeout, rate limit, server error or failed section; not a refusal that would fail again. */
 function isRetryableFailure(r: ToolColumnPushResult): boolean {
   if (r.isRedirect) return false;
   if (r.reason) return RETRYABLE_REASONS.has(r.reason);
@@ -286,11 +258,9 @@ function isRetryableFailure(r: ToolColumnPushResult): boolean {
 const plural = (n: number, one: string, many: string): string =>
   `${n} ${n === 1 ? one : many}`;
 
-/** D12 toast, e.g. "Pushed 3 grades to Schoology (2 marked Missing). 19 unchanged." */
 export function formatToolColumnPushToast(data: ToolColumnPushData): {
   message: string;
   failed: number;
-  /** Students whose grade hit a passing problem and is worth sending again. */
   retryUids: string[];
 } {
   const ok = data.results.filter((r) => r.ok);
@@ -367,7 +337,6 @@ export function formatToolColumnPushToast(data: ToolColumnPushData): {
   };
 }
 
-/** True when SpartBoard made a Schoology column for this session; read before the session is deleted. */
 export async function sessionHasToolColumn(
   kind: ToolColumnKind,
   sessionId: string
@@ -386,7 +355,6 @@ export async function sessionHasToolColumn(
   }
 }
 
-/** D6: after a delete, ask whether to remove the assignment's Schoology columns too (default keeps them). */
 export async function offerToolColumnRemoval(args: {
   functions: Functions;
   sessionId: string;
@@ -421,7 +389,6 @@ export async function offerToolColumnRemoval(args: {
   }
 }
 
-/** D6 for a bulk delete: asks once for every deleted session that had Schoology columns. */
 export async function offerToolColumnsRemoval(args: {
   functions: Functions;
   sessionIds: readonly string[];

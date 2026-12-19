@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails on a new raw image file input; every image is added through the shared ImagePicker.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX = [
@@ -15,29 +14,22 @@ const FIX = [
 
 const SHARED = 'components/common/imagePicker/';
 
-// Raw image inputs still waiting to move onto the shared picker, per file. Only shrinks.
 const NOT_YET_MIGRATED: Record<string, number> = {
   'components/widgets/DrawingWidget/useImageInsertion.ts': 2,
   'components/widgets/Flashcards/CardImageControls.tsx': 1,
   'components/widgets/QuizWidget/components/useAnswerImagePicker.tsx': 1,
-  // Guided Learning slide media takes images and video; the picker needs a video option first.
   'utils/guidedLearningMedia.ts': 1,
 };
 
-// Inputs that take images but are not image pickers, with the reason.
 const NOT_A_PICKER: Record<string, number> = {
-  // Scans of paper answer sheets and test pages to read, not an image to show.
   'components/widgets/QuizWidget/components/PaperImportModal.tsx': 1,
   'components/widgets/QuizWidget/components/PaperPrintModal.tsx': 1,
   'components/widgets/QuizWidget/components/PaperQuestionTextModal.tsx': 1,
-  // Phone camera capture for the remote.
   'components/remote/controls/RemoteWebcamControl.tsx': 1,
-  // Any-file adds (image, audio, video, PDF) through the shared FileAddSources.
   'components/common/library/assignStepper/SupportsEditor.tsx': 1,
   'components/widgets/QuizWidget/components/StimulusManagerPanel.tsx': 1,
 };
 
-// accept= or accept: with an image type or extension, or a *_ACCEPT constant naming one.
 const RAW_IMAGE_ACCEPT =
   /(\baccept\s*[=:]\s*\{?[^}\n]*['"`][^'"`]*(?:image\/|\.(?:png|jpe?g|gif|webp)\b)|_ACCEPT\s*=\s*['"`][^'"`]*image\/)/g;
 

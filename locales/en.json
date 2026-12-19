@@ -2945,7 +2945,9 @@
       "deleteDigit": "Delete last digit",
       "moreAmounts": "More amounts",
       "scoreMoreAmounts": "{{score}} points. More amounts",
-      "customAmount": "Custom"
+      "customAmount": "Custom",
+      "teamName": "Team name",
+      "renameTeam": "Rename team"
     },
     "sound": {
       "tooLoud": "Too loud",

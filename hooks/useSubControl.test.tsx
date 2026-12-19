@@ -80,8 +80,6 @@ describe('useSubControl', () => {
     expect(callable).not.toHaveBeenCalled();
   });
 
-  // Ending twice would finalize a student's responses twice, bumping their
-  // attempt count for a run they only sat once.
   it('ends once however fast the button is pressed twice', async () => {
     let settle: (value: unknown) => void = () => undefined;
     callable.mockReturnValue(

@@ -53,7 +53,6 @@ describe('QuickAccessModal', () => {
 
   it('clicking an unselected tile calls updateDashboardSettings with the type added', async () => {
     render(<QuickAccessModal isOpen={true} onClose={noop} />);
-    // Click the first widget tile by finding all buttons and selecting the first widget-like button
     const firstTool = TOOLS[0];
     const buttons = screen.getAllByRole('button');
     const firstTile = buttons.find((btn) =>

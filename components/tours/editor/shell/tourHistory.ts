@@ -1,8 +1,6 @@
-/** Edits to the same field this close together undo as one. */
 export const COALESCE_MS = 1000;
 export const HISTORY_LIMIT = 50;
 
-/** An editor's undo stack: earlier drafts, undone drafts, and the last coalescing key. */
 export interface TourHistory<T> {
   past: T[];
   future: T[];
@@ -15,7 +13,6 @@ export const newTourHistory = <T>(): TourHistory<T> => ({
   last: null,
 });
 
-/** Records `prev` as undoable before an edit; a keystroke run on one field stays one entry. */
 export function pushTourEdit<T>(
   h: TourHistory<T>,
   prev: T,
@@ -31,7 +28,6 @@ export function pushTourEdit<T>(
   };
 }
 
-/** Steps back (past) or forward (future) from `current`; null when there is nothing to restore. */
 export function stepTourHistory<T>(
   h: TourHistory<T>,
   from: 'past' | 'future',

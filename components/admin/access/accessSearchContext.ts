@@ -11,7 +11,6 @@ export const AccessSearchContext = createContext<AccessSearchValue | null>(
   null
 );
 
-/** Falls back to local state when a tab renders outside Admin Settings. */
 export const useAccessSearch = (): AccessSearchValue => {
   const shared = useContext(AccessSearchContext);
   const [query, setQuery] = useState('');

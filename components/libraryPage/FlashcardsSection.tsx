@@ -1,4 +1,3 @@
-// Library page > Flashcards: the widget's own set library; a set opens as a page.
 import React, { useMemo, useState } from 'react';
 import type { FlashcardAssignment, FlashcardSet } from '@/types';
 import type { UseFoldersResult } from '@/hooks/useFolders';
@@ -17,7 +16,6 @@ import {
 } from '@/components/flashcards';
 import { useLibraryPageItem } from './useLibraryPageItem';
 
-/** Fixture lists for the dev page. */
 export interface FlashcardsSectionSource {
   sets: FlashcardSet[];
   assignments: FlashcardAssignment[];

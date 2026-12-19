@@ -18,9 +18,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false }),
 }));
 
-// Mock heavy sub-components so the test is hermetic and fast. The toolbar mock
-// exposes the `setMode` callback via buttons so tests can toggle the widget
-// between assign/setup modes and verify the correct empty state renders.
 vi.mock('@/components/widgets/SeatingChart/SeatingChartToolbar', () => ({
   SeatingChartToolbar: ({
     setMode,
@@ -44,8 +41,6 @@ vi.mock('@/components/widgets/SeatingChart/FurnitureItemRenderer', () => ({
     <div data-testid={`furniture-${item.id}`} />
   ),
 }));
-// Class groups default OFF here, so these suites keep asserting the
-// pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
 vi.mock('@/hooks/useRosterGroupsGate', () => ({
   useRosterGroupsGate: () => false,
 }));
@@ -84,7 +79,6 @@ describe('SeatingChartWidget empty states', () => {
     expect(
       within(emptyState).getByText('Switch to "Setup" to arrange furniture.')
     ).toBeInTheDocument();
-    // The setup empty state must NOT be present in non-setup mode.
     expect(
       screen.queryByTestId('seating-chart-empty-setup')
     ).not.toBeInTheDocument();
@@ -98,12 +92,9 @@ describe('SeatingChartWidget empty states', () => {
 
     const emptyState = screen.getByTestId('seating-chart-empty-setup');
     expect(within(emptyState).getByText('No Furniture')).toBeInTheDocument();
-    // i18n subtitle for freeform template comes from
-    // widgets.seatingChart.emptyStateFreeform.
     expect(
       within(emptyState).getByText('Add furniture from the sidebar.')
     ).toBeInTheDocument();
-    // The non-setup empty state must NOT render at the same time.
     expect(
       screen.queryByTestId('seating-chart-empty-assign')
     ).not.toBeInTheDocument();
@@ -115,7 +106,6 @@ describe('SeatingChartWidget empty states', () => {
 
     const emptyState = screen.getByTestId('seating-chart-empty-setup');
     expect(within(emptyState).getByText('No Furniture')).toBeInTheDocument();
-    // Template-flavored subtitle from widgets.seatingChart.emptyStateTemplate.
     expect(
       within(emptyState).getByText('Pick a template and click Apply Layout.')
     ).toBeInTheDocument();
@@ -160,13 +150,9 @@ describe('SeatingChartWidget empty states', () => {
       'Switch to "Setup" to arrange furniture.'
     );
 
-    // Guard against the hand-rolled pattern sneaking back in. The old empty
-    // state put `text-sm` on the title and `text-xs` on the subtitle; the
-    // ScaledEmptyState primitive uses inline cqmin font sizing instead.
     expect(title).not.toHaveClass('text-sm');
     expect(subtitle).not.toHaveClass('text-xs');
 
-    // ScaledEmptyState emits uppercase/tracked title styling.
     expect(title).toHaveClass('uppercase', 'tracking-widest');
   });
 });

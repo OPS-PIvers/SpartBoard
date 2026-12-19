@@ -1,5 +1,3 @@
-// Landing card rows the layout editor lists per type, in the mock's order; one row can cover two cards.
-
 import type { PlcGroupType, TeamCardId } from '@/types';
 
 export const TEAM_CARD_ROWS: Record<

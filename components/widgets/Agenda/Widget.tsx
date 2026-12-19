@@ -96,7 +96,6 @@ const AgendaFace: React.FC<{
 
   const choices = agendaChoices(courses, rosters ?? []);
   const choice = resolveAgendaChoice(config, choices);
-  // Rosters arrive before Courses, so a saved Course pick waits rather than flashing "No agenda yet".
   const waitingForCourse =
     loading && !!config.courseId && choice?.course?.id !== config.courseId;
   useAgendaDeckCheck(picking ? null : (choice?.course ?? null), saveCourse);
@@ -156,7 +155,6 @@ const AgendaFace: React.FC<{
   const aspect = agendaAspect(agenda);
   const openUrl = agenda ? agendaOpenUrl(agenda.fileId) : null;
   const blocked = deckBlocksStudents(course);
-  // Too small for the controls: the slide alone, which is what a tiny agenda is for.
   const slideOnly =
     !!embedUrl && !widget.maximized && (widget.w < 200 || widget.h < 200);
 

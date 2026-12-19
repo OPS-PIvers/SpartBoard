@@ -146,8 +146,6 @@ describe('gradeAnswer — GradeResult.state (M12 3-G)', () => {
   });
 
   it("an untouched rich-text editor ('<p><br></p>') is 'not-attempted'", () => {
-    // A bare .trim() would read the markup as an attempt and block the whole
-    // response from the gradebook push forever.
     expect(gradeAnswer(q({ type: 'free-response' }), '<p><br></p>').state).toBe(
       'not-attempted'
     );
@@ -190,7 +188,6 @@ describe('gradeAnswer — GradeResult.state (M12 3-G)', () => {
       })
     );
     expect(result.state).toBe('awaiting-grade');
-    // The points still persist — a partial save is stored, not discarded.
     expect(result.pointsEarned).toBe(3);
   });
 
@@ -220,8 +217,6 @@ describe('gradeAnswer — GradeResult.state (M12 3-G)', () => {
   });
 });
 
-// The student-facing published-score view has no answer key, so it calls this
-// detector directly rather than gradeAnswer.
 describe('isWrittenAnswerAwaitingGrade', () => {
   it('treats an untouched rich-text editor as not attempted', () => {
     expect(
@@ -295,12 +290,6 @@ describe('isWrittenAnswerAwaitingGrade', () => {
 });
 
 describe('gradeAnswer — Matching partial-credit isCorrect consistency', () => {
-  // Regression for the bug where a student who matched every correct prompt
-  // but also submitted extra wrong pairs received isCorrect:false while
-  // pointsEarned equalled pointsMax.  The partial-credit formula awards
-  // (matched/total)*max — it intentionally does NOT penalise extra pairs —
-  // so isCorrect must be derived from pointsEarned, not from the strict
-  // "no-extra-pairs" predicate that applies to the non-partial path.
   const matchQ = (pts: number): QuizQuestion => ({
     id: 'pm-regression',
     timeLimit: 0,
@@ -313,9 +302,6 @@ describe('gradeAnswer — Matching partial-credit isCorrect consistency', () => 
   });
 
   it('all-correct pairs + extra wrong pair: isCorrect=true and pointsEarned=max', () => {
-    // Previously returned isCorrect:false, pointsEarned:max — a contradictory
-    // state that caused results dashboards to show "incorrect" for a
-    // full-credit submission.
     const result = gradeAnswer(matchQ(2), 'dog:bark|cat:meow|cow:wrong');
     expect(result.isCorrect).toBe(true);
     expect(result.pointsEarned).toBe(2);
@@ -325,7 +311,7 @@ describe('gradeAnswer — Matching partial-credit isCorrect consistency', () => 
   it('partial match (1/2 correct) + extra wrong pair: isCorrect=false, pointsEarned=half', () => {
     const result = gradeAnswer(matchQ(4), 'dog:bark|cat:wrong|cow:extra');
     expect(result.isCorrect).toBe(false);
-    expect(result.pointsEarned).toBeCloseTo(2, 5); // 1/2 * 4
+    expect(result.pointsEarned).toBeCloseTo(2, 5);
   });
 
   it('exact all-correct (no extras): isCorrect=true, pointsEarned=max', () => {
@@ -350,8 +336,6 @@ describe('gradeAnswer — Matching partial-credit isCorrect consistency', () => 
   });
 
   it('0-point question with no correct matches is isCorrect=false (not 0 >= 0)', () => {
-    // isCorrect derives from `matched === total`, not `pointsEarned >= max`,
-    // so a worth-0 question is only correct when every prompt is matched.
     const allWrong = gradeAnswer(matchQ(0), 'dog:wrong|cat:wrong');
     expect(allWrong.isCorrect).toBe(false);
     expect(allWrong.pointsEarned).toBe(0);
@@ -363,12 +347,6 @@ describe('gradeAnswer — Matching partial-credit isCorrect consistency', () => 
 });
 
 describe('gradeAnswer — Matching non-partial strict correctness vs duplicate pairs', () => {
-  // Regression for the bug where `strictCorrect` compared the answer key size
-  // against the RAW submitted pair count (`givenPairs.length`) instead of the
-  // count of unique submitted prompts (`seenLefts.size`). A duplicate pair
-  // inflated `givenPairs.length` past `total`, forcing strictCorrect=false and
-  // awarding 0 points in non-partial mode even though every unique prompt was
-  // answered correctly.
   const strictQ = (pts: number): QuizQuestion => ({
     id: 'sm-regression',
     timeLimit: 0,
@@ -381,8 +359,6 @@ describe('gradeAnswer — Matching non-partial strict correctness vs duplicate p
   });
 
   it('all unique prompts correct but a duplicate pair submitted: isCorrect=true, full credit', () => {
-    // Previously returned isCorrect:false, pointsEarned:0 because
-    // givenPairs.length (3) !== total (2).
     const result = gradeAnswer(strictQ(2), 'dog:bark|cat:meow|dog:bark');
     expect(result.isCorrect).toBe(true);
     expect(result.pointsEarned).toBe(2);
@@ -396,7 +372,6 @@ describe('gradeAnswer — Matching non-partial strict correctness vs duplicate p
   });
 
   it('extra DISTINCT prompt not in the answer key still rejects strict correctness', () => {
-    // seenLefts.size (3) !== total (2) — extra distinct prompts must still fail.
     const result = gradeAnswer(strictQ(2), 'dog:bark|cat:meow|cow:moo');
     expect(result.isCorrect).toBe(false);
     expect(result.pointsEarned).toBe(0);
@@ -578,7 +553,6 @@ describe('gradeAnswer — paper FIB trust and teacher marks', () => {
         { paperTranscript: 'image', paperScanId: 's1' }
       )
     ).toBe('image');
-    // A student-written FIB entry on a hybrid paper response has no scan id.
     expect(
       gradingPaperTranscript(
         fib,

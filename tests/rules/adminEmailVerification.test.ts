@@ -1,13 +1,3 @@
-// Regression for isAdmin(): the /admins/{email} lookup keys off
-// request.auth.token.email, a self-reported claim on this project's Auth
-// (email/password sign-in is also supported — see aiGeneration.ts's
-// isExternalCaller / resolveOrgForUser.ts). Without an email_verified check,
-// anyone who registers an unverified account using a real admin's address
-// inherits full site-admin rules access — no admin_settings write, this
-// collection's own audit log, or ownership of that address required.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -28,9 +18,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Same uid space an attacker could occupy: any self-registered account can
-// claim ADMIN_EMAIL as its token email — only email_verified is out of their
-// control (Google sign-in verifies it; email/password sign-in does not).
 const asUnverifiedImpostor = () =>
   testEnv
     .authenticatedContext('impostor-uid', {
@@ -70,8 +57,6 @@ afterAll(async () => {
 beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    // The real admin's /admins/{email} doc — present regardless of who is
-    // currently holding a token claiming that email address.
     await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {
       addedAt: 1,
     });

@@ -6,7 +6,6 @@ import { writeGenerated } from './helpers/writeGenerated';
 import * as client from '@/utils/import/sendBlockList';
 import * as copy from '@/functions/src/import/shared.gen';
 
-// Order matters: each file only uses names from the files before it.
 const SOURCES = ['utils/import/contract.ts', 'utils/import/sendBlockList.ts'];
 
 const FILE = resolve(process.cwd(), 'functions/src/import/shared.gen.ts');
@@ -18,7 +17,6 @@ const generated = () =>
       readFileSync(resolve(process.cwd(), path), 'utf8').replace(
         /^import[\s\S]*?;\n/gm,
         (chunk) => {
-          // Only whole static imports may be stripped; anything else would silently eat code.
           if (!/^import [^;]* from '[^']+';\n$/.test(chunk))
             throw new Error(`Unexpected import in ${path}: ${chunk}`);
           return '';

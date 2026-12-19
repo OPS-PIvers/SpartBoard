@@ -1,8 +1,5 @@
-/** Native-language label for a BCP-47 tag (e.g. `es` -> `Español`), for override chips. */
-
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 
-/** Curated labels win; `Intl` is only consulted for tags outside the catalog. */
 export function languageNativeLabel(tag: string): string {
   const code = tag.trim();
   if (!code) return code;

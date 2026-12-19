@@ -40,7 +40,6 @@ describe('useStudentClassDirectory', () => {
   });
 
   it('does not refetch a cache hit for an unrelated key after a retry elsewhere', async () => {
-    // Unique uid: directoryCache is module-scoped and persists across tests in this file.
     const uid = 'student-unrelated-retry';
     const { result, rerender } = renderHook(
       ({ classIds }: { classIds: readonly string[] }) =>
@@ -51,16 +50,13 @@ describe('useStudentClassDirectory', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(callCount).toBe(1);
 
-    // Retry classA — bumps retryNonce for the whole hook instance.
     act(() => result.current.retry());
     await waitFor(() => expect(callCount).toBe(2));
 
-    // Switch to classB (miss) then back to classA (should now be a cache hit).
     rerender({ classIds: ['classB'] });
     await waitFor(() => expect(callCount).toBe(3));
 
     rerender({ classIds: ['classA'] });
-    // classA is still cached from the retry fetch above — should be an instant hit, no network call.
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(callCount).toBe(3);
   });
@@ -104,7 +100,6 @@ describe('useStudentClassDirectory', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(signInWithCustomToken).toHaveBeenCalledWith({}, 'fresh-token');
 
-    // The refreshed claim reuses the primed result instead of calling again.
     rerender({ classIds: ['classA', 'classB'] });
     expect(result.current.classes.map((c) => c.classId)).toEqual([
       'classA',

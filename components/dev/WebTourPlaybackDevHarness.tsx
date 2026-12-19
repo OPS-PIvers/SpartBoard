@@ -1,4 +1,3 @@
-// Drives web tour playback in the installed extension with the fixture tour. Dev builds and the spartboard-dev site only.
 import React, { useRef, useState } from 'react';
 import { fixtureTourStart } from './webTourFixture';
 import { WEB_TOUR_FIXTURE_PATH } from './WebTourFixtureSite';
@@ -32,7 +31,6 @@ const readId = (): string => {
   }
 };
 
-// The extension opens only https pages, so a localhost harness plays the deployed dev site's fixture unless ?site= names another.
 const siteOrigin = () => {
   const named = new URLSearchParams(window.location.search).get('site');
   if (named?.startsWith('https://')) return named.replace(/\/+$/, '');
@@ -145,7 +143,6 @@ export const WebTourPlaybackDevHarness: React.FC = () => {
                 fixtureTourStart(
                   siteOrigin(),
                   stepIndex,
-                  // ?targets=0 plays the tour as an older one, with pictures that don't know where their control is.
                   new URLSearchParams(window.location.search).get('targets') !==
                     '0'
                 ),

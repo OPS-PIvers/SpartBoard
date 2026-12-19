@@ -1,4 +1,3 @@
-// A translation-only edit must not rewrite admin_settings/quiz_read_aloud.
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 

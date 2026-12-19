@@ -1,12 +1,3 @@
-/**
- * gcGuidedLearningMedia — delete Firebase Storage slides that nothing
- * references any more (GUIDED_LEARNING_STUDIO.md P5-3).
- *
- * A file is kept while any personal set lists it in `imagePaths`, any
- * building or Help Center set mentions it, any assignment session or
- * sub-share bundle points at it, or an open tombstone holds it. Duplicates
- * share files on purpose, so this check runs before every delete.
- */
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
@@ -43,11 +34,8 @@ export function readImagePaths(data: unknown): string[] {
 }
 
 export interface GcOptions {
-  /** A personal set whose own listing does not count. */
   ignorePersonal?: IgnoredPersonalSet;
-  /** A building set whose own listing does not count. */
   ignoreBuildingSetId?: string;
-  /** Scan every user's Claude revisions (building sets and admin releases). */
   allRevisions?: boolean;
 }
 
@@ -84,7 +72,6 @@ async function deletableCandidates(
   return out;
 }
 
-// Returns the paths that were deleted.
 export async function gcOrphanedSlidePaths(
   requested: string[],
   opts: GcOptions = {}
@@ -92,14 +79,12 @@ export async function gcOrphanedSlidePaths(
   if (requested.length === 0) return [];
   const db = admin.firestore();
   const bucket = admin.storage().bucket();
-  // Cheap per-path checks first, so only a deletable file pays for the project-wide scan.
   const paths = await deletableCandidates(db, bucket, requested, opts);
   if (paths.length === 0) return [];
   let shared: Set<string>;
   try {
     shared = await loadSharedReferences(db, {
       ignoreBuildingSetId: opts.ignoreBuildingSetId,
-      // Revisions sit under the editor's uid; admin and building files can belong to anyone, so scan all.
       revisions: opts.allRevisions
         ? 'all'
         : {
@@ -110,7 +95,6 @@ export async function gcOrphanedSlidePaths(
           },
     });
   } catch (err) {
-    // Without a full reference picture nothing is provably unused.
     logger.warn('[gcGuidedLearningMedia] reference scan failed; kept all', {
       count: paths.length,
       err: safeErr(err),
@@ -123,7 +107,6 @@ export async function gcOrphanedSlidePaths(
     try {
       if (shared.has(path)) continue;
       if (await personalSetListsPath(db, path, opts.ignorePersonal)) continue;
-      // Older clients never listed shared files, so an owner with such a set keeps everything.
       const owner = glMediaOwner(path);
       if (owner) {
         if (!unrecorded.has(owner))
@@ -131,7 +114,6 @@ export async function gcOrphanedSlidePaths(
         if (await unrecorded.get(owner)) continue;
       }
       const file = bucket.file(path);
-      // Files uploaded before GL uploads were marked may be shared with sets that never listed them.
       const [meta] = await file.getMetadata();
       if (meta.metadata?.[GL_MEDIA_MARKER] !== '1') continue;
       await file.delete({ ignoreNotFound: true });
@@ -153,7 +135,6 @@ export const gcGuidedLearningMedia = onDocumentDeleted(
   },
   async (event) => {
     const { uid, setId } = event.params;
-    // A personal set can only release its owner's uploads.
     const paths = readImagePaths(event.data?.data()).filter((p) =>
       isGlMediaPath(p, uid)
     );
@@ -189,7 +170,6 @@ interface ReleaseRequest {
   paths?: unknown;
 }
 
-// The editor's close flush: files its set no longer uses, deleted only if nothing else does.
 export const releaseGuidedLearningMediaV1 = onCall(
   {
     memory: '512MiB',
@@ -216,7 +196,6 @@ export const releaseGuidedLearningMediaV1 = onCall(
     const isAdmin = needsAdmin
       ? await isRulesAdmin(db, request.auth.token)
       : false;
-    // Only staff own Guided Learning media; students and anonymous sessions never start a scan.
     const allowed =
       isAdmin ||
       (await isDistrictStaffToken(db, request.auth.token)) ||
@@ -227,7 +206,6 @@ export const releaseGuidedLearningMediaV1 = onCall(
     if (building && !isAdmin) {
       throw new HttpsError('permission-denied', 'Admin access required.');
     }
-    // Teachers release only their own uploads; admins edit sets that hold other admins' files.
     const paths = [
       ...new Set(
         rawPaths.filter(

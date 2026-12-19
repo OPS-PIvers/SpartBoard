@@ -1,4 +1,3 @@
-// Flashcards Speak reference lookup (docs/multilingual-pronunciation-engine.md §5, S3): term → per-dialect reference tokens, stress and letter spans.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { usageDistrict } from '../usageDistrict';
 import * as logger from 'firebase-functions/logger';
@@ -45,12 +44,10 @@ import type {
 
 export const FLASHCARDS_SPEAK_FEATURE_ID = 'flashcards-speak';
 export { SPEAK_G2P_VERSION, SPEAK_G2P_VOICES_PENDING };
-// About 1 s of model time per voice on 2 vCPU; leaves the callable's 540 s timeout a margin for the last card.
 export const DEFAULT_VOICE_BUDGET_MS = 420_000;
 export const MAX_LOOKUP_TERMS = 500;
 const MAX_TERM_LENGTH = 500;
 const MAX_IPA_LENGTH = 200;
-// Longer than any real phrase of a few words; also bounds the span aligner's work per card.
 const MAX_WORD_LENGTH = 64;
 
 const DIALECTS: Record<SpeakLanguage, readonly SpeakDialect[]> = {
@@ -62,7 +59,6 @@ const DIALECTS: Record<SpeakLanguage, readonly SpeakDialect[]> = {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Validates callable input; throws `invalid-argument` on anything outside the §5 contract. */
 export function parseLookupInput(raw: unknown): SpeakLookupInput {
   const bad = (msg: string): never => {
     throw new HttpsError('invalid-argument', msg);
@@ -140,7 +136,6 @@ function crossCheckFor(
   ipa: string,
   reasons: FlashcardSpeakReason[]
 ): StressReading | null {
-  // Spelling rules and dictionary keys see letters only (`¡Hola!` is `hola`).
   const letters = word.replace(/[^\p{L}\p{M}']/gu, '').replace(/^'+|'+$/g, '');
   if (language === 'es') return spanishSpellingStress(letters);
   if (language !== 'en') return null;
@@ -161,19 +156,15 @@ function lookupDialect(
   const words = text.split(' ');
   let chunks: string[];
   if (override !== undefined) {
-    // A teacher's IPA is authoritative: no cross-check and no flags.
-    // Dictionary notation (`/ˈʃʏtsə/`, syllable dots) is accepted; ʏ maps to y as on the espeak path.
     const parts = override
       .replace(/[/[\].]/g, '')
       .replaceAll('ʏ', 'y')
       .trim()
       .split(/\s+/u);
-    // Spaces that don't line up with the words carry no word boundaries.
     chunks = parts.length === words.length ? parts : [parts.join('')];
   } else {
     let ipa: string;
     try {
-      // espeak drops a separate combining accent, so it hears NFC; spans still index the original text.
       ipa = normalizeEspeakIpa(
         phonemizer.phonemize(dialect, text.normalize('NFC')),
         language
@@ -183,7 +174,6 @@ function lookupDialect(
       return { reasons: ['lookup-failed'] };
     }
     chunks = ipa.split(/\s+/u);
-    // espeak read a word as several (`hello,world`, `42`).
     if (chunks.length !== words.length) {
       return { reasons: [words.length === 1 ? 'multi-word' : 'untokenizable'] };
     }
@@ -207,7 +197,6 @@ function lookupDialect(
         chunks[i],
         reasons
       );
-      // A phrase isn't stress-judged: each of its words carries a stress of its own.
       if (toks.length > 1) return;
       const derived = deriveStress(language, tok, crossCheck);
       if (derived.flagged) reasons.push('stress-disagree');
@@ -234,7 +223,6 @@ function lookupDialect(
   };
 }
 
-// Each word's spans, shifted to where the word starts in the phrase; null unless every word aligns.
 function phraseLetterSpans(
   words: readonly string[],
   toks: readonly TokenizeSuccess[],
@@ -263,18 +251,15 @@ interface VoiceRun {
   reader: VoiceReader;
   deadline: number;
   stopped: boolean;
-  /** Voice-eligible cards never tried, because the budget ran out or the service stopped. */
   unreached: number;
 }
 
-/** Adds each distinct voice reading for the dialects espeak read; a card whose voices didn't all finish is marked pending. */
 async function addVoiceReferences(
   language: SpeakLanguage,
   card: SpeakLookupTerm,
   speak: FlashcardCardSpeak,
   run: VoiceRun
 ): Promise<FlashcardCardSpeak> {
-  // A teacher's IPA is authoritative, so an overridden dialect gets no voice readings.
   const bases = speak.refs.filter((ref) => !card.ipaOverride?.[ref.dialect]);
   const first = firstVariant(card.term);
   const reads = PRONUNCIATION_VOICES[language].flatMap((voice) =>
@@ -317,7 +302,6 @@ async function addVoiceReferences(
     }
     const { base } = reads[i];
     const reading = voiceReference(base, result.value);
-    // Word ends carry over only when the reading lines up sound for sound.
     const wordEnds =
       reading && base.wordEnds && reading.tokens.length === base.tokens.length
         ? { wordEnds: base.wordEnds }
@@ -366,7 +350,6 @@ function lookupCard(
   const reasons = new Set<FlashcardSpeakReason>();
   for (const dialect of input.dialects) {
     const overrides = filledIpaReadings(card.ipaOverride?.[dialect]);
-    // A teacher's IPA stands for the card in that accent, so its other variants aren't looked up there.
     const reads: Array<{ text: string; override?: string }> =
       overrides.length === 0
         ? fitting.map((text) => ({ text }))
@@ -400,13 +383,10 @@ function lookupCard(
 }
 
 export interface SpeakLookupOptions {
-  /** Defaults to Cloud TTS and the pinned model; false leaves voice-eligible cards pending. */
   voices?: VoiceReader | false;
-  /** Cards not started within this many ms come back pending. */
   voiceBudgetMs?: number;
 }
 
-/** Lookup used by the callable and, in-process, by the connector (S10); input must already be valid. */
 export async function computeSpeakReferences(
   input: SpeakLookupInput,
   phonemizer?: Phonemizer,
@@ -415,7 +395,6 @@ export async function computeSpeakReferences(
   return (await runSpeakLookup(input, phonemizer, options)).out;
 }
 
-/** The lookup plus how many voice-eligible cards were never tried. */
 export async function runSpeakLookup(
   input: SpeakLookupInput,
   phonemizer?: Phonemizer,
@@ -436,7 +415,6 @@ export async function runSpeakLookup(
       await addVoiceReferences(input.language, term, speak, run),
     ]);
   }
-  // fromEntries defines own keys, so even a `__proto__` card id survives.
   const cards: Record<string, FlashcardCardSpeak> = Object.fromEntries(entries);
   return {
     out: { g2pVersion: SPEAK_G2P_VERSION, cards },
@@ -444,10 +422,8 @@ export async function runSpeakLookup(
   };
 }
 
-// Voice terms per teacher per day; a normal week of set building stays far below it.
 export const SPEAK_VOICE_DAILY_TERMS = 2000;
 
-/** Charges `terms` voice lookups to the caller's day; refuses a batch that would pass the day's budget. */
 export async function chargeSpeakVoiceTerms(
   db: admin.firestore.Firestore,
   uid: string,
@@ -473,7 +449,6 @@ export async function chargeSpeakVoiceTerms(
   });
 }
 
-/** Gives back terms charged at `chargedAtMs` that were never read. */
 export async function refundSpeakVoiceTerms(
   db: admin.firestore.Firestore,
   uid: string,
@@ -494,7 +469,6 @@ export async function refundSpeakVoiceTerms(
 }
 
 export const lookupSpeakReferencesV1 = onCall(
-  // The voice model holds about 1 GB and is read one take at a time, so one request per instance.
   {
     memory: '4GiB',
     cpu: 2,
@@ -524,7 +498,6 @@ export const lookupSpeakReferencesV1 = onCall(
       throw new HttpsError('permission-denied', 'Speak is not turned on.');
     }
     const input = parseLookupInput(request.data);
-    // The editor saves without voices, then fills them in small background batches.
     const skipVoices = isRecord(request.data) && request.data.voices === false;
     const started = Date.now();
     if (!skipVoices)

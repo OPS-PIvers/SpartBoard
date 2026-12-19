@@ -33,8 +33,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     customMaterialSnapshots,
   } = config;
 
-  // Snapshots are a fallback only — a live definition always wins over the copy
-  // stored on the widget, so shared and imported boards still render.
   const materialMap = React.useMemo(
     () =>
       getMaterialMap(permission?.config, {
@@ -61,7 +59,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     });
   };
 
-  // gridItems: Items to display in the main grid (only active items)
   const gridItems = React.useMemo(
     () =>
       activeItems
@@ -70,7 +67,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     [activeItems, materialMap]
   );
 
-  // selectionItems: All available items from settings (shown at bottom when focused)
   const selectionItems = React.useMemo(
     () =>
       selectedItems
@@ -187,7 +183,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                       block={false}
                       className="text-center leading-tight truncate w-full"
                       style={{
-                        // Width cap keeps a long label whole at large text sizes.
                         fontSize: `calc(min(18px, 14cqmin, ${(110 / Math.max(item.label.length, 1)).toFixed(2)}cqw) * var(--widget-text-scale, 1))`,
                       }}
                     >

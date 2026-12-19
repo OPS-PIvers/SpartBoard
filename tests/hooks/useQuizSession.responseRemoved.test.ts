@@ -21,7 +21,6 @@ vi.mock('firebase/auth', () => ({
 
 const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
 
-// A teacher removing a PIN student deletes their doc; rules then deny the listener.
 describe('useQuizSessionStudent — response doc removed by the teacher', () => {
   let onNext: ((snap: unknown) => void) | null = null;
   let onError: ((err: unknown) => void) | null = null;

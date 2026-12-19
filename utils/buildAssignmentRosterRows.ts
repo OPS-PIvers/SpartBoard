@@ -1,10 +1,3 @@
-/**
- * buildAssignmentRosterRows — pure row-building for the Assignments hub
- * detail pane (M17 spec §5 D2). Kept separate from the component so status
- * derivation, name resolution, and the manual-row state are unit-testable
- * without rendering. Rows never carry an accommodation or modification mark.
- */
-
 import type { TFunction } from 'i18next';
 import type { ClassRoster, StudentTargetRef } from '@/types';
 import type { AssignmentStudentStatus } from '@/components/assignmentsHub/AssignmentStatusChip';
@@ -17,15 +10,11 @@ import {
 } from '@/utils/studentTargetRef';
 
 export interface AssignmentRosterRow {
-  /** Stable row key: studentUid when resolved, else the target-ref key or roster student id. */
   key: string;
   displayName: string;
-  /** null for manually-created (PIN/no-SSO) students — they have no fan-out status. */
   status: AssignmentStudentStatus | null;
   manual: boolean;
-  /** True for a student removed via the hub (M17 §5 D3) whose submitted work is retained. */
   removed: boolean;
-  /** True for a student the teacher skipped: they never received the assignment. */
   skipped: boolean;
 }
 
@@ -33,14 +22,10 @@ export function buildAssignmentRosterRows(params: {
   kind: AssignmentKind;
   targetMode: 'class' | 'students';
   targetStudents: StudentTargetRef[];
-  /** Rosters resolved from the assignment's `rosterIds` (class mode only). */
   matchedRosters: ClassRoster[];
   pseudonyms: AssignmentPseudonymMaps;
-  /** Response/submission doc id -> status. Mini-app doc ids are assignmentPseudonyms; all other kinds are studentUids (spec's `useAssignmentPseudonyms.ts:5-13` contract). */
   statusByUid: Map<string, AssignmentStudentStatus>;
-  /** Refs removed via the hub (M17 §5 D3) — surfaced as a "removed" row only when they have submitted work; otherwise they simply vanish. */
   removedStudentRefs?: StudentTargetRef[];
-  /** Refs the teacher skipped — rendered as a distinct "Skipped" row, never counted as not-started. */
   excludedTargets?: StudentTargetRef[];
   t: TFunction;
 }): AssignmentRosterRow[] {
@@ -60,9 +45,6 @@ export function buildAssignmentRosterRows(params: {
     (excludedTargets ?? []).map((ref) => studentTargetRefKey(ref))
   );
 
-  // Mini-app submissions are keyed by `assignmentPseudonym`, not `studentUid`
-  // (useAssignmentPseudonyms.ts:5-13) — join through the pseudonym-keyed
-  // reverse map instead of the studentUid one for this kind only.
   const isMiniApp = kind === 'mini-app';
   const docIdByRefKey = new Map<string, string>();
   const reverseMap = isMiniApp
@@ -92,8 +74,6 @@ export function buildAssignmentRosterRows(params: {
     return {
       key: docId ?? refKey,
       displayName: name,
-      // A skipped student never received the assignment, so they carry no
-      // status at all rather than a misleading "not started".
       status: skipped
         ? null
         : docId
@@ -135,21 +115,13 @@ export function buildAssignmentRosterRows(params: {
     }
   }
 
-  // Removed-but-submitted rows (M17 §5 D3, Decision 17): a student removed
-  // from targeting still shows up here if they have submitted work, so the
-  // teacher never loses sight of a graded response. A removed ref with no
-  // submission simply never appears — it was never targeted from the
-  // student's perspective once the pointer doc was deleted.
-  // Class mode already renders every roster student, so a removed ref that is
-  // still on the roster would otherwise appear twice, the second time
-  // mislabelled "Removed".
   const currentKeys = new Set([
     ...targetStudents.map((ref) => studentTargetRefKey(ref)),
     ...renderedRefKeys,
   ]);
   for (const ref of removedStudentRefs ?? []) {
     const refKey = studentTargetRefKey(ref);
-    if (currentKeys.has(refKey)) continue; // re-added since removal
+    if (currentKeys.has(refKey)) continue;
     const docId = docIdByRefKey.get(refKey);
     const status = docId ? statusByUid.get(docId) : undefined;
     if (

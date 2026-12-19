@@ -5,7 +5,6 @@ import { buildShortUrl } from '@/utils/shortLinkValidation';
 import { logError } from '@/utils/logError';
 import { copyText } from '@/utils/copyText';
 
-/** The one copy-link path: copies, then reports `success` or `failure` through the caller's toast. */
 export async function copyLinkWithToast<T extends 'success' | 'error' | 'info'>(
   text: string,
   notify: (message: string, type: 'success' | T) => void,
@@ -19,12 +18,10 @@ export async function copyLinkWithToast<T extends 'success' | 'error' | 'info'>(
 
 export interface ShortLinkTarget {
   destination: string;
-  /** One code per target, so every copy adds to the same click count. */
   code: string;
   label: string;
 }
 
-/** Copies a stable /r/ link to the clipboard, falling back to the full address. */
 export function useCopyShortLink(logContext: string): {
   state: 'idle' | 'working' | 'done';
   copy: (target: ShortLinkTarget) => Promise<void>;
@@ -55,7 +52,6 @@ export function useCopyShortLink(logContext: string): {
         label,
       });
       if (result.ok) return buildShortUrl(result.link.code);
-      // Another admin may have claimed the code a moment ago.
       const raced = await resolveShortLink(code);
       if (raced?.destination === destination) return buildShortUrl(code);
     } catch (err) {

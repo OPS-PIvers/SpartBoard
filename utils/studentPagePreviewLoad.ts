@@ -1,4 +1,3 @@
-// One-time reads behind View Student Page's Open: each assignment's student content, read as its teacher.
 import { loadMiniAppHtml } from '@/utils/miniAppHtmlFile';
 import {
   collection,
@@ -107,7 +106,6 @@ const readContent = <T>(
     ? (readDoc(kind, sessionId, 'content', contentDoc) as Promise<T | null>)
     : Promise.resolve(null);
 
-/** Null when the session is gone. */
 export async function loadStudentPagePreviewItem(
   kind: SessionKind,
   sessionId: string
@@ -191,7 +189,6 @@ export async function loadStudentPagePreviewItem(
     }
     case 'activity-wall': {
       const session = normalizeActivityWallSession(sessionId, data);
-      // Legacy walls (no layout) show students only their own posts unless shared publicly.
       const hidden =
         session.studentsCanSeePosts === false ||
         (!('layout' in data) && data.publiclyShared !== true);

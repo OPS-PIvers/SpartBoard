@@ -1,14 +1,3 @@
-/**
- * Tests for the pure async helpers in useSyncedVideoActivityGroups:
- *   - publishSyncedVideoActivity — behavior field threading (include when present, omit when absent)
- *   - pullSyncedVideoActivityContent — returns behavior from the doc snapshot
- *   - createSyncedVideoActivityGroup — behavior field threading (include when present, omit when absent)
- *
- * Mocking strategy mirrors useSyncedQuizGroups.test.ts:
- *   - firebase/firestore is fully mocked so runTransaction, getDoc, setDoc are observable.
- *   - A fake transaction object is constructed and injected via runTransaction mock.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import {
@@ -17,10 +6,6 @@ import {
   createSyncedVideoActivityGroup,
 } from '@/hooks/useSyncedVideoActivityGroups';
 import type { VideoActivityBehaviorSettings } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('firebase/firestore');
 
@@ -33,15 +18,9 @@ vi.mock('@/utils/logError', () => ({
   logError: vi.fn(),
 }));
 
-// httpsCallable is in firebase/functions — not exercised by these tests but
-// the hook imports it at module level.
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(),
 }));
-
-// ---------------------------------------------------------------------------
-// Test data
-// ---------------------------------------------------------------------------
 
 const GROUP_ID = 'va-group-abc';
 const UID = 'teacher-uid-va-1';
@@ -74,10 +53,6 @@ const BASE_GROUP_DOC = {
   updatedBy: UID,
 };
 
-// ---------------------------------------------------------------------------
-// Helper — build a fake Firestore transaction
-// ---------------------------------------------------------------------------
-
 interface FakeTx {
   get: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
@@ -96,25 +71,15 @@ function makeFakeTx() {
   return { tx, updates };
 }
 
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
-
 beforeEach(() => {
   vi.clearAllMocks();
 
-  // doc() returns an addressable string for easy assertions
   (firestore.doc as unknown as Mock).mockImplementation(
     (_db: unknown, ...segs: string[]) => segs.join('/')
   );
 
-  // setDoc resolves by default
   (firestore.setDoc as unknown as Mock).mockResolvedValue(undefined);
 });
-
-// ---------------------------------------------------------------------------
-// publishSyncedVideoActivity — behavior field threading
-// ---------------------------------------------------------------------------
 
 describe('publishSyncedVideoActivity — behavior field threading', () => {
   async function runPublish(overrides: {
@@ -123,7 +88,6 @@ describe('publishSyncedVideoActivity — behavior field threading', () => {
   }) {
     const { tx, updates } = makeFakeTx();
 
-    // tx.get returns the base group doc (version matches expectedVersion)
     tx.get.mockResolvedValueOnce({
       exists: () => true,
       data: () => ({ ...BASE_GROUP_DOC, version: overrides.version ?? 2 }),
@@ -172,10 +136,6 @@ describe('publishSyncedVideoActivity — behavior field threading', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// pullSyncedVideoActivityContent — behavior field
-// ---------------------------------------------------------------------------
-
 describe('pullSyncedVideoActivityContent — behavior field', () => {
   it('returns behavior when the doc contains it', async () => {
     (firestore.getDoc as unknown as Mock).mockResolvedValueOnce({
@@ -211,10 +171,6 @@ describe('pullSyncedVideoActivityContent — behavior field', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// createSyncedVideoActivityGroup — behavior field threading
-// ---------------------------------------------------------------------------
 
 describe('createSyncedVideoActivityGroup — behavior field threading', () => {
   it('includes behavior in setDoc payload when input.behavior is provided', async () => {

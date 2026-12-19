@@ -1,22 +1,3 @@
-/**
- * Regression test: the 2026-09-13 fix made LibraryItemCard's overflow menu
- * close on the host widget's own geometry changes (Alt+M/Alt+R, live
- * resize-drag) by walking up from the menu's own DOM node with
- * `.closest('[data-draggable-window]')`. That walk only works when the card
- * is a real DOM descendant of the widget. LibraryItemCard is also rendered
- * inside library-browser Modals opened from a widget's front face (e.g.
- * ActivityWall's WallLibraryModal) — Modal portals its content straight to
- * document.body, so in the real DOM the card's ancestor chain never reaches
- * `[data-draggable-window]` even though it does in the React tree. `.closest()`
- * then finds nothing, the ResizeObserver guard silently no-ops, and the menu
- * is stranded at stale coordinates on any host resize — the exact bug the
- * 2026-09-13 fix was meant to close, just one portal deeper.
- *
- * FIX: thread the host element through WidgetHostContext (crosses portal
- * boundaries, since React context follows the component tree, not the DOM
- * tree) instead of relying solely on `.closest()`.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -42,9 +23,6 @@ class ResizeObserverSpy {
   }
 }
 
-// Simulates a library Modal (createPortal to a node outside the widget) opened
-// from within a widget's front face, with WidgetHostContext threaded through
-// as DraggableWindow does — the way this actually gets rendered on the board.
 const ModalLikePortal: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -80,20 +58,17 @@ describe('LibraryItemCard overflow menu — closes on host resize across a Modal
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getByRole('menu')).toBeInTheDocument();
 
-    // Bug on baseline: the card's DOM ancestor chain (Modal portal -> body)
-    // never reaches hostRef.current, so `.closest()` finds nothing and no
-    // observer is ever created — this assertion fails before the fix.
     expect(ResizeObserverSpy.instances).toHaveLength(1);
     const instance = ResizeObserverSpy.instances[0];
     expect(instance.observe).toHaveBeenCalledWith(hostRef.current);
 
     act(() => {
-      instance.callback([], instance); // observe()'s always-fires-once initial callback
+      instance.callback([], instance);
     });
     expect(screen.getByRole('menu')).toBeInTheDocument();
 
     act(() => {
-      instance.callback([], instance); // a real geometry change
+      instance.callback([], instance);
     });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 

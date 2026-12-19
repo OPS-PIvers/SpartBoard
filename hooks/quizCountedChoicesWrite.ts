@@ -27,13 +27,13 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/useQuizSession';
 import { answersWithoutVerdicts } from '@/utils/quizResultsVisibility';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 
-/** Saves which answers count in one section; a response that already has a score is scored again. */
 export async function saveCountedChoices(opts: {
   sessionId: string;
   responseKey: string;
   sectionId: string;
-  /** Question ids that count; null goes back to the first N in order. */
   picked: readonly string[] | null;
   quiz: QuizData;
 }): Promise<void> {
@@ -77,9 +77,11 @@ export async function saveCountedChoices(opts: {
       countedChoices: patch.countedChoices ?? deleteField(),
       answers: patch.answers,
     };
-    // A score the student or gradebook already has must follow the new pick.
+    let rescored: ReturnType<typeof gradeResponseForPublish> | null = null;
+    let written = patch.answers;
     if (typeof data.score === 'number') {
       const graded = gradeResponseForPublish(next, ctx, opts.responseKey);
+      rescored = graded;
       const shown = rescoreReveals(data, session, Date.now());
       Object.assign(
         update,
@@ -93,16 +95,26 @@ export async function saveCountedChoices(opts: {
           shown.classKey
         )
       );
-      update.answers =
+      written =
         shown.verdicts && hasVerdicts(data)
           ? graded.answers
           : answersWithoutVerdicts(graded.answers);
+      update.answers = written;
     }
     tx.update(responseRef, update);
+    if (rescored)
+      applyGradeWrite(tx, {
+        ref: quizGradeRef(opts.sessionId, opts.responseKey),
+        data: quizGradeDoc(
+          { ...next, answers: written },
+          rescored,
+          session.scoreVisibility,
+          Date.now()
+        ),
+      });
   });
 }
 
-/** True when the assignment's session has a section whose count would change. */
 export async function sessionNeedsCounts(
   sessionId: string,
   changes: ReadonlyMap<string, number | undefined>
@@ -112,11 +124,9 @@ export async function sessionNeedsCounts(
   return sectionsWithCounts(session?.sections, changes) !== null;
 }
 
-/** Writes the new counts onto an assignment's session and re-scores every response that has a score. */
 export async function applySectionCounts(opts: {
   sessionId: string;
   changes: ReadonlyMap<string, number | undefined>;
-  /** The quiz this assignment grades against. */
   quiz: QuizData;
 }): Promise<void> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
@@ -138,7 +148,6 @@ export async function applySectionCounts(opts: {
     sections,
   };
   const responses = await getDocs(collection(sessionRef, RESPONSES_COLLECTION));
-  // Re-score first and write the count last, so a failed run can simply be run again.
   const scored = responses.docs.filter(
     (d) => typeof (d.data() as QuizResponse).score === 'number'
   );
@@ -149,8 +158,16 @@ export async function applySectionCounts(opts: {
           const fresh = await tx.get(d.ref);
           const data = fresh.data() as QuizResponse | undefined;
           if (!data || typeof data.score !== 'number') return;
-          // Only the score moves; answers and grades are left as they are.
           const graded = gradeResponseForPublish(data, ctx, d.id);
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              data,
+              graded,
+              session.scoreVisibility,
+              Date.now()
+            ),
+          });
           tx.update(d.ref, {
             ...publishScoreFields(graded),
             ...refreshedKeyFields(

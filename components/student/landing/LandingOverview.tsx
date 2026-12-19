@@ -1,7 +1,15 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
-import { upNextRows, type LandingPartition } from '@/utils/studentLanding';
+import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import {
+  completedItems,
+  recentResults,
+  upNextRows,
+  type DoneItem,
+  type LandingPartition,
+} from '@/utils/studentLanding';
+import {
+  DoneRow,
   EmptyBox,
   ListBox,
   LiveBanner,
@@ -9,6 +17,7 @@ import {
   WorkRow,
 } from './LandingRows';
 import type { LandingClass } from './types';
+import { LandingResultsContext } from './resultsContext';
 import { tourAttr } from '@/config/tourAnchors';
 
 interface LandingOverviewProps {
@@ -17,6 +26,9 @@ interface LandingOverviewProps {
   firstName: string | null;
   nowMs: number;
   pseudonymUid: string | null;
+  checks: TurnInMap;
+  onLockedClick: (a: AssignmentSummary) => void;
+  onOpenGradeOnly: (item: DoneItem) => void;
 }
 
 const greetingFor = (hour: number): string =>
@@ -31,7 +43,6 @@ const scrollerOf = (el: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-/** How many Up next rows fit above the bottom of the page's scroller; null until measured. */
 const useRowsThatFit = (
   listRef: React.RefObject<HTMLDivElement | null>,
   workCount: number
@@ -41,7 +52,6 @@ const useRowsThatFit = (
     const list = listRef.current;
     const scroller = list && scrollerOf(list);
     if (!scroller || !list || typeof ResizeObserver === 'undefined') return;
-    // Room where every row was rendered and did not fit; stops growing back into it.
     let tooSmallAt = -1;
     const measure = () => {
       const rows = list.querySelectorAll(':scope > ul > li');
@@ -78,15 +88,19 @@ const useRowsThatFit = (
   return fit;
 };
 
-/** D19: Live only when something is live, then Up next across classes. */
 export const LandingOverview: React.FC<LandingOverviewProps> = ({
   partition: p,
   classOf,
   firstName,
   nowMs,
   pseudonymUid,
+  checks,
+  onLockedClick,
+  onOpenGradeOnly,
 }) => {
   const [seeAll, setSeeAll] = useState(false);
+  const [seeAllResults, setSeeAllResults] = useState(false);
+  const results = useContext(LandingResultsContext);
   const [seeAllRes, setSeeAllRes] = useState(false);
   const resShown = seeAllRes ? p.resources : p.resources.slice(0, 3);
   const now = new Date(nowMs);
@@ -100,6 +114,16 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
     fit === null ? undefined : Math.max(3, fit - pinned)
   );
   const shown = seeAll || roomy ? p.work : firstRows;
+  // A row already showing View results on Up next doesn't repeat under Results.
+  const onUpNext = new Set(
+    results ? shown.map((r) => r.assignment.compositeId) : []
+  );
+  const resultRows = results
+    ? recentResults(p, checks, nowMs).filter(
+        (r) => !onUpNext.has(r.assignment.compositeId)
+      )
+    : [];
+  const resultsShown = seeAllResults ? resultRows : resultRows.slice(0, 3);
   const greeting = greetingFor(now.getHours());
   return (
     <>
@@ -155,6 +179,48 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
             </button>
           )}
         </section>
+        {resultRows.length > 0 && (
+          <section
+            aria-labelledby="landing-results"
+            className="flex flex-col gap-2"
+          >
+            <h2
+              id="landing-results"
+              className="text-sm font-semibold text-slate-500"
+            >
+              Results
+            </h2>
+            <ListBox>
+              {completedItems(resultsShown).map((item) => {
+                const cls = item.row && classOf(item.row.assignment);
+                return (
+                  <DoneRow
+                    key={item.key}
+                    item={item}
+                    check={checks[item.key]}
+                    nowMs={nowMs}
+                    teachers={cls?.teachers ?? ''}
+                    cls={cls}
+                    onLockedClick={onLockedClick}
+                    onOpenGradeOnly={onOpenGradeOnly}
+                  />
+                );
+              })}
+            </ListBox>
+            {resultRows.length > 3 && (
+              <button
+                type="button"
+                onClick={() => setSeeAllResults((v) => !v)}
+                {...tourAttr('student.assignments.see-all-results')}
+                className="relative touch-target-expand self-start rounded-sm text-sm font-semibold text-brand-blue-primary hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+              >
+                {seeAllResults
+                  ? 'Show less'
+                  : `See all ${resultRows.length} results`}
+              </button>
+            )}
+          </section>
+        )}
         {p.resources.length > 0 && (
           <section
             aria-labelledby="landing-resources"

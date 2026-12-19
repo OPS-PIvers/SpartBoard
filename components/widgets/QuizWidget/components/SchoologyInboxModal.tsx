@@ -1,5 +1,3 @@
-// "From Schoology" review: what the extension sent waits here until the teacher saves it to Drive (SCHOOLOGY_QUIZ_IMPORT Q8–Q10).
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -50,14 +48,11 @@ const TYPE_LABEL: Record<string, string> = {
   'free-response': 'Written',
 };
 
-/** One library (quizzes or banks) the review saves into. */
 export interface SchoologyLibraryTarget {
   existing: readonly SourcedLibraryItem[];
   folders: readonly LibraryFolder[];
   createFolder: (name: string, parentId: string | null) => Promise<string>;
-  /** The earlier copy, read from Drive, that Update replaces. */
   load: (existing: SourcedLibraryItem) => Promise<QuizData>;
-  /** Saves a new copy into `folderId`, or replaces `replaces` where it sits. */
   save: (
     data: QuizData,
     placement: {
@@ -79,12 +74,10 @@ interface SchoologyInboxModalProps {
   banks: SchoologyLibraryTarget;
   loadImages: (item: SchoologyInboxItem) => Promise<ExtractedImage[]>;
   removeItem: (itemId: string) => Promise<void>;
-  /** Uploads pictures and points questions at them; no images strips the pointers. */
   attachPictures: (
     quiz: QuizData,
     images: readonly ExtractedImage[]
   ) => Promise<QuizData>;
-  /** False when Drive isn't connected, so pictures can't be copied. */
   canUploadPictures: boolean;
   onClose: (summary: SchoologyInboxSummary | null) => void;
 }
@@ -109,7 +102,6 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
   canUploadPictures,
   onClose,
 }) => {
-  // Unticked rather than ticked, so an item that arrives while this is open starts ticked.
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
   const [modes, setModes] = useState<Record<string, Mode>>({});
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -120,7 +112,6 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
     quiz: new Map<string, string>(),
     bank: new Map<string, string>(),
   });
-  // A retry reuses the built copy, so its pictures aren't uploaded twice.
   const built = useRef(new Map<string, QuizData>());
 
   const rows = useMemo(
@@ -168,9 +159,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
     let copy: QuizData = { ...pictured, source };
     if (modeOf(row) === 'update' && row.existing) {
       const previous = await target.load(row.existing);
-      // The old order and sections belong to questions this replaces.
       const { order: _order, sections: _sections, ...kept } = previous;
-      // Pictures the teacher put on random bank slots stay; the old questions' pictures go.
       const slotPictures = new Set(
         (previous.bankSlots ?? []).flatMap((slot) => slot.stimulusIds ?? [])
       );
@@ -199,7 +188,6 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
     let done = 0;
     setSave({ kind: 'saving', done, total: targets.length });
 
-    // New copies' folders first, one at a time, so items sharing a new folder find it.
     const folderFor = new Map<string, string | null>();
     const folderKey = (row: InboxRow) =>
       `${isBankItem(row.item) ? 'bank' : 'quiz'}\u0000${row.path.join('\u0000')}`;
@@ -240,7 +228,6 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
         });
         built.current.delete(row.item.id);
         saved.push(row.item.quiz.title);
-        // Saved is what counts; a stale inbox entry only means it shows again.
         await removeItem(row.item.id).catch((err: unknown) =>
           console.error('[SchoologyInbox] inbox cleanup failed', err)
         );

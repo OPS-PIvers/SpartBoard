@@ -17,7 +17,6 @@ const TEXTAREA_BASE_CLASS =
 const TEXTAREA_CODE_CLASS =
   'font-mono bg-slate-900 border-slate-700 text-emerald-200 placeholder:text-slate-400';
 
-// schema-gap: buildingGatedContent — hideUrlField (building config) forces code mode for the toggle and the url/html block alike.
 const EmbedContentControlImpl: React.FC<Props> = ({
   config,
   widget,

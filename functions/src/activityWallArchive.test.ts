@@ -1,9 +1,3 @@
-// Unit tests for the Activity Wall Drive archival core and its hourly sweep.
-//
-// `archiveActivityWallMediaCore` takes an injectable `WallArchiveDeps`, so
-// Storage, Drive and the OAuth refresh are stubs here; only the decision logic
-// the brief specifies is under test.
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -105,7 +99,6 @@ type Bag = Record<string, unknown>;
 const isDelete = (v: unknown) =>
   typeof v === 'object' && v !== null && '__delete' in (v as Bag);
 
-/** Firestore `set(..., {merge: true})` semantics, including map merging. */
 function mergeInto(target: Bag, patch: Bag): Bag {
   for (const [key, value] of Object.entries(patch)) {
     if (isDelete(value)) {
@@ -199,7 +192,6 @@ function makeStubDb(seed: SeedOptions) {
   };
 }
 
-// A real-looking file head for the declared type, so the content check passes.
 function headFor(mimeType: string): Buffer {
   if (mimeType.startsWith('video/')) return Buffer.from('\0\0\0\x18ftypmp42');
   if (mimeType === 'application/pdf') return Buffer.from('%PDF-1.7');
@@ -452,11 +444,6 @@ describe('pure helpers', () => {
   });
 });
 
-// SECURITY: `resolveDrivePermission` trusts its `teacherEmail` argument's
-// domain for a "domain" share, so the default deps' `getUserEmail` must never
-// hand it an unverified, self-reported address (email/password sign-in lets a
-// caller set that to anything) — that could open this teacher's own students'
-// submissions to an unrelated real Workspace domain the caller doesn't belong to.
 describe('buildDefaultWallArchiveDeps getUserEmail', () => {
   it('returns the email only when the auth record has it verified', async () => {
     const getUser = vi.fn().mockResolvedValue({

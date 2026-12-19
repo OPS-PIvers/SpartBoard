@@ -1,8 +1,3 @@
-/**
- * The AI reader's client half. The mapping matters because the review table
- * and the create step work off `ExtractedQuiz` alone — anything the map drops
- * is a question, an option or a picture the teacher never sees.
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   aiQuizToExtracted,
@@ -104,8 +99,6 @@ describe('aiQuizToExtracted', () => {
           {
             number: 1,
             text: 'Pick all that apply.',
-            // Nothing stops a future model answering with a type this build
-            // has never heard of; a written response is always editable.
             type: 'MultiSelect' as never,
             options: [{ letter: 'A', text: 'One' }],
             correctAnswer: 'One',
@@ -205,7 +198,6 @@ describe('graftDocxImages', () => {
       anchored,
       images
     );
-    // img-2 would upload to Drive and never be shown.
     expect(quiz.images.map((i) => i.id)).toEqual(['img-1']);
   });
 
@@ -238,7 +230,6 @@ describe('graftDocxImages', () => {
       imageIds,
       warnings: [],
     });
-    // The AI skipped question 2 and gave question 1 no usable number.
     const quiz = graftDocxImages(
       aiQuizToExtracted(aiQuiz({ questions: [q(0), q(3, '3.')] }), 'T'),
       [docx(1, []), docx(2, ['img-1']), docx(3, ['img-2'])],
@@ -398,7 +389,6 @@ describe('PDF figures (D13)', () => {
       cropper,
     });
 
-    // One upload, two questions pointing at it.
     expect(quiz.images).toHaveLength(1);
     expect(quiz.questions[0].imageIds).toEqual(quiz.questions[1].imageIds);
   });
@@ -419,8 +409,6 @@ describe('PDF figures (D13)', () => {
       cropper: () => Promise.reject(new Error('corrupt')),
     });
 
-    // The questions were already read; losing them over a picture would be
-    // the worse trade.
     expect(quiz.questions).toHaveLength(1);
     expect(quiz.warnings.join(' ')).toContain('couldn’t be brought in');
   });

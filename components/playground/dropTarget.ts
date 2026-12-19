@@ -1,4 +1,3 @@
-// Which box a dragged Piece drops into: the one painted at the pointer, never one hidden under it.
 import type { Rect } from './sketchOps';
 
 export interface DropBox {
@@ -6,10 +5,8 @@ export interface DropBox {
   rect: Rect;
 }
 
-// Rounding slack, so a part that fills its box still fits back into it.
 const FIT_SLACK = 1;
 
-/** `hitIds` are the Piece ids under the pointer, topmost first; null drops onto the Frame. */
 export function pieceDropTarget<D extends DropBox>(
   hitIds: readonly string[],
   drops: readonly D[],
@@ -20,7 +17,6 @@ export function pieceDropTarget<D extends DropBox>(
   const dropById = new Map(drops.map((d) => [d.id, d]));
   const inside = (r: Rect) =>
     pt.x >= r.x && pt.y >= r.y && pt.x <= r.x + r.w && pt.y <= r.y + r.h;
-  // A box takes only what fits in it, so a part dropped over a same-size part stays its sibling.
   const fits = (r: Rect) =>
     !moved ||
     (moved.x >= r.x - FIT_SLACK &&

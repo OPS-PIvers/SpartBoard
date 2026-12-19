@@ -32,11 +32,25 @@ import { PathEditor } from './PathEditor';
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 const partsText = (n: number) => `${n} ${n === 1 ? 'part' : 'parts'}`;
 
-/** The Modules or Paths manage tab (L27): an Author's own items, or every item for a Manager. */
+export type ManageView =
+  | { kind: 'edit'; module: LearningModule; isNew: boolean }
+  | { kind: 'edit-path'; path: LearningPath; isNew: boolean }
+  | {
+      kind: 'assign';
+      item: LearningModule | LearningPath;
+      itemKind: 'module' | 'path';
+    }
+  | { kind: 'report'; module: LearningModule }
+  | { kind: 'report-path'; path: LearningPath }
+  | { kind: 'codes'; module: LearningModule }
+  | null;
+
 export const ManageModules: React.FC<{
   role: LearningRole;
   show: 'module' | 'path';
-}> = ({ role, show }) => {
+  view: ManageView;
+  setView: (view: ManageView) => void;
+}> = ({ role, show, view, setView }) => {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? null;
   const { showConfirm } = useDialog();
@@ -45,22 +59,26 @@ export const ManageModules: React.FC<{
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [author, setAuthor] = useState('');
-  const [editing, setEditing] = useState<{
-    module: LearningModule;
-    isNew: boolean;
-  } | null>(null);
-  const [editingPath, setEditingPath] = useState<{
-    path: LearningPath;
-    isNew: boolean;
-  } | null>(null);
-  const [assigning, setAssigning] = useState<{
-    item: LearningModule | LearningPath;
-    kind: 'module' | 'path';
-  } | null>(null);
-  const [reporting, setReporting] = useState<LearningModule | null>(null);
-  const [reportingPath, setReportingPath] = useState<LearningPath | null>(null);
+  const editing = view?.kind === 'edit' ? view : null;
+  const setEditing = (v: { module: LearningModule; isNew: boolean } | null) =>
+    setView(v && { kind: 'edit', ...v });
+  const editingPath = view?.kind === 'edit-path' ? view : null;
+  const setEditingPath = (v: { path: LearningPath; isNew: boolean } | null) =>
+    setView(v && { kind: 'edit-path', ...v });
+  const assigning = view?.kind === 'assign' ? view : null;
+  const setAssigning = (
+    v: { item: LearningModule | LearningPath; kind: 'module' | 'path' } | null
+  ) => setView(v && { kind: 'assign', item: v.item, itemKind: v.kind });
+  const reporting = view?.kind === 'report' ? view.module : null;
+  const setReporting = (m: LearningModule | null) =>
+    setView(m && { kind: 'report', module: m });
+  const reportingPath = view?.kind === 'report-path' ? view.path : null;
+  const setReportingPath = (p: LearningPath | null) =>
+    setView(p && { kind: 'report-path', path: p });
+  const presenting = view?.kind === 'codes' ? view.module : null;
+  const setPresenting = (m: LearningModule | null) =>
+    setView(m && { kind: 'codes', module: m });
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [presenting, setPresenting] = useState<LearningModule | null>(null);
 
   if (presenting) {
     return (
@@ -99,7 +117,7 @@ export const ManageModules: React.FC<{
       <ModuleAssignments
         key={assigning.item.id}
         module={assigning.item}
-        kind={assigning.kind}
+        kind={assigning.itemKind}
         config={config ?? EMPTY_LEARNING_CONFIG}
         onClose={() => setAssigning(null)}
       />

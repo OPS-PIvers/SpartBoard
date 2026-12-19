@@ -1,4 +1,3 @@
-// Caseload callables (SUPPORT_STAFF.md slice 2): signed-in district staff with the flag read their attached students' work.
 import {
   onCall,
   HttpsError,
@@ -40,7 +39,6 @@ const SECRETS = [
   STUDENT_PSEUDONYM_HMAC_SECRET,
 ];
 
-/** Verified district staff with the `support-staff` flag; returns the lowercased email. */
 async function assertCaller(
   db: admin.firestore.Firestore,
   request: CallableRequest
@@ -63,7 +61,6 @@ function hmacSecret(): string {
   return secret;
 }
 
-/** Names from ClassLink at read time (mock-class students from their email); never stored. */
 async function loadNames(ids: string[]): Promise<Map<string, CaseloadStudent>> {
   const out = new Map<string, CaseloadStudent>();
   const classlinkIds: string[] = [];
@@ -103,7 +100,6 @@ async function teacherName(uid: string): Promise<string> {
   }
 }
 
-/** The quiz as frozen at assign time: PLC copy, then the frozen Drive file, then the session's own copy with its key. */
 export async function frozenQuizQuestions(
   db: admin.firestore.Firestore,
   teacherUid: string,
@@ -117,7 +113,6 @@ export async function frozenQuizQuestions(
     session
   );
   if (session.extraPickScoring !== true || !questions) return questions;
-  // The shared drilldown grades from the question, so it carries the extra-pick rule.
   return questions.map((q) =>
     (q as Doc | null)?.type === 'MA'
       ? { ...(q as Doc), extraPickScoring: true }
@@ -209,7 +204,6 @@ export const getCaseloadV1 = onCall(
   }
 );
 
-/** Whether the caller is anyone's Support staff, so the sidebar shows Caseload only to them. */
 export const getSupportStaffStatusV1 = onCall(
   {
     memory: '256MiB',
@@ -228,7 +222,6 @@ export const getSupportStaffStatusV1 = onCall(
   }
 );
 
-/** The gradebook's per-kind scorer, or null for work it doesn't score. */
 async function sessionScorer(
   db: admin.firestore.Firestore,
   kind: CaseloadKind,

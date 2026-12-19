@@ -39,7 +39,6 @@ describe('MagicInput', () => {
       expect(onSuccess).toHaveBeenCalledWith('result');
     });
 
-    // Input should be cleared
     expect(input).toHaveValue('');
   });
 

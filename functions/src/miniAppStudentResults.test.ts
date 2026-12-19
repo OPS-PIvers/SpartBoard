@@ -1,4 +1,3 @@
-// Unit tests for setMiniAppStudentResultsV1.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

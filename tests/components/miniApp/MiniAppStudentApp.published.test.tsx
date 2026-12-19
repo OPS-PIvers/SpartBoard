@@ -1,4 +1,3 @@
-// Mini App student view of an ended assignment whose results the teacher published.
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

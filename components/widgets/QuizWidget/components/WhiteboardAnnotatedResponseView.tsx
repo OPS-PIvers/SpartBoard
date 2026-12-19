@@ -54,7 +54,6 @@ const driveIdOf = (file: TakeFile | undefined): string | undefined =>
 const makeId = (): string =>
   `ann_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
-/** Grader view of one whiteboard take: final picture, timed replay, notes on its timeline. */
 export const WhiteboardAnnotatedResponseView: React.FC<
   WhiteboardAnnotatedResponseViewProps
 > = ({
@@ -95,7 +94,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
   const error = current?.error ?? null;
   const loading = !!pictureId && !current;
 
-  // The three files live in the teacher's own Drive; fetch them together.
   useEffect(() => {
     if (!pictureId) return;
     let cancelled = false;
@@ -103,7 +101,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     const resolve = (id: string | undefined): Promise<string | null> =>
       id
         ? resolverRef.current(id).then((url) => {
-            // A file that lands after cleanup has no one left to revoke it.
             if (cancelled) URL.revokeObjectURL(url);
             else created.push(url);
             return url;
@@ -112,7 +109,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     Promise.all([
       resolve(pictureId),
       resolve(audioId),
-      // A missing or unreadable log still leaves the picture to grade.
       resolve(logId)
         .then(async (url) =>
           url ? parseWhiteboardLog(await (await fetch(url)).text()) : null
@@ -151,7 +147,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     [annotations, activeId]
   );
 
-  // Every parent jump or note click bumps the summed nonce; the newest source wins.
   const seek = {
     ms: localSeek.base === seekNonce ? localSeek.ms : seekToMs,
     nonce: seekNonce + localSeek.count,
@@ -173,7 +168,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
   };
 
   const unplayable = takeUnplayableReason(take);
-  // Narration still archiving (or lost) would otherwise replay silently.
   const audioFile = files?.audio;
   const audioReason = audioFile
     ? takeUnplayableReason({

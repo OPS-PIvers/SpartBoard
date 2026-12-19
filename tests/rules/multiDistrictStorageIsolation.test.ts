@@ -1,8 +1,3 @@
-// Storage half of multiDistrictIsolation.test.ts: student media, paper scans, wall photos, project uploads and teacher files stay in their district.
-// Cases the rules still allow are listed in KNOWN_GAPS and run as it.fails, so closing a gap turns the suite red until its entry is removed.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -22,7 +17,6 @@ import {
   type FirebaseStorage,
 } from 'firebase/storage';
 
-// The emulator's own project: Storage rules resolve firestore.get() and exists() only there, so the staff and admin lookups run for real.
 const PROJECT_ID = 'demo-spartboard-rules';
 
 type District = 'orono' | 'lakeview';
@@ -34,9 +28,7 @@ const DOMAIN: Record<District, string> = {
 const other = (d: District): District => (d === 'orono' ? 'lakeview' : 'orono');
 
 type Role = 'teacher' | 'admin' | 'building' | 'student';
-// `building` is a building_admin: organizationMembersSync mirrors Orono's into /admins as a non-site admin.
 const ROLES: readonly Role[] = ['teacher', 'admin', 'building', 'student'];
-// Ids carry an `mdis-` prefix so they never meet another suite's docs in this shared project.
 const uidOf = (d: District, r: Role) => `mdis-${d}-${r}`;
 const emailOf = (d: District, r: Exclude<Role, 'student'>) =>
   `mdis.${r}@${DOMAIN[d]}`;
@@ -78,13 +70,11 @@ function tokenFor(d: District, r: Role): TokenOptions {
   };
 }
 
-// Each handle remembers its district, so an upload carries the orgId metadata that district's writers stamp.
 const uploaderDistrict = new WeakMap<FirebaseStorage, District>();
 const tagged = (st: FirebaseStorage, d: District): FirebaseStorage => {
   uploaderDistrict.set(st, d);
   return st;
 };
-/** The custom metadata a writer in `d` stamps: none in Orono. */
 const stampOf = (d: District | undefined) =>
   d && d !== 'orono' ? { customMetadata: { orgId: d } } : {};
 
@@ -105,7 +95,6 @@ const asSuperAdmin = (): FirebaseStorage =>
     })
     .storage();
 
-/** A super admin's View as tab on district `d`'s teacher (read-only unless `ro` is false). */
 const asViewAs = (
   d: District,
   ro = true,
@@ -126,7 +115,6 @@ const viewAsStorage = (d: District, ro: boolean, sid: string) =>
     })
     .storage();
 
-/** A joiner with no district claim, as an anonymous code join signs in. */
 const anonOf = (d: District) => `mdis-${d}-anon`;
 const asAnon = (d: District): FirebaseStorage =>
   testEnv
@@ -141,7 +129,6 @@ const wallSession = (d: District) => `${teacherOf(d)}_wall`;
 const projectRun = (d: District) => `${teacherOf(d)}_project`;
 const plcOf = (d: District) => `mdis-${d}-plc`;
 
-/** Stored objects one district owns, and which of its own roles may read each. */
 interface OwnedObject {
   label: string;
   path: (d: District) => string;
@@ -221,7 +208,6 @@ const OWNED_OBJECTS: OwnedObject[] = [
   },
 ];
 
-/** Firestore docs the Storage rules read, per district. */
 function firestoreFixtures(
   d: District
 ): Record<string, Record<string, unknown>> {
@@ -317,7 +303,6 @@ beforeAll(async () => {
       for (const [path, data] of Object.entries(firestoreFixtures(d)))
         writes.push(setDoc(doc(db, path), data));
     }
-    // Orono's domain admin as organizationMembersSync mirrors it; another district's admin never gets an /admins doc.
     writes.push(
       setDoc(doc(db, `admins/${emailOf('orono', 'admin')}`), {
         source: 'organizationMembersSync',
@@ -369,7 +354,6 @@ async function reseedObjects(): Promise<void> {
   );
 }
 
-/** Cases whose result is wrong today (a leak allowed, or a district refused its own files); each runs as it.fails until its line is deleted. None are open. */
 const KNOWN_GAPS: Record<string, string> = {};
 
 function denies(name: string, fn: () => Promise<unknown>): void {
@@ -378,7 +362,6 @@ function denies(name: string, fn: () => Promise<unknown>): void {
   else it(name, fn);
 }
 
-/** Deletes as `st`, then puts the object back whatever happened. */
 async function tryDelete(st: FirebaseStorage, path: string): Promise<void> {
   try {
     await assertFails(deleteObject(ref(st, path)));
@@ -620,7 +603,6 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
       .storage();
   beforeAll(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      // A lakeview address holding an Orono admin role, the only way the sync gives it an /admins doc.
       await setDoc(
         doc(ctx.firestore() as unknown as Firestore, `admins/${CLAIMLESS}`),
         {

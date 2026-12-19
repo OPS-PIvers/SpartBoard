@@ -11,7 +11,6 @@ vi.mock('@/hooks/useGooglePicker', () => ({
   }),
 }));
 
-// 29,999 ASCII chars then an emoji (2 UTF-16 units) straddling the 30,000 cut
 const longText = 'a'.repeat(29_999) + '😀' + 'tail';
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({

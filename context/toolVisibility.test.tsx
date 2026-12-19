@@ -1,31 +1,3 @@
-/**
- * Contract tests for the tool-visibility context split (F9) against the REAL
- * DashboardProvider (context/ToolVisibilityContextValue.ts +
- * context/useToolVisibility.ts).
- *
- * DashboardProvider builds two memoized values from the same underlying state:
- * the big `contextValue` (DashboardContext) and the narrow `toolVisibilityValue`
- * (ToolVisibilityContext). Splitting tool visibility out means:
- *
- *   1. Tool-visibility isolation — a `useDashboard()` consumer does NOT
- *      re-render when only tool visibility changes (toggle / reorder). Before
- *      the split, visibleTools/dockItems/libraryOrder were in contextValue's
- *      useMemo deps, so a toggle recreated that value and fanned out to every
- *      consumer; now it recreates only toolVisibilityValue.
- *   2. Canvas isolation — a `useToolVisibility()` consumer does NOT re-render
- *      when only widget/canvas state changes (addWidget / updateWidget). The
- *      tool-vis value's deps are exactly the 17 tool-vis fields, none of which
- *      a widget mutation touches.
- *   3. Correctness — tool-visibility mutations still produce the right state
- *      AND the same localStorage persistence (classroom_visible_tools /
- *      classroom_dock_items) they did before the split.
- *
- * Render-count probes mirror dashboardCanvasStore.test.tsx's ShellProbe: each
- * probe bumps a per-id counter in its render body, and we assert ZERO delta on
- * the untouched probe across the mutation under test. The mocking strategy is
- * copied verbatim from dashboardCanvasStore.test.tsx (same neighbor harness).
- */
-
 import React, { useEffect } from 'react';
 import { render, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -34,16 +6,6 @@ import { useDashboard } from './useDashboard';
 import { useToolVisibility } from './useToolVisibility';
 import { Dashboard, WidgetData, WidgetType, DockItem } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors context/dashboardCanvasStore.test.tsx)
-// ---------------------------------------------------------------------------
-
-// ONE stable value object (mirrors tests/perf/dashboardPerf.test.tsx). A fresh
-// object per call would hand the provider unstable user/featurePermissions, so
-// getDefaultDockTools — and through it resetDockToDefaults, a dep of the
-// toolVisibilityValue memo — would churn identity on every provider render.
-// That would recreate the tool-vis value on a plain widget mutation and mask
-// the canvas-isolation guarantee under test.
 vi.mock('./useAuth', () => {
   const stableAuthValue = {
     user: {
@@ -72,13 +34,6 @@ vi.mock('./useAuth', () => {
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
 
-// Each hook mock returns a STABLE singleton — the real hooks memoize their
-// result, so their identity survives an unrelated provider re-render. A fresh
-// object per call would make useFirestore/rosters/collections/share* churn
-// identity on EVERY provider render, recomputing the big contextValue (those
-// feed its callbacks' deps) even on a pure tool-vis change — which would mask
-// the isolation guarantee under test. Same rationale as the useAuth mock above
-// and tests/perf/dashboardPerf.test.tsx.
 vi.mock('@/hooks/useFirestore', () => {
   const value = {
     saveDashboard: vi.fn().mockResolvedValue(Date.now()),
@@ -169,31 +124,12 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Probes
-// ---------------------------------------------------------------------------
-
-// Render-invocation counts keyed by probe label. A Map (mutated via .set, as
-// in dashboardCanvasStore.test.tsx's ShellProbe) sidesteps the
-// react-hooks/immutability rule that forbids reassigning an outer scalar from a
-// render body.
 const probeRenders = new Map<string, number>();
 const bumpProbe = (label: string): void => {
   probeRenders.set(label, (probeRenders.get(label) ?? 0) + 1);
 };
 const probeCount = (label: string): number => probeRenders.get(label) ?? 0;
 
-/**
- * Legacy DashboardContext consumer. Reads two fields that SURVIVE the F9 split
- * (updateWidget callback + activeDashboard) so the subscription is real and not
- * tree-shaken. Bumps a render counter in the body — the ruler for "did a
- * tool-visibility change leak a re-render into a plain useDashboard() consumer?"
- *
- * Wrapped in React.memo with no props (mirrors the perf harness's
- * BystanderProbe) so the ONLY thing that can re-render it is a DashboardContext
- * value-identity change — a re-render of the DashboardProvider itself is bailed
- * out by memo, isolating the metric to the context fan-out under test.
- */
 const DashboardProbe: React.FC = React.memo(() => {
   const { updateWidget, activeDashboard } = useDashboard();
   bumpProbe('dashboard');
@@ -203,14 +139,6 @@ const DashboardProbe: React.FC = React.memo(() => {
 });
 DashboardProbe.displayName = 'DashboardProbe';
 
-/**
- * Tool-visibility consumer. Reads visibleTools + toggleToolVisibility so its
- * subscription is real. Bumps a render counter — the ruler for "did a widget /
- * canvas mutation leak a re-render into a useToolVisibility() consumer?"
- *
- * Also React.memo-wrapped so only a ToolVisibilityContext value-identity change
- * (not a provider re-render) can re-render it.
- */
 const ToolVisProbe: React.FC = React.memo(() => {
   const { visibleTools, toggleToolVisibility } = useToolVisibility();
   bumpProbe('toolVis');
@@ -219,10 +147,6 @@ const ToolVisProbe: React.FC = React.memo(() => {
   return null;
 });
 ToolVisProbe.displayName = 'ToolVisProbe';
-
-// ---------------------------------------------------------------------------
-// Capture harness — grab both context values so tests can drive mutations.
-// ---------------------------------------------------------------------------
 
 interface Captured {
   dashboard: ReturnType<typeof useDashboard> | null;
@@ -234,12 +158,6 @@ const captured: Captured = { dashboard: null, toolVis: null };
 const CaptureProbe: React.FC = () => {
   const dashboard = useDashboard();
   const toolVis = useToolVisibility();
-  // Capture into the module-level holder from a post-commit effect, NOT the
-  // render body: the `react-hooks/immutability` rule fires on any module-level
-  // mutation inside a render function (see tests/context/
-  // AuthContext.quizMonitorPrefs.test.tsx for the same pattern). Tests read
-  // captured.* inside act() after the commit settles, so a post-commit write is
-  // exactly when the value is needed.
   useEffect(() => {
     captured.dashboard = dashboard;
     captured.toolVis = toolVis;
@@ -257,10 +175,6 @@ function getToolVis(): ReturnType<typeof useToolVisibility> {
     throw new Error('Tool-visibility context not captured');
   return captured.toolVis;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function makeWidget(id: string, z: number): WidgetData {
   return {
@@ -296,23 +210,10 @@ async function pushSnapshot(dashboards: Dashboard[]): Promise<void> {
   });
 }
 
-/**
- * Wait for the provider's async dock-init/hydration effects to finish seeding
- * the dock. Those effects fire after mount (getDoc hydration → setDockHydrated
- * → init effect seeds dockItems), and each setVisibleTools/setDockItems churns
- * the tool-vis value. The isolation tests must capture their render-count
- * baseline AFTER that settles, otherwise a late seed render lands inside the
- * measurement window and shows up as a phantom +1 against the mutation under
- * test. The empty-dock recovery effect seeds ~all accessible tools (empty
- * selectedBuildings = "show all"), so a non-empty, stable dock is the signal
- * that init is done.
- */
 async function settleDock(): Promise<void> {
   await waitFor(() => {
     expect(getToolVis().dockItems.length).toBeGreaterThan(0);
   });
-  // One more flush so any trailing state update from the seed commits before we
-  // snapshot the render counts.
   await act(async () => {
     await Promise.resolve();
   });
@@ -332,10 +233,6 @@ const TWO_WIDGETS = (): WidgetData[] => [
   makeWidget('w-1', 1),
   makeWidget('w-2', 2),
 ];
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -361,8 +258,6 @@ describe('tool-visibility isolation — useDashboard() consumers stay put', () =
       getToolVis().toggleToolVisibility('clock');
     });
 
-    // The tool-vis value churned, but the DashboardContext value identity did
-    // not — so the plain useDashboard() consumer did not re-render.
     expect(probeCount('dashboard')).toBe(baseline);
   });
 
@@ -383,12 +278,6 @@ describe('tool-visibility isolation — useDashboard() consumers stay put', () =
     expect(probeCount('dashboard')).toBe(baseline);
   });
 
-  // reorderLibrary is the ONE tool-vis action that is NOT isolated from the
-  // dashboard — by design it dual-writes the new order onto the active
-  // dashboard's `libraryOrder` (so a board carries its own library ordering
-  // through share/export). It therefore legitimately churns `contextValue` and
-  // re-renders useDashboard() consumers; that's correct behavior, not a leak.
-  // The dedicated assertion below pins the dual-write is preserved post-split.
   it('reorderLibrary dual-writes order onto the active dashboard', async () => {
     setup();
     await pushSnapshot([makeDashboard(TWO_WIDGETS())]);
@@ -402,9 +291,6 @@ describe('tool-visibility isolation — useDashboard() consumers stay put', () =
     await waitFor(() => {
       expect(getToolVis().libraryOrder).toEqual(order);
     });
-    // The same order must be mirrored onto the active dashboard (the field
-    // moved to ToolVisibilityContext, but the action body keeps the
-    // setDashboards write intact — this is the F9 must-preserve invariant).
     expect(getDashboard().activeDashboard?.libraryOrder).toEqual(order);
   });
 });
@@ -424,8 +310,6 @@ describe('canvas isolation — useToolVisibility() consumers stay put', () => {
       expect(getDashboard().activeDashboard?.widgets.length).toBe(3);
     });
 
-    // A widget add churns DashboardContext but never touches the tool-vis
-    // value's deps, so the tool-vis consumer did not re-render.
     expect(probeCount('toolVis')).toBe(baseline);
   });
 
@@ -569,11 +453,6 @@ describe('addWidget — placement', () => {
 });
 
 describe('correctness — tool-visibility state + persistence', () => {
-  // The mock env (empty selectedBuildings + empty featurePermissions) makes the
-  // provider's dock-init effect seed ALL accessible tools, so 'clock' may
-  // already be visible at start. These tests therefore assert the toggle FLIPS
-  // presence (direction-agnostic) and that both localStorage keys stay in sync
-  // with state — the same contract the perf harness relies on.
   const dockHasClock = (items: DockItem[]): boolean =>
     items.some((i) => i.type === 'tool' && i.toolType === 'clock');
 
@@ -591,8 +470,6 @@ describe('correctness — tool-visibility state + persistence', () => {
       expect(getToolVis().visibleTools.includes('clock')).toBe(!visibleBefore);
     });
 
-    // dockItems mirrors visibleTools for 'clock', and BOTH localStorage keys
-    // are written — exactly the persistence behavior the action had pre-split.
     expect(dockHasClock(getToolVis().dockItems)).toBe(!visibleBefore);
 
     const visibleRaw = localStorage.getItem('classroom_visible_tools');
@@ -606,7 +483,6 @@ describe('correctness — tool-visibility state + persistence', () => {
       !visibleBefore
     );
 
-    // Toggling again restores the original presence (and persists it).
     act(() => {
       getToolVis().toggleToolVisibility('clock');
     });
@@ -626,8 +502,6 @@ describe('correctness — tool-visibility state + persistence', () => {
     setup();
     await pushSnapshot([makeDashboard(TWO_WIDGETS())]);
 
-    // A bespoke, non-empty dock so the empty-dock recovery effect doesn't fire
-    // and re-seed underneath us (that effect only refills when length === 0).
     const reordered: DockItem[] = [
       { type: 'tool', toolType: 'text' },
       { type: 'tool', toolType: 'clock' },
@@ -668,8 +542,6 @@ describe('useToolVisibility provider guard', () => {
       useToolVisibility();
       return null;
     };
-    // Silence React's error boundary console noise for the expected throw.
-    // The global afterEach (vi.restoreAllMocks) restores this spy.
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<ThrowProbe />)).toThrow(
       'useToolVisibility must be used within DashboardProvider'

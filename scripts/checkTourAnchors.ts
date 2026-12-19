@@ -1,5 +1,3 @@
-// Live-tour anchor guard for PRs (fails on in-use anchor removal and on new unanchored controls): node scripts/checkTourAnchors.ts --base origin/dev-paul
-
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -19,7 +17,6 @@ export type InUseSnapshot = Record<
   { refreshed: string; tours: InUseTour[] }
 >;
 
-/** Keys of the TOUR_ANCHORS object, read from source so a base revision needs no import. */
 export function registryIds(source: string): string[] {
   const start = source.indexOf('export const TOUR_ANCHORS = {');
   if (start === -1) return [];
@@ -28,7 +25,6 @@ export function registryIds(source: string): string[] {
   return [...body.matchAll(/^ {2}'([^']+)':/gm)].map((m) => m[1]);
 }
 
-/** Anchor id to the titles of the saved tours that use it. */
 export function inUseAnchors(snapshot: InUseSnapshot): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const [project, { tours }] of Object.entries(snapshot)) {
@@ -41,7 +37,6 @@ export function inUseAnchors(snapshot: InUseSnapshot): Map<string, string[]> {
   return out;
 }
 
-/** In-use anchors missing from the registry, with the tours that would break. */
 export function brokenInUse(
   ids: readonly string[],
   inUse: Map<string, string[]>
@@ -60,7 +55,6 @@ export const removedIds = (
   return base.filter((id) => !kept.has(id));
 };
 
-/** Added line numbers per file from `git diff --unified=0`. */
 export function addedLines(diff: string): Map<string, Set<number>> {
   const out = new Map<string, Set<number>>();
   let current: Set<number> | null = null;
@@ -81,7 +75,6 @@ export function addedLines(diff: string): Map<string, Set<number>> {
   return out;
 }
 
-// Teacher-facing surfaces only: tours never run in student apps, dev harnesses or the tour UI itself.
 const SKIP_PATH =
   /(^|\/)(student|dev|legal|landing|lti|classroomAddon|tours)\/|student|\.test\.tsx$/i;
 
@@ -95,7 +88,6 @@ const INTERACTIVE_ROLE =
 const HAS_ANCHOR =
   /data-tour=|\btourAttr\(|\btourTypeAttr\(|\btourFieldAttr\(|\{\s*\.\.\./;
 
-/** Opening JSX tag text from `start` (the `<`) to its closing `>`, skipping braces and quotes. */
 function openingTag(text: string, start: number): string {
   let depth = 0;
   let quote: string | null = null;
@@ -114,7 +106,6 @@ function openingTag(text: string, start: number): string {
 // A control no tour should point at says so on its line or the one above: `no-tour-anchor: <why>`.
 const OPT_OUT = /no-tour-anchor/;
 
-/** 1-based lines of added buttons, fields, selects, tabs, menu items and switches that carry no anchor. */
 export function unanchoredControls(
   text: string,
   added: ReadonlySet<number>
@@ -229,7 +220,6 @@ if (isMain) {
       missing.push({ path, ...hit });
     }
   }
-  // GitHub shows only the first 10 annotations per step; the summary lists them all.
   for (const m of missing.slice(0, 10)) {
     annotate(
       'error',

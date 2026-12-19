@@ -15,7 +15,6 @@ const stepName = (step: GuidedLearningStep, number: number): string =>
     ? `step ${number} ("${step.label.trim()}")`
     : `step ${number}`;
 
-/** Starter prompt naming the exact connector ids for one part of a Guided Learning set. */
 export function buildClaudePrompt(
   set: Pick<
     GuidedLearningSet,
@@ -69,7 +68,6 @@ export function buildClaudePrompt(
   return lines.join('\n');
 }
 
-// Live tours have their own connector tools and no slides.
 function buildTourPrompt(
   set: Pick<GuidedLearningSet, 'id' | 'title' | 'steps'>,
   target: ClaudePromptTarget,
@@ -96,7 +94,6 @@ function buildTourPrompt(
   return lines.join('\n');
 }
 
-/** Starter prompt for a web tour, read and edited through the connector's web tour tools. */
 export function buildWebTourPrompt(
   set: Pick<GuidedLearningSet, 'id' | 'title' | 'steps'>,
   stepId?: string,

@@ -25,9 +25,7 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   const cardColor = widgetConfig.cardColor ?? '#ffffff';
   const cardOpacity = widgetConfig.cardOpacity ?? 1;
   const surfaceBg = hexToRgba(cardColor, cardOpacity);
-  // Window text size scales the stems; the sidebar only grows with the widget.
 
-  // Get config from feature permissions
   const permission = featurePermissions.find(
     (p) => p.widgetType === 'talking-tool'
   );
@@ -46,7 +44,6 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
       : DEFAULT_TALKING_TOOL_CATEGORIES;
 
   const [activeTab, setActiveTab] = useState<string>(categories[0]?.id ?? '');
-  // Resync activeTab during render if the admin-configured category set changed underneath it
   const categoryKey = categories.map((c) => c.id).join('|');
   const [lastCategoryKey, setLastCategoryKey] = useState(categoryKey);
   if (categoryKey !== lastCategoryKey) {

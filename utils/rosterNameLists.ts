@@ -1,5 +1,3 @@
-/** Shared parsing for the paired "first names" / "last names" custom roster boxes. */
-
 const NAME_SUFFIXES = new Set([
   'jr',
   'jr.',
@@ -11,12 +9,10 @@ const NAME_SUFFIXES = new Set([
   'v',
 ]);
 
-/** Split one pasted line into a first-name part and a last-name part. */
 export function splitNameLine(line: string): { first: string; last: string } {
   const trimmed = line.trim();
   if (!trimmed) return { first: '', last: '' };
 
-  // "Smith, John" — a comma followed by a space means the last name leads.
   const inverted = /^([^,]+),\s+(.+)$/.exec(trimmed);
   if (inverted) {
     return { first: inverted[2].trim(), last: inverted[1].trim() };
@@ -35,7 +31,6 @@ export function splitNameLine(line: string): { first: string; last: string } {
   };
 }
 
-/** Pair the two boxes by line number, never compacting blanks out first. */
 export function combineRosterNames(
   firstNames: string,
   lastNames: string
@@ -53,17 +48,13 @@ export function combineRosterNames(
 }
 
 export interface PastedNameSplit {
-  /** Clipboard text dropped into the first-names box. */
   pasted: string;
-  /** Current contents of the first-names box. */
   value: string;
-  /** Current contents of the last-names box. */
   lastNames: string;
   selectionStart: number;
   selectionEnd: number;
 }
 
-/** Rewrite a "First Last" paste into both boxes; null lets it land untouched. */
 export function splitPastedNames(
   input: PastedNameSplit
 ): { firstNames: string; lastNames: string } | null {
@@ -77,7 +68,6 @@ export function splitPastedNames(
   const oldLines = input.value.split('\n');
   const oldLasts = input.lastNames.split('\n');
 
-  // The paste occupies new lines [pasteStart, pasteEnd]; the rest is untouched.
   const pasteStart = before.split('\n').length - 1;
   const pasteEnd = pasteStart + pastedLines.length - 1;
   const shift = nextLines.length - oldLines.length;
@@ -85,7 +75,6 @@ export function splitPastedNames(
   const firsts: string[] = [];
   const lasts: string[] = [];
   nextLines.forEach((line, i) => {
-    // Rows outside the paste, and the two it merges into, keep their last name.
     const oldIndex =
       i >= pasteEnd ? i - shift : i <= pasteStart ? i : undefined;
     const carried =

@@ -1,12 +1,3 @@
-// Focus sessions (docs/plans/CHROME_EXTENSION.md F1, F4, F6, F8, F11):
-//   /focus_sessions/{id} and its students/{uid} — written only by the server;
-//   the class's teachers and a sub stamped as monitor read; students and
-//   anonymous users never do.
-//   /admin_settings/focus_sessions — staff read; only super admins write.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -76,7 +67,6 @@ const asStudent = () =>
     })
     .firestore();
 
-// A student-role token whose uid was somehow put in teacherUids still reads nothing.
 const asStudentInTeacherList = () =>
   testEnv
     .authenticatedContext(TEACHER_UID, {

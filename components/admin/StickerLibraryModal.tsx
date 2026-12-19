@@ -39,13 +39,11 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     uploadFn: uploadAdminSticker,
   });
   const { showConfirm } = useDialog();
-  // Several picked images arrive one after another, before the parent re-renders.
   const latestStickersRef = useRef(stickers);
   useLayoutEffect(() => {
     latestStickersRef.current = stickers;
   });
 
-  // Normalize stickers to GlobalSticker objects
   const normalizedStickers = React.useMemo(() => {
     return stickers.map((s) => {
       if (typeof s === 'string') {
@@ -58,23 +56,14 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     });
   }, [stickers]);
 
-  // Tracks URLs uploaded during this modal session that have not yet been
-  // persisted to Firestore. Used to clean up orphaned Storage objects when
-  // the user removes a freshly-uploaded sticker or discards the modal.
   const uploadedThisSessionRef = useRef<Set<string>>(new Set());
-  // Snapshot of stickers as they were when the modal first opened (or after
-  // a successful save), used to revert parent state on discard.
   const initialStickersRef = useRef<(string | GlobalSticker)[]>(stickers);
 
-  // When a save completes successfully (isSaving: true → false and no longer
-  // dirty), advance the baseline so a subsequent cancel can't delete already-
-  // saved stickers.
   const prevIsSavingRef = useRef(isSaving);
   useEffect(() => {
     const wasSaving = prevIsSavingRef.current;
     prevIsSavingRef.current = isSaving;
     if (wasSaving && !isSaving && !hasUnsavedChanges) {
-      // Save succeeded — update baseline
       initialStickersRef.current = stickers;
       uploadedThisSessionRef.current.clear();
     }
@@ -90,8 +79,6 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
   };
 
   const removeSticker = (url: string) => {
-    // If this sticker was uploaded in the current session it isn't in Firestore
-    // yet, so it's safe to delete the Storage object immediately.
     if (uploadedThisSessionRef.current.has(url)) {
       uploadedThisSessionRef.current.delete(url);
       deleteAdminAsset(url).catch((err: unknown) =>
@@ -132,17 +119,12 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
       if (!confirmed) {
         return;
       }
-      // Delete Storage objects for stickers uploaded this session that were
-      // never saved to Firestore (i.e. still in the current list but not in
-      // the original baseline).
       for (const url of uploadedThisSessionRef.current) {
         deleteAdminAsset(url).catch((err: unknown) =>
           console.warn('[StickerLibrary] Failed to delete image', err)
         );
       }
       uploadedThisSessionRef.current.clear();
-      // Revert the parent's permission state to the pre-edit baseline so the
-      // sticker card doesn't show phantom unsaved changes after close.
       onDiscard(initialStickersRef.current);
     }
     onClose();

@@ -86,7 +86,6 @@ interface GradebookProviderProps {
   rosters: ClassRoster[];
   studentByUid: ReadonlyMap<string, Student>;
   toast: (message: string, undo?: () => void) => void;
-  /** Fixed clock for fixtures and tests. */
   now?: number;
   children: React.ReactNode;
 }
@@ -114,7 +113,6 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
   }, []);
   const [tint, setTint] = useState(() => readStorage('local', TINT_KEY));
 
-  // Local view state wins until the class-state doc echoes it back.
   const [localView, setLocalView] = useState<{
     rosterId: string;
     patch: Partial<GradebookViewState>;
@@ -254,7 +252,6 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
       const final = resolveFinalScore(
         row,
         mark,
-        // A cell with no row (or no max) borrows the column's max so a valued flag can score it.
         config && column?.max && !config.maxPointsOverride && !row?.max
           ? { ...config, maxPointsOverride: column.max }
           : config,
@@ -371,7 +368,6 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
     studentByUid,
   ]);
 
-  // ---- Mark writes, history and undo (D9, D24) ----
   const undoStack = useRef<UndoStep[]>([]);
   const [undoTop, setUndoTop] = useState({ depth: 0, at: 0 });
   const syncUndoTop = useCallback(() => {
@@ -421,7 +417,6 @@ export const GradebookProvider: React.FC<GradebookProviderProps> = ({
           ).filter(
             (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])
           );
-          // A forced field (a fill) logs one entry holding every changed key.
           const history: GradebookHistoryDraft[] = field
             ? changed.length
               ? [

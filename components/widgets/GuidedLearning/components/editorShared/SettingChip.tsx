@@ -8,8 +8,6 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { usePopoverPosition } from './usePopoverPosition';
 
-// ─── SettingChip (compact "Label: value ▾" with popover) ─────────────────────
-
 interface SettingChipOption<T extends string> {
   value: T;
   label: string;
@@ -18,11 +16,6 @@ interface SettingChipOption<T extends string> {
 
 interface SettingChipProps<T extends string> {
   label: string;
-  /**
-   * Leading icon that identifies what the chip controls. The verbose
-   * uppercase label is intentionally replaced by an icon so the chip row
-   * fits in narrower modal widths; `label` is preserved as the tooltip.
-   */
   icon: LucideIcon;
   value: T;
   options: SettingChipOption<T>[];
@@ -31,12 +24,6 @@ interface SettingChipProps<T extends string> {
   optionAnchor?: (value: T) => TourAnchorAttrs;
 }
 
-/**
- * Compact "Label: value ▾" chip that opens a small popover of options.
- * Replaces a labeled segmented row when the row would consume more
- * vertical space than the choice deserves (e.g. set-level display
- * settings the teacher tweaks once and forgets).
- */
 const SETTING_CHIP_POPOVER_WIDTH = 220;
 
 export function SettingChip<T extends string>({
@@ -52,8 +39,6 @@ export function SettingChip<T extends string>({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  // Click-outside listens on both the chip container AND the portal'd
-  // popover so clicks inside the popover don't dismiss it.
   useClickOutside(containerRef, () => setOpen(false), [popoverRef]);
 
   const current = options.find((o) => o.value === value);
@@ -84,10 +69,6 @@ export function SettingChip<T extends string>({
       {open &&
         pos &&
         typeof document !== 'undefined' &&
-        // Portal'd to document.body so the popover escapes the modal
-        // body's `overflow-hidden` and the chip row's `overflow-x-auto`.
-        // Without this the menu was being clipped by ancestor scroll
-        // containers and inaccessible.
         createPortal(
           <WidgetAccentScope>
             <MenuPanel
@@ -105,10 +86,6 @@ export function SettingChip<T extends string>({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.nativeEvent.stopImmediatePropagation();
-                  // Also stop React's synthetic bubble: this popover renders in
-                  // the widget settings panel wrapped by DraggableWindow's
-                  // onKeyDown, whose flipped-close branch would otherwise fire and
-                  // close the whole settings panel along with this popover.
                   e.stopPropagation();
                   setOpen(false);
                 }

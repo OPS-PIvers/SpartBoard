@@ -150,7 +150,6 @@ describe('ProjectsManager', () => {
     mockRuns([]);
   });
 
-  // The antipattern being fixed: a fresh widget opened on nothing to act on.
   it('offers a way in when the library is empty', () => {
     mockLibrary([]);
     renderManager();
@@ -194,7 +193,6 @@ describe('ProjectsManager', () => {
     expect(onOpenBoard).toHaveBeenCalledWith('project-a');
   });
 
-  // R2 — In Progress and Archive split on the run's acceptingUpdates flag.
   it('files an open run under In Progress and a closed one under Archive', () => {
     mockRuns([run()]);
     const { rerender } = renderManager({ managerTab: 'active' });
@@ -233,7 +231,6 @@ describe('ProjectsManager', () => {
     expect(screen.getAllByText('Ecosystem poster')).toHaveLength(1);
   });
 
-  // D12/D13 — a launched run holds a snapshot, so an edit has to reach it.
   it('pushes an edit onto the run when the project is already launched', async () => {
     mockRuns([run()]);
     renderManager();

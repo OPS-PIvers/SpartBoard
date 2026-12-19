@@ -1,5 +1,3 @@
-// Reads one Schoology quiz in the teacher's own session with plain GETs (SCHOOLOGY_QUIZ_IMPORT "Page probe"); nothing is submitted.
-
 import { readAssessment } from './assessmentReader';
 import {
   classicFormEntries,
@@ -12,10 +10,8 @@ import { pageTitle, resourcesCrumbs, type SchoologyItem } from './page';
 import { SchoologyReadError, type SchoologyRead } from './readResult';
 
 export interface ReadDeps {
-  /** A same-site GET with the teacher's cookies. */
   get: (path: string) => Promise<Response>;
   origin: string;
-  /** Spaces the requests out so a long quiz stays well inside Schoology's rate. */
   pause: () => Promise<void>;
   onProgress?: (done: number, total: number) => void;
 }
@@ -80,7 +76,6 @@ export async function readClassicFromSchoology(
   });
 }
 
-/** The editor's internal id, which the assessment page embeds in its own HTML. */
 export function assessmentIdIn(pageHtml: string): string | null {
   return /"assessmentId"\s*:\s*(\d+)/.exec(pageHtml)?.[1] ?? null;
 }
@@ -120,7 +115,6 @@ export async function readAssessmentFromSchoology(
   return readAssessment({ assessment, components, origin: deps.origin });
 }
 
-/** A Resources folder as its in-page navigation loads it: Schoology sends the folder's HTML inside JSON. */
 async function resourcesFolder(
   collectionId: string,
   folderId: string,
@@ -139,7 +133,6 @@ async function resourcesFolder(
 
 const EDIT_LINK = /^\/resources\/(?:my\/)?\d+\/edit\/\d+(?:\?resources=1)?$/;
 
-/** A classic question bank: its folder lists each question with an edit form like a Test/Quiz's. */
 export async function readClassicBankFromSchoology(
   collectionId: string,
   folderId: string,
@@ -178,7 +171,6 @@ export async function readClassicBankFromSchoology(
   };
 }
 
-/** The JSON object starting at `start`, read brace by brace so braces inside strings don't end it. */
 export function jsonObjectAt(text: string, start: number): unknown {
   if (text[start] !== '{') return null;
   let depth = 0;
@@ -210,7 +202,6 @@ interface ItemBankProps {
   };
 }
 
-/** The item bank page's own props: its title, collection, folder and trail. */
 export function itemBankPropsIn(pageHtml: string): ItemBankProps | null {
   const at = pageHtml.indexOf('{"breadcrumbs":');
   const props = at < 0 ? null : jsonObjectAt(pageHtml, at);
@@ -222,7 +213,6 @@ const idText = (v: unknown): string | null =>
     ? String(v)
     : null;
 
-/** An item bank (Assessment questions in Resources), read as Assessment question records. */
 export async function readItemBankFromSchoology(
   bankId: string,
   deps: ReadDeps
@@ -268,7 +258,6 @@ export async function readItemBankFromSchoology(
   });
   const collectionId = idText(props.questionBank?.collection_nid);
   const folderId = idText(props.questionBank?.folder_id);
-  // The page's own trail starts at "Resources"; the folder's trail names the collection.
   let folderPath = (props.breadcrumbs ?? [])
     .map((b) => (typeof b.label === 'string' ? b.label.trim() : ''))
     .slice(1, -1)

@@ -66,7 +66,6 @@ describe('RosterList Print paper copy', () => {
     fireEvent.click(screen.getByLabelText('Actions for Alex Student'));
     fireEvent.click(screen.getByText('Print paper copy'));
     expect(onPrint).toHaveBeenCalledWith('uid-1');
-    // No roster match and nothing else to do: no menu at all.
     expect(screen.queryByLabelText('Actions for Bo')).not.toBeInTheDocument();
   });
 

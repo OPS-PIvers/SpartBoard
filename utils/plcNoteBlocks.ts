@@ -1,5 +1,3 @@
-// Note Data, Decision and agenda blocks: parsing, write sanitizing and team rollups (TEAMS_REDESIGN T13, T14, T24).
-
 import type {
   PlcActionItem,
   PlcDoc,
@@ -9,7 +7,6 @@ import type {
   PlcNoteDecisionLink,
 } from '@/types';
 
-/** Firestore rules cap a note's blocks at this many. */
 export const MAX_NOTE_BLOCKS = 100;
 const MAX_BLOCK_TEXT = 2000;
 const MAX_SECTION = 200;
@@ -40,7 +37,6 @@ function parseLink(raw: unknown): PlcNoteDecisionLink | null {
   return null;
 }
 
-/** Tolerant read; malformed entries are dropped, unknown kinds too. */
 export function parseNoteBlocks(raw: unknown): PlcNoteBlock[] {
   if (!Array.isArray(raw)) return [];
   const out: PlcNoteBlock[] = [];
@@ -81,7 +77,6 @@ export function parseNoteBlocks(raw: unknown): PlcNoteBlock[] {
   return out;
 }
 
-/** Plain maps with no undefined values, trimmed to the rules cap. */
 export function sanitizeBlocksForWrite(
   blocks: readonly PlcNoteBlock[]
 ): Record<string, unknown>[] {
@@ -118,7 +113,6 @@ export interface DecisionView {
   block: PlcNoteDecisionBlock;
 }
 
-/** Open decisions across live notes, soonest revisit first, then newest. */
 export function selectOpenDecisions(notes: readonly PlcNote[]): DecisionView[] {
   const out: DecisionView[] = [];
   for (const note of notes) {
@@ -132,7 +126,6 @@ export function selectOpenDecisions(notes: readonly PlcNote[]): DecisionView[] {
   return out.sort(byRevisitThenNewest);
 }
 
-/** Decided decisions with a revisit date still ahead (or today), soonest first. */
 export function selectDecisionsToRevisit(
   notes: readonly PlcNote[],
   now: number
@@ -169,7 +162,6 @@ export interface TeamActionItemView {
   item: PlcActionItem;
 }
 
-/** Every open action item on live notes and linked docs, soonest due first, undated last. */
 export function selectOpenActionItems(
   notes: readonly PlcNote[],
   docs: readonly PlcDoc[] = []
@@ -199,7 +191,6 @@ export function selectOpenActionItems(
   });
 }
 
-/** Open action items assigned to one member, notes and docs together (T14 "My items"). */
 export function selectMemberActionItems(
   notes: readonly PlcNote[],
   docs: readonly PlcDoc[],

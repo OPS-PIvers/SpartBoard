@@ -1,6 +1,4 @@
-// Below this tile edge a label cannot be read, so the links switch to a list.
 export const MIN_TILE_PX = 64;
-// Narrowest list column before the list splits into another column.
 export const LIST_COLUMN_PX = 110;
 
 export type LinkLayout =
@@ -14,7 +12,6 @@ const fallbackCols = (count: number): number => {
   return 5;
 };
 
-/** Splits `count` tiles into `rowCount` rows whose sizes differ by at most one, longest rows first. */
 export function balancedRows(count: number, rowCount: number): number[] {
   const base = Math.floor(count / rowCount);
   const extra = count % rowCount;
@@ -23,7 +20,6 @@ export function balancedRows(count: number, rowCount: number): number[] {
   );
 }
 
-/** Picks the tile grid whose smallest tile is largest for this box, or a list when every grid is too small. */
 export function pickLinkLayout(
   count: number,
   width: number,

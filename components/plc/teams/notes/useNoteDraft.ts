@@ -1,5 +1,3 @@
-// One note's edit state: CRDT when real-time editing is on, else a debounced, version-checked draft like NotesBody.
-
 import {
   useCallback,
   useEffect,
@@ -21,7 +19,6 @@ import { logError } from '@/utils/logError';
 import { ViewAsReadOnlyError } from '@/utils/viewAsTab';
 
 const SAVE_DEBOUNCE_MS = 500;
-// A save the server didn't take (offline, cold start) is retried with backoff before the error toast.
 const SAVE_RETRIES = 6;
 const HOPELESS_CODES = new Set([
   'not-found',
@@ -65,7 +62,6 @@ export interface NoteDraft {
   setTitle: (v: string) => void;
   setBody: (v: string) => void;
   setActionItems: (v: PlcActionItem[]) => void;
-  /** Functional update so a teammate's blocks are never dropped. */
   updateBlocks: (fn: (blocks: PlcNoteBlock[]) => PlcNoteBlock[]) => void;
   setKind: (kind: 'meeting') => void;
 }
@@ -100,7 +96,6 @@ export function useNoteDraft(params: {
   const retriesRef = useRef(0);
   const flushRef = useRef<() => void>(() => undefined);
 
-  // A teammate's save lands: adopt it while this draft holds no unsaved work.
   const [seenEditAt, setSeenEditAt] = useState(note.lastEditedAt);
   if (note.lastEditedAt !== seenEditAt) {
     setSeenEditAt(note.lastEditedAt);
@@ -182,7 +177,6 @@ export function useNoteDraft(params: {
         );
         return;
       }
-      // Re-send the failed fields at their latest value, so a queued or newer save is never undone.
       const latest = draftRef.current as unknown as Record<string, unknown>;
       const retry: Record<string, unknown> = { ...pendingRef.current };
       for (const [k, v] of Object.entries(patch)) {

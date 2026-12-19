@@ -23,7 +23,6 @@ import { VOCAB_TOKENS } from './vocab';
 const FIXTURES = resolve(__dirname, 'testdata/voices');
 const wav = (name: string) =>
   new Uint8Array(readFileSync(resolve(FIXTURES, name)));
-// The pinned model's greedy readings of the recorded takes, from the real model.
 const recorded = JSON.parse(
   readFileSync(resolve(FIXTURES, 'readings.json'), 'utf8')
 ) as Record<string, string[]>;
@@ -58,7 +57,6 @@ describe('voice references in the lookup', () => {
       'es-ES-Neural2-A': ['p', 'e', 'ɾ', 'o'],
       'es-ES-Neural2-F': ['p', 'e', 'ɾ', 'o'],
       'es-US-Neural2-A': ['p', 'e', 'r', 'r', 'o'],
-      // The espeak reading itself adds nothing.
       'es-US-Wavenet-C': ['p', 'e', 'r', 'o'],
     });
     const out = await computeSpeakReferences(
@@ -356,7 +354,6 @@ describe('createVoiceReader', () => {
     os.homedir(),
     `.cache/spartboard-pronunciation/${PRONUNCIATION_MODEL.id}.onnx`
   );
-  // CI has no model; run locally with the gate's cached copy to check the recorded readings.
   it.skipIf(!existsSync(modelPath))(
     'matches the real model on the recorded takes',
     async () => {

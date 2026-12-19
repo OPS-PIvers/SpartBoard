@@ -1,4 +1,3 @@
-// District library folders: tree helpers shared by the admin panel, the teacher dialog and the Quiz library.
 import type {
   DistrictLibraryFolder,
   DistrictLibraryFolderAudiences,
@@ -18,13 +17,11 @@ export interface FolderNode extends DistrictLibraryFolder {
   id: string;
 }
 
-/** A folder id that still exists, else null (the top level). */
 export const liveFolderId = (
   folders: FolderMap,
   id: string | null | undefined
 ): string | null => (id && folders[id] ? id : null);
 
-/** Child folders in display order. */
 export function childFolders(
   folders: FolderMap,
   parentId: string | null
@@ -35,7 +32,6 @@ export function childFolders(
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
-/** Root-first chain of folders down to `id`. Stops on a cycle. */
 export function folderChain(
   folders: FolderMap,
   id: string | null
@@ -56,27 +52,23 @@ export const folderPathLabel = (folders: FolderMap, id: string | null) =>
     .map((f) => f.name)
     .join(' / ');
 
-/** True when `id` is `rootId` or sits somewhere under it. */
 export const isInFolder = (
   folders: FolderMap,
   id: string | null | undefined,
   rootId: string
 ): boolean => folderChain(folders, id ?? null).some((f) => f.id === rootId);
 
-/** True when moving `folderId` under `parentId` would put it inside itself. */
 export const wouldNestInSelf = (
   folders: FolderMap,
   folderId: string,
   parentId: string | null
 ): boolean => parentId !== null && isInFolder(folders, parentId, folderId);
 
-/** The item's folder, or null when it is at the top level or its folder was deleted. */
 export const itemFolderId = (
   folders: FolderMap,
   item: Pick<DistrictLibraryItem, 'folderId'>
 ): string | null => liveFolderId(folders, item.folderId);
 
-/** The audience of a folder chain with no audience set: nobody, as the admin view shows it. */
 export const NO_FOLDER_AUDIENCE: Readonly<FolderAudience> = {
   everyone: false,
   targetBuildings: [],
@@ -85,7 +77,6 @@ export const NO_FOLDER_AUDIENCE: Readonly<FolderAudience> = {
   gradeBuildings: [],
 };
 
-/** The nearest folder from `folderId` up that has an audience. */
 export function folderAudienceFor(
   folders: FolderMap,
   audiences: DistrictLibraryFolderAudiences['folders'],
@@ -99,7 +90,6 @@ export function folderAudienceFor(
   return null;
 }
 
-/** True when the item follows its folder's audience. */
 export const followsFolder = (
   folders: FolderMap,
   item: Pick<DistrictLibraryItem, 'folderId' | 'ownTargeting'>
@@ -118,7 +108,6 @@ export const sameAudience = (
   sameList(a.targetEmails, b.targetEmails) &&
   sameList(a.gradeBuildings, b.gradeBuildings);
 
-/** Items that follow their folder but don't yet carry that folder's audience. */
 export function itemsNeedingFolderAudience(
   items: readonly DistrictLibraryItem[],
   folders: FolderMap,
@@ -135,7 +124,6 @@ export function itemsNeedingFolderAudience(
   return out;
 }
 
-/** Inside a folder, drop the series prefix a title repeats ("MCA IV Science Grade 8: Light Bulbs" reads "Light Bulbs"). */
 export function shortTitle(title: string): string {
   const at = title.indexOf(': ');
   if (at <= 0) return title;
@@ -143,7 +131,6 @@ export function shortTitle(title: string): string {
   return rest || title;
 }
 
-/** Folders that hold at least one of `items` somewhere inside them. */
 export function foldersWithItems(
   folders: FolderMap,
   items: readonly Pick<DistrictLibraryItem, 'folderId'>[]
@@ -155,7 +142,6 @@ export function foldersWithItems(
   return out;
 }
 
-/** Where the teacher dialog opens: the one folder holding every visible item when no other folder or top-level item competes, else the top. */
 export function startingFolder(
   folders: FolderMap,
   items: readonly Pick<DistrictLibraryItem, 'folderId'>[]
@@ -167,7 +153,6 @@ export function startingFolder(
   return only;
 }
 
-/** Next sibling order for a new folder under `parentId`. */
 export const nextFolderOrder = (
   folders: FolderMap,
   parentId: string | null

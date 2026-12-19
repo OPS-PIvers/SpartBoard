@@ -1,6 +1,3 @@
-// Flashcards Speak end to end at /flashcards-speak-dev (also in auth-bypass E2E builds): teacher stamp, student practice aloud, teacher's Speaking view.
-// The recognizer is scripted: each take says the word on screen exactly, so tests/e2e/flashcards-speak.spec.ts can practise to mastery.
-
 import React, { useMemo, useState } from 'react';
 import type {
   FlashcardCard,
@@ -73,13 +70,11 @@ const SET: FlashcardSet = {
   updatedAt: 0,
 };
 
-// The district settings the teacher's save reads (admin_settings/flashcardsSpeak).
 const ADMIN_CONFIG = normalizeFlashcardsSpeakAdminConfig({
   attempts: 3,
   unclearConfidence: 0.5,
 });
 
-// One second of a voiced vowel-like tone, so stress measuring runs on real samples.
 const takeAudio = (): Float32Array =>
   Float32Array.from({ length: 16000 }, (_, i) => {
     const envelope = Math.sin((Math.PI * i) / 16000);
@@ -103,7 +98,6 @@ export const FlashcardsSpeakFlowDevHarness: React.FC = () => {
     });
     return new LocalFlashcardAdapter(`speak-flow-${Date.now()}`);
   });
-  // The same stamp a Study assignment saved with "Lock Speak settings" carries.
   const stamp = useMemo(
     () => buildSpeakStamp(SET, true, ADMIN_CONFIG, true),
     []

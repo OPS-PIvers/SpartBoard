@@ -1,7 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useWidgetHostRef } from './WidgetHostContext';
 
-// Closes a portalled menu on host geometry changes (Alt+M/Alt+R/resize-drag, none fire 'resize'); WidgetHostContext first, `.closest()` fallback for providerless menus.
 export function useCloseOnHostResize(
   open: boolean,
   anchorRef: RefObject<HTMLElement | null>,
@@ -18,7 +17,6 @@ export function useCloseOnHostResize(
       hostRefFromContext?.current ??
       anchorRef.current?.closest<HTMLElement>('[data-draggable-window]');
     if (!host || typeof ResizeObserver === 'undefined') return undefined;
-    // ResizeObserver.observe() always fires once immediately, even with no size change.
     let skippedInitial = false;
     const observer = new ResizeObserver(() => {
       if (!skippedInitial) {

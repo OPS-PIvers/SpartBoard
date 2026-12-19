@@ -1,5 +1,3 @@
-// Regression: a Drive token refresh re-ran the dashboards subscription, flashing the loader and reloading every embed.
-
 import React, { useEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -7,13 +5,6 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import { Dashboard } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext_merge.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — a fresh object per render would churn the `user`
-// dependency on the dashboards-subscription effect and reset `loading` to
-// true on every commit, trapping the flush effect's `!loading` gate.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -61,10 +52,6 @@ let capturedSnapshotCb: SnapshotCb | null = null;
 
 const mockSaveDashboard = vi.fn().mockResolvedValue(Date.now());
 
-// Stable singleton objects — a fresh object (or fresh vi.fn() inside one) per
-// render churns the mount effect's `subscribeToDashboards`/`saveDashboard`
-// deps, re-triggering `setLoading(true)` on every commit and permanently
-// trapping any effect gated on `!loading` (the hidden/teardown flush).
 const firestoreMock = {
   saveDashboard: mockSaveDashboard,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -158,10 +145,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
 });
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 const loadingHistory: boolean[] = [];
 

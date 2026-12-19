@@ -4,7 +4,6 @@ import type {
   WrittenAnswerRubricScore,
 } from '@/types';
 
-/** The bubbled levels this rubric still has; undefined when none are left. */
 export function resolvePaperRubric(
   rubric: Rubric | undefined,
   paper: PaperRubricScore | undefined
@@ -18,7 +17,6 @@ export function resolvePaperRubric(
   return levels.length > 0 ? { scanId: paper.scanId, levels } : undefined;
 }
 
-/** True when every bubbled category still has its bubbled level; categories left blank on paper are the teacher's. */
 export function rubricMatchesPaper(
   scores: readonly WrittenAnswerRubricScore[] | undefined,
   paper: PaperRubricScore
@@ -27,7 +25,6 @@ export function rubricMatchesPaper(
   return paper.levels.every((l) => picked.get(l.criterionId) === l.levelId);
 }
 
-/** The current scores with each bubbled category put back to its paper level, in rubric order, keeping notes. */
 export function paperRubricScores(
   rubric: Rubric,
   paper: PaperRubricScore,

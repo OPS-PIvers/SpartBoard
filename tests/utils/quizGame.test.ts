@@ -1,5 +1,3 @@
-// Self-paced Review game engine (docs/plans/shipped/QUIZ_REVIEW_SPLIT.md D18, D22, D23).
-
 import { describe, it, expect } from 'vitest';
 import {
   addGameTimePatch,
@@ -95,7 +93,6 @@ describe('nextGameQuestion', () => {
     const step = nextGameQuestion(order, game, [], 0, 's');
     expect(step.questionId).toBe('a');
     expect(step.cycles).toBe(1);
-    // Misses (a, c) lead, then every question reshuffled.
     const cycle = [step.questionId, ...step.queue];
     expect(cycle.slice(0, 2).sort()).toEqual(['a', 'c']);
     expect(cycle).toHaveLength(5);

@@ -3,7 +3,6 @@ import type { MiniAppAssignment, MiniAppSubmission } from '@/types';
 import type { AssignedResponse } from '@/utils/assignedStatus';
 import { miniAppAssignedResponse } from '@/utils/assignedAdapters';
 
-/** Submissions carry no class, so all count against one handled class and unopened ones stay Ready. */
 export function miniAppRowResponses(
   a: Pick<MiniAppAssignment, 'periodAccess'>,
   docs: readonly DocumentData[]

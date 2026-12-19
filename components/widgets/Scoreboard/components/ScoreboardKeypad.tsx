@@ -43,7 +43,6 @@ export const ScoreboardKeypad: React.FC<{
     if (/^[0-9]$/.test(e.key)) pressDigit(e.key);
     else if (e.key === 'Backspace') deleteDigit();
     else if (e.key === 'Enter') {
-      // A focused button handles its own Enter.
       if (e.target instanceof HTMLButtonElement) return;
       submit();
     } else if (e.key === 'Escape') onClose();

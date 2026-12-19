@@ -1,20 +1,13 @@
-// A dark hover-and-focus bubble beside a control; prefer the control's title unless the hint must show on focus too.
 import React from 'react';
 import { pieceMarker } from '@/utils/pieceMarker';
 
 export interface TooltipProps {
-  /** The words in the bubble. */
   text: React.ReactNode;
-  /** The control the bubble belongs to. */
   children: React.ReactNode;
   side?: 'top' | 'bottom';
-  /** `wide` wraps at 14rem; the default stays on one line. */
   width?: 'auto' | 'wide';
-  /** `caps` is the Dock label look: tiny bold capitals with an arrow. */
   look?: 'plain' | 'caps';
-  /** Set it and point the control's aria-describedby at it. */
   id?: string;
-  /** Layout classes for the wrapper. */
   className?: string;
 }
 

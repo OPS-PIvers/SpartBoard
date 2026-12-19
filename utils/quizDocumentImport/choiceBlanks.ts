@@ -1,4 +1,3 @@
-// Dropdown and drag blanks an import read, checked the same way the quiz editor checks them.
 import { blankTypeProblem } from '@/utils/quizBlankTypes';
 import { joinBlanks } from '@/utils/quizFibBlanks';
 import type { ExtractedQuestion } from './types';
@@ -13,7 +12,6 @@ export const DROPDOWN_FALLBACK =
 export const WORD_BANK_FALLBACK =
   'The word bank could not be read. Students type the answers instead.';
 
-// The Schoology inbox refuses longer lists, so these fall back to typed blanks instead.
 const MAX_CHOICES = 50;
 const MAX_BANK_WORDS = 200;
 const MAX_WORD_CHARS = 500;
@@ -22,7 +20,6 @@ const tooLong = (words: readonly string[], max: number) =>
 
 type Mapped = { fields: ChoiceBlankFields } | { warning: string };
 
-/** Each blank's dropdown choices, or the typed-blank note when they can't grade the key. */
 export function importedDropdown(
   answers: readonly string[],
   lists: readonly (readonly string[])[]
@@ -45,7 +42,6 @@ export function importedDropdown(
     : { fields: { blankType: 'dropdown', blankChoices } };
 }
 
-/** The drag word bank, or the typed-blank note when it can't grade the key. */
 export function importedWordBank(
   answers: readonly string[],
   bank: readonly string[],
@@ -72,7 +68,6 @@ export function importedWordBank(
       };
 }
 
-/** The editor's blank fields for an imported FIB question; typed blanks carry none. */
 export function choiceBlankFields(q: ExtractedQuestion): ChoiceBlankFields {
   if (q.type !== 'FIB') return {};
   if (q.blankType === 'dropdown' && q.blankChoices?.length)

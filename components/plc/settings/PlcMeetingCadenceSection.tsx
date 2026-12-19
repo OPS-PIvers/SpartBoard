@@ -1,5 +1,3 @@
-// PLC Settings: the recurring meeting schedule (leads and co-leads edit, everyone else reads).
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +43,6 @@ function draftFrom(cadence: PlcMeetingCadence | undefined): Draft {
   };
 }
 
-/** Move/skip overrides only survive while the dates they name are still on the schedule. */
 function cadenceFromDraft(
   draft: Draft,
   previous: PlcMeetingCadence | undefined

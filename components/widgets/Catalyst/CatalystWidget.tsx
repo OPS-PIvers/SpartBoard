@@ -29,7 +29,6 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
 
     executeRoutine(routine, addWidget);
 
-    // Fire-and-forget — playCleanUpUnlocked awaits ctx.resume() internally, so don't block the confetti on it.
     void playCleanUpUnlocked();
     void confetti({
       particleCount: 100,
@@ -67,7 +66,6 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // Active Set View (Routines)
   if (activeSet) {
     return (
       <WidgetLayout
@@ -224,7 +222,6 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // Sets View
   return (
     <WidgetLayout
       padding="p-0"

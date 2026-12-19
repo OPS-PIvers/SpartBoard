@@ -1,13 +1,9 @@
-// Mentoring Program Hub (T34): hero, then the program cards in two columns.
-
 import React from 'react';
 import { PAGE, Section } from '@/components/plc/redesignMockup/ui';
 
 export interface ProgramHubViewProps {
   hero: React.ReactNode | null;
-  /** Main column cards, in layout order. */
   main: React.ReactNode[];
-  /** Side column cards, in layout order. */
   side: React.ReactNode[];
 }
 

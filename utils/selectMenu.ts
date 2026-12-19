@@ -1,4 +1,3 @@
-// Opens every single-choice <select> as the app's own list instead of the browser's, keeping the native control, its value and change events.
 import { appPickersEnabled } from './pickerPanel';
 
 const MENU_ID = 'spart-select-menu';
@@ -20,7 +19,6 @@ const MAX_HEIGHT_PX = 320;
 const MAX_WIDTH_PX = 384;
 const TYPEAHEAD_RESET_MS = 700;
 const CLOSED_TYPEAHEAD_MS = 1000;
-// Presses on the list stop here, so no "click outside" closer behind it sees them.
 const LIST_EVENTS = [
   'pointerdown',
   'pointerup',
@@ -63,7 +61,6 @@ const isMac = () =>
   typeof navigator !== 'undefined' &&
   /Mac|iP(hone|od|ad)/.test(navigator.platform);
 
-/** Phones and tablets keep the system picker; touch panels and Chromebooks get the list. */
 const touchOnly = () =>
   typeof navigator !== 'undefined' &&
   (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -125,14 +122,12 @@ const setActive = (
   el.classList.add(ACTIVE_CLASS);
   menu.select.setAttribute('aria-activedescendant', el.id);
   if (scroll) el.scrollIntoView?.({ block: 'nearest' });
-  // Screen readers may ignore aria-activedescendant on a native select, so the row is also spoken.
   if (announce)
     menu.status.textContent = `${optionText(option)}, ${index + 1} of ${menu.rows.length}`;
 };
 
 const OTHER_CONTROLS = 'input, button, textarea, a[href], select';
 
-/** The visible field: a tight wrapper that draws the select's box and icons, or the select itself. */
 const fieldRect = (select: HTMLSelectElement): DOMRect => {
   const rect = select.getBoundingClientRect();
   const parent = select.parentElement;
@@ -142,7 +137,6 @@ const fieldRect = (select: HTMLSelectElement): DOMRect => {
   const others = Array.from(parent.querySelectorAll(OTHER_CONTROLS)).some(
     (el) => el !== select
   );
-  // A display: contents wrapper (the settings drawer's fieldset) has an empty box at 0,0.
   const wraps =
     box.left <= rect.left + 1 &&
     box.top <= rect.top + 1 &&
@@ -289,7 +283,6 @@ const rowIndex = (target: EventTarget | null): number => {
   return row?.dataset.index ? Number(row.dataset.index) : -1;
 };
 
-/** Opens the app's list for this select; false when it should stay native. */
 export const openSelectMenu = (select: HTMLSelectElement): boolean => {
   if (!isMenuSelect(select)) return false;
   closeSelectMenu();
@@ -479,7 +472,6 @@ const opensMenu = (e: KeyboardEvent, select: HTMLSelectElement) => {
   );
 };
 
-/** Installs the list for every select on the page; returns the uninstaller. Runs before React so its window listeners go first. */
 export const installSelectMenus = (): (() => void) => {
   if (installed) return () => undefined;
   installed = true;
@@ -488,7 +480,6 @@ export const installSelectMenus = (): (() => void) => {
     const menu = current;
     if (!menu || !menu.list.contains(e.target as Node)) return;
     e.stopImmediatePropagation();
-    // Keeps focus (and the keyboard) on the select while the list is pressed.
     if (e.type === 'mousedown' || e.type === 'contextmenu') e.preventDefault();
     if (e.type === 'click') choose(rowIndex(e.target));
   };

@@ -1,4 +1,3 @@
-// Caseload "Right now": every attached student's open work in one read, with the clock and hold each live view shows.
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { loadStaffGrants } from './grants';
@@ -32,9 +31,7 @@ import { startHoldRef } from './startHold';
 type Doc = Record<string, unknown>;
 
 const DAY = 86_400_000;
-/** Work older than this with no due date in reach is history, not "right now". */
 const RECENT_MS = 30 * DAY;
-/** Reads per call stay bounded however many old assignments were never ended. */
 export const NOW_MAX_ROWS = 300;
 
 export interface CaseloadNowRow extends RunLiveState {
@@ -51,23 +48,18 @@ export interface CaseloadNowRow extends RunLiveState {
   answered: number | null;
   submittedAt: number | null;
   progress: CaseloadProgress | null;
-  /** When the student last did something on this work. */
   activeAt: number | null;
 }
 
-/** One open session, so later polls read only these. */
 export interface NowSessionRef {
   teacherUid: string;
   kind: CaseloadKind;
   sessionId: string;
-  /** Quiz sessions carry no createdAt; their assignment's stands in. */
   createdAt: number | null;
 }
 
-/** The most sessions a poll may name. */
 export const NOW_MAX_SESSIONS = 100;
 
-/** A poll's session list, or null for a full look across this school year. */
 export function parseNowInput(raw: unknown): NowSessionRef[] | null {
   const list = (raw as { sessions?: unknown } | null)?.sessions;
   if (list === undefined || list === null) return null;
@@ -95,7 +87,6 @@ export interface NowDeps {
   timeMultiplier: (session: Doc, studentUid: string) => Promise<unknown>;
 }
 
-/** Open for students now: not ended, not closed, already open, and recent. */
 export function isOpenNow(data: Doc, now: number): boolean {
   if (data.status === 'ended' || toMillis(data.endedAt) !== null) return false;
   const closeAt = toMillis(data.closeAt);
@@ -121,7 +112,6 @@ const NO_CLOCK: RunLiveState = {
   handRaised: false,
 };
 
-/** Takes rows a student at a time in turn, so the cap never leaves a student with nothing. */
 export function fairCap<T extends { sid: string }>(
   rows: T[],
   max: number
@@ -138,7 +128,6 @@ export function fairCap<T extends { sid: string }>(
   return out;
 }
 
-/** One row per attached student and open piece of work, working students first; `only` skips the school-year scan. */
 export async function buildCaseloadNow(
   db: Firestore,
   staffEmail: string,
@@ -173,7 +162,6 @@ export async function buildCaseloadNow(
       )
     ).flat();
   }
-  // The scan reads a few fields; the clock needs the whole session.
   const docs =
     refs.length === 0
       ? []
@@ -213,7 +201,6 @@ export async function buildCaseloadNow(
   }));
   if (sessions.length === 0) return { rows: [], sessions: keep };
 
-  // Every attached student on every open session of their teacher, newest work first.
   const pairs = groups.flatMap((group) =>
     sessions
       .filter((s) => s.teacherUid === group.teacherUid)

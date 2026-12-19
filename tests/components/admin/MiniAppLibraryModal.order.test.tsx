@@ -20,7 +20,6 @@ vi.mock('@/hooks/useAdminBuildings', () => ({
 }));
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 
-// An app was deleted earlier, so orders are 1 and 2 with only two apps left.
 const apps = [
   {
     id: 'b',

@@ -88,7 +88,6 @@ describe('hasEmbeddedAnswerKey', () => {
   });
 });
 
-// Same cases the server projection (functions/src/videoActivityGrade.ts) runs.
 interface PublicCase {
   name: string;
   question: VideoActivityQuestion;

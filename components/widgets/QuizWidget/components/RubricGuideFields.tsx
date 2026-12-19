@@ -1,4 +1,3 @@
-// Scoring-guide row fields and the Levels / Scoring guide switch, shared by the rubric builder and the rubric table.
 import { NumberField, TextAreaField } from '@/components/common/TextField';
 import React from 'react';
 import { Trash2 } from 'lucide-react';

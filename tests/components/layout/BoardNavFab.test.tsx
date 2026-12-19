@@ -10,7 +10,6 @@ const useDashboardMock = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => useDashboardMock() as ReturnType<typeof useDashboard>,
 }));
-// BoardBreadcrumb has its own test file; stub it here so we focus on FAB logic.
 vi.mock('@/hooks/useConfirmLinkedBoardRemoval', () => ({
   useConfirmLinkedBoardRemoval: () => () => Promise.resolve(true),
 }));
@@ -18,7 +17,6 @@ vi.mock('@/hooks/useConfirmLinkedBoardRemoval', () => ({
 vi.mock('@/components/layout/BoardBreadcrumb', () => ({
   BoardBreadcrumb: () => null,
 }));
-// Stub the modal — opened in Task 4. For Task 3 it's never reached.
 vi.mock('@/components/boardsModal/BoardsModal', () => ({
   BoardsModal: ({ onClose }: { onClose: () => void }) => (
     <div role="dialog" aria-label="Boards Modal">
@@ -189,7 +187,6 @@ describe('BoardNavFab', () => {
       await userEvent.click(
         screen.getByRole('button', { name: /select folder/i })
       );
-      // CollectionSwitcherMenu renders the "No Collection" entry + each collection.
       expect(
         screen.getByRole('menuitem', { name: /no folder/i })
       ).toBeInTheDocument();
@@ -254,7 +251,6 @@ describe('BoardNavFab', () => {
       await userEvent.click(
         screen.getByRole('button', { name: /select board/i })
       );
-      // The open-effect seeds focus to the active board (index 0 → 'A').
       expect(document.activeElement?.textContent?.trim()).toBe('A');
       await userEvent.keyboard('{ArrowDown}');
       expect(document.activeElement?.textContent?.trim()).toBe('B');
@@ -272,7 +268,6 @@ describe('BoardNavFab', () => {
       expect(document.activeElement?.textContent?.trim()).toBe('A');
       await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
       expect(actions.reorderDashboards).toHaveBeenCalledWith(['d2', 'd1']);
-      // Focus stays on the row; the list itself didn't move focus.
       expect(document.activeElement?.textContent?.trim()).toBe('A');
     });
 
@@ -304,14 +299,6 @@ describe('BoardNavFab', () => {
       expect(document.activeElement).toBe(trigger);
     });
 
-    // Regression test: this menu lives outside any `.widget` DraggableWindow.
-    // Pressing Escape while a board item has focus previously bubbled the
-    // keydown past the menu, all the way to DashboardView's global
-    // window-level Escape handler — which finds no typing field and no
-    // `.widget` ancestor for the focused item, so it falls back to
-    // minimizing the topmost widget on the board. Simulates that
-    // window-level listener directly rather than mounting the full
-    // DashboardView, mirroring the pattern in ToolDockItem.test.tsx (#2266).
     it('does not leak the Escape keydown to window-level listeners', async () => {
       mockContext({
         dashboards: [dashboard('d1', 'A'), dashboard('d2', 'B')],
@@ -509,7 +496,6 @@ describe('BoardNavFab', () => {
       await userEvent.click(
         screen.getByRole('menuitem', { name: /manage all boards/i })
       );
-      // The stubbed modal exposes a 'close-modal' button.
       await userEvent.click(screen.getByText('close-modal'));
       expect(document.activeElement).toBe(trigger);
     });
@@ -523,7 +509,6 @@ describe('BoardNavFab', () => {
       await userEvent.click(
         screen.getByRole('button', { name: /select board/i })
       );
-      // Initial focus lands on the active board (d1). End jumps to the last item.
       await userEvent.keyboard('{End}');
       expect(document.activeElement?.textContent?.trim()).toMatch(
         /manage all boards/i
@@ -537,8 +522,6 @@ describe('BoardNavFab', () => {
         .getByRole('button', { name: /select board/i })
         .closest('[data-screenshot="exclude"]') as HTMLElement;
 
-    // Regression: the ink layer paints above the fixed chrome, so this FAB
-    // has to outrank it or Select mode leaves board navigation unclickable.
     it('REGRESSION: outranks the ink layer while annotating', () => {
       mockContext({ annotationActive: true, annotationTool: 'select' });
       render(<BoardNavFab />);

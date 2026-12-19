@@ -5,7 +5,6 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
 import { CALCULATOR_KINDS } from '@/utils/quizStimuli';
 
-/** Calculator type and whether students can change it; shared by the Stimuli tab and the picker. */
 export const CalculatorKindControl: React.FC<{
   stimulus: QuizStimulus;
   onChange: (updates: Partial<QuizStimulus>) => void;

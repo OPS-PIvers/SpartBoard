@@ -35,13 +35,6 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-// ---------------------------------------------------------------------------
-// Validation helpers
-// ---------------------------------------------------------------------------
-
-// Accepts only https YouTube or Spotify URLs. YouTube URLs must contain a
-// recognisable video ID. Any https *.spotify.com URL is accepted; embed-URL
-// conversion happens in the widget itself.
 const isValidStationUrl = (url: string): boolean => {
   try {
     const parsed = new URL(url);
@@ -63,12 +56,10 @@ const isValidStationUrl = (url: string): boolean => {
   }
 };
 
-// Accepts a valid https image URL, a (bounded) data URI (base64), or empty string (optional).
 const MAX_DATA_URI_LENGTH = 2048;
 const isValidImageUrl = (url: string): boolean => {
   if (!url) return true;
   if (url.startsWith('data:image/')) {
-    // Guard against very large data URIs being stored in Firestore documents.
     return url.length <= MAX_DATA_URI_LENGTH;
   }
   try {
@@ -78,10 +69,6 @@ const isValidImageUrl = (url: string): boolean => {
     return false;
   }
 };
-
-// ---------------------------------------------------------------------------
-// Thumbnail area sub-component
-// ---------------------------------------------------------------------------
 
 interface ThumbnailInputProps {
   thumbnail: string;
@@ -142,10 +129,6 @@ const ThumbnailInput: React.FC<ThumbnailInputProps> = ({
   );
 };
 
-// ---------------------------------------------------------------------------
-// Main MusicManager component
-// ---------------------------------------------------------------------------
-
 export const MusicManager: React.FC = () => {
   const BUILDINGS = useAdminBuildings();
   const [stations, setStations] = useState<MusicStation[]>([]);
@@ -154,7 +137,6 @@ export const MusicManager: React.FC = () => {
   const [editForm, setEditForm] = useState<Partial<MusicStation>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
   const { showConfirm } = useDialog();
-  // Latest list for deletes confirmed after a snapshot update.
   const stationsRef = useRef(stations);
   useLayoutEffect(() => {
     stationsRef.current = stations;
@@ -170,7 +152,6 @@ export const MusicManager: React.FC = () => {
         if (docSnap.exists()) {
           const data = docSnap.data() as { stations?: MusicStation[] };
           const loaded: MusicStation[] = data.stations ?? [];
-          // Backwards compatibility for missing thumbnails on YouTube URLs
           const migrated = loaded.map((station) => {
             let next = station;
             if (!next.thumbnail && next.url) {
@@ -182,7 +163,6 @@ export const MusicManager: React.FC = () => {
                 };
               }
             }
-            // buildingIds may hold a legacy long-form id that would never match building.id's canonical form.
             if (next.buildingIds) {
               next = {
                 ...next,
@@ -236,7 +216,6 @@ export const MusicManager: React.FC = () => {
     setIsNewStation(true);
   };
 
-  // Auto-fetch YouTube thumbnail when URL changes
   const handleUrlChange = (url: string) => {
     const videoId = extractYouTubeId(url);
     const autoThumb =

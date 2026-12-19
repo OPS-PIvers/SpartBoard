@@ -1,9 +1,3 @@
-// Firestore security-rules tests for per-period access on quiz sessions
-// (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md): the periodOpen / studentLetIn
-// gate on response writes, the rules-enforced global pause, the join rules for
-// per-period sessions, and the hidden content/questions doc. Requires a running
-// Firestore emulator; invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -712,6 +706,20 @@ describe('content/questions', () => {
     await assertFails(getDoc(doc(asStudent(), contentPath)));
   });
 
+  it('hides it from a student paused alone, keeping a classmate and the 15 s flush', async () => {
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await seedSeat(S, OTHER_UID, OTHER_UID);
+    await seedResponse(S, OTHER_UID, {
+      studentUid: OTHER_UID,
+      classId: CLASS_A,
+    });
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: PAST } });
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+    await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath)));
+    await withPeriod({}, { pausedStudents: { [STUDENT_UID]: Date.now() } });
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
   it('hides it from a student with no seat', async () => {
     await assertFails(getDoc(doc(asStudent(), contentPath)));
   });
@@ -796,7 +804,6 @@ describe('content/questions', () => {
         }
       )
     );
-    // The reset alone leaves the read open, which is why the release deletes the seat.
     await assertSucceeds(getDoc(doc(asAnon(), contentPath)));
     await testEnv.withSecurityRulesDisabled((ctx) =>
       deleteDoc(doc(ctx.firestore(), `quiz_sessions/${S}/seats/${ANON_UID}`))
@@ -1011,7 +1018,6 @@ describe('Close and Reopen a class (ASSIGNED_TAB D9, D24)', () => {
         status: 'in-progress',
       })
     );
-    // Control: the same retake passes once the limit allows another attempt.
     await assertSucceeds(
       updateDoc(doc(teacher, sessionPath), { attemptLimit: 2 })
     );

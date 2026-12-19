@@ -15,7 +15,6 @@ export interface ActiveAppHtml {
   retry: () => void;
 }
 
-/** A slim `activeApp` (an id, no html and no Drive file) gets its html from the owner's library, read once. */
 export function useActiveAppHtml(
   activeApp: MiniAppItem | null,
   uid: string | undefined

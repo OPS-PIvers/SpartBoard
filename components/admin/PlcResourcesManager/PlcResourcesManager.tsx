@@ -18,8 +18,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 
-// English fallbacks only — the real, localized strings live at
-// plcDashboard.resources.kindBadge.<kind> in locales/*.json.
 const KIND_LABELS: Record<PlcResourceKind, string> = {
   quiz: 'Quiz',
   'video-activity': 'Video Activity',
@@ -44,9 +42,6 @@ const EMPTY_FORM: CreatePlcResourceInput = {
 
 type FormState = CreatePlcResourceInput & { editingId?: string };
 
-/**
- * Admin panel tab for curating and pushing resources to specific or all PLCs.
- */
 export const PlcResourcesManager: React.FC = () => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();

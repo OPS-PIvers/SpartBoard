@@ -29,7 +29,6 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
   const config = widget.config as SoundConfig;
   const pro = useAuth().canAccessFeature(NOISE_METER_PRO);
   const visuals = pro ? [...VISUALS, LEVEL_VISUAL] : VISUALS;
-  // Without the flag a saved Level face shows the Thermometer, so the remote does too.
   const shownVisual =
     config.visual === 'level' && !pro ? 'thermometer' : config.visual;
 
@@ -39,7 +38,6 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
   const setVisual = (visual: SoundConfig['visual']) =>
     updateWidget(widget.id, { config: { ...config, visual } });
 
-  // With Connections on, the button adds or removes "Traffic Light follows Sound"; an unmigrated widget also honours its old toggle.
   const connectionsOn = useConnectionsEnabled();
   const useLegacy = usesLegacyToggles(connectionsOn, config);
   const dashboard = useContext(DashboardContext);
@@ -55,7 +53,6 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
   const trafficOn = followOn || legacyOn;
 
   const toggleTrafficLight = () => {
-    // Without a Follow to edit, or turning an unmigrated widget on, the old toggle is the switch.
     if (!connectionsOn || (useLegacy && !trafficOn)) {
       updateWidget(widget.id, {
         config: { ...config, autoTrafficLight: !config.autoTrafficLight },

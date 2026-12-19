@@ -1,4 +1,3 @@
-// Activity Wall tools (plan: "Tools", PR 3). Mirrors useActivityWallLibrary.saveActivity and WallEditorModal.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -58,7 +57,6 @@ type AllowedTypes = {
 const wallPath = (uid: string, id: string) =>
   `users/${uid}/${COLLECTION}/${id}`;
 
-/** Mirrors buildDefaultWall in utils/activityWallNormalize.ts with no building defaults. */
 export function defaultWall(id: string, now: number): Wall {
   return {
     id,
@@ -85,7 +83,6 @@ export function defaultWall(id: string, now: number): Wall {
   };
 }
 
-/** Labels → sections, keeping the id of an existing section with the same label so posts stay put. */
 export function toSections(
   labels: string[] | undefined,
   previous: unknown,
@@ -104,7 +101,6 @@ export function toSections(
     });
 }
 
-/** The save WallEditorModal performs: legacy fields, trimmed sections, layout checks. */
 export function finalizeWall(draft: Wall, now: number): Wall {
   const layout = (draft.layout as Layout | undefined) ?? 'wall';
   const sections = (draft.sections as Section[] | undefined) ?? [];
@@ -132,7 +128,6 @@ export function finalizeWall(draft: Wall, now: number): Wall {
   return next;
 }
 
-/** Mirrors mirrorSessionFromEntry in utils/activityWallNormalize.ts for entries saved by finalizeWall. */
 export function sessionMirror(
   entry: Wall,
   uid: string,
@@ -237,7 +232,6 @@ async function readWall(ctx: ToolContext, id: string): Promise<Wall> {
   return { ...(snap.data() as Wall), id };
 }
 
-/** Writes the entry, and refreshes the live session mirror when the wall has been opened before. */
 async function writeWall(
   ctx: ToolContext,
   wall: Wall,
@@ -278,7 +272,6 @@ async function writeWall(
   };
 }
 
-/** restore_revision for Activity Walls; called from tools.ts. */
 export async function restoreWallRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -287,7 +280,6 @@ export async function restoreWallRevision(
   const current = await readWall(ctx, id);
   await reserveWrite(ctx);
   const data = rev.get('data') as Wall;
-  // Live controls and class targeting stay as they are now; only content rolls back.
   const restored = finalizeWall(
     {
       ...data,
@@ -392,7 +384,6 @@ export function applyFields(base: Wall, input: WallFieldInput): Wall {
   if (input.text_posts !== undefined) {
     next.allowedTypes = {
       ...(next.allowedTypes ?? {
-        // A pre-redesign wall has no allowedTypes; its photo mode still takes photos.
         photo: base.mode === 'photo',
         link: false,
         file: false,

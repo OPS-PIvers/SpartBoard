@@ -1,5 +1,3 @@
-/** A shared-bank slot only resolves from a synced doc its recorded sharer owns. */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { getDoc } from 'firebase/firestore';
 import {

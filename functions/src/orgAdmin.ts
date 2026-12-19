@@ -1,4 +1,3 @@
-// Org admin writes (organization, buildings, domains, roles, members) run here so firestore.rules no longer validates them.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import {
@@ -69,11 +68,9 @@ export interface Caller {
   viewAs: boolean;
 }
 
-/** What the caller is in one org, resolved once per call. */
 export interface CallerTier {
   emailLower: string;
   superAdmin: boolean;
-  /** roleId of the caller's live member doc in the target org, or ''. */
   orgRole: string;
   buildingIds: string[];
 }
@@ -139,15 +136,12 @@ const MEMBER_DOMAIN_ADMIN_KEYS = [
 const DOMAIN_PATTERN = /^@[a-z0-9.-]+[.][a-z]{2,}$/;
 const ISSUER_PATTERN = /^https:\/\/[^\s?#@]+$/;
 
-// Mirrors BUILDING_ID_ALIASES in config/buildings.ts (the rules compare raw ids since PT-175).
 const BUILDING_ALIAS_GROUPS = [
   ['high', 'orono-high-school'],
   ['middle', 'orono-middle-school'],
   ['intermediate', 'orono-intermediate-school'],
   ['schumann', 'schumann-elementary'],
 ];
-
-// ── Pure helpers ──
 
 function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -172,7 +166,6 @@ function deepEqual(a: unknown, b: unknown): boolean {
   return false;
 }
 
-/** Rules' diff().affectedKeys(): keys added, removed or changed. */
 export function affectedKeys(before: Data, after: Data): string[] {
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...keys].filter(
@@ -188,7 +181,6 @@ function hasOnly(data: Data, allowed: string[]): boolean {
   return Object.keys(data).every((k) => allowed.includes(k));
 }
 
-/** Rules' liveStatus(): a missing status counts as active. */
 export function liveStatus(d: Data | undefined): boolean {
   const s = d?.status ?? 'active';
   return s === 'active' || s === 'invited';
@@ -239,8 +231,6 @@ function orgAdmin(t: CallerTier): boolean {
   return t.superAdmin || t.orgRole === 'domain_admin';
 }
 
-// ── Planners: one per rule, each returns the merged doc to write or throws ──
-
 export function planOrgUpdate(
   t: CallerTier,
   existing: Data,
@@ -264,7 +254,6 @@ export function planOrgUpdate(
   return deny();
 }
 
-/** Another district's own switch for one widget or feature; Orono keeps Admin Settings > Access instead. */
 export function planDistrictSwitch(
   t: CallerTier,
   orgId: string,
@@ -330,7 +319,6 @@ export function planBuildingUpdate(
     deepEqual(next.id, existing.id) &&
     deepEqual(next.orgId, existing.orgId) &&
     changedOnly(existing, next, BUILDING_EDIT_KEYS) &&
-    // Grades set a building admin's Support Staff scope, so only district admins change them.
     (t.orgRole === 'domain_admin' || deepEqual(next.grades, existing.grades))
   ) {
     return next;
@@ -358,7 +346,6 @@ export function planDomainCreate(
   return deny();
 }
 
-/** A custom role upsert: the create rule when absent, the update rule (full replace) when present. */
 export function planRoleUpsert(
   t: CallerTier,
   role: RoleUpsert,
@@ -393,7 +380,6 @@ export function planRoleDelete(t: CallerTier, existing: Data): void {
   if (!orgAdmin(t) || existing.system === true) deny();
 }
 
-/** Mirrors the members update rule's domain admin and building admin branches. */
 export function planMemberUpdate(
   t: CallerTier,
   emailLower: string,
@@ -450,8 +436,6 @@ export function planMemberDelete(
   deny();
 }
 
-// ── Parsing ──
-
 function str(raw: Data, key: string): string {
   const v = raw[key];
   if (typeof v !== 'string' || !v.trim() || v.includes('/') || v.length > 300) {
@@ -468,7 +452,6 @@ function obj(raw: Data, key: string): Data {
   return v as Data;
 }
 
-// Firestore reads a dotted update key as a field path, which the planners' top-level merge can't see.
 function patchOf(raw: Data): Data {
   const p = obj(raw, 'patch');
   if (Object.keys(p).some((k) => k.includes('.'))) {
@@ -584,11 +567,8 @@ export function parseOrgAdminAction(input: unknown): OrgAdminAction {
   }
 }
 
-// ── Runner ──
-
 type Reader = (path: string) => Promise<Data | undefined>;
 
-// Each doc is read once per reader, so a transaction never reads one path twice.
 function plainReader(db: admin.firestore.Firestore): Reader {
   const seen = new Map<string, Promise<Data | undefined>>();
   return (path) => {
@@ -646,7 +626,6 @@ async function resolveTier(
   };
 }
 
-/** Plans every member target against `read`; throws before any write when one is refused. */
 async function planMembers(
   read: Reader,
   tier: CallerTier,
@@ -678,7 +657,6 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-/** Runs one org admin action with the gates firestore.rules applied to the client write. */
 export async function runOrgAdminAction(
   db: admin.firestore.Firestore,
   caller: Caller,
@@ -688,9 +666,7 @@ export async function runOrgAdminAction(
       g.isGlobalFeatureGranted(db, DISTRICT_SETTINGS_FEATURE, email, '')
     )
 ): Promise<{ changed: number }> {
-  // Rules: email_verified, and viewAsAdminOk() keeps a View as tab out of admin writes.
   if (!caller.emailLower || !caller.emailVerified || caller.viewAs) deny();
-  // Each write re-reads the caller's tier inside its transaction, so a concurrent revocation is seen.
   const orgId = action.action === 'createOrg' ? null : action.orgId;
   const authorized = async (read: Reader) => resolveTier(read, caller, orgId);
   const tier = await authorized(plainReader(db));
@@ -747,7 +723,6 @@ export async function runOrgAdminAction(
       });
     }
     case 'setDistrictSwitch': {
-      // The District page is a preview: a district admin saves only once it is open to them.
       if (!tier.superAdmin && !(await districtPageOpen(caller.emailLower)))
         deny();
       const path = `organizations/${action.orgId}/${DISTRICT_SETTINGS_COLLECTION}/${DISTRICT_SETTINGS_DOC}`;
@@ -821,23 +796,19 @@ export async function runOrgAdminAction(
     case 'removeMembers': {
       const ids = [...new Set(action.ids)];
       const base = `organizations/${action.orgId}`;
-      // Every target passes before anything is written, like the client's single batch did.
       await planMembers(plainReader(db), tier, action, ids);
       const removedAt = new Date().toISOString();
       for (const part of chunk(ids, 200)) {
         await db.runTransaction(async (tx) => {
-          // Each chunk re-plans against what it commits over.
           const read = txReader(db, tx);
           const t = await resolveTier(read, caller, action.orgId);
           await planMembers(read, t, action, part);
-          // The tombstone keeps the account's uid so a later address change can't lift its lockout.
           const uids =
             action.action === 'removeMembers'
               ? await Promise.all(
                   part.map(async (id) => {
                     const snap = await tx.get(db.doc(`${base}/members/${id}`));
                     const uid: unknown = snap.get('uid');
-                    // Only a deactivated member's removal keeps the uid lockout.
                     return isRevokedMemberStatus(snap.get('status')) &&
                       typeof uid === 'string' &&
                       uid

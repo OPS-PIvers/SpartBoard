@@ -1,4 +1,3 @@
-// Super admin "View as" session callables (docs/plans/shipped/ADMIN_VIEW_AS.md D1-D4, D16, D17).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -96,7 +95,6 @@ export function auditEntry(
   };
 }
 
-/** Org admin roles that make a target view-only (D3), alongside an `/admins` doc. */
 export const ADMIN_TARGET_ROLE_IDS: readonly string[] = [
   'super_admin',
   'domain_admin',
@@ -192,7 +190,6 @@ export const startViewAsSessionV1 = onCall(
     const sid = sessionRef.id;
     const session = { by: callerEmail, targetEmail, targetUid: target.uid };
 
-    // Audit lands before any token exists (plan D4 step 3).
     const batch = db.batch();
     batch.set(sessionRef, {
       ...session,
@@ -278,7 +275,6 @@ export const updateViewAsSessionV1 = onCall(
     const db = admin.firestore();
     const claim = readViewAsClaim(request);
 
-    // The opener tab (the admin's own session) may end a session it started.
     if (!claim) {
       const callerEmail = verifiedCallerEmail(request);
       if (action !== 'end' || !bodySid) {
@@ -348,7 +344,6 @@ export const updateViewAsSessionV1 = onCall(
       return { token, expiresAt: exp, unlocked };
     }
 
-    // unlock: admins are view-only (D3), re-checked in case the role changed mid-session.
     const nowAdmin = await isAdminAccount(db, session.targetEmail);
     if (session.adminTarget || nowAdmin) {
       throw new HttpsError(
@@ -375,7 +370,6 @@ export const updateViewAsSessionV1 = onCall(
   }
 );
 
-/** Re-checked inside the renew/unlock transaction so a concurrent End wins. */
 function liveSession(
   session: SessionDoc | null,
   claim: ViewAsClaim,

@@ -71,12 +71,10 @@ describe('closeWallsToBoard', () => {
       },
       { boardShareIds: { __arrayRemove: ['share-1/host-1'] } }
     );
-    // Other boards still list it, so members are told to re-check.
     expect(mockUpdate).toHaveBeenCalledWith(
       { __path: 'activity_wall_sessions/teacher-1_removed' },
       { boardAccessAt: expect.any(Number) as number }
     );
-    // The kept wall's access is never read.
     expect(mockGetDoc).toHaveBeenCalledTimes(2);
   });
 
@@ -90,7 +88,6 @@ describe('closeWallsToBoard', () => {
     await closeWallsToBoard('teacher-1', 'share-1', new Set());
 
     expect(mockCommit).toHaveBeenCalledTimes(2);
-    // No board lists them any more, so they drop out of the next cleanup query.
     expect(mockUpdate).toHaveBeenCalledWith(
       { __path: 'activity_wall_sessions/teacher-1_a' },
       { boardAccessAt: '__deleteField' }

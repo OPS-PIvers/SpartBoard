@@ -1,4 +1,3 @@
-// Chrome's side of the focus client: storage, alarms, badge, push and tabs.
 import type { FocusPushSubscription } from '@/utils/focus/contract';
 import { FOCUS_CHECK_MINUTES } from '@/utils/focus/contract';
 import type { FocusClientDeps, PushSent, ProfileRefused } from './focusClient';
@@ -28,7 +27,6 @@ const sameKey = (a: ArrayBuffer | null | undefined, key: string) => {
   return got.length === want.length && got.every((b, i) => b === want[i]);
 };
 
-/** The parts of `ServiceWorkerGlobalScope` the client uses; the extension's lib is DOM, not WebWorker. */
 export interface PushScope {
   registration: {
     pushManager: {
@@ -49,7 +47,6 @@ const asFocusSubscription = (
     : null;
 };
 
-/** Subscribes with this listing's VAPID key; a key change (FS5 rotation) needs the old subscription dropped first. */
 export async function chromePushSubscription(
   scope: PushScope,
   vapidKey: string
@@ -63,7 +60,6 @@ export async function chromePushSubscription(
       await existing.unsubscribe();
     return asFocusSubscription(await pushManager.subscribe(options));
   } catch {
-    // Below Chrome 121 an extension can't push without showing a notification; the alarm still checks.
     return null;
   }
 }
@@ -87,7 +83,6 @@ export const chromeFocusDeps: Pick<
   load: async () =>
     (await chrome.storage.session.get(FOCUS_STATE_KEY))[FOCUS_STATE_KEY] as
       FocusLocalState | undefined,
-  // The ended marker lets the focus page tell "over" from "not checked yet" after a restart.
   save: async (state) => {
     if (state) {
       await chrome.storage.session.set({ [FOCUS_STATE_KEY]: state });
@@ -130,7 +125,6 @@ export const chromeFocusDeps: Pick<
     await chrome.tabs.create({ url, active: true });
   },
   setBadge: (text) => chrome.action.setBadgeText({ text }),
-  // Local storage outlives a restart; only the current session's count is kept.
   loadTries: async (sessionId) => {
     const saved = (await chrome.storage.local.get(TRIES_KEY))[TRIES_KEY] as
       { sessionId?: unknown; tries?: unknown } | undefined;
@@ -152,7 +146,6 @@ export const chromeFocusDeps: Pick<
   now: () => Date.now(),
 };
 
-/** The 5-minute fallback check (F5), created once and kept across worker restarts. */
 export async function ensureFocusCheckAlarm() {
   if (await chrome.alarms.get(FOCUS_CHECK_ALARM)) return;
   await chrome.alarms.create(FOCUS_CHECK_ALARM, {

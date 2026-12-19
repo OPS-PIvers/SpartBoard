@@ -1,4 +1,3 @@
-// Assign to staff becomes a one-part Professional Learning module (docs/plans/PROFESSIONAL_LEARNING.md L30, B16).
 import {
   onDocumentCreated,
   onDocumentWritten,
@@ -39,7 +38,6 @@ const alreadyExists = (err: unknown) =>
   'code' in err &&
   (err.code === 6 || err.code === 'already-exists');
 
-/** Makes the one-part module for a teacher's new staff session, once. */
 export async function foldNewSession(
   db: admin.firestore.Firestore,
   kind: string,
@@ -75,14 +73,12 @@ export async function foldNewSession(
   return fold.moduleId;
 }
 
-/** Whether a response shows a finished attempt; quiz answers save one by one, so scoring waits for this. */
 export function submitted(kind: string, r: Record<string, unknown>): boolean {
   if (kind === 'quiz') return r.status === 'completed';
   if (kind === 'video-activity') return typeof r.completedAt === 'number';
   return responseSubmitted(kind, r);
 }
 
-/** Records a staff member's Part when their work on a module's session is in; student responses return before any read. */
 export async function recordStaffResponse(
   db: admin.firestore.Firestore,
   kind: string,
@@ -103,7 +99,6 @@ export async function recordStaffResponse(
     typeof session?.plModuleId === 'string' ? session.plModuleId : '';
   let partId = typeof session?.plPartId === 'string' ? session.plPartId : '';
   if (!moduleId) {
-    // A first submission can beat the session trigger, so fold here too.
     moduleId =
       (await foldNewSession(db, kind, sessionId, session, lookupOwner)) ?? '';
     partId = FOLD_PART_ID;

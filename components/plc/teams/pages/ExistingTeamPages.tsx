@@ -1,5 +1,3 @@
-// Today's Assessments and Resources bodies, wired as team pages.
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlcResourceKind } from '@/types';
@@ -28,7 +26,6 @@ export const TeamAssessmentsPage: React.FC<TeamPageProps> = ({ plc }) => {
   );
 };
 
-/** Side panels run edge to edge; the shell drops its padding for them. */
 type ResourceFilter = 'all' | 'links' | PlcResourceKind;
 
 const ADMIN_KINDS: readonly PlcResourceKind[] = [
@@ -39,12 +36,10 @@ const ADMIN_KINDS: readonly PlcResourceKind[] = [
   'board',
 ];
 
-/** T9: links, shared boards and admin resources on one page with a kind filter. */
 export const TeamResourcesPage: React.FC<TeamPageProps> = ({ plc }) => {
   const { t } = useTranslation();
   const nav = useTeamNav();
   const boards = teamShowsSharedBoards(plc);
-  // Old Shared Boards links open Resources filtered to boards.
   const [filter, setFilter] = useState<ResourceFilter>(
     boards && nav.section === 'sharedBoards' ? 'board' : 'all'
   );

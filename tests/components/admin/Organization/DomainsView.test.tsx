@@ -1,18 +1,3 @@
-/**
- * Regression test: adding a sign-in domain must persist it lowercased.
- *
- * `resolveOrgIdForDomain` (functions/src/classlinkShared.ts) resolves a
- * signed-in user's org via an EXACT Firestore string match on the `domain`
- * field, always comparing against a lowercased candidate derived from the
- * user's verified email/hd claim (functions/src/resolveOrgForUser.ts). If an
- * admin types a domain with any uppercase letters in the "Add sign-in
- * domain" form, the stored `domain` field never matches that lowercased
- * candidate, and every real user on that domain silently fails to resolve
- * to the organization — even though the admin panel shows the domain as
- * added/verified. This mirrors the established "lowercase on write" pattern
- * already used by every other admin email/domain input in this app (see
- * BetaUsersPanel, GlobalPermissionsManager, BackgroundManager).
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DomainsView } from '@/components/admin/Organization/views/DomainsView';
@@ -35,8 +20,6 @@ describe('DomainsView — Add sign-in domain', () => {
     expect(record.domain).toBe('@orono.k12.mn.us');
   });
 
-  // firestore.rules now rejects a non-normalized `domain`, so a shape the
-  // rule won't accept has to fail in the form rather than as permission-denied.
   it.each(['localhost', 'orono.', 'orono k12.mn.us', 'orono.k12.mn.1'])(
     'blocks submit and explains why for %j',
     (typed) => {

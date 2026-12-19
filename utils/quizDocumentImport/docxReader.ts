@@ -1,15 +1,3 @@
-/**
- * Reads a .docx (and so a Google Doc, which Drive exports as one — D4) into
- * lines and pictures, per docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D2 and D13.
- *
- * A Word file is a zip: `word/document.xml` holds the text, `word/media/*`
- * the pictures, and `word/_rels/document.xml.rels` ties an image reference in
- * the text back to its file. Reading the XML rather than a flattened text
- * export is what keeps bold, underline and highlight — which is how a teacher
- * marks the right answer in a Word test — and what anchors a picture to the
- * paragraph it sits in.
- */
-
 import JSZip from 'jszip';
 import {
   DOCUMENT_UNZIP_TOO_LARGE,
@@ -21,18 +9,13 @@ import { DocxNumbering } from './docxNumbering';
 import { isScriptRun, ommlText, toScript } from './mathText';
 import type { DocLine, DocSegment, ExtractedImage } from './types';
 
-/** Marks around an equation's text while a paragraph is read. */
 const MATH_OPEN = '\uE000';
 const MATH_CLOSE = '\uE001';
-/** A word over a line ending in `>`, which Docs writes as an equation: a labelled arrow. */
 const MATH_ARROW = /\uE000([^\uE000\uE001]+)\uE001\s*(?:>|→)/g;
 
-/** Lettering drawn over a picture is at most this long; a text box holding more is the test's own text. */
 const MAX_OVERLAY_WORDS = 4;
-/** `A. Nucleus`, `1) …`: a choice or a question typed in a box, never a picture's lettering. */
 const TEST_LINE_OPENING = /^\(?(?:[A-Ha-h]|\d{1,3})[.)]\s+\S/;
 
-/** `subscript` or `superscript` when the run is set off the baseline. */
 function runScript(run: Element): 'sub' | 'sup' | null {
   const props = Array.from(run.children).find((c) => localName(c) === 'rPr');
   const align = props
@@ -56,7 +39,6 @@ const RELS_PATH = 'word/_rels/document.xml.rels';
 const NUMBERING_PATH = 'word/numbering.xml';
 const STYLES_PATH = 'word/styles.xml';
 
-/** Extensions Quiz can show as an image stimulus. */
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -73,14 +55,12 @@ export interface DocxContent {
 const localName = (el: Element): string =>
   el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
 
-/** Run properties that a teacher uses to mark an answer. */
 function runIsEmphasized(run: Element): boolean {
   const props = Array.from(run.children).find((c) => localName(c) === 'rPr');
   if (!props) return false;
   for (const p of Array.from(props.children)) {
     const name = localName(p);
     if (name === 'b' || name === 'u') {
-      // `<w:b w:val="0"/>` turns it back off.
       const val = p.getAttribute('w:val') ?? p.getAttribute('val');
       if (val === '0' || val === 'false' || val === 'none') continue;
       return true;
@@ -93,7 +73,6 @@ function runIsEmphasized(run: Element): boolean {
   return false;
 }
 
-/** `rId7` → `media/image2.png`, from the document's relationship part. */
 function parseRels(xml: string): Map<string, string> {
   const map = new Map<string, string>();
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
@@ -105,10 +84,8 @@ function parseRels(xml: string): Map<string, string> {
   return map;
 }
 
-/** Text boxes and legacy fallbacks are read separately, never as part of their anchor. */
 const SKIPPED_SUBTREES = new Set(['txbxContent', 'Fallback', 'pPr']);
 
-/** Descendants of `el` in document order, not entering skipped subtrees. */
 function* ownNodes(el: Element): Generator<Element> {
   for (const c of Array.from(el.children)) {
     if (SKIPPED_SUBTREES.has(localName(c))) continue;
@@ -117,7 +94,6 @@ function* ownNodes(el: Element): Generator<Element> {
   }
 }
 
-/** Text boxes anchored in this paragraph, outermost only. */
 function textBoxesIn(el: Element): Element[] {
   const found: Element[] = [];
   for (const c of Array.from(el.children)) {
@@ -129,7 +105,6 @@ function textBoxesIn(el: Element): Element[] {
   return found;
 }
 
-/** Relationship ids of every picture drawn inside this paragraph. */
 function embedIdsIn(paragraph: Element): string[] {
   const ids: string[] = [];
   for (const blip of ownNodes(paragraph)) {
@@ -140,7 +115,6 @@ function embedIdsIn(paragraph: Element): string[] {
   return ids;
 }
 
-/** A paragraph's text split at tabs, with emphasis per piece. */
 function paragraphSegments(paragraph: Element): DocSegment[] {
   const segments: DocSegment[] = [{ text: '' }];
   for (const node of ownNodes(paragraph)) {
@@ -190,11 +164,6 @@ const joinSegments = (segments: readonly DocSegment[]): string =>
 const extensionOf = (path: string): string =>
   path.split('.').pop()?.toLowerCase() ?? '';
 
-/**
- * Pull the text and pictures out of a Word file. Pictures come back as blobs
- * with the paragraph they were anchored to recorded on that line; nothing is
- * uploaded here. A table row is one line with one segment per cell (R2).
- */
 export async function readDocx(file: Blob): Promise<DocxContent> {
   const zip = await new JSZip().loadAsync(file);
   const budget: UnzipBudget = { remaining: MAX_DOCUMENT_UNZIPPED_BYTES };
@@ -242,7 +211,6 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
       const named = ownEntry(IMAGE_TYPES, extensionOf(path));
       if (!named || rejected.has(path)) continue;
 
-      // One picture used by several questions stays one stimulus (D14).
       let id = imageIdByTarget.get(path);
       if (!id) {
         const entry = zip.file(path);
@@ -268,7 +236,6 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
     return imageIds;
   };
 
-  /** One paragraph's segments, numbering prefix first. */
   const readParagraph = async (
     paragraph: Element
   ): Promise<{ segments: DocSegment[]; imageIds: string[] }> => {
@@ -299,9 +266,7 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
     });
   };
 
-  /** The text of each box when all are a few words: lettering over a picture, not the test's text. */
   const overlayLabels = (boxes: readonly Element[]): string[] | null => {
-    // A box holding a picture of its own is part of the test, so it is read like any other.
     const holdsPicture = boxes.some((box) =>
       Array.from(box.getElementsByTagName('*')).some((el) =>
         ['drawing', 'pict', 'blip', 'imagedata'].includes(localName(el))
@@ -323,7 +288,6 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
       : null;
   };
 
-  /** Everything inside a cell flattened into one segment, nested tables included. */
   const readCell = async (
     cell: Element
   ): Promise<{ segment: DocSegment; imageIds: string[] }> => {
@@ -360,7 +324,6 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
     const imageIds: string[] = [];
     for (const cell of Array.from(row.getElementsByTagName('*'))) {
       if (localName(cell) !== 'tc') continue;
-      // Only this row's own cells; a nested table's cells stay in their parent.
       let parentRow = cell.parentElement;
       while (parentRow && localName(parentRow) !== 'tr')
         parentRow = parentRow.parentElement;
@@ -391,7 +354,6 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
       if (name === 'p') {
         const read = await readParagraph(c);
         const boxes = textBoxesIn(c);
-        // Text boxes drawn with a picture are its lettering, which the picture file doesn't hold.
         const lost =
           read.imageIds.length > 0 && boxes.length > 0
             ? overlayLabels(boxes)

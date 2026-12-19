@@ -1,4 +1,3 @@
-// Package writer: the only module that knows the file layout (plan M31). Align it with the package type when that lands.
 import JSZip from 'jszip';
 import { slug } from './html.mjs';
 
@@ -20,7 +19,9 @@ export async function writePackage({ banks, pictures, meta }) {
   for (const b of banks) {
     const missing = b.pictures.filter((p) => !pictures.has(p));
     if (missing.length) {
-      throw new Error(`"${b.title}" is missing pictures: ${missing.join(', ')}`);
+      throw new Error(
+        `"${b.title}" is missing pictures: ${missing.join(', ')}`
+      );
     }
     let name = slug(b.title);
     while (used.has(name)) name += '-x';
@@ -39,7 +40,12 @@ export async function writePackage({ banks, pictures, meta }) {
       title: b.title,
       path,
       questionCount: b.bank.questions.length,
-      pictures: [...new Set([...b.pictures, ...withResults.map((e) => e.resultsPicture)])],
+      pictures: [
+        ...new Set([
+          ...b.pictures,
+          ...withResults.map((e) => e.resultsPicture),
+        ]),
+      ],
       questions: b.entries.map((e) => ({
         id: e.id,
         attribution: e.attribution,

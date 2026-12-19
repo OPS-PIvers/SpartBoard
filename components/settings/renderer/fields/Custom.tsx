@@ -34,7 +34,6 @@ function sameConfig(
   return keys.every((key) => Object.is(a[key], b[key]));
 }
 
-// Re-renders on a config change (shallow), a language switch (ctx.t), or a new render/updateConfig; a parent repaint alone never rebuilds the tree.
 export const Custom = React.memo(CustomImpl, (prev, next) => {
   const prevField = prev.field as CustomField<string>;
   const nextField = next.field as CustomField<string>;

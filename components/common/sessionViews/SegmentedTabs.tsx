@@ -16,33 +16,15 @@ interface SegmentedTabsProps<K extends string = string> {
   tabs: SegmentedTab<K>[];
   value: K;
   onChange: (key: K) => void;
-  /** Collapse labels to icon-only (the caller measures width). */
   labelsHidden?: boolean;
-  /** Accessible name for the tablist — required so multiple tab controls on a
-   *  page are distinguishable (WCAG 4.1.2). */
   ariaLabel: string;
-  /**
-   * When set, each tab gets `id="{panelIdPrefix}-tab-{key}"` +
-   * `aria-controls="{panelIdPrefix}-panel-{key}"`. The caller must render the
-   * active panel with `id="{panelIdPrefix}-panel-{value}"` +
-   * `aria-labelledby="{panelIdPrefix}-tab-{value}"` to complete the ARIA tabs
-   * linkage. Use a per-instance prefix (e.g. React `useId()`).
-   */
   panelIdPrefix?: string;
-  /** Render for a dark (brand-blue) header surface instead of the light one. */
   onDark?: boolean;
-  /** Colours the selected tab's text and count badge instead of brand blue. */
   accentColor?: string;
-  /** Registered anchor id to tag each tab button with, keyed by tab key. */
   tourId?: TourAnchorId;
-  /** Widget type / pseudo-type scope for `tourId`. Required to tag when `tourId` is set. */
   tourScope?: string;
 }
 
-/**
- * Segmented-pill tab control extracted from LibraryShell so the library and the
- * Quiz/VA results views share one tab component. Fully container-query scaled.
- */
 export function SegmentedTabs<K extends string = string>({
   tabs,
   value,

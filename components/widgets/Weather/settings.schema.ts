@@ -28,10 +28,8 @@ const enabledDetails = (ctx: FieldCtx): WeatherDetailField[] =>
         (ctx.config.detailFields as unknown[]).includes(f)
       )
     : [];
-// Details already replace the recess gear card.
 const detailsShown = (ctx: FieldCtx) =>
   detailsVisible(ctx) && enabledDetails(ctx).length > 0;
-// One toggle per reading; detailFields keeps the canonical order.
 const detailToggle = (field: WeatherDetailField) => ({
   key: `detail_${field}` as const,
   type: 'toggle' as const,
@@ -51,7 +49,6 @@ const detailToggle = (field: WeatherDetailField) => ({
 const renderAutoSync = (ctx: CustomRenderCtx) =>
   React.createElement(WeatherAutoSyncField, { ctx });
 
-// Detail toggles are virtual keys that read and write detailFields.
 type WeatherSettingsKeys = WeatherConfig &
   Record<`detail_${WeatherDetailField}`, boolean>;
 
@@ -79,7 +76,6 @@ export default defineSettings<WeatherSettingsKeys>({
           max: 110,
           step: 1,
           visibleWhen: isManual,
-          // A typed temperature is also what it feels like, so an old synced reading stops steering the messages.
           toPatch: (value, ctx) => ({
             temp: value,
             feelsLike: value,
@@ -99,7 +95,6 @@ export default defineSettings<WeatherSettingsKeys>({
             { value: 'windy', label: 'windy' },
           ],
         },
-        // schema-gap: asyncWeatherSource
         {
           key: 'lastSync',
           type: 'custom',
@@ -118,7 +113,6 @@ export default defineSettings<WeatherSettingsKeys>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: inheritedToggle
         {
           key: 'showFeelsLike',
           type: 'custom',
@@ -146,7 +140,6 @@ export default defineSettings<WeatherSettingsKeys>({
           key: 'secondaryColor',
           type: 'accentColor',
           label: 'secondaryColor',
-          // Marks the key as inherit-when-unset so validateSchema skips the missing-default warning.
           readValue: (ctx) => ctx.config.secondaryColor,
           fallback: (ctx) =>
             typeof ctx.config.fontColor === 'string'

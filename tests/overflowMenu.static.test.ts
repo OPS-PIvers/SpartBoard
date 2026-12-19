@@ -4,16 +4,11 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a file hand-builds its own kebab (⋯) menu instead of using components/common/OverflowMenu.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Kebab menus not yet on the shared menu. This list only shrinks.
 const KNOWN_COPIES = [
-  // Widget title-bar menu with its own touch and minimize handling.
   'components/common/DraggableWindow.tsx',
-  // Folder rows; the folder system is being merged separately.
   'components/common/library/FolderTree.tsx',
-  // One menu state shared by several step and action menus in the modal.
   'components/connections/ConnectionEditorModal.tsx',
 ];
 

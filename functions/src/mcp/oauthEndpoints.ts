@@ -1,4 +1,3 @@
-// OAuth 2.1 authorization server for the Claude connector (CC-D1): discovery, DCR, token, revoke.
 import { onRequest } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import type { Request } from 'firebase-functions/v2/https';
@@ -89,7 +88,6 @@ export async function handleRegister(
       },
     };
   }
-  // Gemini offers several relay URIs; keep the allowed ones, as CIMD does.
   const redirectUris = [...new Set(offered.filter(isAllowedRedirectUri))];
   if (redirectUris.length === 0) {
     return {
@@ -101,7 +99,6 @@ export async function handleRegister(
       },
     };
   }
-  // Public clients only: a requested secret method is replaced with none (RFC 7591 section 2).
   const clientName = (str(body.client_name) || 'Claude').slice(0, 80);
   const clientId = await signClientId(db, { redirectUris, clientName });
   return {
@@ -118,7 +115,6 @@ export async function handleRegister(
   };
 }
 
-/** Takes client_id from an HTTP Basic header when the body lacks it; any secret is ignored. */
 export function withBasicClientId(
   body: Record<string, unknown>,
   header: string | undefined
@@ -150,7 +146,6 @@ export async function handleToken(
           'code, code_verifier and client_id are required'
         );
       }
-      // Verify first: a slow or failed CIMD fetch must not burn the code.
       if (!(await verifyClientId(db, clientId))) {
         throw new OAuthError('invalid_grant', 'Unknown client');
       }

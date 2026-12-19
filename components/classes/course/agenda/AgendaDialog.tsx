@@ -1,4 +1,3 @@
-// The Agenda dialog for one class or Course: deck, who can open it, links and the Class page link.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,9 +27,7 @@ interface AgendaDialogProps {
   onClose: () => void;
   title: string;
   agenda: CourseAgenda | null;
-  /** Null while the deck's sharing is fine or not read yet. */
   problem: SharingProblem;
-  /** True once a reading says students (and families, when needed) can open it. */
   sharingOk: boolean;
   needed: 'domain' | 'anyone';
   canFix: boolean;
@@ -39,7 +36,6 @@ interface AgendaDialogProps {
   copied: boolean;
   busy: boolean;
   error: string | null;
-  /** Each resolves true once a deck is saved. */
   onPick: () => Promise<boolean>;
   onPaste: (text: string) => Promise<boolean>;
   onRemove: () => void;

@@ -6,38 +6,25 @@ import { studentAccess, type AccessReason } from '@/utils/studentAccess';
 
 interface PeriodGateOptions {
   session: PeriodAccessSessionFields | null | undefined;
-  /** The student's seated class keys. */
   periodKeys: readonly string[];
   uid: string | null | undefined;
-  /** False turns the gate off (an ended session, a view-only link). */
   active?: boolean;
-  /** The app is ready to show its activity once the class is open (joined, content loaded). */
   readyToEnter?: boolean;
-  /** The student's own Opens and Closes, when the app enforces them. */
   ownWindow?: { enforced: boolean; open: boolean };
 }
 
 export interface PeriodGate {
-  /** The session gates by class, and the gate is on. */
   perPeriod: boolean;
-  /** Gated by class or by the student's own window. */
   gated: boolean;
-  /** Server time, ticking every 5 seconds while the gate is on. */
   now: number;
   canEnter: boolean;
-  /** Which gate decided the class door, from the shared access answer. */
   reason: AccessReason;
-  /** The class isn't open, or the server refused a write as frozen. */
   paused: boolean;
-  /** The activity has shown once; a later close pauses it in place. */
   entered: boolean;
-  /** Hold the activity: paused, or not shown yet. */
   hold: boolean;
-  /** Holds the pause after a write the server refused, until the gate fields change. */
   freeze: () => void;
 }
 
-/** The one per-class gate every student app uses. */
 export function usePeriodGate({
   session,
   periodKeys,
@@ -48,12 +35,10 @@ export function usePeriodGate({
 }: PeriodGateOptions): PeriodGate {
   const perPeriod = active && hasPeriodAccess(session);
   const windowGated = active && !!ownWindow?.enforced;
-  // Paused alone in the monitor holds the student on any session, per class or not.
   const pausedAlone =
     active && !!uid && typeof session?.pausedStudents?.[uid] === 'number';
   const gated = perPeriod || windowGated || pausedAlone;
   const now = useServerNow(perPeriod ? 5000 : null);
-  // The class gate only: each app checks the run, Absent and its own attempt before this.
   const { door, reason } =
     hasPeriodAccess(session) || pausedAlone
       ? studentAccess({

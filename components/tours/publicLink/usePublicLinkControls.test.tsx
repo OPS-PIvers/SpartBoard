@@ -70,7 +70,6 @@ vi.mock('@/components/tours/publishedTours', () => ({
   }),
 }));
 
-// jsdom has no layout: the test says what scrolled into view.
 const io = vi.hoisted(() => ({
   observers: [] as {
     cb: IntersectionObserverCallback;
@@ -233,7 +232,6 @@ describe('usePublicLinkControls', () => {
     );
     const confirm = screen.getByTestId('public-link-confirm');
     const ack = screen.getByTestId('public-link-ack');
-    // Not read to the end yet: both stay off, and the reason counts the steps.
     expect(confirm).toBeDisabled();
     expect(ack).toBeDisabled();
     expect(confirmReason()).toHaveTextContent(
@@ -341,7 +339,6 @@ describe('usePublicLinkControls', () => {
     expect(store.turnOff).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('public-link-review')).toBeNull();
     expect(toggle()).toHaveAttribute('aria-checked', 'false');
-    // Switched off by hand is plain off, not a paused link that needs Review.
     expect(screen.queryByTestId('public-link-paused')).toBeNull();
   });
 

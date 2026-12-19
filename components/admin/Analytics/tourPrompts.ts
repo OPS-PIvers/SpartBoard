@@ -1,11 +1,9 @@
-// Adds up the daily tour prompt counts written by recordTourPromptsV1.
 export type TourPromptSource = 'first-use' | 'widget-update';
 
 export interface TourPromptTotals {
   shown: number;
   played: number;
   dismissed: number;
-  /** Shown but neither started nor dismissed: the toast timed out or the note was closed another way. */
   ignored: number;
 }
 
@@ -46,7 +44,6 @@ const withIgnored = <T extends TourPromptTotals>(t: T): T => ({
   ignored: Math.max(0, t.shown - t.played - t.dismissed),
 });
 
-/** Totals, one row per prompt (widget, tour and where it showed) and one entry per day from `since` to `today`. */
 export function summarizeTourPrompts(
   docs: readonly Record<string, unknown>[],
   since: string,
@@ -86,17 +83,14 @@ export function summarizeTourPrompts(
   };
 }
 
-/** The YYYY-MM-DD after this one. */
 export function nextDay(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
 
-/** Today's YYYY-MM-DD in Central time, matching the days the server writes. */
 export const centralDay = (ms: number): string =>
   new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 
-/** Share of shown prompts that were started, as a whole percent. */
 export const startRate = (t: TourPromptTotals): string =>
   t.shown > 0 ? `${Math.round((t.played / t.shown) * 100)}%` : '—';

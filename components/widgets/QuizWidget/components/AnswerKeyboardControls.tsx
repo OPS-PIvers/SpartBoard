@@ -1,4 +1,3 @@
-// Quiet Math and Accents switches for a typed question, plus the accent language row they open.
 import React from 'react';
 import { Sigma } from 'lucide-react';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
@@ -9,11 +8,9 @@ import type { AccentSetId, AnswerKeyboard } from '@/types';
 export interface AnswerKeyboardProps {
   value: AnswerKeyboard | undefined;
   onChange: (next: AnswerKeyboard | undefined) => void;
-  /** Language picked when Accents is switched on, from the quiz language. */
   defaultAccents: AccentSetId;
 }
 
-/** "Σ Math" and "á Accents" for the right side of an answer field's label row. */
 export const AnswerKeyboardLinks: React.FC<AnswerKeyboardProps> = ({
   value,
   onChange,
@@ -41,7 +38,6 @@ export const AnswerKeyboardLinks: React.FC<AnswerKeyboardProps> = ({
   </span>
 );
 
-/** Language names for the accent keys; the picked one is underlined. */
 export const AccentLanguageRow: React.FC<{
   value: AccentSetId;
   onChange: (next: AccentSetId) => void;

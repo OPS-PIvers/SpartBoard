@@ -170,13 +170,6 @@ describe('applyCommand', () => {
 
   describe('exhaustiveness', () => {
     it('throws on an unknown kind (runtime guard for the never-typed default)', () => {
-      // The static `never` assertion would catch a missing case at compile
-      // time. This test locks in the RUNTIME guard: a future caller passing
-      // a hand-crafted unknown command (e.g. from a deserialized state file
-      // older than the current code) should fail loudly rather than silently
-      // returning the unchanged objects. The `as unknown as DrawingCommand`
-      // cast launders away the type narrowing so the runtime code path is
-      // actually exercised.
       const bogus = {
         kind: 'someFutureKind',
         payload: 42,

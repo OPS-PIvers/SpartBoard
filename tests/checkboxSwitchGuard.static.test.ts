@@ -4,7 +4,6 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Fails on a new native checkbox or hand-built switch; use Checkbox, Toggle or ToggleRow from components/common.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(
   repoRoot,

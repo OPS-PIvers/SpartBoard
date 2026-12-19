@@ -12,7 +12,6 @@ export interface AudioPeaksResult {
   status: AudioPeaksStatus;
 }
 
-// Mixes channels to mono and folds samples into `buckets` peak/RMS windows.
 export function computePeaks(
   channelData: Float32Array[],
   buckets: number

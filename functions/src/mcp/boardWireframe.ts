@@ -1,8 +1,6 @@
 import { deflateSync } from 'zlib';
 import { LABEL_FONT_DATA, TITLE_FONT_DATA } from './wireframeFont';
 
-// Server-drawn board wireframe (AI_BOARDS.md D6): labelled widget boxes, shaded app chrome, hatched overlaps.
-
 export interface WireframeScreen {
   w: number;
   h: number;
@@ -162,7 +160,6 @@ export const measure = (text: string, font: Font): number => {
   return width;
 };
 
-/** Normalises text to the font's characters and truncates it with an ellipsis to fit maxWidth. */
 export const fitText = (
   text: unknown,
   maxWidth: number,
@@ -257,7 +254,6 @@ export class Canvas {
     }
   }
 
-  /** Fills a closed polygon (even-odd, sampled at pixel centres). */
   polygon(points: readonly (readonly [number, number])[], c: Rgb) {
     if (points.length < 3) return;
     const ys = points.map((p) => p[1]);
@@ -279,7 +275,6 @@ export class Canvas {
     }
   }
 
-  /** Draws a closed polygon's outline, `thickness` pixels wide. */
   outline(
     points: readonly (readonly [number, number])[],
     c: Rgb,
@@ -323,7 +318,6 @@ export class Canvas {
     }
   }
 
-  /** Draws text truncated to fit inside the box, on a white chip, top-left aligned. */
   label(
     text: string,
     which: 'label' | 'title',
@@ -355,7 +349,6 @@ export class Canvas {
     return true;
   }
 
-  /** Labels a box too small for its own label with a bordered chip just below (or above) it. */
   outsideLabel(text: string, b: Box, bounds: Box, border: Rgb) {
     const font = getFonts().label;
     const lineH = font.ascent + font.descent;
@@ -432,7 +425,6 @@ interface ScreenItem {
   kind: WireframeRectKind;
 }
 
-/** Hatches every pixel covered by two widgets, or by a widget and a band, exactly once. */
 const hatchOverlaps = (canvas: Canvas, rects: Box[], bands: Box[]) => {
   const all = [...rects, ...bands];
   const xs = [...new Set(all.flatMap((b) => [b.x0, b.x1]))].sort(
@@ -469,7 +461,6 @@ const hatchOverlaps = (canvas: Canvas, rects: Box[], bands: Box[]) => {
   }
 };
 
-/** Renders the board as a PNG about 1200px wide; rects and bands are in screen pixels. */
 export const renderBoardWireframe = (input: WireframeInput): WireframeImage => {
   const labelFont = getFonts().label;
   const screen = resolveScreen(input.screen);

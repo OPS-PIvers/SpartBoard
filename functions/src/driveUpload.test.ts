@@ -8,7 +8,6 @@ interface FakeFolder {
   createdAt: number;
 }
 
-/** A tiny in-memory Drive: folder list/create, file create/upload, delete. */
 function makeFakeDrive() {
   const folders: FakeFolder[] = [];
   const files: Array<{ id: string; name: string; parent: string }> = [];
@@ -23,7 +22,6 @@ function makeFakeDrive() {
     );
   const deleted: string[] = [];
   const fetchImpl = vi.fn(async (input: string, init?: RequestInit) => {
-    // Yield so concurrent callers genuinely interleave.
     await new Promise((resolve) => setTimeout(resolve, 0));
     const url = new URL(input);
     const method = init?.method ?? 'GET';
@@ -141,7 +139,6 @@ describe('createDriveUploader', () => {
 
   it('adopts the oldest folder when another instance created one in the gap', async () => {
     const drive = makeFakeDrive();
-    // Two instances: separate uploaders share nothing in memory.
     const a = createDriveUploader(drive.fetchImpl);
     const b = createDriveUploader(drive.fetchImpl);
     const [fa, fb] = await Promise.all([

@@ -1,7 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 
-/** Shown for the last minute before an idle sign-out; any tap or key press dismisses it. */
 export const StudentIdleWarning: React.FC<{ visible: boolean }> = ({
   visible,
 }) =>

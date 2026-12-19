@@ -6,12 +6,10 @@ export const SpeedometerView: React.FC<{
   volume: number;
   limit?: number | null;
 }> = ({ volume, limit = null }) => {
-  const ANGLE_OFFSET = 180; // Start angle for the gauge (Left)
-  const VOLUME_TO_ANGLE_RATIO = 1.8; // 180 degrees / 100 volume units
+  const ANGLE_OFFSET = 180;
+  const VOLUME_TO_ANGLE_RATIO = 1.8;
   const degToRad = (degrees: number) => (degrees * Math.PI) / 180;
 
-  // Map volume (0-100) to angle (180-360 degrees)
-  // 180 = Left, 270 = Up, 360 = Right
   const angle = ANGLE_OFFSET + volume * VOLUME_TO_ANGLE_RATIO;
   const centerX = 50;
   const centerY = 55;

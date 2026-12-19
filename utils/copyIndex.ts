@@ -1,10 +1,7 @@
-// Playground word search (plan D23): every string in locales/en.json plus the ui-copy Say list.
-
 import type { PieceCopy } from '@/types/sketch';
 
 export interface CopyEntry {
   source: 'locale' | 'say-list';
-  /** Locale key (plural suffix removed), or the Say list row it came from. */
   key: string;
   text: string;
 }
@@ -15,7 +12,6 @@ const HAS_PLACEHOLDER = /\{\{\s*[\w.]+\s*\}\}/;
 
 const norm = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Flattens nested locale JSON into one entry per string leaf. */
 export function flattenLocale(data: unknown, prefix = ''): CopyEntry[] {
   if (typeof data === 'string') {
     return prefix
@@ -43,7 +39,6 @@ const cleanPhrase = (s: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Reads the Say column of the table in .claude/rules/ui-copy.md. */
 export function parseSayList(markdown: string): CopyEntry[] {
   const out: CopyEntry[] = [];
   let inTable = false;
@@ -84,7 +79,6 @@ const escapeRe = (s: string): string =>
 
 const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Orders candidates: the widget's own namespace, then common keys, then the rest. */
 const rankForWidget = (
   candidates: readonly CopyEntry[],
   widgetType?: string
@@ -111,7 +105,6 @@ export class CopyIndex {
   private readonly searchText: string[];
 
   constructor(all: readonly CopyEntry[]) {
-    // Plural forms with the same text collapse to one entry.
     const seen = new Set<string>();
     const entries = all.filter((e) => {
       const id = `${e.source}|${e.key}|${e.text}`;
@@ -132,7 +125,6 @@ export class CopyIndex {
           .map(escapeRe)
           .join('.+?');
         const literal = n.replace(PLACEHOLDER, '').trim().length;
-        // A template that is mostly placeholder would match unrelated text.
         if (literal >= 3) {
           this.templates.push({
             re: new RegExp(`^${pattern}$`),
@@ -147,10 +139,8 @@ export class CopyIndex {
     );
   }
 
-  /** The app string a run of on-screen text came from, preferring the widget's own keys, or new copy. */
   match(text: string, widgetType?: string): PieceCopy {
     const n = norm(text);
-    // Numbers and symbols alone ("1", "·") are data, not app strings.
     if (!/\p{L}/u.test(n)) return { source: 'new' };
     const candidates =
       this.exact.get(n) ??
@@ -161,7 +151,6 @@ export class CopyIndex {
     return hit ? { source: hit.source, key: hit.key } : { source: 'new' };
   }
 
-  /** Strings whose words or key contain every search word; exact starts rank first. */
   search(query: string, limit = 40): CopyEntry[] {
     const words = norm(query).split(' ').filter(Boolean);
     if (!words.length) return [];
@@ -180,7 +169,6 @@ export class CopyIndex {
       .map((h) => h.entry);
   }
 
-  /** Looks up the entry a Piece's copy points at. */
   find(copy: PieceCopy, text: string): CopyEntry | undefined {
     if (copy.source === 'new') return undefined;
     return (
@@ -194,7 +182,6 @@ export class CopyIndex {
 
 let loading: Promise<CopyIndex> | null = null;
 
-/** Loads both word lists once, on first use. */
 export function loadCopyIndex(): Promise<CopyIndex> {
   loading ??= Promise.all([
     import('@/locales/en.json'),

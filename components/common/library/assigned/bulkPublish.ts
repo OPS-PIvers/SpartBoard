@@ -1,12 +1,10 @@
 import type { Toast } from '@/types';
 import { logError } from '@/utils/logError';
 
-/** "1 assignment", "3 assignments". */
 export const assignmentCount = (n: number) =>
   `${n} assignment${n === 1 ? '' : 's'}`;
 const plural = assignmentCount;
 
-/** The level every target already shares, so the dialog opens on it. */
 export function sharedVisibility<V>(
   targets: readonly { scoreVisibility?: V }[]
 ): V | undefined {
@@ -14,7 +12,6 @@ export function sharedVisibility<V>(
   return targets.every((t) => t.scoreVisibility === first) ? first : undefined;
 }
 
-/** One toast for a bulk publish, plus one for any failures. */
 export function reportBulkPublish(
   addToast: (message: string, type?: Toast['type']) => void,
   ok: number,
@@ -33,7 +30,6 @@ export function reportBulkPublish(
     );
 }
 
-/** Publishes each target in turn with one shared Classroom token, then reports once. */
 export async function runBulkPublish<A extends { id: string }>({
   targets,
   unpublish,
@@ -44,9 +40,7 @@ export async function runBulkPublish<A extends { id: string }>({
 }: {
   targets: readonly A[];
   unpublish: boolean;
-  /** Called once, before any await, so the consent popup still counts as a click. */
   mintToken?: () => Promise<string | null>;
-  /** Resolves false when the target was skipped with its own message, so it is not counted again. */
   publishOne: (
     target: A,
     token: string | null,
@@ -63,7 +57,6 @@ export async function runBulkPublish<A extends { id: string }>({
       token = null;
     }
   }
-  // Grade-push and paper notes repeat per target; show each distinct one once.
   const seen = new Set<string>();
   const toast = (message: string, type?: Toast['type']) => {
     const key = `${type ?? ''}|${message}`;

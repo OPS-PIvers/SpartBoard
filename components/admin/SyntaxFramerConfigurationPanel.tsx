@@ -33,7 +33,6 @@ export const SyntaxFramerConfigurationPanel: React.FC<
   const defaultMode = defaultFramerConfig?.mode ?? 'text';
   const defaultAlignment = defaultFramerConfig?.alignment ?? 'center';
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}

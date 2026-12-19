@@ -20,22 +20,16 @@ type InputProps = Omit<
 interface StaffEmailInputProps extends InputProps {
   value: string;
   onValueChange: (value: string) => void;
-  /** Org whose staff directory feeds the suggestions; null turns them off. */
   orgId: string | null | undefined;
-  /** Lowercase emails to leave out, such as current members. */
   exclude?: ReadonlySet<string>;
-  /** Classes for the wrapper that positions the suggestion list. */
   wrapperClassName?: string;
-  /** Rendered inside the wrapper before the input, e.g. a leading icon. */
   leading?: React.ReactNode;
-  /** Called with a picked suggestion instead of filling the field with it. */
   onPick?: (email: string) => void;
 }
 
 const NO_EXCLUDE: ReadonlySet<string> = new Set();
 const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Email input that suggests staff from the org directory as you type. */
 export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
   value,
   onValueChange,
@@ -68,7 +62,6 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
     width: number;
   } | null>(null);
 
-  // Portaled so a modal's overflow can't clip it; follows the input on scroll and resize.
   useLayoutEffect(() => {
     if (!showList) return;
     const place = () => {
@@ -104,7 +97,6 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
         setActiveIndex((active - 1 + matches.length) % matches.length);
         return;
       }
-      // A typed full email is added as typed, never swapped for a lookalike.
       if (e.key === 'Enter' && !(onPick && FULL_EMAIL.test(value.trim()))) {
         const choice = matches[active];
         if (choice) {
@@ -115,7 +107,6 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
       }
       if (e.key === 'Escape') {
         e.preventDefault();
-        // Keep a host Modal's window Escape handler from also closing.
         e.stopPropagation();
         setOpen(false);
         return;
@@ -183,7 +174,6 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
                   id={`${listId}-opt-${index}`}
                   role="option"
                   aria-selected={index === active}
-                  // mousedown keeps focus in the input so blur doesn't close the list first.
                   onMouseDown={(e) => {
                     e.preventDefault();
                     pick(entry.email);

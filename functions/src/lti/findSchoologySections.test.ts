@@ -3,7 +3,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Staff is decided by an org member doc (districtStaff.ts); here any verified non-student token is staff.
 const districtStaffMock = vi.hoisted(() =>
   vi.fn(
     (
@@ -31,7 +30,6 @@ vi.mock('firebase-functions/v2/https', () => {
   return { onCall: (_o: unknown, handler: unknown) => handler, HttpsError };
 });
 
-// Dev has a placeholder REST key: tests flip this to use it.
 const restKey = { on: true };
 vi.mock('firebase-functions/params', () => ({
   defineSecret: (name: string) => ({
@@ -133,7 +131,6 @@ const { fetchNrpsMembershipMock, sectionMock, periodMock } = vi.hoisted(() => ({
   periodMock: vi.fn(),
 }));
 vi.mock('./nrps', () => ({ fetchNrpsMembership: fetchNrpsMembershipMock }));
-// ClassLink's answer for the caller; roster docs alone never prove a class is taught.
 const taught = vi.hoisted(() => ({
   ids: null as Set<string> | null,
   uncertain: false,
@@ -183,7 +180,6 @@ const instructor = (email: string) => ({
   status: 'Active',
 });
 
-// cl-1 and cl-2 have sections; cl-none has no Schoology course.
 const SECTIONS: Record<string, { id: string; title: string }> = {
   'cl-1': { id: '111', title: 'BIOLOGY A: (S1) P5' },
   'cl-2': { id: '222', title: 'BIOLOGY A: (S1) P6' },
@@ -238,7 +234,6 @@ describe('ltiFindSchoologySectionsV1 find', () => {
     });
     expect(r['r-2']).toMatchObject({ status: 'ready', contextId: '222' });
     expect(r['r-none']).toEqual({ rosterId: 'r-none', status: 'none' });
-    // Test classes have no SIS id.
     expect(r['r-test']).toBeUndefined();
     expect(periodMock).toHaveBeenCalledTimes(1);
     expect(courseLinks.size).toBe(0);
@@ -383,7 +378,6 @@ describe('ltiFindSchoologySectionsV1 find', () => {
   });
 
   it('retries the NRPS token instead of failing every row', async () => {
-    // Six sections: the first five share the failed request, the sixth retries.
     rosters = Array.from({ length: 6 }, (_, i) => ({
       id: `r${i}`,
       data: { classlinkClassId: `c${i}` },

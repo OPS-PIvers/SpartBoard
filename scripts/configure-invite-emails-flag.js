@@ -58,10 +58,6 @@ const __dirname = dirname(__filename);
 const PROJECT_ID = 'spartboard';
 const FLAG_ID = 'invite-emails';
 
-// Default sender for the initial Option A smoke-test path. Resend's
-// onboarding@resend.dev sender works without domain verification but can
-// only deliver to the Resend account's own verified email address
-// (paul.ivers@orono.k12.mn.us). Swap via --from once a real domain is live.
 const DEFAULT_FROM = 'onboarding@resend.dev';
 
 function parseArgs(argv) {
@@ -199,11 +195,9 @@ async function run() {
     );
   }
 
-  // Build the merge patch from flags. First run (no doc) always gets the
-  // default `from`; subsequent runs only touch fields the caller passed.
   const patch = {};
   if (!before.exists) {
-    patch.enabled = args.enable === true; // defaults to false on first seed
+    patch.enabled = args.enable === true;
     patch.from = args.from ?? DEFAULT_FROM;
     if (args.replyTo !== null) patch.replyTo = args.replyTo;
   } else {

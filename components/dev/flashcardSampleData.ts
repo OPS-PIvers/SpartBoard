@@ -1,5 +1,3 @@
-// Spanish food set with Speak sounds, and a class's Check and study progress on it, for the Playground's Flashcards views.
-
 import type {
   FlashcardCard,
   FlashcardCardProgress,
@@ -15,13 +13,11 @@ const NOW = Date.now();
 const MIN = 60_000;
 const DAY = 86_400_000;
 
-/** A sample student: their id and their class. */
 export interface SampleStudent {
   uid: string;
   classId: string;
 }
 
-// Spanish words with the sounds Speak marks, as sound:letters pairs.
 const WORDS: Array<[string, string, string]> = [
   ['manzana', 'apple', 'm:m a:a n:n s:z a:a n:n a:a'],
   ['pan', 'bread', 'p:p a:a n:n'],
@@ -102,7 +98,6 @@ export const SPEAK_STAMP = buildSpeakStamp(
   true
 );
 
-// Common wrong answers, so the card results read like a real class.
 const WRONG: Record<string, string> = {
   'card-manzana': 'orange',
   'card-queso': 'cake',
@@ -116,11 +111,9 @@ const WRONG: Record<string, string> = {
   'card-huevo': 'bread',
 };
 
-// Most students miss a few cards; every sixth one is still struggling.
 const missFor = (student: number, card: number): boolean =>
   (student * 7 + card * 3) % 11 < (student % 6 === 5 ? 6 : (student % 4) + 1);
 
-/** Check progress: the last 3 opened but not started, the 6 before them working (one hand up, one idle), the rest submitted. */
 export const checkResults = (
   students: readonly SampleStudent[]
 ): FlashcardResultRecord[] =>
@@ -187,7 +180,6 @@ export const checkResults = (
   });
 
 export const cardProgress = (s: number, c: number): FlashcardCardProgress => {
-  // The first four students have mastered every card.
   const level =
     s < 4 ? 4 : Math.max(0, Math.min(4, ((s * 5 + c * 3) % 7) - (c % 3)));
   return {
@@ -211,7 +203,6 @@ const speakProgress = (s: number, c: number): FlashcardSpeakProgress => {
 
 const SPEAK_SOUNDS = ['ɾ', 'r', 'x', 'ʝ', 'β', 'ð', 'ɣ', 'tʃ', 'e', 'o'];
 
-/** Study progress across modes; the last 4 opened the set but not started. */
 export const studyResults = (
   students: readonly SampleStudent[]
 ): FlashcardResultRecord[] =>

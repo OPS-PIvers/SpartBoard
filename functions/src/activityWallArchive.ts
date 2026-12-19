@@ -1,9 +1,3 @@
-/**
- * Server-driven Activity Wall media archive: Firebase Storage is a transit
- * buffer, the teacher's Google Drive is the durable home. Firestore triggers
- * (and the hourly sweep) run this with no teacher present, minting the access
- * token from the stored refresh token like `quizMediaArchive.ts` does.
- */
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as fs from 'fs/promises';
 import { createReadStream } from 'fs';
@@ -30,7 +24,6 @@ const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
   'GOOGLE_OAUTH_REFRESH_TOKEN_KEY'
 );
 
-/** The Google OAuth trio every Drive entry point in this module needs. */
 export const ACTIVITY_WALL_ARCHIVE_SECRETS = [
   GOOGLE_OAUTH_CLIENT_ID,
   GOOGLE_OAUTH_CLIENT_SECRET,
@@ -38,11 +31,9 @@ export const ACTIVITY_WALL_ARCHIVE_SECRETS = [
 ];
 
 export const ACTIVITY_WALL_MEDIA_ROOT = 'activity_wall_media';
-/** Pre-rebuild photo path; still archived and swept until P3-3 removes it. */
 export const LEGACY_ACTIVITY_WALL_MEDIA_ROOT = 'activity_wall_photos';
 export const SESSIONS_COLLECTION = 'activity_wall_sessions';
 export const SUBMISSIONS_COLLECTION = 'submissions';
-/** Server-only retry queue for failed transit deletes (default-deny rules); keeps bookkeeping off the client-whitelisted submission doc. */
 export const CLEANUP_QUEUE_COLLECTION = 'activity_wall_cleanup_queue';
 
 export function cleanupQueueDocId(
@@ -52,7 +43,6 @@ export function cleanupQueueDocId(
   return `${sessionId}__${submissionId}`;
 }
 
-/** Adds the submission to the cleanup queue (attemptedAt 0); a no-op if already queued. */
 export async function enqueueStorageCleanup(submissionRef: {
   id: string;
   parent: { parent: { id: string } | null };
@@ -67,17 +57,12 @@ export async function enqueueStorageCleanup(submissionRef: {
     .catch(() => undefined);
 }
 
-/** Mirrors the per-kind caps this brief specifies for `storage.rules`. */
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
-/** Failed attempts before archival gives up and settles at the terminal 'lost'. */
 export const MAX_ARCHIVE_ATTEMPTS = 5;
-/** A 'syncing' claim younger than this still has a live owner. */
 export const ARCHIVE_CLAIM_STALE_MS = 10 * 60 * 1000;
-/** Transit objects older than this whose submission is gone are deleted. */
 export const ORPHAN_OBJECT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-/** Above this, the download is streamed to a temp file instead of buffered. */
 export const STREAM_DOWNLOAD_THRESHOLD_BYTES = 50 * 1024 * 1024;
 
 const DRIVE_API_URL = 'https://www.googleapis.com/drive/v3';
@@ -107,9 +92,7 @@ export interface WallArchiveDeps {
     storagePath: string
   ) => Promise<{ size: number; contentType: string } | null>;
   downloadObject: (storagePath: string) => Promise<Buffer>;
-  /** The first OBJECT_HEAD_BYTES of the object, for the content check. */
   readObjectHead: (storagePath: string) => Promise<Buffer>;
-  /** Large objects go to disk instead of into the instance's heap. */
   downloadObjectToTempFile: (storagePath: string) => Promise<string>;
   deleteObject: (storagePath: string) => Promise<void>;
   getAccessToken: (teacherUid: string) => Promise<string>;
@@ -135,21 +118,17 @@ export interface WallArchiveDeps {
     permission: DrivePermission
   ) => Promise<void>;
   deleteDriveFile: (accessToken: string, fileId: string) => Promise<void>;
-  /** Records server-side that this pipeline uploaded `fileId` for the doc at `docKey`. */
   recordDriveUpload: (docKey: string, fileId: string) => Promise<void>;
-  /** True only when `recordDriveUpload` stored this exact file id for `docKey`. */
   isRecordedDriveUpload: (docKey: string, fileId: string) => Promise<boolean>;
   now: () => number;
 }
 
-/** Server-only (no rules match): proof of which Drive file each archive run uploaded. */
 export const DRIVE_UPLOAD_RECORDS_COLLECTION = 'archive_drive_uploads';
 
 export function driveUploadRecordId(docKey: string): string {
   return createHash('sha256').update(docKey).digest('hex');
 }
 
-/** The resume id only if the server recorded uploading it; a client-written id gets a fresh upload instead. */
 export async function trustedResumeFileId(
   deps: Pick<WallArchiveDeps, 'isRecordedDriveUpload'>,
   docKey: string,
@@ -166,8 +145,6 @@ export interface WallArchiveResult {
   archiveStatus: 'archived' | 'syncing' | 'skipped';
   driveFileId?: string;
 }
-
-// ── Pure helpers (exported for tests) ──────────────────────────────────────
 
 const ALLOWED_IMAGE_MIME = new Set([
   'image/jpeg',
@@ -191,7 +168,6 @@ const ALLOWED_FILE_MIME = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ]);
 
-/** Submission `type` if it names an archivable kind, else inferred from MIME. */
 export function resolveArchivableType(
   rawType: unknown,
   mimeType: string
@@ -201,7 +177,6 @@ export function resolveArchivableType(
   }
   if (mimeType.startsWith('image/')) return 'photo';
   if (mimeType.startsWith('video/')) return 'video';
-  // Legacy photo submissions carry no `type` and no reliable MIME.
   return rawType === undefined || rawType === null ? 'photo' : null;
 }
 
@@ -211,7 +186,6 @@ export function maxBytesForType(type: ArchivableType): number {
   return MAX_IMAGE_BYTES;
 }
 
-/** An unknown MIME on a photo is tolerated; the old client uploaded without one. */
 export function isAllowedMimeForType(
   type: ArchivableType,
   mimeType: string
@@ -222,7 +196,6 @@ export function isAllowedMimeForType(
   return ALLOWED_FILE_MIME.has(mimeType);
 }
 
-/** Storage paths are client-written, so every reader re-derives the prefix. */
 export function hasActivityWallStoragePrefix(
   storagePath: string,
   sessionId: string,
@@ -241,7 +214,6 @@ export function hasActivityWallStoragePrefix(
   return tail === submissionId || tail.startsWith(`${submissionId}.`);
 }
 
-/** `{uid}_{activityId}` — the owner uid is the prefix of every session id. */
 export function teacherUidFromSessionId(sessionId: string): string {
   const index = sessionId.indexOf('_');
   return index > 0 ? sessionId.slice(0, index) : '';
@@ -275,7 +247,6 @@ function cleanDriveName(raw: string): string {
     .replace(/^\.+/, '');
 }
 
-/** Drive names must not carry path separators or leading dots; folder names keep their UTF-16 cap so existing folders still match. */
 export function sanitizeDriveNameSegment(raw: string): string {
   return cleanDriveName(raw).slice(0, 60);
 }
@@ -285,10 +256,8 @@ const capCodePoints = (s: string, max: number): string =>
 
 const FILE_EXTENSION_RE = /\.[A-Za-z0-9]{1,8}$/;
 
-// Bidi overrides, isolates and marks can make `exe.pdf` display as `fdp.exe`.
 const BIDI_CONTROL_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
-/** A file name capped at 60 characters that keeps its extension. */
 function sanitizeDriveFileName(input: string): string {
   const raw = input.replace(BIDI_CONTROL_RE, '');
   const ext = FILE_EXTENSION_RE.exec(raw.trim())?.[0] ?? '';
@@ -300,7 +269,6 @@ function sanitizeDriveFileName(input: string): string {
   return stem ? `${stem}${ext}` : capCodePoints(cleanDriveName(raw), 60);
 }
 
-/** `SpartBoard / Activity Walls / <title> (<activityId short>)`. */
 export function buildWallFolderPath(
   wallTitle: string,
   sessionId: string
@@ -349,16 +317,13 @@ const IMAGE_EXTENSIONS = new Set([
   'heif',
 ]);
 
-/** Extensions a name may keep for this MIME; null means the MIME is not one we vouch for. */
 function allowedExtensionsFor(mimeType: string): Set<string> | null {
-  // A legacy photo has no MIME and was checked as an image.
   if (!mimeType) return IMAGE_EXTENSIONS;
   const main = EXTENSION_BY_MIME[mimeType];
   if (!main) return null;
   return new Set([main, ...(EXTRA_EXTENSIONS_BY_MIME[mimeType] ?? [])]);
 }
 
-/** Replaces an extension that does not match the validated MIME, so the name cannot pose as another type. */
 function withExtensionFor(name: string, mimeType: string): string {
   const allowed = allowedExtensionsFor(mimeType);
   if (!allowed) return name;
@@ -371,7 +336,6 @@ function withExtensionFor(name: string, mimeType: string): string {
   return `${capCodePoints(stem, 59 - canonical.length) || 'file'}.${canonical}`;
 }
 
-/** The student's own file name where there is one, else `{id}.{ext}`. */
 export function buildArchiveFileName(
   submissionId: string,
   rawFileName: unknown,
@@ -400,7 +364,6 @@ function startsWithBytes(head: Buffer, bytes: number[]): boolean {
   return bytes.every((b, i) => head[i] === b);
 }
 
-// Families, not exact formats: a mislabelled PNG is still an image, an `.exe` is not.
 function isImageHead(head: Buffer): boolean {
   const ascii = head.toString('latin1', 0, 12);
   return (
@@ -420,12 +383,10 @@ function isVideoHead(head: Buffer): boolean {
   );
 }
 
-/** True when the object's leading bytes fit its validated MIME; the declared type alone is client-chosen. */
 export function headMatchesMime(head: Buffer, mimeType: string): boolean {
   if (!mimeType || ALLOWED_IMAGE_MIME.has(mimeType)) return isImageHead(head);
   if (ALLOWED_VIDEO_MIME.has(mimeType)) return isVideoHead(head);
   if (mimeType === 'application/pdf') {
-    // Readers accept a `%PDF-` header anywhere in the first 1 KB.
     return head.subarray(0, 1024).includes('%PDF-', 0, 'latin1');
   }
   if (ALLOWED_FILE_MIME.has(mimeType)) {
@@ -436,7 +397,6 @@ export function headMatchesMime(head: Buffer, mimeType: string): boolean {
 
 export const OBJECT_HEAD_BYTES = 1024;
 
-/** Rendering URL per the brief; never the `lh3.googleusercontent.com` form. */
 export function buildDriveUrl(type: ArchivableType, fileId: string): string {
   if (type === 'photo') {
     return `https://drive.google.com/thumbnail?id=${fileId}&sz=w2000`;
@@ -447,11 +407,6 @@ export function buildDriveUrl(type: ArchivableType, fileId: string): string {
   return `https://drive.google.com/file/d/${fileId}/view`;
 }
 
-/**
- * Consumer webmail domains a "domain-restricted" share must never trust:
- * `driveVisibility: 'domain'` on one of these is effectively public, since
- * the domain isn't the school's and anyone with a Google account is on it.
- */
 export const PUBLIC_WEBMAIL_DOMAINS: ReadonlySet<string> = new Set([
   'gmail.com',
   'googlemail.com',
@@ -469,19 +424,10 @@ export const PUBLIC_WEBMAIL_DOMAINS: ReadonlySet<string> = new Set([
 export type DrivePermissionValue = 'private' | 'domain' | 'anyone';
 
 export interface ResolvedDrivePermission {
-  /** `null` means: apply no Drive permission — the file stays private. */
   permission: DrivePermission | null;
-  /** Persisted on the submission as `drivePermission`. */
   value: DrivePermissionValue;
 }
 
-/**
- * A missing `driveVisibility` on a legacy session doc means domain-restricted.
- * A domain-restricted share on a public webmail domain gets no Drive
- * permission at all and settles at 'private' instead of leaking the file to
- * every Gmail/Outlook/etc. account holder. `teacherEmail` must already be
- * verified — every caller passes null for an unverified self-reported one.
- */
 export function resolveDrivePermission(
   driveVisibility: unknown,
   teacherEmail: string | null
@@ -510,7 +456,6 @@ export function resolveDrivePermission(
   };
 }
 
-/** Where a failed attempt leaves the submission. 'lost' is terminal. */
 export function resolveFailedArchiveStatus(
   attemptCount: number,
   unrecoverable: boolean
@@ -519,7 +464,6 @@ export function resolveFailedArchiveStatus(
   return attemptCount >= MAX_ARCHIVE_ATTEMPTS ? 'lost' : 'failed';
 }
 
-/** The deployed client writes `storagePath` with no status and means 'firebase'. */
 export function effectiveArchiveStatus(
   data: Record<string, unknown> | undefined
 ): string | null {
@@ -530,7 +474,6 @@ export function effectiveArchiveStatus(
     : null;
 }
 
-/** `needs-consent` is the teacher's to fix, so it must not burn an attempt. */
 export function isNeedsConsentError(error: unknown): boolean {
   const details = (error as { details?: { reason?: unknown } } | undefined)
     ?.details;
@@ -545,18 +488,12 @@ export function isLostArchiveError(error: unknown): boolean {
   return details?.submissionLost === true;
 }
 
-// ── Transactional claim (shared with the legacy callable) ──────────────────
-
 export type ArchiveClaim =
   | { kind: 'claimed' }
   | { kind: 'archived'; driveFileId?: string }
   | { kind: 'resume'; driveFileId: string }
   | { kind: 'skipped'; archiveStatus: string | null };
 
-/**
- * Check-and-set in one transaction: a concurrent trigger, sweep or legacy
- * callable for the same submission must not reach Drive at all.
- */
 export async function claimSubmissionForArchive(
   db: Firestore,
   submissionRef: admin.firestore.DocumentReference,
@@ -573,7 +510,6 @@ export async function claimSubmissionForArchive(
       return { kind: 'archived', driveFileId };
     }
     if (status === 'lost') {
-      // Terminal: never resume a submission the sweep already gave up on.
       return { kind: 'skipped', archiveStatus: 'lost' };
     }
     if (status !== 'syncing' && status !== 'firebase' && status !== 'failed') {
@@ -588,8 +524,6 @@ export async function claimSubmissionForArchive(
     }
     const attemptCount =
       typeof data.attemptCount === 'number' ? data.attemptCount : 0;
-    // Capped before the resume branch: a permanently failing permission step
-    // would otherwise be resumed by the sweeper forever.
     if (attemptCount >= MAX_ARCHIVE_ATTEMPTS) {
       tx.set(
         submissionRef,
@@ -602,9 +536,6 @@ export async function claimSubmissionForArchive(
       return { kind: 'skipped', archiveStatus: 'lost' };
     }
     if (driveFileId) {
-      // The Drive copy already exists from a prior attempt; only the
-      // permission or the terminal Firestore write failed. Resume from
-      // there instead of uploading a duplicate.
       tx.set(
         submissionRef,
         {
@@ -628,8 +559,6 @@ export async function claimSubmissionForArchive(
     return { kind: 'claimed' };
   });
 }
-
-// ── Default dependency implementations ─────────────────────────────────────
 
 const getDriveHeaders = (accessToken: string) => ({
   Authorization: `Bearer ${accessToken}`,
@@ -726,7 +655,6 @@ const uploadBlobToDrive = async (
   return driveFile;
 };
 
-/** Streams a temp file into Drive so a 200 MB video never lands in the heap. */
 const uploadStreamToDrive = async (
   accessToken: string,
   filePath: string,
@@ -834,7 +762,6 @@ export function buildDefaultWallArchiveDeps(): WallArchiveDeps {
       ).accessToken,
     getUserEmail: async (uid) => {
       try {
-        // Unverified email is self-reportable and resolveDrivePermission trusts its domain.
         const user = await admin.auth().getUser(uid);
         return user.emailVerified && user.email ? user.email : null;
       } catch {
@@ -870,8 +797,6 @@ export function buildDefaultWallArchiveDeps(): WallArchiveDeps {
   };
 }
 
-// ── Archive core ───────────────────────────────────────────────────────────
-
 function toArchiveFailure(error: unknown, lost: boolean): HttpsError {
   const message =
     error instanceof Error ? error.message : 'Drive archive failed';
@@ -884,10 +809,6 @@ function toArchiveFailure(error: unknown, lost: boolean): HttpsError {
   return new HttpsError(code, message, { submissionLost: true });
 }
 
-/**
- * One submission, start to finish. Throws `HttpsError` on rejection; the
- * triggers and the sweep catch instead of rethrowing.
- */
 export async function archiveActivityWallMediaCore(
   deps: WallArchiveDeps,
   input: ArchiveWallMediaRequest
@@ -901,9 +822,6 @@ export async function archiveActivityWallMediaCore(
     throw new HttpsError('not-found', 'Activity Wall session not found.');
   }
   const session = (sessionSnap.data() ?? {}) as Record<string, unknown>;
-  // `session.teacherUid` is client-writable; the sessionId prefix is what
-  // `firestore.rules` actually pins to the owner, so that is the only uid a
-  // Drive token is ever minted for.
   const teacherUid = teacherUidFromSessionId(sessionId);
   if (!teacherUid) {
     throw new HttpsError('failed-precondition', 'Session has no teacher.');
@@ -935,7 +853,6 @@ export async function archiveActivityWallMediaCore(
   let unrecoverable = false;
   let drivePermissionValue: DrivePermissionValue;
 
-  /** Resolves true when this attempt settled the submission at 'lost'. */
   const writeFailure = async (error: unknown): Promise<boolean> => {
     const message =
       error instanceof Error ? error.message : 'Drive archive failed';
@@ -946,10 +863,7 @@ export async function archiveActivityWallMediaCore(
       const data = (fresh.data() ?? {}) as Record<string, unknown>;
       const previous =
         typeof data.attemptCount === 'number' ? data.attemptCount : 0;
-      // A teacher who never connected Drive must not exhaust the attempts.
       const attemptCount = needsConsent ? previous : previous + 1;
-      // A resumed submission's orphaned Drive file is recoverable, so an
-      // unrecoverable error stays 'failed' — but the attempt cap still ends it.
       const archiveStatus = needsConsent
         ? 'failed'
         : resolveFailedArchiveStatus(
@@ -1066,7 +980,6 @@ export async function archiveActivityWallMediaCore(
           folderPath
         );
       }
-      // An unrecorded copy could never be resumed, so remove it rather than orphan it.
       await deps.recordDriveUpload(uploadKey, driveFile.id).catch(async (e) => {
         await deps
           .deleteDriveFile(accessToken, driveFile.id)
@@ -1075,9 +988,6 @@ export async function archiveActivityWallMediaCore(
       });
       driveFileId = driveFile.id;
     }
-    // Re-applied even when resuming: a prior attempt may have uploaded the
-    // file and then failed to share it, so the permission was never set.
-    // `null` (a public-webmail domain share) means no permission is added.
     if (resolved.permission) {
       await deps.setDrivePermission(
         accessToken,
@@ -1112,11 +1022,6 @@ export async function archiveActivityWallMediaCore(
   }
 }
 
-/**
- * Writes the terminal 'archived' doc and best-effort transit cleanup; shared
- * by the core pipeline's own resume path and the legacy callable's resume
- * path so both settle a submission the same way once Drive already has it.
- */
 export async function finalizeResumedSubmission(
   submissionRef: admin.firestore.DocumentReference,
   input: {
@@ -1136,7 +1041,6 @@ export async function finalizeResumedSubmission(
 > {
   const written = await input.db.runTransaction(async (tx) => {
     const snap = await tx.get(submissionRef);
-    // A submission deleted mid-archive must not be recreated by the merge.
     if (!snap.exists) return false;
     tx.set(
       submissionRef,
@@ -1158,7 +1062,6 @@ export async function finalizeResumedSubmission(
     );
     return true;
   });
-  // Separate step: the Drive copy is durable, the transit delete is retryable.
   try {
     await input.deleteObject(input.storagePath);
   } catch {
@@ -1170,14 +1073,12 @@ export async function finalizeResumedSubmission(
     }
   }
   if (!written) {
-    // The Drive copy is now unreferenced, so remove it (best effort).
     await input.deleteDriveFile?.(input.driveFileId).catch(() => undefined);
     return { archiveStatus: 'skipped' };
   }
   return { archiveStatus: 'archived', driveFileId: input.driveFileId };
 }
 
-/** True for `activity_wall_media/` uploads only; legacy `activity_wall_photos/` submissions are read-only and never archived. */
 export function shouldArchiveSubmission(
   data: Record<string, unknown> | undefined
 ): boolean {
@@ -1199,7 +1100,6 @@ async function runTriggerArchive(
       submissionId,
     });
   } catch (error) {
-    // The sweep retries; a trigger throw would only re-run the same failure.
     console.error(
       '[activityWallArchive] archive failed',
       sessionId,
@@ -1231,7 +1131,6 @@ export const archiveActivityWallSubmissionOnUpdate = onDocumentUpdated(
     const before = event.data?.before.data();
     const after = event.data?.after.data();
     if (!shouldArchiveSubmission(after)) return;
-    // Only a fresh transition into 'firebase' is a new job for the pipeline.
     if (effectiveArchiveStatus(before) === 'firebase') return;
     await runTriggerArchive(event.params.sessionId, event.params.submissionId);
   }

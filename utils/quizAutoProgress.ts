@@ -1,6 +1,5 @@
 import type { QuizResponse } from '@/types';
 
-/** Auto mode moves on once every student still taking the quiz has submitted (not just drafted) this question. */
 export function everyoneAnsweredQuestion(
   responses: readonly Pick<QuizResponse, 'status' | 'answers'>[],
   questionId: string

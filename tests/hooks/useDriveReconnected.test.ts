@@ -1,12 +1,3 @@
-/**
- * Tests for `useDriveReconnected`.
- *
- * The hook is small but load-bearing: every widget that registers a refetch
- * via this hook depends on the ref-pinned callback pattern — a regression to
- * a stale-closure variant would silently break post-reconnect refresh and
- * leave dashboards stuck on whatever they last managed to load.
- */
-
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDriveReconnected } from '@/hooks/useDriveReconnected';
@@ -41,9 +32,6 @@ describe('useDriveReconnected', () => {
   });
 
   it('fires the LATEST callback on re-render — the ref pattern is load-bearing', () => {
-    // Without the ref pinning, a re-render with a new callback closure
-    // would still invoke the original closure on the next notify (because
-    // subscribeDriveReconnected captured `callback` at subscribe time).
     const first = vi.fn();
     const second = vi.fn();
     const { rerender } = renderHook(
@@ -70,8 +58,6 @@ describe('useDriveReconnected', () => {
     act(() => {
       notifyDriveReconnected();
     });
-    // Even though we re-rendered 6 times total, the callback should fire
-    // exactly once — one subscription per consumer.
     expect(cb).toHaveBeenCalledTimes(1);
   });
 

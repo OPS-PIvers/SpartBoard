@@ -1,5 +1,3 @@
-// Quick-link data and icon choice for the `quickLinks` card.
-
 import {
   ClipboardList,
   Clock,

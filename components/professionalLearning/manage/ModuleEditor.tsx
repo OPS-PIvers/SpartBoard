@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -49,7 +49,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** Builds one module: its fields (L10, L11) and its ordered Parts (L7, L8). */
 export const ModuleEditor: React.FC<Props> = ({
   initial,
   isNew,
@@ -60,7 +59,6 @@ export const ModuleEditor: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
-  // After a save, a retry bumps the version even for a module that started new.
   const [savedOnce, setSavedOnce] = useState(false);
   const publishSessions = usePartSessions();
   const problems = moduleProblems(m);
@@ -100,7 +98,6 @@ export const ModuleEditor: React.FC<Props> = ({
       logError('ProfessionalLearning publish activities', err, {
         moduleId: m.id,
       });
-      // The doc is saved now, so the next Save must not reuse the old version.
       setM(saved);
       setSavedOnce(true);
       setError(
@@ -123,15 +120,6 @@ export const ModuleEditor: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.module-back')}
-        >
-          Modules
-        </Button>
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           {m.title || (isNew ? 'New module' : 'Untitled module')}
         </h2>

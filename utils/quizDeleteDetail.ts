@@ -1,6 +1,5 @@
 import type { QuizAssignment } from '@/types';
 
-/** Warning line for the quiz delete confirm; undefined when none of the quizzes has archived assignments or live ones block the delete. */
 export const quizDeleteDetail = (
   assignments: readonly QuizAssignment[],
   quizIds: string | readonly string[]

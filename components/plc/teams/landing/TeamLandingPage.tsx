@@ -1,5 +1,3 @@
-// Default landing page (T4): the hero, then the layout's cards in order from the card registry.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { getPlcGroupType } from '@/types';

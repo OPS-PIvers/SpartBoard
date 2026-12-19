@@ -10,7 +10,6 @@ interface BetaUsersPanelProps {
   onChange: (betaUsers: string[]) => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
   variant?: 'card' | 'expanded';
-  /** The exclude list reuses this panel with its own words and anchors. */
   kind?: 'beta' | 'excluded';
 }
 
@@ -44,7 +43,6 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
   kind = 'beta',
 }) => {
   const text = KIND_TEXT[kind];
-  // Read directly so the panel still renders (without suggestions) outside AuthProvider.
   const orgId = useContext(AuthContext)?.orgId ?? null;
   const [draft, setDraft] = useState('');
   const listed = useMemo(
@@ -58,7 +56,6 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
       showMessage('error', 'Please enter a valid email address.');
       return false;
     }
-    // Case-insensitive so a legacy mixed-case entry is not added twice.
     if (!betaUsers.some((e) => e.toLowerCase() === trimmedEmail)) {
       onChange([...betaUsers, trimmedEmail]);
     }

@@ -1,45 +1,22 @@
-/**
- * Runtime types for the CustomWidget renderer.
- * These types are used by the widget at runtime (in the browser by teachers/students).
- */
-
 import { CustomBlockType, BlockAction } from '@/types';
 
-/** Runtime state for a single block within a custom widget instance */
 export interface BlockState {
-  /** Numeric value (counter, score, progress, stars) */
   value: number;
-  /** Whether the block is visible */
   visible: boolean;
-  /** Dynamic text override (for conditional-label, set-text actions) */
   text: string;
-  /** Dynamic image override (for set-image actions) */
   image: string;
-  /** Whether a flip-card is showing its back face */
   flipped: boolean;
-  /** Checklist item checked states */
   checked: boolean[];
-  /** Poll vote counts per option */
   votes: number[];
-  /** Whether a reveal/badge block has been revealed */
   revealed: boolean;
-  /** Traffic light color */
   trafficColor: 'red' | 'yellow' | 'green';
-  /** Match pair: which right-side item is selected */
   selectedRight: number | null;
-  /** Match pair: completed pairings [leftIndex, rightIndex] */
   completedPairs: [number, number][];
-  /** Sort bin: which items have been sorted (itemIndex → binIndex) */
   sortedItems: Record<number, number>;
-  /** Timer: whether it is currently running */
   timerRunning: boolean;
-  /** Timer: remaining seconds */
   timerRemaining: number;
-  /** Timer: initial duration set by config (used to restore on reset) */
   initialDuration: number;
-  /** Initial numeric value set by config (used to restore value on reset) */
   initialValue: number;
-  /** Multiple choice: which option was selected (-1 = none) */
   selectedOption: number;
 }
 
@@ -63,10 +40,8 @@ export const DEFAULT_BLOCK_STATE: BlockState = {
   selectedOption: -1,
 };
 
-/** Widget-level state: a map of blockId → BlockState */
 export type WidgetBlockState = Record<string, BlockState>;
 
-/** Actions dispatched by blocks to the widget-level reducer */
 export type WidgetAction =
   | {
       type: 'BLOCK_EVENT';
@@ -85,7 +60,6 @@ export type WidgetAction =
       actionValue?: number;
     };
 
-/** Category metadata for block palette display */
 export interface BlockCategory {
   id: string;
   label: string;
@@ -126,7 +100,6 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
   },
 ];
 
-/** Human-readable labels for each block type */
 export const BLOCK_LABELS: Record<CustomBlockType, string> = {
   text: 'Text',
   heading: 'Heading',
@@ -154,7 +127,6 @@ export const BLOCK_LABELS: Record<CustomBlockType, string> = {
   checklist: 'Checklist',
 };
 
-/** Emoji icons for each block type */
 export const BLOCK_ICONS: Record<CustomBlockType, string> = {
   text: '📝',
   heading: '🔤',
@@ -182,18 +154,11 @@ export const BLOCK_ICONS: Record<CustomBlockType, string> = {
   checklist: '✅',
 };
 
-/**
- * Metadata for a single event a block can fire.
- * - `id`: the base event string (for parameterized events this is the prefix, e.g. `on-counter-reach`)
- * - `requiresNumber`: when true the admin must supply a numeric threshold; the
- *   runtime emits `${id}-${N}` and saved connections must store the concrete string.
- */
 export interface BlockEventDefinition {
   id: string;
   requiresNumber?: boolean;
 }
 
-/** Events that each block type can fire */
 export const BLOCK_EVENTS: Record<CustomBlockType, BlockEventDefinition[]> = {
   text: [],
   heading: [],
@@ -221,7 +186,6 @@ export const BLOCK_EVENTS: Record<CustomBlockType, BlockEventDefinition[]> = {
   checklist: [{ id: 'on-item-checked' }, { id: 'on-all-checked' }],
 };
 
-/** Actions that each block type can receive */
 export const BLOCK_ACTIONS: Record<CustomBlockType, string[]> = {
   text: ['show', 'hide', 'set-text'],
   heading: ['show', 'hide', 'set-text'],

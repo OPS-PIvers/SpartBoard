@@ -1,24 +1,3 @@
-/**
- * videoActivityImportAdapter — implements `ImportAdapter<VideoActivityData>` for
- * the shared ImportWizard. The parse + validate logic is lifted verbatim from
- * the legacy `components/widgets/VideoActivityWidget/components/Importer.tsx`
- * (pre-Wave-2 implementation): MM:SS → seconds conversion, strictly-increasing
- * timestamp validation, MC answer parsing, per-row time-limit defaulting, etc.
- *
- * The adapter is a factory because two pieces of per-creation context aren't
- * part of the CSV payload itself:
- *   1. `title` + `youtubeUrl` — captured by the Creator's "info" step and
- *      stamped into the `VideoActivityData` object here.
- *   2. `onSave` + optional `generate` / `createTemplateSheet` — provided by
- *      the caller (`Creator.tsx`) so Firestore/Drive writes remain outside
- *      the adapter. Adapters stay pure; persistence is the consumer's job.
- *
- * Consumers:
- *   - Creator.tsx renders `<ImportWizard adapter={...} />` using this factory.
- *   - VideoActivityManager.tsx (future) may also use the adapter for a
- *     direct "Import" CTA if we decide to surface it outside the Creator flow.
- */
-
 import React from 'react';
 import type {
   ImportAdapter,
@@ -30,13 +9,9 @@ import type { VideoActivityData, VideoActivityQuestion } from '@/types';
 import { csvDataRows } from '@/utils/csv';
 import { mmSsToSeconds, secondsToMmSs } from '@/utils/videoTimestamp';
 
-/* ─── Parse helpers ───────────────────────────────────────────────────────── */
-
-/** A first row with no digits in its timestamp cell is a header, e.g. "Time (MM:SS)". */
 const isQuestionRow = (cells: string[]): boolean =>
   cells[0] === '' || /\d/.test(cells[0]);
 
-/** Same per-row error messages and "MC" type default as the legacy Importer. */
 function parseCsv(content: string): VideoActivityQuestion[] {
   const rows = csvDataRows(content, isQuestionRow);
   if (rows.length === 0) throw new Error('CSV is empty');
@@ -75,15 +50,6 @@ function parseCsv(content: string): VideoActivityQuestion[] {
   });
 }
 
-/* ─── Validation (strictly-increasing timestamps) ─────────────────────────── */
-
-/**
- * Validates parsed question list. Mirrors the legacy invariants:
- *   - at least one question
- *   - timestamps strictly increasing
- *   - each question has text + correctAnswer (re-checked post-parse in case
- *     the data arrived via a non-CSV source like `aiAssist`)
- */
 export function validateVideoActivityData(
   data: VideoActivityData
 ): ImportValidationResult {
@@ -111,13 +77,6 @@ export function validateVideoActivityData(
   return { ok: errors.length === 0, errors };
 }
 
-/* ─── Preview renderer ────────────────────────────────────────────────────── */
-
-/**
- * Render a compact list of parsed questions in the wizard's Preview step so
- * users can verify timestamps and question text before committing. Mirrors
- * what the legacy Importer showed (parsed rows ordered by timestamp).
- */
 export function renderVideoActivityPreview(
   data: VideoActivityData
 ): React.ReactNode {
@@ -174,45 +133,18 @@ export function renderVideoActivityPreview(
   );
 }
 
-/* ─── Adapter factory ─────────────────────────────────────────────────────── */
-
 export interface VideoActivityImportAdapterOptions {
-  /** Title of the activity being created — stamped onto the saved data. */
   title: string;
-  /** YouTube URL of the activity being created — stamped onto saved data. */
   youtubeUrl: string;
-  /**
-   * Persist the completed activity. Consumer owns Firestore + Drive writes;
-   * the adapter hands over the hydrated `VideoActivityData` and the
-   * (possibly user-edited) title from the wizard.
-   */
   onSave: (activity: VideoActivityData, savedTitle: string) => Promise<void>;
-  /**
-   * Optional Google-Sheet template creator for the wizard's template
-   * helper affordance. If omitted, the helper card is not rendered.
-   */
   createTemplateSheet?: () => Promise<string>;
-  /**
-   * Optional preview-instructions node rendered by the wizard's template
-   * helper. If omitted, the wizard renders an empty instructions slot.
-   */
   templateInstructions?: React.ReactNode;
-  /**
-   * Optional AI-assist hook. When provided, surfaced as the wizard's
-   * "Generate with AI" path — e.g. Gemini video-understanding generation.
-   */
   aiAssist?: {
     promptPlaceholder: string;
     generate: (ctx: { prompt: string }) => Promise<VideoActivityData>;
   };
 }
 
-/**
- * Build an `ImportAdapter<VideoActivityData>` closed over the Creator's
- * current title + youtubeUrl. Call this fresh whenever those inputs change
- * (e.g. on every render of the Creator import step) — the adapter captures
- * them at build time.
- */
 export function createVideoActivityImportAdapter(
   options: VideoActivityImportAdapterOptions
 ): ImportAdapter<VideoActivityData> {
@@ -236,23 +168,16 @@ export function createVideoActivityImportAdapter(
     } else if (source.kind === 'file') {
       csvText = await source.file.text();
     } else if (source.kind === 'sheet') {
-      // We don't fetch Sheets directly here — the wizard's template helper
-      // guides the user to paste CSV. If a raw Sheets URL was provided with
-      // no paste, surface a warning so the adapter still returns cleanly.
       throw new Error(
         'Paste the CSV content from the Sheet into the CSV tab — direct Sheet fetch is not supported.'
       );
     } else if (source.kind === 'json') {
-      // JSON imports are not a first-class VA format; fall through to CSV-
-      // shaped parsing if the payload looks like CSV, else reject.
       throw new Error(
         'JSON import is not supported for Video Activities. Please use CSV.'
       );
     }
 
     const questions = parseCsv(csvText.trim());
-    // Sort by timestamp — preserves the legacy behavior and helps the
-    // strictly-increasing validator surface duplicates clearly.
     questions.sort((a, b) => a.timestamp - b.timestamp);
 
     const now = Date.now();
@@ -286,8 +211,6 @@ export function createVideoActivityImportAdapter(
     validate: validateVideoActivityData,
     renderPreview: renderVideoActivityPreview,
     save: async (data, savedTitle) => {
-      // Re-stamp identity fields at save time so any late edits to the
-      // wizard's title field flow through.
       const activity: VideoActivityData = {
         ...data,
         title: savedTitle.trim() || data.title,
@@ -301,8 +224,6 @@ export function createVideoActivityImportAdapter(
             promptPlaceholder: aiAssist.promptPlaceholder,
             generate: async (ctx) => {
               const generated = await aiAssist.generate(ctx);
-              // Preserve the user-supplied title/URL context if the AI path
-              // didn't fill them in.
               return {
                 ...generated,
                 title: generated.title || title,

@@ -5,7 +5,6 @@ import { clampCrop, moveMarkup, moveRect, recropPicture } from './pictureCrop';
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
 
 describe('recropPicture', () => {
-  // A picture cut from the middle half of its capture, target in its centre.
   const picture: WebTourPicture = {
     path: 'p/old.jpg',
     w: 800,
@@ -27,7 +26,6 @@ describe('recropPicture', () => {
       { path: 'p/new.jpg', w: 1600, h: 800 }
     );
     if (!out.target) throw new Error('lost target');
-    // Capture coordinates of the target: 0.25 + 0.45 * 0.5 = 0.475.
     close(out.target.x, 0.475);
     close(out.target.y, 0.475);
     close(out.target.w, 0.05);

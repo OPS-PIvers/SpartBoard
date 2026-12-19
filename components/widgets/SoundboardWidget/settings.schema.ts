@@ -12,7 +12,6 @@ export default defineSettings<SoundboardConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: contextualMultiSelect
         {
           key: 'selectedSoundIds',
           type: 'custom',

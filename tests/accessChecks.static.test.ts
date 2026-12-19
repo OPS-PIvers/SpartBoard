@@ -4,10 +4,8 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when an access check is hand-written again instead of using its one shared path.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Non-test .ts/.tsx files tracked by git under the given folders. */
 function sources(...dirs: string[]): string[] {
   return execFileSync(
     'git',
@@ -37,7 +35,6 @@ describe('access checks have one path', () => {
   });
 
   it('paper answer sheets are gated only by usePaperAnswerSheetsGate', () => {
-    // The flag alone ignores the admin rollout switch.
     expect(
       filesMatching(
         sources(...CLIENT_DIRS),
@@ -53,7 +50,6 @@ describe('access checks have one path', () => {
   });
 
   it('widget permission docs are resolved only by resolveWidgetAccess', () => {
-    // Dock seeding once skipped tiers and buildings with its own copy.
     expect(
       filesMatching(
         sources('context'),

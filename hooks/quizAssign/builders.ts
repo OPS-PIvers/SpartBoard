@@ -53,7 +53,6 @@ type PeriodGateInput = Parameters<typeof buildPeriodGate>[0];
 type PeriodGate = ReturnType<typeof buildPeriodGate>;
 type SessionTargets = ReturnType<typeof deriveSessionTargetsFromRosters>;
 
-/** The assign dialog's PLC and period fields the builders read. */
 export interface AssignPlcFields {
   plcMode: boolean;
   teacherName?: string;
@@ -63,14 +62,11 @@ export interface AssignPlcFields {
 }
 
 export interface ResolvedAssignTargeting {
-  /** Messages for options that could not be hidden; the handler toasts them. */
   warnings: string[];
-  /** Set only for a stepper assign. */
   mixedTargeting: MixedTargeting | undefined;
   resolvedTargeting: AssignTargetingValue;
 }
 
-/** Hidden option ids become option text, then classes expand to their students. */
 export function resolveAssignTargeting({
   questions,
   assignQuestions,
@@ -79,9 +75,7 @@ export function resolveAssignTargeting({
   rosters,
   rosterIds,
 }: {
-  /** The quiz's own questions, which the hidden option ids refer to. */
   questions: QuizQuestion[];
-  /** The questions being assigned (the bank draw when the quiz has bank slots). */
   assignQuestions: QuizQuestion[];
   targeting: AssignTargetingValue;
   stepperClasses: AssignClassesValue | undefined;
@@ -96,7 +90,6 @@ export function resolveAssignTargeting({
     ...targeting,
     overridesByKey: hiddenOptions.overridesByKey,
   };
-  // Class answer choices become this quiz's hidden options for each student.
   const withAnswerChoices = (
     value: AssignTargetingValue
   ): AssignTargetingValue => ({
@@ -106,7 +99,6 @@ export function resolveAssignTargeting({
       assignQuestions
     ),
   });
-  // Stepper: whole classes as today, narrowed classes to their picked students (D5b).
   const rawMixed = stepperClasses
     ? expandMixedTargeting(targetingWithOptions, stepperClasses, rosters)
     : undefined;
@@ -135,7 +127,6 @@ export interface AssignSessionTargets {
   sessionPeriodAccess: NonNullable<PeriodGate>['periodAccess'] | null;
 }
 
-/** Class rows closed from the start, so only each student's own pass lets them in. */
 export function studentTimesRows(
   rows: Record<string, PeriodAccess>,
   now: number
@@ -155,7 +146,6 @@ export function studentTimesRows(
   );
 }
 
-/** Session class ids from the picked rosters, plus the per-period gate for a student-paced assign. */
 export function buildAssignSessionTargets({
   mode,
   rosters,
@@ -186,7 +176,6 @@ export function buildAssignSessionTargets({
           everyClass: true,
         })
       : undefined;
-  // Each student has their own time: classes never open, and each student enters on their own pass.
   const gate =
     periodGate && periodPlan?.studentTimes
       ? {
@@ -201,7 +190,6 @@ export function buildAssignSessionTargets({
   };
 }
 
-/** The quiz reference `createAssignment` stores: the assigned questions under the library quiz's id and title. */
 export function buildAssignQuizRef({
   meta,
   data,
@@ -228,7 +216,6 @@ export function buildAssignQuizRef({
   };
 }
 
-/** The assignment's settings as `createAssignment` takes them. */
 export function buildAssignSettings({
   mode,
   sessionOptions,
@@ -266,7 +253,6 @@ export function buildAssignSettings({
   };
 }
 
-/** The session options `createAssignment` takes; `now` is read by the caller. */
 export function buildAssignCreateOptions({
   widgetKind,
   assignmentMode,
@@ -294,13 +280,10 @@ export function buildAssignCreateOptions({
   gameDurationMs,
   studentTimes,
 }: {
-  /** Omitted for an assign outside a widget; the session then reads as a Quiz. */
   widgetKind?: QuizWidgetKind;
-  /** Omitted keeps the hook's default, Submissions. */
   assignmentMode?: AssignmentMode;
   mode: QuizSessionMode;
   now: number;
-  /** The stepper's start and audience picks; undefined for an assign outside the stepper. */
   stepper:
     | {
         manualStart: boolean;
@@ -324,21 +307,16 @@ export function buildAssignCreateOptions({
   plcLinkage: PlcLinkage | undefined;
   plcPoolSyncGroupId: string | undefined;
   plcTemplateSyncGroupId: string | undefined;
-  /** A District library copy: teammates can't join its canonical, so no PLC template. */
   districtCopy: boolean;
   translationIndex: Record<string, QuizTranslationIndexEntry> | undefined;
-  /** A launch with no Start step (Schoology, Classroom, a Review game) is open from the start. */
   startsActive?: boolean;
-  /** A pickup of a teammate's PLC run, which already has its template. */
   skipPlcTemplateWrite?: boolean;
   syncedFrom?: CreateAssignmentOptions['syncedFrom'];
   gameDurationMs?: number;
-  /** "Different time for each student": the session is marked so each student's own times become passes. */
   studentTimes?: boolean;
 }): CreateAssignmentOptions {
   return {
     ...(widgetKind ? { widgetKind } : {}),
-    // A per-period session is gated by its periods, a later Scheduled start by its open time.
     initialStatus: startsActive
       ? 'active'
       : initialAssignStatus({
@@ -375,7 +353,6 @@ export function buildAssignCreateOptions({
     ...(syncedFrom ? { syncedFrom } : {}),
     ...(gameDurationMs != null ? { gameDurationMs } : {}),
     ...(plcLinkage && plcPoolSyncGroupId ? { plcPoolSyncGroupId } : {}),
-    // `targetMode` and `targetStudents` are written by `setAssignmentTargetsV1`, never here.
     targetGroupIds: resolvedTargeting.targetGroupIds,
     overridesBySourcedId: resolvedTargeting.overridesByKey,
     openAt: resolvedTargeting.openAt ?? null,
@@ -391,7 +368,6 @@ export function buildAssignCreateOptions({
     ...(translationIndex ? { translationIndex } : {}),
     lenientTranslatedFib: true,
     ...(studentTimes && sessionPeriodAccess ? { studentTimes: true } : {}),
-    // Any password shuts the quiz until setQuizPasswordsV1 writes the real markers.
     ...(stepper?.passwords &&
     hasAssignPasswords(stepper.passwords) &&
     sessionPeriodAccess
@@ -400,7 +376,6 @@ export function buildAssignCreateOptions({
   };
 }
 
-/** The `setAssignmentTargetsV1` input for a new assignment, or null when a class-wide assign needs no call. */
 export function buildAssignTargetsCall({
   assignmentId,
   mixedTargeting,
@@ -432,7 +407,6 @@ export function buildAssignTargetsCall({
   };
 }
 
-/** Saves the picked Final score as the gradebook column's attempt policy. */
 export function saveAssignFinalScore({
   uid,
   assignmentId,
@@ -454,7 +428,6 @@ export function saveAssignFinalScore({
 export const ASSIGN_TARGETS_FAILED_MESSAGE =
   'Assigned to the class, but individual student targeting failed to save. Reopen Settings to retry.';
 
-/** Fans out individual student picks after create; a class-wide assign makes no call. */
 export async function applyAssignTargetsCall({
   targetsCall,
   setAssignmentTargets,
@@ -487,7 +460,6 @@ export async function applyAssignTargetsCall({
         ),
         'warning'
       );
-      // The count survives a reload; the names in the toast do not.
       try {
         await setAssignmentTargetSkippedCount(
           assignmentId,
@@ -507,7 +479,6 @@ export async function applyAssignTargetsCall({
   }
 }
 
-/** The widget config after an assign: the Assigned tab, with this quiz's last-used classes remembered. */
 export function buildAssignedWidgetConfig({
   config,
   meta,

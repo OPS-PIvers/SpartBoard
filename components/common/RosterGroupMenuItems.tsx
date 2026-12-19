@@ -9,20 +9,11 @@ import {
 
 interface RosterGroupMenuItemsProps {
   roster: ClassRoster;
-  /** The group currently selected on this roster, if it is the active one. */
   selectedGroupId: string | null;
   onSelect: (groupId: string) => void;
   anchor?: (groupId: string) => TourAnchorAttrs;
 }
 
-/**
- * The indented group rows under one class in a class picker
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D8/D16). Shared by
- * the Randomizer's `RandomClassContextButton`.
- *
- * This is a teacher-facing surface, so the group name is shown here — it must
- * never reach a widget's front face, which shows the member count instead.
- */
 export const RosterGroupMenuItems: React.FC<RosterGroupMenuItemsProps> = ({
   roster,
   selectedGroupId,

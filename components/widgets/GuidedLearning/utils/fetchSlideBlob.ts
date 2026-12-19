@@ -6,7 +6,6 @@ export interface SlideDrive {
   downloadFile: (fileId: string) => Promise<Blob>;
 }
 
-/** Downloads a slide's bytes without an `<img>`, so the canvas it's drawn on stays exportable. */
 export async function fetchSlideBlob(
   url: string,
   drive: SlideDrive | null

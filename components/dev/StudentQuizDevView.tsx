@@ -1,8 +1,3 @@
-/**
- * DEV-only: the real student `ActiveQuiz` on a timed self-paced session, so the
- * overall time limit clock can be checked without a live session.
- */
-
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, { useMemo } from 'react';
 import {
@@ -16,6 +11,7 @@ import {
   type MyQuizAttemptsLoader,
 } from '@/hooks/useQuizResponseAttempts';
 import type { QuizResponse, QuizSession, Rubric } from '@/types';
+import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { QuizStopScreen } from '@/components/quiz/QuizStopScreen';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
@@ -36,7 +32,6 @@ import {
 import { type StudentQuizStateKey } from './devViewStates';
 import { PreviousAnswersDevView } from './PreviousAnswersDevView';
 
-// Each tab exit counts one more warning, like the server.
 let devStrikes = 0;
 const countDevStrike = () => Promise.resolve(++devStrikes);
 
@@ -57,7 +52,6 @@ const SUPPORTS_OVERRIDE = {
   ],
 };
 
-/** An answer-any-3-of-5 section that opens on a choose all question. */
 const chooseNSession = (): QuizSession => {
   const base = makeTimedQuizSession('active');
   const mc = (
@@ -99,7 +93,6 @@ const chooseNSession = (): QuizSession => {
   };
 };
 
-/** The first question carries modified wording. */
 function modifiedSession() {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
@@ -147,7 +140,6 @@ const answersFrom = (picks: Record<string, string>) =>
   }));
 
 const FINAL_PARAM = new URLSearchParams(window.location.search).get('final');
-// `&left=2` (or `unlimited`) shows the attempts-left note on the submitted screens.
 const LEFT_PARAM = new URLSearchParams(window.location.search).get('left');
 const attemptsNoteFixture = (dark = false): React.ReactNode =>
   LEFT_PARAM ? (
@@ -187,7 +179,6 @@ const attemptsLoader: MyQuizAttemptsLoader = () =>
         }),
       },
     ],
-    // ?final=highest or ?final=average shows the Final score line.
     ...(['highest', 'average'].includes(FINAL_PARAM ?? '')
       ? {
           finalScore: {
@@ -226,7 +217,6 @@ function attemptsFixture(live: boolean) {
   return { session, response };
 }
 
-// Score on submit with per-question points, a partial-credit choose-all and Protection.
 function pointsFixture() {
   const ma = {
     id: 'a6',
@@ -401,7 +391,6 @@ const GUIDE: Rubric = {
     },
   ],
 };
-// What students saw while answering: the rubric was hidden, so only names and points.
 const hiddenCopy = (r: Rubric): Rubric => ({
   ...r,
   description: undefined,
@@ -539,7 +528,6 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                               : makeTimedQuizSession('active'),
     [state]
   );
-  // In the Playground, pressing outside the widget isn't a student leaving the page.
   const session = useMemo(
     () =>
       window.location.pathname === '/playground-widget'
@@ -560,6 +548,27 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           answers ? 'score-responses-and-answers' : 'score-and-responses'
         }
         revealedAnswers={answers ? RECAP_KEY : undefined}
+        pin=""
+      />
+    );
+  }
+  if (state === 'sq-recap-fullscreen' || state === 'sq-recap-school-profile') {
+    const { session: s, response: r } = recapFixture();
+    const profile = state === 'sq-recap-school-profile';
+    return (
+      <PublishedScoreReview
+        key={state}
+        session={
+          profile
+            ? { ...s, requireSchoolProfile: true, tabWarningsEnabled: true }
+            : s
+        }
+        myResponse={r}
+        visibility="score-and-responses"
+        protection={{
+          ...RESULTS_PROTECTION_DEFAULTS,
+          fullscreenRequired: !profile,
+        }}
         pin=""
       />
     );

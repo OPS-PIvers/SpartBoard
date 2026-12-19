@@ -1,4 +1,3 @@
-/** True when a right-click landed on empty board, not on a widget or app chrome. */
 export const isBoardBackgroundTarget = (
   target: EventTarget | null
 ): boolean => {
@@ -17,7 +16,6 @@ export const isMacPlatform = (): boolean =>
 
 export const modKey = (): string => (isMacPlatform() ? '⌘' : 'Ctrl+');
 
-/** Reads the system clipboard and replays it as a paste on the board, so it runs the same handlers as Ctrl+V. */
 export const replayClipboardAsPaste = async (): Promise<'pasted' | 'empty'> => {
   const items = await navigator.clipboard.read();
   const data = new DataTransfer();

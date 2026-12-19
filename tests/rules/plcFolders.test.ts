@@ -1,12 +1,3 @@
-// Firestore security-rules regression for the `/plcs/{plcId}/folders/{folderId}`
-// match block (PLC_ASSESSMENT_DATA §3.4/§4/§7.3):
-//   - membership-gated reads
-//   - non-viewer member (plcCanEditContent) create/update/delete
-//   - folder moves and list order on quizzes and assessments (the only direct writes left on them)
-//   - schema lock-down (`keys().hasOnly([...])`), non-empty `name`
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -109,10 +100,6 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/folders — read', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -135,10 +122,6 @@ describe('plcs/{plcId}/folders — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// create
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/folders — create', () => {
   it('a non-viewer member can create a valid folder', async () => {
@@ -187,10 +170,6 @@ describe('plcs/{plcId}/folders — create', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// update
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/folders — update', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -220,10 +199,6 @@ describe('plcs/{plcId}/folders — update', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// delete
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/folders — delete', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -246,10 +221,6 @@ describe('plcs/{plcId}/folders — delete', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// colour (LIBRARY_FOLDERS D11)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/folders — colour', () => {
   const path = `plcs/${PLC_ID}/folders/${FOLDER_ID}`;
@@ -306,7 +277,6 @@ describe('plcs/{plcId}/folders — colour', () => {
   });
 });
 
-// Quizzes and assessments keep one direct write: a folder move or a list-order change.
 describe.each(['quizzes', 'assessments'])(
   'plcs/{plcId}/%s — folder move and list order',
   (coll) => {

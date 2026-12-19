@@ -1,13 +1,3 @@
-// Firestore security-rules tests for the Live Session broadcast doc `sessions/{uid}` and
-// its join-code owner pointers `live_session_codes/{code}` (hooks/useLiveSession.ts).
-//
-// Contract under test: only a verified, non-anonymous, non-studentRole teacher writes
-// their own session doc, in the client's shape, and its `code` must be a pointer that
-// teacher owns. Pointers are create-if-absent, so a second principal can never make a
-// lookup of a claimed code resolve to anyone but its owner.
-//
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -92,7 +82,6 @@ const session = (uid: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// What startSession commits: the code pointer and the session doc together.
 const startLive = (db: Firestore, uid: string, code = CODE) => {
   const batch = writeBatch(db);
   batch.set(doc(db, `live_session_codes/${code}`), {
@@ -329,7 +318,6 @@ describe('live session — a claimed code has one owner', () => {
 });
 
 describe('live session — sessions stored before pointers', () => {
-  // Shape the old open rule allowed: an extra key, no `frozen`, a string config.
   const legacy = {
     id: TEACHER_UID,
     isActive: true,

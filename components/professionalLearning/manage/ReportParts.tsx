@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { ArrowLeft, ExternalLink, Sheet } from 'lucide-react';
+import { ExternalLink, Sheet } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -35,7 +35,6 @@ export const ReportCard: React.FC<{
   </section>
 );
 
-/** Where assigned staff are, and anyone who took it without an assignment. */
 export const StatusCards: React.FC<{ counts: ReportCounts }> = ({ counts }) => {
   const a = counts.assigned;
   const others = counts.others.finished + counts.others.inProgress;
@@ -80,23 +79,17 @@ export const StatusCards: React.FC<{ counts: ReportCounts }> = ({ counts }) => {
   );
 };
 
-/** A report page: Back, the title, Export to Sheets, then the report once it loads. */
 export const ReportFrame: React.FC<{
-  /** The Back button's label and action; a report on its own tab has none. */
   back?: { label: string; onClose: () => void };
   title: string;
-  /** The exported sheet's name; the title plus "report" when left out. */
   sheetName?: string;
-  /** Controls beside Export, such as a school year. */
   actions?: React.ReactNode;
   loaded: boolean;
   loadError: string | null;
-  /** The sheet's tabs, once the report has loaded. */
   sheet: () => SheetTab[] | null;
   logId: Record<string, string>;
   children: React.ReactNode;
 }> = ({
-  back,
   title,
   sheetName,
   actions,
@@ -136,17 +129,6 @@ export const ReportFrame: React.FC<{
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-wrap items-center gap-3">
-        {back && (
-          <Button
-            variant="quiet"
-            textCase="sentence"
-            icon={<ArrowLeft className="h-4 w-4" />}
-            onClick={back.onClose}
-            {...tourAttr('learning.report-back')}
-          >
-            {back.label}
-          </Button>
-        )}
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           {title}
         </h2>

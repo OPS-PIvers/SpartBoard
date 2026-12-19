@@ -19,6 +19,7 @@ import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
 import { SchoolProfileCard } from '@/components/common/SchoolProfileCard';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import type { PageProtections } from '@/utils/pageProtections';
+import type { ResultsProtection } from '@/types';
 import {
   clearPopOutPending,
   getHandOffState,
@@ -31,7 +32,6 @@ import { Spinner } from '@/components/common/Spinner';
 const COVER_CLASS =
   'fixed inset-0 flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center';
 
-/** Shown once this page's attempt moved to another tab, so the old copy can't be worked in. */
 export const HandedOffCover: React.FC = () => {
   const state = useSyncExternalStore(
     subscribeHandOff,
@@ -60,9 +60,7 @@ export const HandedOffCover: React.FC = () => {
   );
 };
 
-/** Fullscreen can't open in a cross-site frame, and a new tab of ours would lose the frame's sign-in, so the student uses the host's pop out. */
 const PopOutCover: React.FC = () => {
-  // While this is up the frame is inert: leaving for the pop out isn't a warning and nothing here submits.
   useEffect(() => {
     markPopOutPending();
     return clearPopOutPending;
@@ -92,7 +90,8 @@ const PopOutCover: React.FC = () => {
   );
 };
 
-/** Covers the page until the student is in fullscreen; skipped where fullscreen isn't available. */
+let fullscreenHolds = 0;
+
 export const FullscreenCover: React.FC<{ required: boolean }> = ({
   required,
 }) => {
@@ -103,15 +102,21 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
   );
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
-  // The tab warning's button can also open fullscreen, so watch for it instead of the Start click.
   if (required && isFullscreen && !started) setStarted(true);
 
-  // Leave the page fullscreen once it's no longer required (submitted, ended).
+  // Leave the page fullscreen once nothing requires it (submitted, ended); results that also require it keep it.
   useEffect(() => {
     if (!required) return;
+    fullscreenHolds += 1;
     return () => {
-      if (document.fullscreenElement === document.documentElement)
-        document.exitFullscreen().catch(() => undefined);
+      fullscreenHolds -= 1;
+      queueMicrotask(() => {
+        if (
+          fullscreenHolds === 0 &&
+          document.fullscreenElement === document.documentElement
+        )
+          document.exitFullscreen().catch(() => undefined);
+      });
     };
   }, [required]);
 
@@ -136,12 +141,12 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
         id="fullscreen-cover-title"
         className="text-2xl font-black text-slate-800"
       >
-        {started ? 'Return to fullscreen' : 'This activity uses fullscreen'}
+        {started ? 'Return to fullscreen' : 'This page requires fullscreen'}
       </h2>
       <p className="max-w-sm text-sm text-slate-600">
         {started
-          ? 'Your teacher asked for fullscreen during this activity.'
-          : 'Select Start to open it in fullscreen.'}
+          ? 'Your teacher asked for fullscreen on this page.'
+          : 'Select Open to view it in fullscreen.'}
       </p>
       {failed && (
         <p className="text-sm font-semibold text-brand-red-primary">
@@ -156,16 +161,14 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
         size="lg"
         shape="xl"
       >
-        {started ? 'Return to fullscreen' : 'Start'}
+        {started ? 'Return to fullscreen' : 'Open'}
       </Button>
     </div>
   );
 };
 
-/** Covers the page until it runs in a school Chrome profile; checked again each time the student returns. */
 export const SchoolProfileCover: React.FC<{
   required: boolean;
-  /** Told each settled result, so the page can show the teacher who is covered. */
   onBlockedChange?: (blocked: boolean) => void;
 }> = ({ required, onBlockedChange }) => {
   const { gate, passedBefore, recheck } = useSchoolProfileGate(required);
@@ -204,7 +207,6 @@ export const SchoolProfileCover: React.FC<{
   );
 };
 
-/** Print block and fullscreen cover for a quiz or video activity page; `wholePage` also blocks the clipboard everywhere. */
 export const PageProtectionGuards: React.FC<{
   protections: PageProtections;
   wholePage?: boolean;
@@ -223,3 +225,14 @@ export const PageProtectionGuards: React.FC<{
     </>
   );
 };
+
+/** Fullscreen and school profile covers for a published results page. */
+export const ResultsPageGuards: React.FC<{
+  protection: ResultsProtection | undefined;
+  schoolProfile: boolean;
+}> = ({ protection, schoolProfile }) => (
+  <>
+    <FullscreenCover required={protection?.fullscreenRequired === true} />
+    <SchoolProfileCover required={schoolProfile} />
+  </>
+);

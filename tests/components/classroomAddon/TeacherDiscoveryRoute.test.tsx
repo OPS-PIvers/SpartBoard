@@ -2,8 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizQuestion, VideoActivityQuestion } from '@/types';
 
-// Regression: attach flow's maxPoints must dedup duplicate question ids like other LMS-attach surfaces.
-
 const saveLast = vi.fn();
 const saveLastVa = vi.fn();
 
@@ -14,7 +12,6 @@ const mockCallable = vi.fn((_params: { maxPoints: number }) => ({
 vi.mock('@/config/firebase', () => ({
   db: {},
   functions: {},
-  // useRosters (mounted for the M17 targeting picker) reads this flag.
   isAuthBypass: false,
 }));
 
@@ -34,7 +31,6 @@ vi.mock('firebase/firestore', () => ({
   setDoc: vi.fn(() => undefined),
 }));
 
-// The M17 targeting picker mounts these; neither is under test here.
 vi.mock('@/hooks/useRosters', () => ({
   useRosters: () => ({ rosters: [] }),
 }));
@@ -69,7 +65,6 @@ vi.mock('@/hooks/useLastQuizAssignSettings', () => ({
   useLastQuizAssignSettings: () => ({ lastUsed: null, save: saveLast }),
 }));
 
-// Two entries sharing the same id — simulates a Drive-sync/arrayUnion duplicate.
 const dupQuestion: QuizQuestion = {
   id: 'q-dup',
   type: 'MC',
@@ -192,7 +187,6 @@ describe('ClassroomAddonTeacherSpike attach flow — maxPoints dedup', () => {
 
     const lastCall = mockCallable.mock.calls.at(-1);
     if (!lastCall) throw new Error('mockCallable was not called');
-    // Two entries of the SAME 10-point question id must dedup to 10, not 20.
     expect(lastCall[0].maxPoints).toBe(10);
   });
 
@@ -233,7 +227,6 @@ describe('ClassroomAddonTeacherSpike attach flow — maxPoints dedup', () => {
 
     const lastCall = mockCallable.mock.calls.at(-1);
     if (!lastCall) throw new Error('mockCallable was not called');
-    // Two entries of the SAME 10-point question id must dedup to 10, not 20.
     expect(lastCall[0].maxPoints).toBe(10);
   });
 });
@@ -262,7 +255,6 @@ describe('ClassroomAddonTeacherSpike attach flow — assign step bodies', () => 
       'Results',
     ])
       expect(screen.getByRole('region', { name })).toBeTruthy();
-    // Schedule starts off, so no unsaved window or late-work switch shows.
     expect(screen.queryByText('Opens')).toBeNull();
     expect(
       screen.queryByRole('switch', { name: 'Allow submissions after close' })
@@ -277,7 +269,6 @@ describe('ClassroomAddonTeacherSpike attach flow — assign step bodies', () => 
     };
     const options = call[2] as Record<string, unknown>;
     expect(settings.sessionOptions.shuffleQuestions).toBe(true);
-    // An untouched When sets no window, so nothing closes tonight.
     expect(options.openAt).toBeNull();
     expect(options.closeAt).toBeNull();
     expect(settings.dueAt).toBeUndefined();

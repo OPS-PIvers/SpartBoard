@@ -1,4 +1,3 @@
-// Rules for /users/{uid}/comment_bank/bank: the owning teacher only (docs/plans/COMMENT_BANK.md D5).
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

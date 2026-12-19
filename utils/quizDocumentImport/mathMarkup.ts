@@ -1,4 +1,3 @@
-/** Finds math written out as plain text in a question and marks it as an equation the quiz draws. */
 import { hasPromptMath, wrapPromptMath } from '@/utils/promptMath';
 import { SUBSCRIPT, SUPERSCRIPT } from './mathText';
 
@@ -27,7 +26,6 @@ interface Tok {
   end: number;
 }
 
-/** How sure a run is math: `numeric` is a bare `3/4`, which is also how a date or "24/7" is typed. */
 export type MathStrength = 'strong' | 'numeric';
 
 interface MathRun {
@@ -55,11 +53,9 @@ const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/y;
 const SUP_RUN = scriptRun(SUPERSCRIPT);
 const SUB_RUN = scriptRun(SUBSCRIPT);
 const SCRIPTS = [...Object.values(SUPERSCRIPT), ...Object.values(SUBSCRIPT)];
-// Raised and lowered letters are letters to Unicode, so they are kept out of a word.
 const LETTERS = new RegExp(`(?:(?![${SCRIPTS.join('')}])\\p{L})+`, 'uy');
 const OPERATORS = '+-−–×÷·⋅*=≠≤≥<>±≈';
 const FUNCTIONS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
-/** Two letters after a number that are a unit or an ordinal, never variables. */
 const NOT_FACTORS = /^(?:st|nd|rd|th|cm|mm|km|kg|ml|mg|in|ft|lb|oz|hr|am|pm)$/i;
 
 function tokenize(text: string): Tok[] {
@@ -129,7 +125,6 @@ const STARTS: ReadonlySet<Kind> = new Set([
   'func',
 ]);
 
-/** `2 1/2`: a whole number, a space, then a fraction of two numbers. */
 function isMixedNumber(toks: readonly Tok[], space: number): boolean {
   const before = toks[space - 2]?.kind;
   return (
@@ -141,7 +136,6 @@ function isMixedNumber(toks: readonly Tok[], space: number): boolean {
   );
 }
 
-/** Runs of math tokens: words end one, and so do two terms with only a space between them. */
 function runsOf(toks: readonly Tok[]): Tok[][] {
   const runs: Tok[][] = [];
   let current: Tok[] = [];
@@ -151,7 +145,6 @@ function runsOf(toks: readonly Tok[]): Tok[][] {
   };
   toks.forEach((tok, i) => {
     if (tok.kind === 'stop') return close();
-    // An equation never runs from one printed line onto the next.
     if (tok.kind === 'space' && LINE_BREAK.test(tok.text)) return close();
     const prev = toks[i - 1]?.kind;
     const next = toks[i + 1]?.kind;
@@ -161,7 +154,6 @@ function runsOf(toks: readonly Tok[]): Tok[][] {
       next !== undefined &&
       ENDS.has(prev) &&
       STARTS.has(next) &&
-      // `1/2 (x − 2)` and `(x − 2) (x + 4)` are products.
       !(next === 'open' && prev !== 'var') &&
       !isMixedNumber(toks, i)
     )
@@ -172,7 +164,6 @@ function runsOf(toks: readonly Tok[]): Tok[][] {
   return runs;
 }
 
-/** Each bracket's partner by index; -1 for one with none. */
 function bracketPairs(toks: readonly Tok[]): number[] {
   const pair = toks.map(() => -1);
   const stack: number[] = [];
@@ -213,7 +204,6 @@ const TRAILING_JUNK: ReadonlySet<Kind> = new Set([
   'func',
 ]);
 
-/** The run without the sentence's own brackets and stray signs at its ends; null when brackets don't pair. */
 function trimRun(run: readonly Tok[]): Tok[] | null {
   let toks = [...run];
   for (let before = -1; before !== toks.length;) {
@@ -246,7 +236,6 @@ function trimRun(run: readonly Tok[]): Tok[] | null {
 
 const TERM: ReadonlySet<Kind> = new Set(['num', 'var', 'sup', 'sub', 'unit']);
 
-/** Where the term that ends at `end` starts: `2x²`, `(x + 1)`, `√(x)`; -1 for none. */
 function termStart(toks: readonly Tok[], pair: number[], end: number): number {
   let j = end;
   while (j >= 0) {
@@ -261,7 +250,6 @@ function termStart(toks: readonly Tok[], pair: number[], end: number): number {
   return j + 1 <= end ? j + 1 : -1;
 }
 
-/** Where the term that starts at `start` ends; -1 for none. */
 function termEnd(toks: readonly Tok[], pair: number[], start: number): number {
   let j = start;
   while (j < toks.length) {
@@ -277,7 +265,6 @@ function termEnd(toks: readonly Tok[], pair: number[], start: number): number {
   return j - 1;
 }
 
-/** Where the single factor that starts at `start` ends: `2`, `x²`, `x^(n+1)`, `(x + 1)`, `√x`; -1 for none. */
 function factorEnd(
   toks: readonly Tok[],
   pair: number[],
@@ -329,7 +316,6 @@ function spell(toks: readonly Tok[]): string {
     .join('');
 }
 
-/** One run as the plain math the quiz's equation box writes, and how sure it is math; null to leave it as text. */
 function readRun(
   run: readonly Tok[]
 ): { math: string; strength: MathStrength } | null {
@@ -350,9 +336,7 @@ function readRun(
     const from = termStart(run, pair, k - 1);
     const to = termEnd(run, pair, k + 1);
     if (from < 0 || to < 0) return null;
-    // `1/2x` could be half of x or one over 2x, so it stays as typed.
     if (factorEnd(run, pair, k + 1) !== to) return null;
-    // `11/9/2026` and `a/b/c` are not one fraction.
     if (run[from - 1]?.kind === 'slash' || run[to + 1]?.kind === 'slash')
       return null;
     const sides: Array<[number, number]> = [
@@ -369,7 +353,6 @@ function readRun(
       if (!whole && !(a === b && run[a].kind === 'num')) wraps.push([a, b]);
     }
   }
-  // `a/b` alone is as likely "and/or" shorthand; beside more math it is a fraction.
   if (
     letterPairs > 0 &&
     run.filter((t) => !['space', 'open', 'close'].includes(t.kind)).length > 3
@@ -410,14 +393,12 @@ function findMath(text: string): MathRun[] {
   });
 }
 
-/** The strongest sign of math in the text, or null when it has none. */
 export function mathStrength(text: string): MathStrength | null {
   const runs = findMath(text);
   if (runs.some((r) => r.strength === 'strong')) return 'strong';
   return runs.length > 0 ? 'numeric' : null;
 }
 
-/** `text` with its fractions, powers and roots marked as equations; a bare `3/4` only with `numericFractions`. */
 export function markMath(
   text: string,
   options: { numericFractions?: boolean } = {}
@@ -432,10 +413,8 @@ export function markMath(
   return out + text.slice(last);
 }
 
-/** How many texts with a bare `3/4` make a test a math test with no other sign of it. */
 const NUMERIC_TEXTS = 3;
 
-/** A marker for one test: bare number fractions are equations only when its `texts`, one per question, show it is math. */
 export function mathMarker(texts: readonly string[]): (text: string) => string {
   const found = texts.map(mathStrength);
   const numericFractions =

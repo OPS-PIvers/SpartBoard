@@ -11,7 +11,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 const cellKey = (rowId: string, colId: string) => `${rowId}|${colId}`;
 
-/** Table board: every row/column intersection is a droppable cell. */
 export const TableLayout: React.FC<WallRenderProps> = ({
   session,
   submissions,
@@ -27,7 +26,6 @@ export const TableLayout: React.FC<WallRenderProps> = ({
   const items = prepareSubmissions(submissions, mode);
   const rows = session.tableRows ?? [];
   const cols = session.tableCols ?? [];
-  // Drag belongs to whoever was handed a move callback; only the read-only gallery is exempt.
   const canMove = mode !== 'gallery' && Boolean(onMove);
   const isWidget = mode === 'widget';
   const labelTrack = isWidget

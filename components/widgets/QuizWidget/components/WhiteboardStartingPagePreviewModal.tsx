@@ -43,9 +43,7 @@ const TOOLS: { id: Tool; icon: typeof Move }[] = [
 ];
 
 const SELECT_BLUE = '#2563eb';
-// Handle sizes are screen pixels so they stay grabbable at any modal width.
 const HANDLE_PX = { mouse: 16, touch: 28 };
-// Hit radii in screen pixels; a finger gets at least a 48px target.
 const HANDLE_REACH_PX = { mouse: 16, touch: 28 };
 const ERASER_REACH_PX = { mouse: 8, touch: 16 };
 const NUDGE = { small: 10, large: 50 };
@@ -85,7 +83,6 @@ const toolBtn = (active: boolean) =>
       : 'text-slate-600 hover:text-slate-900'
   }`;
 
-/** Edits the starting page's images and teacher ink; nothing is kept until Save. */
 export const WhiteboardStartingPagePreviewModal: React.FC<
   WhiteboardStartingPagePreviewModalProps
 > = ({ page, onChange, onClose }) => {
@@ -103,7 +100,6 @@ export const WhiteboardStartingPagePreviewModal: React.FC<
   const [displayWidth, setDisplayWidth] = useState(0);
   const [coarse] = useState(coarsePointer);
 
-  // Handles are sized from the canvas's on-screen width, so track it.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof ResizeObserver === 'undefined') return;
@@ -136,7 +132,6 @@ export const WhiteboardStartingPagePreviewModal: React.FC<
   const selectedRect =
     tool === 'move' && selected !== null ? images[selected] : undefined;
 
-  // The canvas is an external surface, so it is repainted from state after each change.
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;

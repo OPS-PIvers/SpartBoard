@@ -1,9 +1,8 @@
-// Professional Learning delivery (docs/plans/PROFESSIONAL_LEARNING.md L13): Required assignments, progress and what a learner sees.
-// assignmentReaches mirrors functions/src/plProgressLogic.ts, which enforces it.
 import type { BuildingType } from '@/types/organization';
-import type {
-  LearningModule,
-  ModulePart,
+import {
+  PART_KIND_LABELS,
+  type LearningModule,
+  type ModulePart,
 } from '@/config/professionalLearningModules';
 
 export const PL_ASSIGNMENTS_COLLECTION = 'pl_assignments';
@@ -17,10 +16,8 @@ export interface LearningAssignment {
   positionIds: string[];
   buildingIds: string[];
   emails: string[];
-  /** End of the due day in ms, or null for no due date. */
   dueAt: number | null;
   createdAt: number;
-  /** How a required module reopens after it is finished (L14). */
   repeat?: AssignmentRepeat;
 }
 
@@ -28,7 +25,6 @@ export type AssignmentRepeat =
   | { kind: 'yearly'; month: number; day: number }
   | { kind: 'after'; months: number };
 
-/** The repeat choices an author can pick: every year on a date, or some years after finishing. */
 export const REPEAT_AFTER_YEARS = [1, 2, 3, 5] as const;
 
 export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
@@ -50,10 +46,8 @@ export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
   return undefined;
 }
 
-// Dates turn over at 06:00 UTC, about midnight in Minnesota, as on the server.
 const DAY_START_UTC_HOUR = 6;
 
-/** When a completion stops counting under a repeat rule; mirrors functions/src/plProgressLogic.ts. */
 export function renewsAt(
   repeat: AssignmentRepeat,
   completedAt: number
@@ -76,7 +70,6 @@ export function renewsAt(
   return on(year) > completedAt ? on(year) : on(year + 1);
 }
 
-/** A learner's progress and soonest due date for one module across their assignments, with lapsed repeats started over. */
 export function learnerCycle(
   mine: readonly LearningAssignment[],
   moduleId: string,
@@ -97,7 +90,6 @@ export function learnerCycle(
   };
 }
 
-/** A repeat rule in words, for the assignment list. */
 export function repeatText(repeat: AssignmentRepeat): string {
   if (repeat.kind === 'yearly') {
     const date = new Date(Date.UTC(2001, repeat.month - 1, repeat.day));
@@ -113,7 +105,6 @@ export function repeatText(repeat: AssignmentRepeat): string {
     : `Repeats ${repeat.months} months after finishing`;
 }
 
-/** Where a learner is with an assignment now: a lapsed completion of a repeating one starts over, due the same time after it reopens (L14). */
 export function assignmentCycle(
   a: Pick<LearningAssignment, 'repeat' | 'dueAt' | 'createdAt'>,
   progress: LearningProgress | undefined,
@@ -147,15 +138,12 @@ export interface LearningProgress {
   moduleId: string;
   state: 'in-progress' | 'completed';
   parts: Record<string, PartDone>;
-  /** When the learner entered each Event Part's check-in code (L9). */
   checkedIn?: Record<string, number>;
-  /** Missed-score attempts on capped Parts, and any the author gave back (L15). */
   attempts?: Record<string, PartAttempts>;
   startedAt: number;
   completedAt: number | null;
 }
 
-/** Who the signed-in person is for targeting (L18). */
 export interface LearnerFacts {
   email: string;
   positionId: string;
@@ -260,7 +248,6 @@ export function parseProgress(
   };
 }
 
-/** An assignment reaches a person named in it, or one whose position and building both match its lists. */
 export function assignmentReaches(
   a: LearningAssignment,
   me: LearnerFacts
@@ -275,8 +262,6 @@ export function assignmentReaches(
   return positionOk && buildingOk;
 }
 
-/** A Catalog module's audience fields only narrow the list; empty means everyone (L13). */
-/** The fields the Catalog reads; modules and paths both have them. */
 export type CatalogItem = Pick<
   LearningModule,
   | 'title'
@@ -313,7 +298,6 @@ export function learnerState(
 
 export type PartState = 'done' | 'open' | 'locked';
 
-/** Each Part is done, open, or locked behind an earlier Part's unmet requirement (L8); an Event is never locked, since it meets on its day. */
 export function partStates(
   parts: readonly ModulePart[],
   progress: LearningProgress | undefined
@@ -328,7 +312,6 @@ export function partStates(
   });
 }
 
-/** The end of a picked day (yyyy-mm-dd) in local time. */
 export function dueAtFromDate(date: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return null;
@@ -361,10 +344,8 @@ export const EMPTY_FILTERS: CatalogFilters = {
   sort: 'title',
 };
 
-/** The topic filter value that keeps items covering a topic the learner still needs (L19). */
 export const NEEDED_TOPICS = 'needed';
 
-/** Searches title, objective and tags, filters by the module fields (L10) and sorts. */
 export function filterCatalog<T extends CatalogItem>(
   modules: readonly T[],
   f: CatalogFilters,
@@ -394,7 +375,6 @@ export function filterCatalog<T extends CatalogItem>(
 
 export const PL_SESSIONS_COLLECTION = 'pl_sessions';
 
-/** Activity Parts that open a staff session the module owns (B11). */
 export const SESSION_PART_KINDS: readonly string[] = [
   'quiz',
   'video-activity',
@@ -403,7 +383,6 @@ export const SESSION_PART_KINDS: readonly string[] = [
   'flashcards',
 ];
 
-/** How a Part's session runs when its requirement decides it; mirrors functions/src/plProgressLogic.ts. */
 export const sessionVariant = (part: ModulePart): string =>
   part.kind === 'flashcards'
     ? part.requirement.kind === 'submit'
@@ -411,7 +390,6 @@ export const sessionVariant = (part: ModulePart): string =>
       : 'study'
     : '';
 
-/** The staff session made for one activity Part. */
 export interface PartSession {
   kind: string;
   itemId: string;
@@ -447,7 +425,6 @@ export function parsePartSessions(data: unknown): Map<string, PartSession> {
   return out;
 }
 
-/** Activity Parts with no session yet, or whose activity changed since. */
 export function partsNeedingSessions(
   parts: readonly ModulePart[],
   sessions: Map<string, PartSession>
@@ -458,7 +435,6 @@ export function partsNeedingSessions(
   });
 }
 
-/** Whether a stored session is the one the Part runs now. */
 export const sessionFits = (
   part: ModulePart,
   session: PartSession | undefined
@@ -468,7 +444,6 @@ export const sessionFits = (
   session.itemId === part.itemId &&
   session.variant === sessionVariant(part);
 
-/** Where a learner opens a Part's activity, or null when it has no session for this activity. */
 export function partSessionUrl(
   part: ModulePart,
   session: PartSession | undefined,
@@ -494,21 +469,16 @@ export function partSessionUrl(
   }
 }
 
-/** Whether finishing a Part needs the learner's submitted work, not just opening it. */
 export const partNeedsWork = (part: ModulePart): boolean =>
   part.requirement.kind === 'submit' || part.requirement.kind === 'score';
 
 export interface AttemptStatus {
-  /** Attempts the learner gets, counting any the author gave back; 0 is unlimited. */
   allowed: number;
-  /** The attempt the learner is on next. */
   next: number;
   stuck: boolean;
-  /** When the wait after a missed score ends, if it hasn't. */
   waitUntil: number | null;
 }
 
-/** Where a learner stands with a scored Part's attempt cap and wait (L15), or null when it has neither. */
 export function attemptStatus(
   part: ModulePart,
   attempts: PartAttempts | undefined,
@@ -533,3 +503,28 @@ export function attemptStatus(
     waitUntil: ends > now ? ends : null,
   };
 }
+
+export const requirementLine = (part: ModulePart): string => {
+  const req = part.requirement;
+  if (part.kind === 'reflection') return 'Submit your reflection';
+  if (part.kind === 'event') return 'Enter the check-in codes';
+  if (part.kind === 'link') return 'Open the link';
+  if (req.kind === 'score') return `Score ${req.minPercent}% or higher`;
+  if (req.kind === 'submit') return 'Submit to finish';
+  return 'Open to finish';
+};
+
+export const requirementText = (part: ModulePart): string => {
+  const kind = PART_KIND_LABELS[part.kind];
+  const req = part.requirement;
+  if (part.kind === 'reflection') return 'Submit your reflection to finish.';
+  if (part.kind === 'event') {
+    return 'Enter the check-in and check-out codes the presenter shows.';
+  }
+  if (part.kind === 'link') return 'Open the link to finish.';
+  if (req.kind === 'score') {
+    return `Score ${req.minPercent}% or higher on this ${kind} to finish.`;
+  }
+  if (req.kind === 'submit') return `Submit this ${kind} to finish.`;
+  return `Open this ${kind} to finish.`;
+};

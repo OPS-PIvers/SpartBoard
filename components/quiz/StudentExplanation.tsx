@@ -8,7 +8,6 @@ interface StudentExplanationProps {
   light?: boolean;
 }
 
-/** The teacher's explanation under a question in published results. */
 export const StudentExplanation: React.FC<StudentExplanationProps> = ({
   entry,
   light = false,

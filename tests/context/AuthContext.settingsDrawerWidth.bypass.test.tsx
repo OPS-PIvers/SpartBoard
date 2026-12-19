@@ -5,14 +5,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-/**
- * §4.6 under `VITE_AUTH_BYPASS`: `settingsDrawerWidth` must stay in memory
- * only — no userProfile document exists for the mock user, so a write would
- * either no-op or throw. Forces `isAuthBypass` true via a config/firebase
- * mock; kept in its own file since that module-level flag can't be toggled
- * per-test within a shared module registry.
- */
-
 vi.mock('@/config/firebase', () => ({
   isAuthBypass: true,
   isConfigured: true,
@@ -33,8 +25,6 @@ vi.mock('firebase/auth', async () => {
     ...actual,
     onAuthStateChanged: vi.fn(() => () => undefined),
     signInWithPopup: vi.fn(),
-    // Reject anonymous sign-in so AuthContext falls back to its synchronous
-    // MOCK_USER path rather than a real anon-auth round trip.
     signInAnonymously: vi
       .fn()
       .mockRejectedValue(new Error('anonymous auth disabled in test')),

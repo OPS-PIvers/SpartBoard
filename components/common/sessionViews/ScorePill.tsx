@@ -2,26 +2,15 @@ import React from 'react';
 import { scoreColorClasses } from '@/utils/scoreColor';
 
 interface ScorePillProps {
-  /** 0–100 percentage; ignored when display is 'count' or 'hidden'. */
   score: number;
   display: 'percent' | 'count' | 'points' | 'hidden';
-  /** Answered count, used when display is 'count'. */
   count?: number;
-  /** Total questions for 'count', or possible points for 'points'. */
   total?: number;
-  /** Gamified sessions show raw points in brand-blue rather than a graded color. */
   gamified?: boolean;
-  /** Raw points to show when gamified or when display is 'points'. */
   points?: number;
-  /** Optional unit suffix appended to the value (e.g. ' pts' for gamified points). */
   suffix?: string;
 }
 
-/**
- * Score chip colored via the unified scoreColor helper. Supports the three
- * teacher score-display modes (percent / raw count / hidden) plus the gamified
- * points variant used by the live scoreboard.
- */
 export const ScorePill: React.FC<ScorePillProps> = ({
   score,
   display,

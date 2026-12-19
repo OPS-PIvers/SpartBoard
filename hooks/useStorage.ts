@@ -34,15 +34,13 @@ import {
 } from '@/utils/driveAssetUpload';
 import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
-export const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024; // 50MB
+export const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024;
 
 const GL_SLIDE_FOLDERS = ['Assets/HotspotImages'];
 export { DRIVE_UPLOAD_FOLDERS };
 
-/** Personal sets keep slides on the teacher's Drive; district sets on Firebase Storage. */
 export type GuidedLearningMediaHome = 'drive' | 'storage';
 
-/** districtAsset: an admin's district-wide image, which may still fall back to Storage without Drive. */
 export interface UploadOptions {
   districtAsset?: boolean;
 }
@@ -57,7 +55,6 @@ export interface GuidedLearningImageUpload {
 export const useStorage = () => {
   const [uploading, setUploading] = useState(false);
   const activeUploadsRef = useRef(0);
-  // Count in-flight uploads so one finishing doesn't clear the flag for others.
   const beginUpload = () => {
     activeUploadsRef.current += 1;
     setUploading(true);
@@ -67,7 +64,6 @@ export const useStorage = () => {
     setUploading(activeUploadsRef.current > 0);
   };
   const { driveService, userDomain } = useGoogleDrive();
-  // A teacher upload without Drive asks to reconnect instead of falling back to Storage.
   const driveRequired = (): DriveAuthError => {
     promptDriveReconnect();
     return new DriveAuthError('Google Drive is not connected', 'expired');
@@ -77,7 +73,6 @@ export const useStorage = () => {
     beginUpload();
     try {
       const storageRef = ref(storage, path);
-      // A teacher's own folder carries their district; shared admin assets stay as they were.
       const metadata = path.startsWith('users/')
         ? await uploadDistrictMetadata()
         : undefined;
@@ -89,10 +84,8 @@ export const useStorage = () => {
     }
   };
 
-  // Board-level uploads go to Drive; without Drive the teacher is asked to reconnect.
-
   const uploadBackgroundImage = async (
-    userId: string,
+    _userId: string,
     file: File
   ): Promise<string> => {
     if (driveService) {
@@ -172,11 +165,6 @@ export const useStorage = () => {
     );
   };
 
-  /**
-   * Resumable Firebase Storage upload with percent progress (0–100).
-   * Used for large guided-learning media (MP4 slides, screen recordings)
-   * where the binary `uploading` spinner isn't enough feedback.
-   */
   const uploadFileWithProgress = async (
     path: string,
     blob: Blob,
@@ -185,7 +173,6 @@ export const useStorage = () => {
     beginUpload();
     try {
       const storageRef = ref(storage, path);
-      // Timestamped paths cache as immutable; the marker lets the weekly GL sweep consider the file.
       const task = uploadBytesResumable(storageRef, blob, {
         cacheControl: 'public, max-age=31536000, immutable',
         ...(await uploadDistrictMetadata({ glMedia: '1' })),
@@ -212,13 +199,6 @@ export const useStorage = () => {
     }
   };
 
-  /**
-   * Upload guided-learning AV media (video slides, screen recordings, and
-   * per-step audio/video files). Always writes to Firebase Storage (never
-   * Drive): `lh3.googleusercontent.com` Drive links only serve images, so a
-   * Drive-hosted MP4/MP3 can't stream in a `<video>`/`<audio>` tag.
-   * Reuses the `hotspot_images` path so existing storage rules cover it.
-   */
   const uploadGuidedLearningMedia = async (
     userId: string,
     blob: Blob,
@@ -230,14 +210,12 @@ export const useStorage = () => {
     return { url, storagePath };
   };
 
-  // Image slides: Drive for personal sets, Storage with a thumbnail for district sets.
   const uploadGuidedLearningImage = async (
     userId: string,
     blob: Blob,
     fileName: string,
     home: GuidedLearningMediaHome = 'drive'
   ): Promise<GuidedLearningImageUpload> => {
-    // The dummy board has no Storage, so its slides stay in the page.
     if (isTestRunProject())
       return { url: URL.createObjectURL(blob), storagePath: '' };
     if (home === 'drive' && driveService) {
@@ -275,12 +253,10 @@ export const useStorage = () => {
       const thumbnailUrl = await uploadFileWithProgress(thumbnailPath, thumb);
       return { ...uploaded, thumbnailUrl };
     } catch {
-      // The slide itself landed; the library just shows the full image.
       return uploaded;
     }
   };
 
-  // Only a marked GL slide upload in the app's image folder is deleted, never an id named by imported content.
   const deleteDriveFile = async (fileId: string): Promise<void> => {
     if (!driveService) return;
     if (
@@ -294,7 +270,6 @@ export const useStorage = () => {
     await driveService.deleteFile(fileId);
   };
 
-  // Files a GL editor removed: Storage through the server's reference check, Drive after the teacher's own.
   const releaseGuidedLearningFiles = async (
     setId: string,
     building: boolean,
@@ -321,7 +296,7 @@ export const useStorage = () => {
   };
 
   const uploadHotspotImage = async (
-    userId: string,
+    _userId: string,
     file: File
   ): Promise<string> => {
     if (driveService) {
@@ -343,7 +318,7 @@ export const useStorage = () => {
   };
 
   const uploadScreenshot = async (
-    userId: string,
+    _userId: string,
     blob: Blob
   ): Promise<string> => {
     if (driveService) {
@@ -369,14 +344,11 @@ export const useStorage = () => {
     filePath: string,
     allowed: (path: string) => boolean
   ): Promise<void> => {
-    // Blob URLs are session-only — revoke and return
     if (filePath.startsWith('blob:')) {
       URL.revokeObjectURL(filePath);
       return;
     }
 
-    // Drive-hosted URLs: move to Drive trash (recoverable) rather than permanently deleting
-    // Parse the URL to check hostname exactly, preventing substring-spoofing attacks.
     let filePathHostname = '';
     let filePathPathname = '';
     try {
@@ -393,7 +365,6 @@ export const useStorage = () => {
     ) {
       if (driveService) {
         try {
-          // The id comes from the path only, and the file must sit in an app upload folder.
           const match =
             /^\/file\/d\/([^/]+)/.exec(filePathPathname) ??
             (filePathHostname === 'lh3.googleusercontent.com'
@@ -425,7 +396,6 @@ export const useStorage = () => {
     await deleteObject(ref(storage, path));
   };
 
-  // Board and widget config can name any file, so only the user's own uploads are deleted.
   const deleteFile = (filePath: string): Promise<void> =>
     deleteWithin(filePath, (path) =>
       isOwnUploadPath(path, auth.currentUser?.uid)
@@ -433,9 +403,6 @@ export const useStorage = () => {
 
   const deleteAdminAsset = (filePath: string): Promise<void> =>
     deleteWithin(filePath, isAdminAssetPath);
-
-  // Admin-menu uploads: always write to Firebase Storage so global assets
-  // (backgrounds, weather images, stickers set by admins) are universally accessible.
 
   const uploadAdminBackground = async (
     backgroundId: string,
@@ -501,7 +468,7 @@ export const useStorage = () => {
   };
 
   const uploadPdf = async (
-    userId: string,
+    _userId: string,
     file: File
   ): Promise<{ url: string; storagePath: string }> => {
     if (driveService) {

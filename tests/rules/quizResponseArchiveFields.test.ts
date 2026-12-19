@@ -1,5 +1,3 @@
-// Rules tests: a quiz response create cannot seed server-owned media archive fields (needs the emulator).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -101,7 +99,6 @@ describe.each(callers)(
   (_label, ctxFor, uid, key) => {
     const path = `${SESSION_PATH}/responses/${key}`;
 
-    // An SSO seat carries no PIN (only pinLoginV1 proves one).
     const join = () => ({
       ...baseResponse(uid),
       ...(key === uid ? { pin: '' } : {}),

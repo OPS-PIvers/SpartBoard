@@ -1,13 +1,3 @@
-/**
- * PlcAddDocModal — a focused modal for adding a shared Google Doc to a PLC.
- *
- * Wraps `usePlcDocs().createDoc` in a standalone dialog, used by the Notes &
- * Docs list (PRD §6.3, Decision 4.2).
- *
- * On success it fires `onCreated(docId)` and closes; the caller surfaces any
- * follow-up (toast / navigation). Modal chrome — normal Tailwind sizing.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useRef, useState } from 'react';
@@ -24,7 +14,6 @@ import { IconButton } from '@/components/common/IconButton';
 interface PlcAddDocModalProps {
   plc: Plc;
   onClose: () => void;
-  /** Fired with the new doc id after the create commits. */
   onCreated?: (docId: string) => void;
 }
 
@@ -40,8 +29,6 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // Synchronous guard so a double-click can't fire two creates before the
-  // submitting state commits.
   const submittingRef = useRef(false);
 
   const fieldIdBase = useId();

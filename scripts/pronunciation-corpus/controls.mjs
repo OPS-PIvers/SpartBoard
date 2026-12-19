@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Writes the 20 synthetic silence and noise controls (§8); every one must read as "Couldn't hear you".
 import path from 'node:path';
 import { FIXTURE_DIR, pcmToFlac16k, sha1, writeJson } from './lib.mjs';
 

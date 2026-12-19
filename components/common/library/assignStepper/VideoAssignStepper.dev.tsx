@@ -1,4 +1,3 @@
-// DEV-only: Video Activity on the assign stepper, for /assign-stepper-dev?view=VideoAssignStepper.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { Plc } from '@/types';

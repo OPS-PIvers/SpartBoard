@@ -1,4 +1,3 @@
-// Clip and notes threading through the synced Video Activity canonical doc, its version snapshots and restore.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import {

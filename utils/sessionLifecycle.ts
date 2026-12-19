@@ -1,8 +1,5 @@
-// Run lifecycle shared by Quiz and Video Activity sessions, derived from the fields already stored; End covers every kind a sub can control.
-
 export type LifecycleKind = 'quiz' | 'videoActivity';
 
-/** Every kind whose run a teacher or sub can End; functions/src/subControlPatches.ts is tested against it. */
 export type EndKind = LifecycleKind | 'guidedLearning' | 'flashcards';
 
 export type AssignmentRunStatus = 'active' | 'paused' | 'inactive';
@@ -27,13 +24,11 @@ export type AssignmentLifecycleEvent = Exclude<
 
 export interface StoredRunFields {
   status: unknown;
-  /** Video Activity only: a paused assignment stores its session as `ended`. */
   assignmentStatus?: unknown;
   startedAt?: number | null;
   currentQuestionIndex?: number;
 }
 
-/** The run state a session's stored fields describe, or null for a status this kind never writes. */
 export function deriveRunState(
   kind: LifecycleKind,
   fields: StoredRunFields
@@ -54,7 +49,6 @@ export function deriveRunState(
     : { phase: 'ended' };
 }
 
-/** Whether students may join or keep working, judged on session status alone. */
 export function acceptsStudents(
   kind: LifecycleKind,
   session: { status: unknown }
@@ -69,7 +63,6 @@ export function acceptsStudents(
   return session.status !== 'ended';
 }
 
-/** The next run state, or `state` itself when the event isn't allowed from it. */
 export function transition(
   kind: LifecycleKind,
   state: RunState,
@@ -101,7 +94,6 @@ export function transition(
   }
 }
 
-/** The session fields every end writes; callers add their own extras. */
 export function endSessionPatch(
   kind: EndKind,
   now: number
@@ -112,7 +104,6 @@ export function endSessionPatch(
     case 'videoActivity':
       return { status: 'ended', endedAt: now };
     case 'guidedLearning':
-      // A guided session has no status: students are gated on the close time.
       return { closeAt: now };
     case 'flashcards':
       return { status: 'ended', endedAt: now, updatedAt: now };
@@ -125,7 +116,6 @@ export interface AssignmentLifecyclePatches {
   session: Record<string, unknown>;
 }
 
-/** The assignment and session writes for a teacher's Pause, Resume, End or Reopen, batched together by the caller. */
 export function assignmentLifecyclePatches(
   kind: LifecycleKind,
   event: AssignmentLifecycleEvent,
@@ -151,7 +141,6 @@ function sessionPatchFor(
 ): Record<string, unknown> {
   if (event.type === 'end') return endSessionPatch(kind, now);
   if (kind === 'videoActivity') {
-    // A video session has no paused status, so Pause ends it and the paused assignment tells them apart.
     return event.type === 'pause'
       ? endSessionPatch(kind, now)
       : { status: 'active' };

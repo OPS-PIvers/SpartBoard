@@ -2,9 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse } from '@/types';
 
-// Minimal hook stubs — QuizResults's render path reaches into useDashboard,
-// useAuth, usePlcs, useAssignmentPseudonyms, and useClickOutside. We mock
-// each at module-scope so the focused recovery test stays self-contained.
 const addToast = vi.fn();
 const updateWidget = vi.fn();
 const addWidget = vi.fn();
@@ -23,12 +20,9 @@ vi.mock('@/context/useAuth', () => ({
     canAccessQuizMediaResponse: () => false,
     refreshGoogleToken: () => Promise.resolve(null),
     googleAccessToken: 'token-1',
-    // Path B: export handlers acquire the Sheets scope on demand. Resolve to a
-    // token so the gated path proceeds exactly as before.
     ensureGoogleScope: vi.fn().mockResolvedValue('token-1'),
     user: { uid: 'user-1' },
     orgId: null,
-    // Non-external user so the Export-to-Sheets affordance under test renders.
     isExternalUser: false,
   }),
 }));
@@ -68,11 +62,6 @@ vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
 }));
 vi.mock('@/hooks/useClickOutside', () => ({ useClickOutside: vi.fn() }));
 
-// Spy on the production QuizDriveService so we can simulate the 404 →
-// regenerate → retry sequence without hitting Drive. The constructor mock
-// returns the same shared instance every time so per-test wiring of
-// exportResultsToSheet/createPlcSheetAndShare/regeneratePlcSheet is
-// observable through the imported references.
 const mockExportResultsToSheet = vi.fn();
 const mockCreatePlcSheetAndShare = vi.fn();
 const mockRegeneratePlcSheet = vi.fn();
@@ -90,9 +79,6 @@ vi.mock('@/utils/quizDriveService', async (importOriginal) => {
   };
 });
 
-// Lazy-import the component AFTER mocks are registered. PlcSheetMissingError
-// is re-exported through the partial mock so `new PlcSheetMissingError(...)`
-// uses the real class definition.
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 import { PlcSheetMissingError } from '@/utils/quizDriveService';
 
@@ -145,9 +131,6 @@ describe('QuizResults — Re-export Sheet 404 regenerate-sheet recovery', () => 
     vi.clearAllMocks();
     setPlcSharedSheetUrl.mockResolvedValue(REGEN_SHEET_URL);
     clearPlcSharedSheetUrl.mockResolvedValue(undefined);
-    // First call (initial Re-export Sheet append) throws 404 — sheet gone in
-    // Drive. The catch path regenerates a fresh sheet and retries the
-    // export against the new URL, which succeeds.
     mockExportResultsToSheet
       .mockReset()
       .mockRejectedValueOnce(
@@ -174,10 +157,6 @@ describe('QuizResults — Re-export Sheet 404 regenerate-sheet recovery', () => 
         responses={[makeResponse('1111'), makeResponse('2222')]}
         config={makePlcConfig()}
         onBack={vi.fn()}
-        // exportUrl set + plcMode true + tracking initialized as empty
-        // means trackingInitialized=true (initialExportedResponseIds is
-        // an array, not null) AND there are 2 new responses to append,
-        // so Re-export Sheet button is enabled.
         initialExportUrl={STALE_SHEET_URL}
         plcSheetUrl={STALE_SHEET_URL}
         initialExportedResponseIds={[]}
@@ -193,12 +172,6 @@ describe('QuizResults — Re-export Sheet 404 regenerate-sheet recovery', () => 
       expect(mockExportResultsToSheet).toHaveBeenCalledTimes(2);
     });
 
-    // Recovery path: PLC's stale URL was cleared, a fresh sheet was created
-    // and shared, and the canonical URL was persisted to BOTH the PLC's
-    // /plcs/{id} doc (via onPlcSheetUrlReplaced) AND the assignment's
-    // /quiz_assignments/{id} doc (via onExportUrlSaved). The latter is the
-    // bug this test guards: without it, a reload rehydrates from the stale
-    // URL and the 404→regenerate cycle repeats forever.
     await waitFor(() => {
       expect(onExportUrlSaved).toHaveBeenCalledWith(REGEN_SHEET_URL);
     });
@@ -220,13 +193,7 @@ describe('QuizResults — Re-export Sheet rebuild branch (no delta)', () => {
     const onExportUrlSaved = vi.fn().mockResolvedValue(undefined);
     const onExportedResponseIdsSaved = vi.fn().mockResolvedValue(undefined);
 
-    // Two responses, both already in the exported snapshot →
-    // newResponsesToAppend.length === 0 → smart re-export takes the
-    // rebuild branch via regeneratePlcSheet rather than the append path.
     const responses = [makeResponse('1111'), makeResponse('2222')];
-    // getResponseDocKey falls back to studentUid when _responseKey isn't
-    // set on the response (no Firestore listener has attached it). The
-    // makeResponse helper builds responses with studentUid: `uid-{pin}`.
     const allKeys = ['uid-1111', 'uid-2222'];
 
     render(
@@ -245,9 +212,6 @@ describe('QuizResults — Re-export Sheet rebuild branch (no delta)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /re-export sheet/i }));
 
-    // Rebuild branch fires regeneratePlcSheet, NOT exportResultsToSheet —
-    // the latter would append duplicate rows. Verify both: regenerate
-    // was invoked once with all responses, append was never called.
     await waitFor(() => {
       expect(mockRegeneratePlcSheet).toHaveBeenCalledTimes(1);
     });
@@ -256,17 +220,12 @@ describe('QuizResults — Re-export Sheet rebuild branch (no delta)', () => {
     expect(sheetUrl).toBe(STALE_SHEET_URL);
     expect(passedResponses).toHaveLength(2);
 
-    // After rebuild the exported-IDs snapshot is the full set of response
-    // keys. Without this the next click would treat everything as "new"
-    // and append duplicates against the just-regenerated sheet.
     await waitFor(() => {
       expect(onExportedResponseIdsSaved).toHaveBeenCalled();
     });
     const persistedIds = onExportedResponseIdsSaved.mock.calls[0][0];
     expect(persistedIds).toEqual(expect.arrayContaining(allKeys));
 
-    // Confirmation toast distinguishes rebuild from append so the
-    // teacher can tell what just happened.
     expect(addToast).toHaveBeenCalledWith(
       expect.stringMatching(/rebuilt from scratch/i),
       'success'

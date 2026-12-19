@@ -6,18 +6,13 @@ type SidebarNavRowProps = Omit<
   'className' | 'children' | 'type'
 > & {
   label: React.ReactNode;
-  /** Every row icon gets the same brand blue tile; pass `logo` only for a real product logo. */
   icon?: LucideIcon;
   logo?: React.ReactNode;
-  /** Red dot on the icon tile. */
   dot?: boolean;
-  /** Content of the blue count pill. */
   badge?: React.ReactNode;
-  /** Anything else shown before the chevron (status dots, other badges). */
   trailing?: React.ReactNode;
 };
 
-/** One row of the main menu; the only place a row's icon color is set. */
 export const SidebarNavRow: React.FC<SidebarNavRowProps> = ({
   label,
   icon: Icon,

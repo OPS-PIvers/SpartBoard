@@ -10,9 +10,7 @@ import {
 } from './fieldStyles';
 
 interface FieldChromeProps {
-  /** Shown above the field. Without one, pass aria-label. */
   label?: string;
-  /** Keeps the label for screen readers only. */
   labelHidden?: boolean;
   hint?: string;
   error?: string;
@@ -21,7 +19,6 @@ interface FieldChromeProps {
   variant?: FieldVariant;
   align?: 'left' | 'center';
   anchor?: TourAnchorAttrs;
-  /** Layout only, such as w-20 or flex-1. Lands on the label wrapper when there is one. */
   className?: string;
 }
 
@@ -52,13 +49,11 @@ type NativeInput = Omit<
 export interface TextFieldProps extends NativeInput, FieldChromeProps {
   value: string;
   onChange: (value: string) => void;
-  /** For callers that read the event, such as selectionStart or shiftKey. */
   onChangeEvent?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   type?: 'text' | 'email' | 'url' | 'search' | 'tel' | 'password';
   inputRef?: React.Ref<HTMLInputElement>;
 }
 
-/** The app's text box: boxed, inline or mono, with an optional label, hint and error. */
 export const TextField: React.FC<TextFieldProps> = ({
   value,
   onChange,
@@ -144,12 +139,10 @@ export interface TextAreaFieldProps extends NativeTextarea, FieldChromeProps {
   value: string;
   onChange: (value: string) => void;
   onChangeEvent?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-  /** Which way the box can be dragged taller. */
   resize?: 'none' | 'y';
   inputRef?: React.Ref<HTMLTextAreaElement>;
 }
 
-/** The app's multi-line text box, same look and label rules as TextField. */
 export const TextAreaField: React.FC<TextAreaFieldProps> = ({
   value,
   onChange,
@@ -244,11 +237,8 @@ const FieldMessage: React.FC<{ id: string; hint?: string; error?: string }> = ({
 export interface NumberFieldProps
   extends Omit<NativeInput, 'min' | 'max' | 'step'>, FieldChromeProps {
   value: number | undefined;
-  /** Runs for each valid number typed, after normalize. */
   onChange: (value: number) => void;
-  /** Runs while the text is empty or just "-". */
   onInvalid?: () => void;
-  /** Clamp or round a typed number before it is saved. */
   normalize?: (n: number) => number;
   min?: number;
   max?: number;
@@ -256,7 +246,6 @@ export interface NumberFieldProps
   inputRef?: React.Ref<HTMLInputElement>;
 }
 
-/** Number box that keeps a half-typed entry like "-" or an empty box until it loses focus. */
 export const NumberField: React.FC<NumberFieldProps> = ({
   value,
   onChange,
@@ -285,7 +274,6 @@ export const NumberField: React.FC<NumberFieldProps> = ({
   const [focused, setFocused] = useState(false);
   if (prevCommitted !== committed) {
     setPrevCommitted(committed);
-    // A normalized save must not overwrite what the person is still typing.
     if (!focused) setDraft(committed);
   }
   const chrome = useFieldChrome(idProp, { label, labelHidden, hint, error });

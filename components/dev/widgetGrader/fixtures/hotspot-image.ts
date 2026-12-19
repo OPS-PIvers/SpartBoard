@@ -1,7 +1,6 @@
 import { defineFixtures } from './types';
 import { STRESS, range } from './stress';
 
-// Inline SVG so the render needs no network.
 const IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#dbeafe"/><circle cx="600" cy="400" r="260" fill="#93c5fd"/><rect x="120" y="120" width="260" height="160" fill="#60a5fa"/></svg>'
 )}`;

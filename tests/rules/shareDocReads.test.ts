@@ -1,5 +1,3 @@
-// Share docs carry answer keys: only district staff, the author or an admin read them by id.
-// Requires the Firestore emulator: pnpm run test:rules
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

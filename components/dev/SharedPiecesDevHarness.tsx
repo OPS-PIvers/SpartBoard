@@ -1,4 +1,3 @@
-// `/shared-pieces-dev`: the round 2 shared pieces (Select, Popover, SettingsRow, Spinner) in panels like the app's, for review screenshots.
 import React, { useState } from 'react';
 import { Select } from '@/components/common/Select';
 import { Popover } from '@/components/common/Popover';

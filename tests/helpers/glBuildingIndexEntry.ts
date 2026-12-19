@@ -3,7 +3,6 @@ import type {
   GuidedLearningSet,
 } from '@/types';
 
-// Test fixture: the index entry the glBuildingIndexMirror function would write for a set.
 export const toBuildingIndexEntry = (
   set: GuidedLearningSet
 ): GuidedLearningBuildingSetIndex => ({

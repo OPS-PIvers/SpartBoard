@@ -1,4 +1,3 @@
-// HTML-to-text helpers for MDE item markup. No dependencies.
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 

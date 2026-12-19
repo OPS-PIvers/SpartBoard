@@ -1,5 +1,3 @@
-// Program Hub cards (T34): submission status (facilitators), your tasks (mentors and mentees) and resources.
-
 import React from 'react';
 import { BarRows } from '@/components/plc/redesignMockup/charts/BarRows';
 import { ChartLegend } from '@/components/plc/redesignMockup/charts/ChartTooltip';

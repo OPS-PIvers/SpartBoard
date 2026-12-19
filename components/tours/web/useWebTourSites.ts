@@ -7,7 +7,6 @@ import {
 } from '@/components/tours/publishedTours';
 import { webTourSite } from './tourLinks';
 
-/** Which of these sets are published web tours, each mapped to its site ('' when it has none). */
 export function useWebTourSites(
   setIds: readonly string[]
 ): ReadonlyMap<string, string> {

@@ -1,5 +1,3 @@
-// The Send to SpartBoard button on Schoology quiz and bank pages, and the checklist on Materials and Resources folders (SCHOOLOGY_QUIZ_IMPORT Q4, Q5).
-
 import type { SchoologyMessage } from './messages';
 import {
   courseOf,
@@ -23,7 +21,6 @@ const KEY = 'data-items';
 const ask = <T>(message: SchoologyMessage) =>
   chrome.runtime.sendMessage<SchoologyMessage, T>(message);
 
-// Set by the service worker when Send to SpartBoard is on; its one button then reads single quizzes (IMPORT D14).
 const universalSend = () =>
   (globalThis as { spartUniversalSend?: boolean }).spartUniversalSend === true;
 
@@ -173,7 +170,6 @@ function checklist(
     opener.hidden = true;
     panel.hidden = false;
   };
-  // Escape or a click elsewhere on the page closes the list; clicks inside the closed shadow root reach the document as the host.
   const listening = new AbortController();
   const outside = (event: Event) => {
     if (!host.isConnected) return listening.abort();
@@ -192,7 +188,6 @@ function checklist(
     close.disabled = true;
     host.setAttribute(BUSY, '');
     for (const b of boxes) b.box.disabled = true;
-    // One at a time keeps Schoology's request rate low (Q5).
     for (const [i, b] of chosen.entries()) {
       send.textContent = `Sending ${i + 1} of ${chosen.length}…`;
       b.state.className = 'state';
@@ -207,7 +202,6 @@ function checklist(
     }
     close.disabled = false;
     host.removeAttribute(BUSY);
-    // Sent rows stay locked; the rest can be sent again.
     for (const b of boxes) b.box.disabled = b.sent;
     review.hidden = !boxes.some((b) => b.sent);
     send.hidden = boxes.every((b) => b.sent);
@@ -225,7 +219,6 @@ const BANK_LABELS = {
   header: 'Question banks',
 };
 
-/** Resources fills a folder in after the URL changes; waits up to 10 seconds for this folder's own links. */
 const folderShown = (folderId: string | undefined) =>
   waitUntil(
     () =>
@@ -238,7 +231,6 @@ const folderShown = (folderId: string | undefined) =>
     10_000
   );
 
-// Each injection re-runs this file, so what must outlive it lives on globalThis.
 interface ScriptState {
   listening?: boolean;
   rendering: number;
@@ -250,7 +242,6 @@ const state = (injected.spartSchoology ??= {
   rendering: 0,
   stopWatching: () => {},
 });
-// An earlier injection's watcher must not outlive this one.
 state.stopWatching();
 
 const materialsKey = () =>
@@ -269,7 +260,6 @@ async function render() {
   state.stopWatching();
   const page = schoologyPage(location.href);
   const current = document.getElementById(HOST_ID);
-  // A send in progress keeps its list; the watcher rebuilds it afterwards.
   if (current?.hasAttribute(BUSY)) {
     const key = current.getAttribute(KEY);
     if (key !== null) watchMaterials(key);
@@ -280,7 +270,6 @@ async function render() {
   const course = courseOf(document);
   if (page.kind === 'materials') {
     const { sectionId } = page;
-    // The table fills in by AJAX and swaps in place on a folder move, so wait for rows and rebuild when they change.
     if (
       !(await waitUntil(() => materialsKey() !== '', document.body, 10_000)) ||
       run !== state.rendering
@@ -299,7 +288,6 @@ async function render() {
     return;
   }
   if (page.kind === 'resources') {
-    // Moving between folders swaps the content in place, so wait for this folder's.
     if (!(await folderShown(page.folderId)) || run !== state.rendering) return;
     if (isClassicBankPage(document)) {
       if (!page.folderId || universalSend()) return;
@@ -340,7 +328,6 @@ async function render() {
   );
 }
 
-// The service worker injects again after Resources moves to another folder in the page; one listener is enough.
 state.render = render;
 if (!state.listening) {
   state.listening = true;

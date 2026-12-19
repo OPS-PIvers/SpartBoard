@@ -3,7 +3,6 @@ import { HelpCircle, Star } from 'lucide-react';
 import type { PlcNormingLevel } from '@/types';
 import { NORMING_LEVEL_STARS } from '@/utils/plcNorming';
 
-/** Stars for High/Medium/Low and a question mark for Review; decorative, the label carries the meaning. */
 export const NormingLevelSymbol: React.FC<{
   level: PlcNormingLevel;
   className?: string;

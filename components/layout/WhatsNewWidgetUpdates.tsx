@@ -77,7 +77,6 @@ const WidgetRow: React.FC<{
   );
 };
 
-/** Every widget's current update notes, listed above the release notes; showing them marks them seen. */
 export const WhatsNewWidgetUpdates: React.FC<{
   list: WidgetNotesList;
   onShowTour: (setId: string) => void;
@@ -85,7 +84,6 @@ export const WhatsNewWidgetUpdates: React.FC<{
   const { t } = useTranslation();
   const labelFor = useToolLabel();
   const { groups, markSeen } = list;
-  // Seeing the list counts as reading every note on it, which clears the sidebar dot.
   useEffect(() => markSeen(), [markSeen]);
   if (groups.length === 0) return null;
   return (

@@ -1,5 +1,3 @@
-// Small presentational pieces for the Teams redesign harness, built only from classes the PLC pages already use.
-
 import React from 'react';
 import {
   AlertTriangle,
@@ -9,10 +7,8 @@ import {
 } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** From GoalEditorModal. */
 export const INPUT =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
-/** The box of a popover that holds more than menu rows. */
 export const POPOVER_PANEL =
   'bg-white border border-slate-200 rounded-xl shadow-lg py-1';
 export const CHECKBOX =
@@ -36,7 +32,6 @@ export const SectionHead: React.FC<{
   </div>
 );
 
-/** Inline action link, as on the PLC Home tile footer. */
 export const TextLink: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
     icon?: LucideIcon;
@@ -65,7 +60,6 @@ const STATUS: Record<StatusTone, { icon: LucideIcon; className: string }> = {
   none: { icon: Circle, className: 'text-slate-500' },
 };
 
-/** Status as icon plus words, never colour alone. */
 export const StatusLabel: React.FC<{
   tone: StatusTone;
   children: React.ReactNode;
@@ -81,7 +75,6 @@ export const StatusLabel: React.FC<{
   );
 };
 
-/** Hairline list; rows sit on the page, not in boxes. */
 export const RowList: React.FC<{
   children: React.ReactNode;
   label?: string;
@@ -130,7 +123,6 @@ export const Section: React.FC<{
   </section>
 );
 
-/** Action item row with the complete-circle control from YourActionItemsCard. */
 export const ActionItem: React.FC<{
   title: string;
   meta: React.ReactNode;
@@ -165,7 +157,6 @@ export const ActionItem: React.FC<{
   </li>
 );
 
-/** Large headline figure, as on the assessment detail page. */
 export const Figure: React.FC<{
   value: React.ReactNode;
   label: React.ReactNode;

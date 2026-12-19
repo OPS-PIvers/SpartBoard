@@ -1,12 +1,3 @@
-/**
- * Barrel export for the shared Library / Assign / Import / Archive primitives.
- *
- * Consumers (Quiz, Video Activity, Guided Learning, MiniApp) import everything
- * they need from `@/components/common/library`. The importer subdirectory
- * has its own barrel at `@/components/common/library/importer` for the
- * ImportWizard + adapter types.
- */
-
 export { LibraryShell } from './LibraryShell';
 export { LibraryToolbar } from './LibraryToolbar';
 export { LibraryGrid } from './LibraryGrid';

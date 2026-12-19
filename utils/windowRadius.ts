@@ -1,4 +1,3 @@
-// Pixel radius for each window corner setting; GlassCard and the resize arc share it.
 export const WINDOW_RADIUS_PX: Record<string, string> = {
   none: '0px',
   sm: '2px',

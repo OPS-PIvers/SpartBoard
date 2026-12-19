@@ -1,5 +1,3 @@
-// `doc` hero and the `newestDoc` default (T5, T6): the pinned Google Doc, else the most recently updated one.
-
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlcDocs } from '@/hooks/usePlcDocs';

@@ -1,12 +1,3 @@
-// Firestore security-rules coverage for the PLC note OPTIMISTIC VERSION
-// PRECONDITION (Decision 2.4, §3.8) and the Wave-2 widened note key set.
-//
-// This suite pins, end-to-end against the emulator, that note create and
-// update are refused for clients: the optimistic version precondition (Decision
-// 2.4, §3.8) now runs in plcNotesWriteV1, whose own tests keep the allow cases.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -48,7 +39,6 @@ const asOutsider = () =>
 
 const notePath = `plcs/${PLC_ID}/notes/${NOTE_ID}`;
 
-/** A fully-formed versioned meeting note; override any field per test. */
 const versionedNote = (overrides: Record<string, unknown> = {}) => ({
   id: NOTE_ID,
   title: 'Unit 4 CFA debrief',
@@ -64,7 +54,6 @@ const versionedNote = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** A legacy note with no `version` field (pre-Wave-2 shape). */
 const legacyNote = (overrides: Record<string, unknown> = {}) => ({
   id: NOTE_ID,
   title: 'Legacy',
@@ -76,7 +65,6 @@ const legacyNote = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** Seed a doc with rules disabled (test fixture setup, not under test). */
 async function seed(data: Record<string, unknown>): Promise<void> {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), notePath), data);
@@ -116,10 +104,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Note writes are server-only (plcNotesWriteV1 owns the version precondition)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/notes — create refused', () => {
   it('a member can no longer create a versioned note', async () => {

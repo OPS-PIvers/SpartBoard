@@ -1,10 +1,6 @@
-// Pronunciation alignment and scoring (A1–A13, T1–T5, S1/S3 stress shape); pure, no I/O.
-
-// A5/T2: `held` is a repeated recognized token that scores zero and is not an error.
 export type AlignmentStatus =
   'correct' | 'substituted' | 'omitted' | 'inserted' | 'held';
 
-/** `position` is the 1-based target index (an extra sound shares its predecessor's); render in array order (A5). */
 export interface AlignmentEntry {
   position: number;
   targetIPA: string | null;
@@ -12,7 +8,6 @@ export interface AlignmentEntry {
   status: AlignmentStatus;
 }
 
-/** S1: one detected target-syllable index against every accepted index. */
 export interface StressInput {
   detected: number;
   accepted: readonly number[];
@@ -34,7 +29,6 @@ export interface EvaluateMetrics {
   omissionCount: number;
   insertionCount: number;
   heldCount: number;
-  // A6: internal only and may exceed 1; never shown to a teacher.
   per: number;
 }
 
@@ -50,7 +44,6 @@ export interface EvaluateResult {
   alignment: AlignmentEntry[];
 }
 
-// A7: must surface; gradeAnswer()'s catch-all would turn it into a class-wide 0.
 export class InvalidMatchLevelError extends Error {
   readonly matchLevel: string;
   readonly availableLevels: string[];
@@ -67,7 +60,6 @@ export class InvalidMatchLevelError extends Error {
   }
 }
 
-// A13: must surface; an empty reference would otherwise pass a whole class.
 export class EmptyReferenceError extends Error {
   constructor() {
     super(
@@ -84,7 +76,6 @@ export class InvalidStressWeightError extends Error {
   }
 }
 
-/** S1/A10: binary, full credit for any accepted index; an empty accepted list is absent evidence (A10a). */
 export function scoreStress(stress: StressInput): number | null {
   if (stress.accepted.length === 0) return null;
   return stress.accepted.includes(stress.detected) ? 100 : 0;
@@ -98,14 +89,12 @@ export interface AlignmentCounts {
   held: number;
 }
 
-/** The A1-A8/T1 alignment alone, shared by evaluatePronunciation and the Speak verdict. */
 export function alignPronunciation(
   target: readonly string[],
   spoken: readonly string[]
 ): { alignment: AlignmentEntry[]; counts: AlignmentCounts } {
   const n = target.length;
   const m = spoken.length;
-  // T1: an extra token repeating the recognized token before it is free, so a run is charged at most once.
   const insertCost = (j: number) =>
     j >= 2 && spoken[j - 1] === spoken[j - 2] ? 0 : 1;
 
@@ -121,7 +110,6 @@ export function alignPronunciation(
     }
   }
 
-  // Backtrace checks each step against dp because free insertions break plain Levenshtein's greedy match; A8 order: match, substitution, omission, insertion.
   const alignment: AlignmentEntry[] = [];
   const counts: AlignmentCounts = {
     correct: 0,
@@ -188,11 +176,9 @@ export function evaluatePronunciation(input: EvaluateInput): EvaluateResult {
   const { alignment, counts } = alignPronunciation(target, spoken);
   const n = target.length;
 
-  // T3: held entries are not edits.
   const per = (counts.substituted + counts.omitted + counts.inserted) / n;
   const segmentScore = Math.max(0, Math.round((1 - per) * 100));
 
-  // A9: no stress evidence collapses the weight to 0 instead of scoring 0.
   const stressScore = input.stress ? scoreStress(input.stress) : null;
   const appliedStressWeight = stressScore === null ? 0 : stressWeight;
   const score =

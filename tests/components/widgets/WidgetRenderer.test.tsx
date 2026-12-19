@@ -11,12 +11,10 @@ import {
 } from '@/context/DashboardContextValue';
 import { useWindowSize } from '@/hooks/useWindowSize';
 
-// Mock dependencies
 vi.mock('@/context/useAuth');
 vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useWindowSize');
 
-// Mock child components
 vi.mock('@/components/widgets/stickers/StickerItemWidget', () => ({
   StickerItemWidget: () => <div data-testid="sticker-widget">Sticker</div>,
 }));
@@ -32,8 +30,6 @@ vi.mock('@/components/common/DraggableWindow', () => ({
   },
 }));
 
-// Capture ScalableWidget props to verify optimization
-// IMPORTANT: We mock the component but NOT memoize it here, so we can detect if it re-renders
 const mockScalableWidget = vi.fn();
 
 interface ScalableWidgetProps {
@@ -50,7 +46,6 @@ interface ScalableWidgetProps {
 vi.mock('@/components/common/ScalableWidget', () => ({
   ScalableWidget: (props: ScalableWidgetProps) => {
     mockScalableWidget(props);
-    // Execute children render prop to ensure it works
     if (typeof props.children === 'function') {
       return (
         <div>
@@ -62,7 +57,6 @@ vi.mock('@/components/common/ScalableWidget', () => ({
   },
 }));
 
-// We use 'text' as a valid WidgetType to pass type checking
 vi.mock('@/components/widgets/WidgetRegistry', () => ({
   WIDGET_SCALING_CONFIG: {
     text: { baseWidth: 200, baseHeight: 200, canSpread: true },
@@ -115,10 +109,6 @@ describe('WidgetRenderer', () => {
     } as unknown as GlobalStyle,
   };
 
-  // WidgetRenderer reads the canvas hot slice via useDashboardCanvasSelector,
-  // which (without DashboardProvider's store mounted) falls back to the
-  // legacy DashboardContext — so mount under a bare provider, the same
-  // alternate-host pattern as SubsDashboardProvider/StudentContexts.
   const legacyCtxValue = {
     isActiveBoardReadOnly: false,
   } as unknown as DashboardContextValue;
@@ -156,15 +146,12 @@ describe('WidgetRenderer', () => {
     const firstRenderProps = mockScalableWidget.mock
       .calls[0][0] as ScalableWidgetProps;
 
-    // Rerender with CHANGED prop that forces WidgetRenderer to update
-    // but should NOT change the ScalableWidget children callback
     rerender(withCtx(<WidgetRenderer {...mockProps} isLive={true} />));
 
     expect(mockScalableWidget).toHaveBeenCalledTimes(2);
     const secondRenderProps = mockScalableWidget.mock
       .calls[1][0] as ScalableWidgetProps;
 
-    // The children prop (render callback) should be referentially equal
     expect(firstRenderProps.children).toBe(secondRenderProps.children);
   });
 

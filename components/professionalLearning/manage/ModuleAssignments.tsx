@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -38,18 +38,15 @@ const toggleId = (list: string[], id: string, on: boolean) =>
 
 interface Props {
   module: Pick<LearningModule, 'id' | 'ownerEmail' | 'title'>;
-  /** A path is assigned the same way as a module (L20). */
   kind?: 'module' | 'path';
   config: LearningConfig;
   onClose: () => void;
 }
 
-/** Required assignments for one published module (L13): by position, building, or person, with an optional due date. */
 export const ModuleAssignments: React.FC<Props> = ({
   module,
   kind = 'module',
   config,
-  onClose,
 }) => {
   const auth = useContext(AuthContext);
   const orgId = auth?.orgId ?? null;
@@ -84,7 +81,6 @@ export const ModuleAssignments: React.FC<Props> = ({
     return true;
   };
 
-  // An email typed but not yet added with Enter or + still counts.
   const typed = draft.trim().toLowerCase();
   const people =
     typed && FULL_EMAIL.test(typed) && !emails.includes(typed)
@@ -180,15 +176,6 @@ export const ModuleAssignments: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.assign-back')}
-        >
-          {kind === 'path' ? 'Paths' : 'Modules'}
-        </Button>
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           Assign{' '}
           {module.title ||

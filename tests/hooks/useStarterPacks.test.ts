@@ -19,9 +19,6 @@ import type {
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
-  // The hook only ever calls `query(ref)` with no extra constraints, so the
-  // mock returns the ref untouched — that lets us assert the collection path
-  // straight off the `onSnapshot` call.
   query: vi.fn((ref: unknown) => ref),
   onSnapshot: vi.fn(),
 }));
@@ -37,9 +34,6 @@ const mockQuery = query as Mock;
 
 const USER_UID = 'user-1';
 
-// appId is resolved inside the hook from import.meta.env; recompute it here
-// with the identical expression so the path assertions stay correct even if
-// the test environment injects a Firebase app id.
 const appId =
   String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
   String(import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '') ||
@@ -50,16 +44,12 @@ const PUBLIC_PATH = ['artifacts', appId, 'public', 'data', 'starterPacks'].join(
 const userPath = (uid: string) =>
   ['artifacts', appId, 'users', uid, 'starterPacks'].join('/');
 
-// useStarterPacks iterates with `snapshot.forEach`, so the fake snapshot
-// exposes a forEach that hands each entry an `id` and a `data()` getter.
 const fakeSnap = (docs: Array<{ id: string; data: Record<string, unknown> }>) =>
   ({
     forEach: (fn: (d: { id: string; data: () => unknown }) => void) =>
       docs.forEach((d) => fn({ id: d.id, data: () => d.data })),
   }) as never;
 
-// Captures each onSnapshot subscription so individual tests can drive the
-// success/error callbacks and assert teardown.
 type Handler = {
   ref: unknown;
   onNext: (snap: unknown) => void;
@@ -104,8 +94,6 @@ beforeEach(() => {
   mockCollection.mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
   );
-  // Pinned here (not just in the vi.mock factory) so the implementation
-  // survives the afterEach vi.restoreAllMocks() below.
   mockQuery.mockImplementation((ref: unknown) => ref);
   mockOnSnapshot.mockImplementation(
     (ref: unknown, onNext: Handler['onNext'], onError: Handler['onError']) => {
@@ -117,8 +105,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Restores any vi.spyOn spies (e.g. the console.error spies) even if a test
-  // throws before reaching its own mockRestore() call, preventing leakage.
   vi.restoreAllMocks();
 });
 
@@ -206,7 +192,6 @@ describe('useStarterPacks — snapshot mapping', () => {
     act(() => {
       handlers[0]?.onNext(fakeSnap([]));
     });
-    // Public has landed but the user listener has not — still loading.
     expect(result.current.loading).toBe(true);
 
     act(() => {
@@ -240,7 +225,6 @@ describe('useStarterPacks — listener errors', () => {
       'Failed to subscribe to public starter packs:',
       expect.any(Error)
     );
-    // No userId, so the public listener resolving (even via error) is enough.
     expect(result.current.loading).toBe(false);
     consoleSpy.mockRestore();
   });
@@ -346,10 +330,8 @@ describe('useStarterPacks — executePack', () => {
     const overrides = addWidget.mock.calls[0]?.[1] as AddWidgetOverrides & {
       config: { nested: { value: number } };
     };
-    // A fresh UUID is generated rather than reusing any seed id.
     expect(typeof overrides.id).toBe('string');
     expect(overrides.id).not.toBe('seed');
-    // The config is structurally cloned, not passed by reference.
     expect(overrides.config).toEqual(originalConfig);
     expect(overrides.config).not.toBe(originalConfig);
     overrides.config.nested.value = 99;

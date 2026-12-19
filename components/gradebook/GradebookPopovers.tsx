@@ -22,7 +22,6 @@ const columnRef = (c: GradebookColumn): GradebookColumnRef => ({
   completionOnly: c.completionOnly,
 });
 
-/** Mounts the cell and header popover slots against their anchors. */
 export const GradebookPopovers: React.FC<{
   onCellClose: (reason?: 'enter') => void;
 }> = ({ onCellClose }) => {

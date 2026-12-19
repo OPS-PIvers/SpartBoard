@@ -35,8 +35,6 @@ describe('SeatingChartConfigurationPanel', () => {
       <SeatingChartConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the select would fall back to the
-    // default 'class' instead of the saved 'custom'.
     expect(screen.getByDisplayValue('Custom Roster')).toBeInTheDocument();
   });
 

@@ -1,12 +1,8 @@
-// The Video Activity editor's Draft with AI overlay, mounted by VideoActivityEditorModal.
-
 import React from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { AIGeneratorOverlay } from '@/components/common/AIGeneratorOverlay';
 import type { VideoActivityEditorController } from './useVideoActivityEditorState';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-// ─── AI overlay ──────────────────────────────────────────────────────────────
 
 interface AiOverlayProps {
   state: VideoActivityEditorController;

@@ -1,5 +1,3 @@
-// Facilitators post a required task (T32); the template doc is copied into each workspace.
-
 import React, { useContext, useId, useRef, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';

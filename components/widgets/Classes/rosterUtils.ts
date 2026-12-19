@@ -1,10 +1,6 @@
 import { Student } from '@/types';
 import { quizPinKeySegment } from '@/utils/quizResponseKey';
 
-/**
- * Splits a list of full names (one per line) into first and last names.
- * Tries to split on the last space found in each line.
- */
 export const splitNames = (
   fullNames: string
 ): { firsts: string[]; lasts: string[] } => {
@@ -17,11 +13,9 @@ export const splitNames = (
     if (trimmed) {
       const lastSpaceIndex = trimmed.lastIndexOf(' ');
       if (lastSpaceIndex > 0) {
-        // Split on last space (common pattern: "First Middle Last")
         newFirsts.push(trimmed.substring(0, lastSpaceIndex));
         newLasts.push(trimmed.substring(lastSpaceIndex + 1));
       } else {
-        // No space found, keep in first name
         newFirsts.push(trimmed);
         newLasts.push('');
       }
@@ -34,9 +28,6 @@ export const splitNames = (
   return { firsts: newFirsts, lasts: newLasts };
 };
 
-/**
- * Merges separate lists of first and last names into a single list of full names.
- */
 export const mergeNames = (firsts: string, lasts: string): string[] => {
   const fList = firsts.split('\n');
   const lList = lasts.split('\n');
@@ -55,18 +46,6 @@ export const mergeNames = (firsts: string, lasts: string): string[] => {
   return merged;
 };
 
-/**
- * Generates a list of Student objects from first and last names,
- * preserving IDs (and `classLinkSourcedId`) from an existing list if possible.
- *
- * Matching is two-phase, not raw array-index lookup: (1) an unchanged name
- * is matched to the existing student with that exact name first, so
- * reordering/inserting lines above it can't reattach its ID to someone else;
- * (2) any names left over (a genuine rename) are paired with any existing
- * students left over, in the order each side appears, so a same-position
- * rename still keeps its ID/pin/ClassLink link — matching the previous
- * position-based behavior for that case only.
- */
 export const generateStudentsList = (
   firsts: string,
   lasts: string,
@@ -136,12 +115,7 @@ export const generateStudentsList = (
   });
 };
 
-/**
- * Finds duplicate PINs in a list of students.
- * Returns a Set of PIN values that appear more than once.
- */
 export const findDuplicatePins = (students: Student[]): Set<string> => {
-  // PINs that differ only by leading zeros share one quiz seat, so they count as duplicates.
   const seen = new Map<string, string[]>();
   for (const s of students) {
     if (s.pin) {
@@ -153,7 +127,6 @@ export const findDuplicatePins = (students: Student[]): Set<string> => {
   for (const pins of seen.values()) {
     if (pins.length > 1) pins.forEach((pin) => dupes.add(pin));
   }
-  // A student's old PIN still names them on past responses, so nobody else may take it.
   for (const s of students) {
     for (const pin of s.formerPins ?? []) {
       const seat = quizPinKeySegment(pin);

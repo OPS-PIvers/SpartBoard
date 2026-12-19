@@ -23,6 +23,7 @@ import {
   studentSessionView,
   pointerView,
   CASELOAD_STUDENT_KEY,
+  SESSION_FIELDS,
 } from './caseload';
 import { schoolYearOf, supportStaffGrantId } from './shared.gen';
 
@@ -72,7 +73,6 @@ const ASSIGNMENTS: Record<string, string> = {
   video_activity_sessions: 'video_activity_assignments',
 };
 
-/** Gives each top-level session fixture the assignment doc the Caseload list starts from. */
 function withAssignments(
   s: Record<string, StubData>
 ): Record<string, StubData> {
@@ -91,22 +91,17 @@ function seed(): Record<string, StubData> {
   return Object.fromEntries([
     grant('s1'),
     grant('s2'),
-    // Not approved, last year, and another staff member: none give access.
     grant('s3', { approval: 'pending' }),
     grant('s4', { schoolYear: '2025-26' }),
     grant('s5', { staffEmail: 'other@orono.k12.mn.us' }),
     [`users/${T}/rosters/${R}`, { name: 'Period 3 Math' }],
     ['quiz_sessions/q-class', session()],
-    // Another of the teacher's classes.
     [
       'quiz_sessions/q-other-class',
       session({ classIds: ['class-9'], rosterIds: ['roster-9'] }),
     ],
-    // Another teacher's session naming the same class.
     ['quiz_sessions/q-other-teacher', session({ teacherUid: 'teacher-2' })],
-    // Last school year.
     ['quiz_sessions/q-old', session({ createdAt: schoolYearStart(NOW) - 1 })],
-    // Individually targeted to s2 only.
     [
       'quiz_sessions/q-one',
       session({ individualTargeting: true, classIds: [], rosterIds: [] }),
@@ -115,7 +110,6 @@ function seed(): Record<string, StubData> {
       `student_assignments/${uid('s2')}/items/q-one`,
       { kind: 'quiz', sessionId: 'q-one', teacherUid: T, classId: C },
     ],
-    // s1 skipped on the whole-class assignment.
     [
       'video_activity_sessions/va-1',
       {
@@ -135,7 +129,6 @@ function seed(): Record<string, StubData> {
         excluded: true,
       },
     ],
-    // Responses: s1 submitted, s3 (not attached) submitted.
     [
       'quiz_sessions/q-class/responses/r1',
       {
@@ -206,10 +199,8 @@ describe('buildCaseload', () => {
 
   it("finds work through this year's assignment docs only", async () => {
     const s = withAssignments(seed());
-    // A quiz session has no createdAt; its assignment's date stands in.
     s['quiz_sessions/q-no-date'] = session({ createdAt: undefined });
     s[`users/${T}/quiz_assignments/q-no-date`] = { createdAt: NOW - 5000 };
-    // A mini-app session is named by its assignment's sessionId.
     s['mini_app_sessions/m-sess'] = {
       teacherUid: T,
       title: 'Fraction game',
@@ -219,7 +210,6 @@ describe('buildCaseload', () => {
       createdAt: NOW - 3000,
       sessionId: 'm-sess',
     };
-    // A session with no assignment doc, and one whose assignment is from last year.
     s['quiz_sessions/q-orphan'] = session();
     s['quiz_sessions/q-stale'] = session({ createdAt: NOW - 1000 });
     s[`users/${T}/quiz_assignments/q-stale`] = {
@@ -293,7 +283,6 @@ describe('buildCaseloadStudent', () => {
     );
     expect(classes).toHaveLength(1);
     const work = new Map(classes[0].work.map((w) => [w.sessionId, w]));
-    // s1 was skipped on va-1 and never given q-one.
     expect([...work.keys()].sort()).toEqual(['q-class', 'q-ended']);
     expect(work.get('q-class')).toMatchObject({
       status: 'done',
@@ -354,7 +343,6 @@ describe('buildCaseloadWork', () => {
       'notStarted'
     );
     expect(JSON.stringify(res)).not.toContain(uid('s3'));
-    // s2 hasn't submitted, so neither the key nor any answers go out yet.
     expect(res.answersShown).toBe(false);
     expect(res.questions).toBeNull();
     expect(res.rows.every((r) => r.response === null)).toBe(true);
@@ -668,5 +656,13 @@ describe('studentSessionView', () => {
     expect(
       pointerView({ classId: 'c1', dueAt: 5, studentUid: 'x', teacherUid: 't' })
     ).toEqual({ classId: 'c1', dueAt: 5 });
+  });
+});
+
+describe('SESSION_FIELDS', () => {
+  it('reads every per-student field the caseload page shows', () => {
+    expect(SESSION_FIELDS).toEqual(
+      expect.arrayContaining(['studentLetIn', 'pausedStudents', 'absentUntil'])
+    );
   });
 });

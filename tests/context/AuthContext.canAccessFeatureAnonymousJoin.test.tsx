@@ -167,8 +167,6 @@ beforeEach(() => {
 
 describe('AuthContext — canAccessFeature("anonymous-join") (Phase 3b gate)', () => {
   it('returns TRUE for non-admin when no permission doc exists (default-public preserves todays behavior)', async () => {
-    // missingDocPublic: true — until an admin creates a restricting doc,
-    // every teacher keeps the no-sign-in join link exactly as before.
     await mountAs({
       email: 'teacher@example.com',
       isAdmin: false,

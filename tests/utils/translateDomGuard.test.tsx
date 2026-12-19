@@ -13,7 +13,6 @@ const panel = (submitting: boolean) => (
   />
 );
 
-// Mimics Chrome Translate: each text node is replaced by <font><font>translated</font></font>.
 const translate = (root: Element) => {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];

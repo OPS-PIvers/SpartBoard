@@ -10,7 +10,6 @@ import { CaseloadPage } from './CaseloadPage';
 
 export const CASELOAD_PATH = '/caseload';
 
-/** `/caseload`, mounted over the board inside the teacher shell like the Gradebook. */
 export const CaseloadRouteHost: React.FC = () => {
   const { canAccessFeature } = useAuth();
   const close = useCallback(() => spaNavigate('/'), []);

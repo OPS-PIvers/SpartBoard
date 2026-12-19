@@ -1,17 +1,3 @@
-// Regression for the remaining PLC-invite + beta-allowlist chokepoints that
-// still trusted the self-reported `request.auth.token.email` claim with no
-// `email_verified` gate (this project also supports email/password sign-in,
-// so email_verified is NOT guaranteed true). Before this fix, an attacker
-// could register an unverified account claiming a real invitee's or a real
-// beta tester's email address and:
-//   - accept a PLC invite addressed to that teacher (isAcceptingPlcInvite),
-//   - read/accept-or-decline that teacher's plc_invitations doc directly,
-//   - read beta-gated admin_backgrounds / custom_widgets docs.
-// Mirrors orgRoleEmailVerification.test.ts's proof shape for the sibling
-// org-role-hierarchy fix.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -42,10 +28,6 @@ const inviteDocId = (plcId: string, emailLower: string) =>
 
 let testEnv: RulesTestEnvironment;
 
-// Same uid space an attacker could occupy: any self-registered account can
-// claim a real invitee/beta-tester's email as its token `email` — only
-// `email_verified` is out of their control (Google Sign-In sets it;
-// email/password does not).
 const asUnverified = (uid: string, email: string) =>
   testEnv
     .authenticatedContext(uid, { email, email_verified: false })
@@ -76,10 +58,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // No `members` map, so isAcceptingPlcInvite's membersUntouchedOrSelfAppended
-    // short-circuits true and the test isolates the email_verified gate rather
-    // than the members-map branch. memberEmails is a uid->email MAP (not an
-    // array) — isAcceptingPlcInvite calls .diff()/.get() on it.
     await setDoc(doc(db, `plcs/${PLC_ID}`), {
       id: PLC_ID,
       name: 'Math PLC',

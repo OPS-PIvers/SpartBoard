@@ -27,7 +27,6 @@ interface EffectShape {
   refSync: boolean;
 }
 
-/** Heuristic: an effect that only calls state setters, or only assigns `.current`, has no external system. */
 export function classifyEffect(fn: ts.Node): EffectShape {
   let setters = 0;
   let otherCalls = 0;
@@ -117,7 +116,6 @@ export interface TestCounts {
   externalTests: number;
 }
 
-/** Ceiling only: whether tests cover the main behavior and whether a harness exists is judge work. */
 export function impliedCodeHealthLevel(
   s: CodeHealthScan,
   t: TestCounts

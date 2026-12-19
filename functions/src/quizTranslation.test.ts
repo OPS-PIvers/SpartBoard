@@ -1,7 +1,3 @@
-// Unit tests for quiz translation (docs/plans/QUIZ_TRANSLATION.md §5, §11 PR2).
-// Firestore is a tiny in-memory fake; Gemini is an injected stub, so only the
-// plan's decisions — alignment, quota, D17, D29 — are under test.
-
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import * as admin from './firebaseAdmin';
 
@@ -1039,10 +1035,6 @@ describe('assertQuizTranslationFeature', () => {
 });
 
 describe('translateQuizV1 / translateResponseV1 — caller identity verification', () => {
-  // SECURITY: email/password sign-in lets a caller self-report ANY email — request.auth.token.email
-  // alone can't prove ownership of that address. assertQuizTranslationFeature() authorizes off this
-  // email (admins/{email} lookup, betaUsers allowlist), so an unverified claim of a real admin's or
-  // beta user's address must be rejected before that check ever runs.
   it('translateQuizV1 rejects a self-reported email that is not verified', async () => {
     await expect(
       translateQuizV1Handler({
@@ -1372,7 +1364,6 @@ describe('FIB blank tokens', () => {
       'La capital de Francia es ____ y está en el ______.'
     );
     expect(result.questions.q5.answer).toBe('París');
-    // The model sees tokens, never raw underscore runs.
     expect(vi.mocked(generate).mock.calls[0][0].prompt).toContain('[[1]]');
   });
 });

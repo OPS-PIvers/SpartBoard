@@ -1,24 +1,3 @@
-/**
- * Tests for the student-identity callables in `studentIdentity.ts`.
- *
- * These are the PII-free auth paths for the ClassLink-via-Google SSO flow and
- * the PIN→SSO unification. They mint Firebase custom tokens, gate on
- * organization/domain membership, and bridge PIN joins onto the same HMAC
- * pseudonym uid an SSO login would produce — so the adversarial cases here pin
- * the security-critical invariants:
- *   - a custom token is minted ONLY after the domain gate (or a seeded test
- *     class / roster pin_index) authorizes the caller,
- *   - the exact custom-token claim shape (`studentRole`, `orgId`, `classIds`)
- *     stays in lockstep across studentLoginV1 / pinLoginV1,
- *   - student-role callers can never reach the teacher-only index rebuild,
- *   - malformed / unauthorized inputs fail closed with the documented code.
- *
- * The Admin SDK is replaced wholesale by a path-addressed Firestore mock
- * (`docStore`), `google-auth-library` and `axios` are stubbed so no network is
- * touched, and `./classlinkShared` (real HMAC pseudonym math) is left unmocked
- * so the uid/pseudonym assertions exercise the production derivation.
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any,
    @typescript-eslint/no-unsafe-assignment,
    @typescript-eslint/no-unsafe-member-access,
@@ -32,9 +11,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as CryptoJS from 'crypto-js';
 
-// ── Hoisted mutable mock state ───────────────────────────────────────────────
-// `vi.hoisted` guarantees this bag exists before the hoisted `vi.mock`
-// factories below reference it, sidestepping TDZ pitfalls.
 const h = vi.hoisted(() => ({
   secretValues: {
     classlinkClientId: 'cl-id',
@@ -60,13 +36,11 @@ const h = vi.hoisted(() => ({
   authDown: false,
   getUsersCalls: [] as string[][],
   batchOps: [] as Array<{ type: 'set' | 'delete'; path: string; data?: any }>,
-  // 'ok' | 'throw' | 'no-payload'
   verify: {
     behavior: 'ok',
     payload: {},
   },
   axiosGet: null as null | ((url: string, cfg?: unknown) => Promise<any>),
-  // seedTeacher owners ClassLink knows; taught defaults to the classes of their own rosters.
   clTeachers: new Map<string, { uid: string; taught?: string[] }>(),
 }));
 
@@ -94,7 +68,6 @@ vi.mock('firebase-functions/v2/https', () => {
     }
   }
   return {
-    // Return the bare handler so tests invoke it directly.
     onCall: (_options: unknown, handler: unknown) => handler,
     HttpsError,
   };
@@ -112,7 +85,6 @@ vi.mock('google-auth-library', () => ({
   },
 }));
 
-// Answers ClassLink's staff lookups for seedTeacher owners; null for anything else.
 function seededTeacherReply(url: string, cfg?: unknown): unknown {
   const filter = (cfg as { params?: { filter?: string } })?.params?.filter;
   const byEmail = /^email='(.+)'$/.exec(filter ?? '');
@@ -168,7 +140,6 @@ vi.mock('./firebaseAdmin', () => {
     return false;
   };
 
-  // Direct children of a collection path (docs one segment deeper).
   function childrenOf(collPath: string): Array<{ path: string; data: any }> {
     const out: Array<{ path: string; data: any }> = [];
     const prefix = collPath + '/';
@@ -180,7 +151,6 @@ vi.mock('./firebaseAdmin', () => {
     return out;
   }
 
-  // Firestore orders documents by path, one segment at a time.
   const comparePaths = (a: string, b: string) => {
     const sa = seg(a);
     const sb = seg(b);
@@ -190,7 +160,6 @@ vi.mock('./firebaseAdmin', () => {
     return sa.length - sb.length;
   };
 
-  // Every doc living in any collection named `name` (collectionGroup), in path order.
   function groupDocs(name: string): Array<{ path: string; data: any }> {
     const out: Array<{ path: string; data: any }> = [];
     for (const [p, data] of h.docStore) {
@@ -298,7 +267,6 @@ vi.mock('./firebaseAdmin', () => {
     };
   }
 
-  // Resolves arrayUnion/arrayRemove sentinels against the doc being merged into.
   type Doc = Record<string, unknown>;
   type ArrOp = { __arr: 'union' | 'remove'; vals: unknown[] };
   const applyMerge = (cur: Doc | undefined, data: Doc): Doc => {
@@ -409,8 +377,6 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
-// Imported AFTER the mocks so the module picks them up. classlinkShared stays
-// real so the pseudonym math below is the production derivation.
 import {
   studentLoginV1,
   getAssignmentPseudonymV1,
@@ -432,7 +398,6 @@ import { computeStudentUid, DEFAULT_CLASSLINK_ORG_ID } from './classlinkShared';
 import * as admin from './firebaseAdmin';
 import { __resetAiCallerGateCache } from './aiCallerGate';
 
-// The onCall mock returns the raw handler, so each callable is invokable.
 const callStudentLogin = studentLoginV1 as unknown as (req: {
   data: unknown;
 }) => Promise<{ customToken: string; orgId: string; classCount: number }>;
@@ -477,7 +442,6 @@ const ANON_AUTH = {
   uid: 'anon-caller',
   token: { firebase: { sign_in_provider: 'anonymous' } },
 };
-// Both join flows sign in anonymously before bridging, so default to that.
 const callPinLogin = (req: { auth?: unknown; data: unknown }) =>
   rawPinLogin('auth' in req ? req : { ...req, auth: ANON_AUTH });
 
@@ -489,7 +453,6 @@ function assignmentPseudonym(uid: string, assignmentId: string): string {
   );
 }
 
-/** Assert a callable rejects with an HttpsError carrying `code`. */
 async function expectCode(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
 }
@@ -523,7 +486,6 @@ beforeEach(() => {
   h.clTeachers.clear();
 });
 
-/** Seed a roster owner who is verified district staff in `org-orono` and a ClassLink teacher. */
 function seedTeacher(uid: string, displayName?: string, taught?: string[]) {
   const email = `${uid}@orono.k12.mn.us`;
   h.clTeachers.set(email, { uid, taught });
@@ -535,7 +497,6 @@ function seedTeacher(uid: string, displayName?: string, taught?: string[]) {
   });
 }
 
-/** Seed a verified domain doc so the org gate resolves to `orgId`. */
 function seedDomain(orgId: string, domain: string) {
   h.docStore.set(`organizations/${orgId}/domains/d`, {
     domain,
@@ -543,7 +504,6 @@ function seedDomain(orgId: string, domain: string) {
   });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe('studentLoginV1', () => {
   it('rejects a missing idToken with invalid-argument', async () => {
     await expectCode(callStudentLogin({ data: {} }), 'invalid-argument');
@@ -579,7 +539,6 @@ describe('studentLoginV1', () => {
   });
 
   it('rejects an unregistered domain with permission-denied', async () => {
-    // No domain doc seeded → resolveOrgIdForDomain returns null.
     await expectCode(
       callStudentLogin({ data: { idToken: 'x' } }),
       'permission-denied'
@@ -592,7 +551,6 @@ describe('studentLoginV1', () => {
     h.docStore.set('organizations/org-orono/testClasses/tc1', {
       memberEmails: ['kid@orono.k12.mn.us'],
     });
-    // axiosGet stays null: if OneRoster were called it would throw.
     const res = await callStudentLogin({ data: { idToken: 'x' } });
 
     expect(res.orgId).toBe('org-orono');
@@ -689,7 +647,6 @@ describe('studentLoginV1', () => {
     seedDomain('org-orono', '@orono.k12.mn.us');
     const sections = Array.from({ length: 30 }, (_, i) => `S${i}`);
     seedTeacher('t');
-    // Only the last 20 have rosters; the first 10 would have filled the old cap.
     for (const id of sections.slice(10)) {
       h.docStore.set(`users/t/rosters/${id}`, { classlinkClassId: id });
     }
@@ -756,7 +713,6 @@ describe('studentLoginV1', () => {
       h.docStore.set('users/real/rosters/r1', { classlinkClassId: 'ENG' });
       h.docStore.set('users/flaky/rosters/r2', { classlinkClassId: 'BIO' });
       seedTeacher('real');
-      // 'flaky' is staff whose ClassLink lookup can fail.
       h.authUsers.set('flaky', {
         email: 'flaky@orono.k12.mn.us',
         emailVerified: true,
@@ -847,7 +803,6 @@ describe('studentLoginV1', () => {
       await callStudentLogin({ data: { idToken: 'x' } });
       expect(claim()).toEqual(['ENG']);
 
-      // The teacher imports BIO mid-day; the directory picks it up.
       h.docStore.set('users/flaky/rosters/r2', { classlinkClassId: 'BIO' });
       const res = await callDirectory({
         auth: {
@@ -933,7 +888,6 @@ describe('studentLoginV1', () => {
   });
 
   it('prefers the hd claim domain over the email suffix for the org gate', async () => {
-    // Only the hd-derived domain is registered; the email suffix is not.
     seedDomain('org-hd', '@hddomain.org');
     h.verify.payload = {
       email: 'kid@orono.k12.mn.us',
@@ -966,7 +920,6 @@ describe('studentLoginV1', () => {
       email: "ki'd@orono.k12.mn.us",
       email_verified: true,
     };
-    // The unsafe-email guard fires before any axios call.
     await expectCode(callStudentLogin({ data: { idToken: 'x' } }), 'not-found');
   });
 
@@ -1039,7 +992,6 @@ describe('studentLoginV1', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe('getAssignmentPseudonymV1', () => {
   const auth = { uid: 'student-uid-1', token: { studentRole: true } };
 
@@ -1082,18 +1034,15 @@ describe('getAssignmentPseudonymV1', () => {
   it('returns the deterministic HMAC pseudonym for (uid, assignmentId)', async () => {
     const res = await callGetPseudonym({ auth, data: { assignmentId: 'a1' } });
     expect(res.pseudonym).toBe(assignmentPseudonym('student-uid-1', 'a1'));
-    // Stable within the same tuple.
     expect(
       (await callGetPseudonym({ auth, data: { assignmentId: 'a1' } })).pseudonym
     ).toBe(res.pseudonym);
-    // Unlinkable across assignments.
     expect(
       (await callGetPseudonym({ auth, data: { assignmentId: 'a2' } })).pseudonym
     ).not.toBe(res.pseudonym);
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe('getStudentClassDirectoryV1', () => {
   const studentAuth = (classIds: unknown, orgId = 'org-orono') => ({
     uid: 'stu',
@@ -1245,7 +1194,6 @@ describe('getStudentClassDirectoryV1', () => {
       expect(await names()).toEqual([]);
     });
 
-    // ClassLink stub: any user lookup is a teacher who teaches `taught`.
     const stubClassLink = (taught: string[], calls: string[] = []) => {
       h.axiosGet = async (url: string) => {
         calls.push(url);
@@ -1276,7 +1224,6 @@ describe('getStudentClassDirectoryV1', () => {
         emailVerified: true,
       });
       stubClassLink(['CL4', 'CL4B']);
-      // Orono's real district id keeps today's owner check.
       const res = await callDirectory({
         auth: studentAuth(['CL4', 'CL4B'], 'orono'),
       });
@@ -1306,7 +1253,6 @@ describe('getStudentClassDirectoryV1', () => {
         emailVerified: true,
       });
       stubClassLink(['CL4', 'CL4B']);
-      // Without its own ClassLink a district shares Orono's section ids and keeps today's check.
       const shared = await callDirectory({
         auth: studentAuth(['CL4', 'CL4B']),
       });
@@ -1322,7 +1268,6 @@ describe('getStudentClassDirectoryV1', () => {
         'organizations/org-other/classlink_integration/config',
         {}
       );
-      // 'org-orono' stands in for a second district with its own ClassLink: only its own teacher counts.
       const res = await callDirectory({ auth: studentAuth(['CL4', 'CL4B']) });
       expect(res.classes.map((c) => c.name)).toEqual(['Class of inactive']);
       const otherRes = await callDirectory({
@@ -1384,7 +1329,6 @@ describe('getStudentClassDirectoryV1', () => {
       stubClassLink(['CL4'], calls);
       await names();
       await names();
-      // One users lookup and one classes lookup per owner, cached across calls.
       expect(calls).toHaveLength(4);
     });
 
@@ -1785,7 +1729,6 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       classIds: ['A'],
     });
     const newer = { orgId: 'org-other', sectionIds: ['Z'], classIds: ['Z'] };
-    // A sign-in in another org lands while the token is minted.
     h.onMint = () => h.docStore.set('student_sections/stu', newer);
     const res = await callDirectory({ auth: studentAuth(['A']) });
     expect(res.classIds).toEqual(['A', 'B']);
@@ -1880,7 +1823,6 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe('commitRosterPinIndexV1', () => {
   const teacherAuth = {
     uid: 'teacher1',
@@ -2301,7 +2243,6 @@ describe('commitRosterPinIndexV1', () => {
       classlinkClassId: 'CL1',
       classlinkOrgId: 'org-orono',
     });
-    // A stale pre-existing entry that must be pruned (not in the new desired set).
     h.docStore.set('users/teacher1/rosters/r1/pin_index/stale__key', {
       pseudonym: 'old',
     });
@@ -2317,7 +2258,6 @@ describe('commitRosterPinIndexV1', () => {
     expect(res.wrote).toBe(1);
     expect(res.deleted).toBe(1);
     expect(res.skippedMalformed).toBe(0);
-    // Stale doc removed, desired doc written with the SSO-matching pseudonym.
     expect(
       h.docStore.has('users/teacher1/rosters/r1/pin_index/stale__key')
     ).toBe(false);
@@ -2369,7 +2309,6 @@ describe('commitRosterPinIndexV1', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe('pinLoginV1', () => {
   it('rejects an unauthenticated caller', async () => {
     await expectCode(
@@ -2405,12 +2344,10 @@ describe('pinLoginV1', () => {
           reason: 'no-index-entry',
         });
       }
-      // Even a correct PIN now falls back to the plain PIN join.
       expect(await login('100001')).toEqual({
         matched: false,
         reason: 'rate-limited',
       });
-      // Another caller is unaffected.
       expect(await login('100001', 'other-anon')).toMatchObject({
         matched: true,
       });
@@ -2431,7 +2368,6 @@ describe('pinLoginV1', () => {
       seedSession();
       const key = 'pin_login_attempts/vs1__anon-caller';
       for (const pin of ['100001', '100002', '100003']) await login(pin);
-      // Simulate a parallel call that read the counter before the others landed.
       const full = h.docStore.get(key);
       h.docStore.set(key, { ...full, indexKeys: ['1__100001', '1__100002'] });
       const realSet = h.docStore.set.bind(h.docStore);
@@ -2463,16 +2399,13 @@ describe('pinLoginV1', () => {
           reason: 'no-index-entry',
         });
       }
-      // A caller that already missed is stopped, even with a correct PIN.
       expect(await login('100001', 'fresh-0')).toEqual({
         matched: false,
         reason: 'rate-limited',
       });
-      // A student on a fresh device still joins with a correct PIN.
       expect(await login('100001', 'fresh-next')).toMatchObject({
         matched: true,
       });
-      // A fresh caller's wrong guess spends its one try.
       expect(await login('900099', 'guesser')).toEqual({
         matched: false,
         reason: 'no-index-entry',
@@ -2513,7 +2446,6 @@ describe('pinLoginV1', () => {
         if (res.matched) resolved.add(`fresh-${i}`);
       }
       expect(resolved.size).toBe(PIN_LOGIN_MAX_CALLERS_PER_STUDENT);
-      // A uid already bound to the student can still rejoin.
       expect(await login('100001', 'fresh-0')).toMatchObject({ matched: true });
     });
 
@@ -2579,7 +2511,6 @@ describe('pinLoginV1', () => {
         windowStart: Date.now(),
         failures: PIN_LOGIN_SESSION_MAX_FAILURES,
       });
-      // Simulate a pre-check that read the counter before a parallel burst landed.
       const full = h.docStore.get(key);
       const realGet = h.docStore.get.bind(h.docStore);
       let stale = true;
@@ -2624,7 +2555,6 @@ describe('pinLoginV1', () => {
       for (let i = 0; i < PIN_LOGIN_SESSION_MAX_FAILURES + 5; i++) {
         await login('9000' + String(i).padStart(2, '0'), `fresh-${i}`);
       }
-      // A refused retry is not a probe.
       await login('900098', 'fresh-0');
       expect(h.docStore.get('pin_login_attempts/session__vs1')).toMatchObject({
         failures: PIN_LOGIN_SESSION_MAX_FAILURES + 5,
@@ -2668,7 +2598,6 @@ describe('pinLoginV1', () => {
         matched: false,
         reason: 'rate-limited',
       });
-      // A different caller that already missed is still stopped.
       h.docStore.set('pin_login_attempts/vs1__someone-else', {
         windowStart: Date.now(),
         failures: 1,
@@ -2818,9 +2747,6 @@ describe('pinLoginV1', () => {
   });
 
   it('finds a joinable quiz session even behind 5 non-joinable same-code sessions', async () => {
-    // quiz_sessions is never pruned, so a reused code can accumulate past
-    // sessions. Seed 5 non-joinable ones ahead of the live one to prove the
-    // lookup filters by status in the query instead of sampling a capped page.
     for (let i = 0; i < 5; i++) {
       h.docStore.set(`quiz_sessions/old${i}`, {
         code: 'DUP001',
@@ -2902,7 +2828,6 @@ describe('pinLoginV1', () => {
       pinSessionId: 'qs-b',
     });
 
-    // A session the code does not resolve to gets no token rather than another session's.
     h.lastCustomToken = null;
     expect(
       await callPinLogin({
@@ -3081,7 +3006,6 @@ describe('pinLoginV1', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe('getPseudonymsForAssignmentV1', () => {
   const TEACHER = {
     uid: 'teacher1',
@@ -3089,8 +3013,6 @@ describe('getPseudonymsForAssignmentV1', () => {
   };
   const ASSIGNMENT = 'asn-1';
 
-  // OneRoster stub: the teacher teaches CL1 only (SID-A, SID-B); CL9 is a class
-  // they do NOT teach and enrolls SID-FOREIGN.
   function seedOneRoster() {
     h.axiosGet = async (url: string) => {
       if (url.endsWith('/users'))
@@ -3155,6 +3077,81 @@ describe('getPseudonymsForAssignmentV1', () => {
     expect(res.skipped).toBeUndefined();
   });
 
+  it('strips the district prefix of the verified org before asking ClassLink', async () => {
+    seedOneRoster();
+    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    const raw = await callPseudonymsForAssignment({
+      auth: TEACHER,
+      data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'lakeview' },
+    });
+    const qualified = await callPseudonymsForAssignment({
+      auth: TEACHER,
+      data: {
+        assignmentId: ASSIGNMENT,
+        classId: 'lakeview:CL1',
+        orgId: 'lakeview',
+      },
+    });
+    expect(Object.keys(qualified.pseudonyms).sort()).toEqual([
+      'SID-A',
+      'SID-B',
+    ]);
+    expect(qualified.pseudonyms).toEqual(raw.pseudonyms);
+  });
+
+  it('passes an Orono id through unchanged with the orono org', async () => {
+    seedOneRoster();
+    h.docStore.set('organizations/orono/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    const res = await callPseudonymsForAssignment({
+      auth: TEACHER,
+      data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'orono' },
+    });
+    expect(Object.keys(res.pseudonyms).sort()).toEqual(['SID-A', 'SID-B']);
+  });
+
+  it('fails closed on a qualified id with no org to strip it', async () => {
+    seedOneRoster();
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: { assignmentId: ASSIGNMENT, classId: 'lakeview:CL1' },
+      }),
+      'permission-denied'
+    );
+  });
+
+  it('refuses another district prefix sent by a lakeview member', async () => {
+    seedOneRoster();
+    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: {
+          assignmentId: ASSIGNMENT,
+          classId: 'other:CL1',
+          orgId: 'lakeview',
+        },
+      }),
+      'permission-denied'
+    );
+  });
+
+  it('rejects an orgId with a colon', async () => {
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'a:b' },
+      }),
+      'invalid-argument'
+    );
+  });
+
   it('names a student who has left the class apart from the class list, and remembers who is in it now', async () => {
     seedOneRoster();
     const base = h.axiosGet!;
@@ -3186,7 +3183,6 @@ describe('getPseudonymsForAssignmentV1', () => {
         'SID-TCH': recent,
       },
     });
-    // Another teacher's record of the same class is never used.
     h.docStore.set('classlink_class_members/other__CL1', {
       members: { 'SID-OTHER': recent },
     });
@@ -3237,8 +3233,6 @@ describe('getPseudonymsForAssignmentV1', () => {
 
   it('never resolves a ref outside the classes the caller teaches', async () => {
     seedOneRoster();
-    // CL9 forged onto the teacher's own (client-writable) roster doc;
-    // ClassLink re-verification still refuses it.
     h.docStore.set('users/teacher1/rosters/r1', { classlinkClassId: 'CL1' });
     h.docStore.set('users/teacher1/rosters/r2', { classlinkClassId: 'CL9' });
 
@@ -3383,18 +3377,6 @@ describe('getPseudonymsForAssignmentV1', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// getPseudonymsForAssignmentV1 — caller identity verification
-// ---------------------------------------------------------------------------
-//
-// SECURITY: an email/password account can self-report ANY email address at
-// sign-up — the ID token still carries that email with `email_verified:
-// false`. `teacherEmail` (from `request.auth.token.email`) drives the
-// ClassLink "teaches this class" re-verification (`filter='email=...'`
-// against OneRoster) below — an authorization decision. Trusting it
-// unverified would let an attacker claim a real teacher's ClassLink identity
-// and pull that teacher's roster pseudonyms (real student names). Same rail
-// as setAssignmentTargetsV1 / organizationUserActivity.ts / isAdmin().
 describe('getPseudonymsForAssignmentV1 — caller identity verification', () => {
   const EMAIL = 'teacher@orono.k12.mn.us';
   const ASSIGNMENT = 'asn-1';
@@ -3410,7 +3392,6 @@ describe('getPseudonymsForAssignmentV1 — caller identity verification', () => 
       }),
       'permission-denied'
     );
-    // The spoofed caller must never reach ClassLink re-verification.
     expect(h.axiosGet).toBeNull();
   });
 

@@ -1,11 +1,3 @@
-/**
- * SubSharesPanel — what the teacher currently has out with a substitute, and
- * the four things they do with it: copy the link, push the current boards,
- * add a week, or end it now (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.7).
- *
- * Renders nothing when nothing is shared, so it stays out of the way.
- */
-
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';

@@ -1,9 +1,3 @@
-/**
- * The review table a teacher sees before a read test document becomes a quiz
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D10). Nothing here is cosmetic: what it
- * emits is exactly what gets created.
- */
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -43,7 +37,6 @@ function picture(id: string): ExtractedImage {
   };
 }
 
-/** Renders and hands back the latest emitted quiz. */
 function setup(data: QuizData, images: ExtractedImage[] = []) {
   const onChange = vi.fn();
   const utils = render(
@@ -96,7 +89,6 @@ describe('QuizDocumentReview', () => {
       target: { value: 'What colour is the sea?' },
     });
     expect(latest().questions[0].text).toBe('What colour is the sea?');
-    // The textarea has to show the edit, or the teacher cannot keep typing.
     expect(
       screen.getByLabelText<HTMLTextAreaElement>('Question 1 text').value
     ).toBe('What colour is the sea?');
@@ -133,7 +125,6 @@ describe('QuizDocumentReview', () => {
 
     fireEvent.click(screen.getByLabelText('Question 1, answer: Red'));
 
-    // Re-deriving the list answer-first would shuffle it under the cursor.
     expect(order()).toEqual(before);
   });
 
@@ -185,12 +176,6 @@ describe('QuizDocumentReview', () => {
   });
 });
 
-/**
- * Which questions use which picture (D14). The reader proposes the links and
- * is often wrong at the edges of a page, so a teacher who cannot move a
- * diagram off the wrong question would have to fix it in the editor later —
- * after it has already been uploaded.
- */
 describe('QuizDocumentReview pictures', () => {
   it('says nothing about pictures when the document had none', () => {
     setup(quiz([question()]));
@@ -239,7 +224,6 @@ describe('QuizDocumentReview pictures', () => {
       target: { value: 'img-1' },
     });
 
-    // The same reader id on both: `attachDocumentImages` uploads it once.
     expect(latest().questions[0].stimulusIds).toEqual(['img-1']);
     expect(latest().questions[1].stimulusIds).toEqual(['img-1']);
   });
@@ -252,7 +236,6 @@ describe('QuizDocumentReview pictures', () => {
       ]),
       [picture('img-1')]
     );
-    // Told by name, not by a colour a teacher has to decode.
     expect(screen.getAllByText('Also on 2').length).toBe(1);
     expect(screen.getAllByText('Also on 1').length).toBe(1);
   });
@@ -269,8 +252,6 @@ describe('QuizDocumentReview pictures', () => {
   });
 
   it('ignores a stimulus id the document did not carry', () => {
-    // A quiz can reach this table with ids from elsewhere; there is no
-    // thumbnail for those, and showing a broken image would be worse.
     setup(quiz([question({ stimulusIds: ['not-from-this-read'] })]), [
       picture('img-1'),
     ]);

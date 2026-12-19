@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-/** Canvas zoom relative to the fitted frame, and pan in screen px. */
 export interface CanvasView {
   zoom: number;
   x: number;
@@ -13,7 +12,6 @@ export const FIT_VIEW: CanvasView = { zoom: 1, x: 0, y: 0 };
 
 const clampZoom = (z: number) => Math.min(Math.max(z, MIN_ZOOM), MAX_ZOOM);
 
-/** Zooms to `zoom` keeping the viewport-local point `at` fixed on screen. */
 export function zoomAround(
   view: CanvasView,
   zoom: number,
@@ -29,11 +27,9 @@ export function zoomAround(
   };
 }
 
-/** CSS transform for the zoomed content inside the viewport. */
 export const viewTransform = (v: CanvasView): string =>
   `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`;
 
-/** Wheel delta to a zoom factor; trackpad pinch arrives as ctrl+wheel. */
 export const wheelZoomFactor = (deltaY: number): number =>
   Math.exp(-deltaY * 0.002);
 
@@ -47,13 +43,11 @@ const midpoint = (a: Pt, b: Pt): Pt => ({
   y: (a.y + b.y) / 2,
 });
 
-/** Finger-spread ratio since the pinch began. */
 export const pinchRatio = (a0: Pt, b0: Pt, a1: Pt, b1: Pt): number => {
   const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y);
   return d0 > 0 ? Math.hypot(a1.x - b1.x, a1.y - b1.y) / d0 : 1;
 };
 
-/** Pinch and two-finger pan: the content under the start midpoint stays under the fingers. */
 export function pinchView(
   start: CanvasView,
   a0: Pt,
@@ -71,7 +65,6 @@ export function pinchView(
   };
 }
 
-/** A pinch that closed down to 100% snaps back to the fitted view. */
 export const settlePinch = (view: CanvasView, ratio: number): CanvasView =>
   view.zoom <= MIN_ZOOM && ratio < 1 ? FIT_VIEW : view;
 
@@ -84,7 +77,6 @@ interface Pinch {
   ratio: number;
 }
 
-/** Ctrl/⌘+wheel zoom around the pointer, Space+drag or middle-drag pan, and touch pinch and two-finger pan. */
 export function useCanvasViewport(resetKey: string) {
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const [view, setView] = useState<CanvasView>(FIT_VIEW);
@@ -95,7 +87,6 @@ export function useCanvasViewport(resetKey: string) {
   );
   const touchesRef = useRef(new Map<number, Pt>());
   const pinchRef = useRef<Pinch | null>(null);
-  // Fingers left down after a pinch stay the pinch's until lifted.
   const spentRef = useRef(new Set<number>());
   const [prevKey, setPrevKey] = useState(resetKey);
   if (prevKey !== resetKey) {
@@ -112,7 +103,6 @@ export function useCanvasViewport(resetKey: string) {
       const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
       setView((v) => zoomAround(v, v.zoom * wheelZoomFactor(e.deltaY), at));
     };
-    // Non-passive so the browser's page zoom never fires.
     rootEl.addEventListener('wheel', onWheel, { passive: false });
     return () => rootEl.removeEventListener('wheel', onWheel);
   }, [rootEl]);
@@ -135,7 +125,6 @@ export function useCanvasViewport(resetKey: string) {
     (e: React.PointerEvent<HTMLElement>) => {
       if (e.pointerType === 'touch') {
         const touches = touchesRef.current;
-        // A primary touch starts a fresh sequence, so fingers lifted off-canvas are forgotten.
         if (e.isPrimary !== false) {
           touches.clear();
           spentRef.current.clear();
@@ -146,7 +135,6 @@ export function useCanvasViewport(resetKey: string) {
           x: e.clientX - rect.left,
           y: e.clientY - rect.top,
         });
-        // The second finger reaches the edit layer as non-primary, which cancels its gesture.
         if (touches.size === 2 && !pinchRef.current && !panRef.current) {
           const [[a, a0], [b, b0]] = [...touches];
           pinchRef.current = { a, b, a0, b0, view, ratio: 1 };
@@ -229,7 +217,6 @@ export function useCanvasViewport(resetKey: string) {
     [rootEl]
   );
   const fit = useCallback(() => setView(FIT_VIEW), []);
-  /** True pixel size, given the frame's fitted scale `k`. */
   const actualSize = useCallback(
     (k: number) => setView((v) => zoomAround(v, k > 0 ? 1 / k : 1, centre())),
     [centre]

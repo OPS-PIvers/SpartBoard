@@ -9,9 +9,6 @@ import {
   type StoredLaunch,
 } from './stores';
 
-// Minimal in-memory Firestore stand-in: supports collection().doc().get/set/delete
-// and runTransaction with tx.get/tx.delete. Enough to exercise the single-use +
-// expiry contract without the emulator.
 function makeFakeDb() {
   const store = new Map<string, Record<string, unknown>>();
   function ref(path: string) {
@@ -82,7 +79,6 @@ describe('OIDC state store', () => {
     const { db } = makeFakeDb();
     await putOidcState(db, 'state-1', 'nonce-1');
     expect(await consumeOidcState(db, 'state-1')).toBe('nonce-1');
-    // second consume returns null (deleted on first use)
     expect(await consumeOidcState(db, 'state-1')).toBeNull();
   });
 
@@ -111,7 +107,6 @@ describe('launch-code store', () => {
     expect(code).toMatch(/^[A-Za-z0-9_-]+$/);
 
     const got = await consumeLaunchCode(db, code);
-    // returned launch is stripped of bookkeeping fields (expiresAt*/createdAt)
     expect(got).toEqual(launch);
 
     expect(await consumeLaunchCode(db, code)).toBeNull();
@@ -140,19 +135,12 @@ describe('launch-code store', () => {
   });
 
   it('returns null (not undefined) for contextId/contextTitle/resourceLinkId when absent in stored doc', async () => {
-    // Regression: consumeLaunchCode applied `?? null` to ags/nrps/deepLinking/custom/email/name
-    // but NOT to contextId, contextTitle, or resourceLinkId. A doc stored without those fields
-    // (e.g. written by an older code version) returns `undefined` for them, violating the
-    // `StoredLaunch` type contract (`string | null`). Consumers that check `=== null` instead
-    // of `== null` or truthiness would silently mishandle an absent context id as "present"
-    // because `undefined !== null`.
     const { db, store } = makeFakeDb();
     store.set('lti_launch_codes/old-code', {
       role: 'student',
       messageType: 'LtiResourceLinkRequest',
       sub: 'user-1',
       deploymentId: 'dep-1',
-      // contextId, contextTitle, resourceLinkId intentionally absent (old doc)
       ags: null,
       nrps: null,
       deepLinking: null,
@@ -175,7 +163,6 @@ describe('launch-code store', () => {
       expiresAtMs: Date.now() - 1000,
     });
     expect(await consumeLaunchCode(db, 'expired-code')).toBeNull();
-    // Doc must be deleted even when expired (single-use contract).
     expect(store.has('lti_launch_codes/expired-code')).toBe(false);
   });
 });

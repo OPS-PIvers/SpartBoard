@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect, type Locator } from '@playwright/test';
 
-// A looping fake mic: quiet, a 0.6 s voiced word, then quiet long enough for the take to end itself.
 const fakeWordWav = (): string => {
   const rate = 16000;
   const parts: Array<[number, boolean]> = [
@@ -42,7 +41,6 @@ const fakeWordWav = (): string => {
   return path;
 };
 
-// The stamp is built the way a locked Study assignment saves it; the recognizer is scripted to say each word exactly.
 test.use({
   permissions: ['microphone'],
   launchOptions: {
@@ -54,7 +52,6 @@ test.use({
   },
 });
 
-// Speak listens on the next card and moves past a pass by itself, so a button seen a moment ago may already be gone.
 const clickIfStillThere = (button: Locator) =>
   button.click({ timeout: 2000 }).catch(() => undefined);
 
@@ -76,7 +73,6 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
 
   await page.goto('/flashcards-speak-dev');
   await expect(page.getByRole('button', { name: 'Speak' })).toBeVisible();
-  // §7: the player's first render loads neither Speak mode nor the speech model.
   expect(
     scripts.some((url) => /SpeakMode|onnxruntime|recognizer\.worker/i.test(url))
   ).toBe(false);
@@ -85,7 +81,6 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
   await expect
     .poll(() => scripts.some((url) => /SpeakMode/.test(url)))
     .toBe(true);
-  // The teacher locked Speak, so the student can't change attempts.
   await expect(page.getByText('Attempt 1 of 2')).toHaveCount(0);
   await expect(page.getByRole('img', { name: 'Attempt 1 of 2' })).toBeVisible();
 
@@ -94,7 +89,6 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
   });
   const mastered = page.getByText('2/2 said well');
   const nextRound = page.getByRole('button', { name: /next round/i });
-  // Enabled only: while the mic opens the button still reads Start speaking, and a click then would stop the auto take.
   const record = page.getByRole('button', {
     name: 'Start speaking',
     disabled: false,
@@ -102,7 +96,6 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
   const listening = page.getByText('Listening…');
   const continueButton = page.getByRole('button', { name: 'Continue' });
   for (let step = 0; step < 40; step++) {
-    // Wait for whichever comes next instead of sampling a frame that may not have rendered yet.
     await mastered
       .or(nextRound)
       .or(listening)
@@ -112,7 +105,6 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
       .waitFor();
     if (await mastered.isVisible()) break;
     if (await listening.isVisible()) {
-      // No Stop click: under the 8 s limit, only the auto-stop can have ended the take.
       await expect(listening).toBeHidden({ timeout: 7000 });
     } else if (await nextRound.isVisible()) await clickIfStillThere(nextRound);
     else if (await continueButton.isVisible())
@@ -120,7 +112,6 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
     else await clickIfStillThere(record);
   }
   await expect(page.getByText('2/2 said well')).toBeVisible();
-  // §7: scoring and stress measuring on the main thread never block it for 200 ms; the fake skips the Worker's decode.
   const longest = await page.evaluate(() =>
     Math.max(0, ...(window as unknown as { __longTasks: number[] }).__longTasks)
   );

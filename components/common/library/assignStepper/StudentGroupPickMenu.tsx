@@ -1,4 +1,3 @@
-// Shared "Select students" menu for assign steps that group students: Modifications and quiz passwords.
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, User, Users } from 'lucide-react';
@@ -24,18 +23,14 @@ export interface StudentGroupPickAnchors {
   done: TourAnchorAttrs;
 }
 
-/** A "Select students" menu over the picked classes: saved class groups, then students by class. */
 export const StudentGroupPickMenu: React.FC<{
   rows: ClassStudentRow[];
   classGroups: ModificationClassGroup[];
   picked: string[];
   onChange: (keys: string[]) => void;
   anchors: StudentGroupPickAnchors;
-  /** Shows each student's standing accommodations beside their name. */
   showStanding?: boolean;
-  /** Names the picked students on the button, in place of "N students". */
   pickedLabel?: (keys: string[]) => string;
-  /** Classes for the button's wrapper, to set its width. */
   className?: string;
 }> = ({
   rows,
@@ -60,7 +55,6 @@ export const StudentGroupPickMenu: React.FC<{
   const byClass = new Map<string, ClassStudentRow[]>();
   for (const row of shown)
     byClass.set(row.rosterName, [...(byClass.get(row.rosterName) ?? []), row]);
-  // Tour row numbers follow the order on screen, class by class.
   const rowNumber = new Map(
     [...byClass.values()].flat().map((row, i) => [row.key, i + 1] as const)
   );

@@ -1,4 +1,3 @@
-// District Speak word fixes (admin_settings/flashcardsSpeakWordFixes): extra accepted readings, judged like voice refs, or skip the word.
 import type {
   FlashcardCard,
   FlashcardSpeakReference,
@@ -15,7 +14,6 @@ const MAX_TOKENS = 64;
 export interface SpeakWordAccepted {
   id: string;
   kind: 'spelling' | 'recording';
-  /** The sounds-like spelling an admin typed; absent for a recording. */
   spelling?: string;
   refs: FlashcardSpeakReference[];
   addedAt: number;
@@ -38,7 +36,6 @@ export const LANGUAGE_DIALECTS: Record<SpeakLanguage, readonly SpeakDialect[]> =
     en: ['en-US'],
   };
 
-/** Same key the server pools Words to check by (functions/src/pronunciation/wordsToCheck.ts). */
 export const speakWordKey = (language: SpeakLanguage, term: string): string =>
   `${language}:${term.normalize('NFC').trim().toLocaleLowerCase(language)}`;
 
@@ -65,7 +62,6 @@ const parseRef = (
 const isLanguage = (v: unknown): v is SpeakLanguage =>
   v === 'es' || v === 'de' || v === 'en';
 
-/** Admin-written but read by every student, so anything off-shape is dropped. */
 export function normalizeSpeakWordFixes(raw: unknown): SpeakWordFixes {
   const words = isRecord(raw) && isRecord(raw.words) ? raw.words : {};
   const out: SpeakWordFixes = {};
@@ -111,7 +107,6 @@ export function normalizeSpeakWordFixes(raw: unknown): SpeakWordFixes {
   return out;
 }
 
-/** Adds each fixed word's accepted readings beside the card's own reading for that accent, or marks it unavailable when skipped. */
 export function applySpeakWordFixes(
   cards: FlashcardCard[],
   language: SpeakLanguage,
@@ -127,7 +122,6 @@ export function applySpeakWordFixes(
       changed = true;
       return { ...card, speak: { ...speak, status: 'unavailable' as const } };
     }
-    // Only accents the card already reads, so a fix never replaces its own reading or letter marks.
     const extra = fix.accepted
       .flatMap((a) => a.refs)
       .flatMap((ref) => {
@@ -135,7 +129,6 @@ export function applySpeakWordFixes(
           (r) => r.dialect === ref.dialect && r.source !== 'voice'
         );
         if (!base) return [];
-        // Stress carries over as voice readings do, so a fix never switches stress judging off.
         const stress =
           ref.stress.length === 0 &&
           countSyllables(ref.tokens) === countSyllables(base.tokens)
@@ -152,7 +145,6 @@ export function applySpeakWordFixes(
 
 const UNUSABLE = new Set(['<pad>', '<s>', '</s>', '<unk>', '??']);
 
-/** Readings of what the recognizer heard, one per accent of the language; null when any sound is unusable. */
 export function heardReferences(
   symbols: readonly string[],
   language: SpeakLanguage,

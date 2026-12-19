@@ -1,4 +1,3 @@
-// Read-only: why a quiz session does or doesn't offer Push to Schoology. Prints LMS fields only, no names.
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 

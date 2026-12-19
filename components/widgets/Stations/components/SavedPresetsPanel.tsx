@@ -46,7 +46,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
     const preset: SavedStationsPreset = {
       id: crypto.randomUUID(),
       name: name.trim(),
-      // Snapshot stations only — assignments belong to the live widget instance.
       stations: stations.map((s) => ({ ...s })),
       createdAt: Date.now(),
     };
@@ -68,8 +67,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
       );
       if (!ok) return;
     }
-    // Re-stamp ids so loading the same preset twice doesn't collide with
-    // assignment keys from the previous instance.
     const restamped = preset.stations.map((s) => ({
       ...s,
       id: crypto.randomUUID(),
@@ -88,9 +85,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
       }
     );
     if (!ok) return;
-    // Determine which images on this preset are also referenced elsewhere
-    // (other presets) and skip deleting those — only delete URLs uniquely
-    // owned by this preset, so we don't break a sibling preset by mistake.
     const otherPresetUrls = new Set<string>();
     for (const p of savedLibrary) {
       if (p.id === preset.id) continue;
@@ -101,8 +95,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
     saveWidgetPreset('stations', {
       savedLibrary: savedLibrary.filter((p) => p.id !== preset.id),
     });
-    // Destructive cleanup — best-effort. Aggregate failures so the teacher
-    // sees a single toast rather than silent dev-only console warnings.
     let failedCount = 0;
     for (const station of preset.stations) {
       if (!station.imageUrl) continue;

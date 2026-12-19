@@ -1,7 +1,6 @@
 import { BuildingTalkingToolContent, TalkingToolCategory } from '@/types';
 import { canonicalBuildingId } from '@/config/buildings';
 
-// Starting point an admin can add for a building; Schumann's own Student Discourse words.
 export const SCHUMANN_DISCOURSE_SEED: BuildingTalkingToolContent = {
   starters: [
     {
@@ -44,7 +43,6 @@ export const SCHUMANN_DISCOURSE_SEED: BuildingTalkingToolContent = {
   ],
 };
 
-/** First of the teacher's buildings that has a filled-in set, or null. */
 export const resolveBuildingContent = (
   buildingContent: Record<string, BuildingTalkingToolContent> | undefined,
   selectedBuildings: readonly string[]

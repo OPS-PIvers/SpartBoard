@@ -1,9 +1,3 @@
-// Regression: FolderTree put aria-expanded on every treeitem <li>, including
-// leaf folders with no children to expand — a WAI-ARIA treeview violation
-// (aria-expanded must only appear on expandable nodes). Screen readers
-// announced leaf folders as "collapsed" even though there is no chevron and
-// no way to expand them. Fix: only set aria-expanded when the folder has
-// children; leaves omit the attribute entirely.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen } from '@testing-library/react';
 import type { LibraryFolder } from '@/types';

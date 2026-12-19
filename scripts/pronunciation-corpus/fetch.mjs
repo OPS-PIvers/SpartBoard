@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Fetches the Speak native-speaker corpus (§8) from Lingua Libre into tests/fixtures/pronunciation-corpus.
-//
-//   node scripts/pronunciation-corpus/fetch.mjs                 pick clips for words.json and download them
-//   node scripts/pronunciation-corpus/fetch.mjs --from-manifest re-download exactly the pinned clips, checking SHA-1
-//   options: --set main|heldout  --language es|de|en  --per-word 3  --limit N (clips, for a smoke run)  --gap-ms 1100  --max-wait 120
-//
-// Safe to stop and rerun: finished clips stay in manifest.json and are skipped.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -114,7 +107,6 @@ async function commonsInfo(titles) {
       const res = await client.request(`${COMMONS_API}?${params}`);
       if (!res.ok) throw new Error(`Commons API ${res.status}`);
       json = await res.json();
-      // MediaWiki reports replica lag as HTTP 200 with an error body.
       if (json.error?.code === 'maxlag' && attempt < 6) {
         console.log(`  Commons replicas lagging; waiting 10s`);
         await new Promise((resolve) => setTimeout(resolve, 10_000));
@@ -126,7 +118,6 @@ async function commonsInfo(titles) {
         );
       break;
     }
-    // Map each returned title back to the one we asked for, through normalization and redirects.
     const asked = new Map(
       (json.query?.normalized ?? []).map((n) => [n.to, n.from])
     );
@@ -154,7 +145,7 @@ async function commonsInfo(titles) {
 /** Commons HTML metadata to plain text that is safe in a Markdown table cell. */
 function plainText(html) {
   let text = html;
-  for (let prev = ''; prev !== text; ) {
+  for (let prev = ''; prev !== text;) {
     prev = text;
     text = text.replace(/<[^>]*>/g, '');
   }
@@ -182,10 +173,7 @@ async function download(clip) {
       `${clip.title}: SHA-1 ${got} does not match pinned ${clip.sha1}`
     );
   }
-  const flac = await toFlac16k(
-    bytes,
-    path.join(set.clipsDir, clip.flac)
-  );
+  const flac = await toFlac16k(bytes, path.join(set.clipsDir, clip.flac));
   return { sha1: got, bytes: bytes.length, flacSha1: sha1(flac) };
 }
 
@@ -240,7 +228,6 @@ async function main() {
       for (const p of picked) {
         const id = `${language}/${p.word}/${p.speaker}`;
         if (done.has(id)) continue;
-        // A clip already pinned in the manifest keeps its pin.
         const pinned = manifest.clips.find((c) => c.id === id);
         todo.push({
           id,

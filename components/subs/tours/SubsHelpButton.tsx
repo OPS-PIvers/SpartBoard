@@ -16,7 +16,6 @@ import type { HelpResourceItem } from '@/types/helpCenter';
 import { SubsHelpMenu } from './SubsHelpMenu';
 
 interface SubsHelpButtonProps {
-  /** `header` sits in the light portal header; `board` floats over a sub board. */
   variant: 'header' | 'board';
 }
 
@@ -27,7 +26,6 @@ const CLASS: Record<SubsHelpButtonProps['variant'], string> = {
     'flex items-center gap-1.5 rounded-full bg-white/85 hover:bg-white backdrop-blur-xl border border-slate-200/70 shadow-md px-3 py-1.5 text-xs font-bold text-brand-blue-primary transition-colors cursor-pointer touch-target-expand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary',
 };
 
-/** Help on every /subs screen: the subs' published live tours, plus Record a tour for admins. */
 export const SubsHelpButton: React.FC<SubsHelpButtonProps> = ({ variant }) => {
   const { isAdmin } = useAuth();
   return <HelpButton variant={variant} canRecord={isAdmin === true} />;
@@ -72,7 +70,6 @@ const HelpButton: React.FC<SubsHelpButtonProps & { canRecord: boolean }> = ({
     };
   }, [open]);
 
-  // Stays up during a tour, so a step can point at it; the runner ignores a second start.
   if (tours.length === 0 && !canRecord) return null;
 
   const play = (item: HelpResourceItem) => {

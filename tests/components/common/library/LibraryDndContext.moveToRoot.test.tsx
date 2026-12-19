@@ -1,4 +1,3 @@
-// Dropping an unfiled shared item on "Library" is a no-op and must not toast "Moved".
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render } from '@testing-library/react';

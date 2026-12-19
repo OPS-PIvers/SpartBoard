@@ -1,5 +1,3 @@
-// Sparty's sprite data: 32×32 grids, one palette character per pixel ('.' is transparent).
-
 export const SPARTY_GRID = 32;
 
 export const SPARTY_PALETTE = {
@@ -34,12 +32,10 @@ export const SPARTY_POSE_IDS = [
 
 export type SpartyPose = (typeof SPARTY_POSE_IDS)[number];
 
-/** [frame index, milliseconds shown] */
 export type SpartyStep = readonly [number, number];
 
 export interface SpartyPoseFrames {
   frames: readonly (readonly string[])[];
-  /** Plays twice when the pose starts, then hands off to `loop`; empty for poses that only loop. */
   gesture: readonly SpartyStep[];
   loop: readonly SpartyStep[];
 }

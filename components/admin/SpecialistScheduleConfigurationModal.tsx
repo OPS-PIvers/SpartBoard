@@ -87,7 +87,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   const [saving, setSaving] = useState(false);
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // Canonicalize once so all buildingDefaults reads/writes agree on one key, even if selectedBuildingId is a legacy long-form ID.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [newOption, setNewOption] = useState('');
@@ -110,7 +109,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
       }
     } catch (err) {
       console.error('Failed to fetch specialist schedule config:', err);
-      // Never offer defaults after a failed read: Save would overwrite the real doc.
       setLoadFailed(true);
     } finally {
       setLoading(false);
@@ -155,7 +153,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   };
 
   const currentBuildingConfig = useMemo(() => {
-    // Canonicalize the whole record so a legacy-long-form-keyed entry is still found under the canonical id.
     const buildingDefaults = canonicalizeBuildingKeyedRecord(
       config.buildingDefaults ?? {}
     );
@@ -260,7 +257,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     });
   };
 
-  // Calendar Helpers
   const daysInMonth = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
@@ -317,7 +313,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     updateBuilding({ schoolDays: filtered });
   };
 
-  // Rotation Preview
   const currentPreviewDay = useMemo(() => {
     if (
       !currentBuildingConfig.blocks?.length &&
@@ -337,7 +332,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     );
   }, [currentBuildingConfig]);
 
-  // Marked days before the start date are ignored — surface them so a stray click is fixable.
   const preStartDayCount = countPreStartSchoolDays(
     currentBuildingConfig.schoolDays,
     currentBuildingConfig.startDate

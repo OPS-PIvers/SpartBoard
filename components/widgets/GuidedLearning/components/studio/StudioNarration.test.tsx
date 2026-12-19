@@ -17,7 +17,6 @@ import {
 import { narrationSourceText, narrationTextHash } from '../../utils/narration';
 import { StudioNarration, StudioNarrationBatch } from './StudioNarration';
 
-// Adapts per-file spies to the editor's batched release callback.
 const releaseVia =
   (
     deleteFile: (path: string) => unknown,
@@ -154,7 +153,6 @@ async function recordTake(durationMs: number) {
   await waitFor(() =>
     expect(screen.queryByTestId('gl-narration-recorder')).toBeNull()
   );
-  // The recorder closes before the upload lands on the step.
   await waitFor(() => expect(ctl().steps[0].narration?.storagePath).toBe(take));
 }
 

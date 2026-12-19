@@ -1,4 +1,3 @@
-// Every target is 44px at the default size and never under 32px.
 export const SIZES = {
   sm: {
     font: 'min(15px, 4.6cqmin)',
@@ -20,5 +19,4 @@ export const SIZES = {
   },
 };
 
-/** Inputs and selects match the medium button height. */
 export const FIELD_HEIGHT = SIZES.md.h;

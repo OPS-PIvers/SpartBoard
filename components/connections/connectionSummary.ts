@@ -1,7 +1,6 @@
 import type { WidgetConnection, WidgetData } from '@/types';
 import { liveConnections, liveSteps } from '@/utils/connectionEngine';
 
-/** Step numbers this widget holds across its board's live Sequences, plus whether the current Run step is its own. */
 export const summaryKey = (
   connections: WidgetConnection[] | undefined,
   widgets: WidgetData[],
@@ -21,7 +20,6 @@ export const summaryKey = (
       }
       continue;
     }
-    // Pause-only steps fold into an arrow in the editor, so they take no number here either.
     let shown = 0;
     liveSteps(c, widgets).forEach((s, i) => {
       if (s.actions.length > 0) shown += 1;
@@ -46,7 +44,6 @@ export const summaryKey = (
   ].join('|');
 };
 
-/** True when this widget shows the connection tab, so widgets can keep their own top-right controls clear of it. */
 export const hasConnectionTab = (
   connections: WidgetConnection[] | undefined,
   widgets: WidgetData[],

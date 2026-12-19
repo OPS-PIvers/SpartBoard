@@ -1,20 +1,16 @@
-// Where a new Frame goes: a free spot in the part of the canvas on screen, so it lands in view without moving the view.
 import type { SketchFrame } from '@/types/sketch';
 import type { Rect } from './sketchOps';
 
-/** The canvas area on screen and its zoom. */
 export interface FrameArea {
   rect: Rect;
   zoom: number;
 }
 
 export const FRAME_GAP = 80;
-// Screen px above a Frame for its name row, and above a new Frame for the selected Frame's bar too.
 const LABEL_PX = 32;
 const NEW_LABEL_PX = 72;
 const EDGE_PX = 24;
 
-/** The old spot: right of every Frame, level with the top one. */
 export const besideFrames = (frames: SketchFrame[]) => ({
   x: frames.reduce((m, f) => Math.max(m, f.x + f.w), -FRAME_GAP) + FRAME_GAP,
   y: frames.length ? Math.min(...frames.map((f) => f.y)) : 0,
@@ -27,7 +23,6 @@ const shown = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** A spot for a Frame of `size` that clears every Frame and its name, as far in view and as near the middle as it can. */
 export function frameSpot(
   frames: SketchFrame[],
   size: { w: number; h: number },
@@ -45,7 +40,6 @@ export function frameSpot(
     w: area.rect.w - edge * 2,
     h: area.rect.h - top - edge,
   };
-  // Each Frame with its name above it and a gap all round.
   const taken = frames.map((f) => ({
     x: f.x - FRAME_GAP,
     y: f.y - label - FRAME_GAP,
@@ -65,7 +59,6 @@ export function frameSpot(
 
   const cx = view.x + view.w / 2;
   const cy = view.y + view.h / 2;
-  // About 60 steps across the larger side, on whole tens.
   const step = Math.max(
     10,
     Math.round(Math.max(view.w, view.h, size.w, size.h) / 600) * 10
@@ -92,7 +85,6 @@ export function frameSpot(
   return best ? { x: best.x, y: best.y } : beside;
 }
 
-/** Screen px a Frame's name row can take before it reaches the next Frame to its right or that Frame's name. */
 export function labelRoom(
   frames: SketchFrame[],
   frame: SketchFrame,

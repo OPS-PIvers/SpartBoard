@@ -11,7 +11,6 @@ type ExplainedQuestion = Pick<
 
 const clean = (v: string | undefined): string => (v ?? '').trim();
 
-/** The option texts of an MC or MA question, right ones first; empty for other types. */
 export function explainableOptions(q: ExplainedQuestion): string[] {
   if (q.type !== 'MC' && q.type !== 'MA') return [];
   const right =
@@ -19,7 +18,6 @@ export function explainableOptions(q: ExplainedQuestion): string[] {
   return [...right, ...q.incorrectAnswers].filter((o) => clean(o) !== '');
 }
 
-/** The question's explanations with blanks and options that no longer exist dropped; null when none remain. */
 export function explanationsForQuestion(
   q: ExplainedQuestion
 ): RevealedExplanations[string] | null {
@@ -37,7 +35,6 @@ export function explanationsForQuestion(
   };
 }
 
-/** Explanations by question id for a publish; null when none are written. */
 export function buildRevealedExplanations(
   quizData: Pick<QuizData, 'questions'>
 ): RevealedExplanations | null {
@@ -60,7 +57,6 @@ const optionSlots = (q: OptionedQuestion): string[] => [
   ...q.incorrectAnswers,
 ];
 
-/** Option explanations after an edit: a renamed option keeps its text, a deleted option's is dropped. */
 export function rekeyOptionExplanations(
   prev: OptionedQuestion,
   next: OptionedQuestion
@@ -92,7 +88,6 @@ export function rekeyOptionExplanations(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** Drops explanations parked under a blank option while it was being retyped; Firestore refuses empty keys. */
 export function withoutBlankOptionKeys<
   T extends { optionExplanations?: Record<string, string> },
 >(q: T): T {

@@ -35,7 +35,6 @@ const box = (
     ...extra,
   }) as SketchPiece;
 
-// The dice widget as Unpack read it: window, clip, padding wrapper, a die with a see-through face, and the button.
 const dice = (): SketchPiece[] => [
   box('win', null, 0, [0, 0, 329, 236], {
     style: { bg: 'bg-[rgba(255,255,255,0.8)]', radius: 'rounded-2xl' },
@@ -97,7 +96,6 @@ describe('foldWrappers', () => {
     expect([...out.keys()].sort()).toEqual(
       ['btn', 'die', 'pip1', 'pip2', 'win'].sort()
     );
-    // The clip moves onto the window it matched.
     expect(out.get('win')?.style?.overflow).toBe('overflow-hidden');
     expect(out.get('die')).toMatchObject({ parentId: 'win', x: 86, y: 21 });
     expect(out.get('btn')).toMatchObject({ parentId: 'win', order: 1 });
@@ -223,7 +221,6 @@ describe('tidyUnpackedFrames', () => {
     );
     const frame = s.frames[0];
     if (frame.content.kind !== 'widget') throw new Error('widget');
-    // The folded face only rode along with the die; every other edit is unchanged.
     expect(liveEdits(frame.content.unpack?.base, s.pieces)).toEqual(
       before.filter((e) => e.id !== 'face')
     );

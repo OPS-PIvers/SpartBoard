@@ -2,7 +2,6 @@ import { Button } from '@/components/common/Button';
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
-/** Empty and error states on Caseload and Student supports: a title, one short line and at most one action. */
 export const CaseloadMessage: React.FC<{
   title: string;
   body?: string;

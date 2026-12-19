@@ -1,4 +1,3 @@
-// DEV-only: a retake with "Show past attempts" on each question; ?q=ma|over|mc|fib|written, ?marks=1, ?hand=0.
 import React from 'react';
 import { ActiveQuiz } from '@/components/quiz/QuizStudentApp';
 import {
@@ -49,7 +48,6 @@ const PREVIOUS: Record<string, PreviousAnswer> = {
     possiblePoints: 2,
     rightPicks: ['2/4', '4/8'],
   },
-  // Picked more than the key holds: no per-pick marks.
   over: {
     questionId: 'p-ma',
     answer: '2/4|4/6|4/8|1/3',
@@ -105,7 +103,6 @@ export const PreviousAnswersDevView: React.FC = () => {
     status: 'joined',
     completedAttempts: 1,
   };
-  // The server sends marks only when the teacher turned them on.
   const sent: PreviousAnswer = marks
     ? previous
     : { questionId: previous.questionId, answer: previous.answer };

@@ -382,7 +382,6 @@ describe('computeAssessmentAggregate', () => {
     ]);
     expect(agg.studentCount).toBe(2);
     expect(agg.scoredStudentCount).toBe(2);
-    // 1/8 and 2/8 of the points (q3 unanswered counts against the student).
     expect(agg.teamAveragePercent).toBe(19);
     expect(agg.perQuestion[0]).toMatchObject({
       answered: 2,
@@ -410,7 +409,6 @@ describe('computeAssessmentAggregate', () => {
     expect(unscanned.studentCount).toBe(1);
     expect(unscanned.scoredStudentCount).toBe(1);
     expect(unscanned.teamAveragePercent).toBe(100);
-    // A scanned blank box is a genuine 0, as it is on an all-paper quiz.
     const blank = compute([
       paperSession([
         answer('q1', 'St. Paul'),
@@ -454,7 +452,6 @@ describe('computeAssessmentAggregate', () => {
     ]);
     expect(agg.studentCount).toBe(2);
     expect(agg.scoredStudentCount).toBe(2);
-    // Graded: (2 + 1 + 4) / 8 = 88. Ungraded essay left out: (2 + 1) / 3 = 100.
     expect(agg.teamAveragePercent).toBe(94);
     expect(agg.perQuestion[0]).toMatchObject({ graded: 2, correct: 2 });
     expect(agg.perQuestion[2]).toMatchObject({ graded: 1, correct: 0 });
@@ -647,7 +644,6 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.publishedSessionCount).toBe(1);
     expect(agg.sessionCount).toBe(2);
     expect(agg.studentCount).toBe(3);
-    // The blank unpublished response grades to 0 from the key.
     expect(agg.scoredStudentCount).toBe(3);
     expect(agg.teamAveragePercent).toBe(40);
   });
@@ -956,7 +952,6 @@ describe('gradeGroupAnswer', () => {
     expect(
       gradeGroupAnswer(fib, 'cell\u001Fwall', mark, undefined, 'done')
     ).toMatchObject({ pointsEarned: 4, state: 'scored' });
-    // A typed FIB (no transcript) ignores a stray grade.
     expect(
       gradeGroupAnswer(fib, 'cell\u001Fwall', mark, undefined, undefined)
     ).toMatchObject({ pointsEarned: 4, state: 'scored' });
@@ -1012,7 +1007,6 @@ describe('gradeGroupAnswer', () => {
   });
 
   describe('choose all that apply (MA)', () => {
-    // 3 right of 5 options; choices carry right then wrong, as parseSyncedQuestion builds them.
     const ma = q({
       type: 'MA',
       points: 3,
@@ -1053,11 +1047,9 @@ describe('gradeGroupAnswer', () => {
 
     it('subtracts the wrong share and floors at 0', () => {
       const partial = { ...ma, allowPartialCredit: true };
-      // 3/3 right − 1/2 wrong = 0.5
       expect(
         gradeGroupAnswer(partial, 'A|B|C|D', undefined).pointsEarned
       ).toBeCloseTo(1.5);
-      // 1/3 right − 2/2 wrong → 0
       expect(gradeGroupAnswer(partial, 'A|D|E', undefined).pointsEarned).toBe(
         0
       );

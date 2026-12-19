@@ -1,4 +1,3 @@
-// Creates a Google Sheet from report tabs (drive.file scope), as the gradebook export does.
 import { DriveSession } from '@/utils/driveRequest';
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -8,7 +7,6 @@ export type ReportCell = string | number;
 const cellValue = (cell: ReportCell) =>
   typeof cell === 'number' ? { numberValue: cell } : { stringValue: cell };
 
-/** One new Sheet with a tab per entry and a bold first row; returns its URL. */
 export async function createReportSheet(
   accessToken: string,
   title: string,

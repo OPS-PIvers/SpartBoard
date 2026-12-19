@@ -1,12 +1,8 @@
-// A student's unsaved answers outlive the quiz screen: in this tab across a pause, and on the device across a reload, until the server has them.
-
-/** One unsaved answer and when the student last changed it (this device's clock). */
 export interface QuizDraft {
   value: string;
   editedAt: number;
 }
 
-/** The server's saved answer for a question, as the response doc shows it. */
 export interface SavedQuizAnswer {
   answer: string;
   answeredAt?: number;
@@ -19,10 +15,8 @@ interface DeviceCopy {
 }
 
 const PREFIX = 'spartboard:quiz-draft:';
-/** A copy older than this is dropped on load. */
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
-/** This tab's unsaved answers per key; filled when the quiz screen commits. */
 const tabDrafts = new Map<string, Record<string, QuizDraft>>();
 
 const safeStorage = (): Storage | null => {
@@ -66,7 +60,6 @@ function readCopy(storage: Storage, key: string): DeviceCopy | null {
   }
 }
 
-/** Drops this device's copies past their age, so finished quizzes don't pile up. */
 function pruneOld(storage: Storage, now: number): void {
   try {
     for (let i = storage.length - 1; i >= 0; i--) {
@@ -82,10 +75,8 @@ function pruneOld(storage: Storage, now: number): void {
 
 let pruned = false;
 
-/** True after an explicit sign-out cleared the device: nothing is kept again until the page reloads. */
 let cleared = false;
 
-/** One key per session, response doc, join, attempt and signed-in student: a retake or a fresh join after a reset starts clean. */
 export const quizDraftKey = (
   sessionId: string,
   responseKey: string,
@@ -96,7 +87,6 @@ export const quizDraftKey = (
 
 const ownerOf = (key: string): string => key.slice(key.lastIndexOf('/') + 1);
 
-/** Lets an older save that waited behind another write still count as before the edit it raced. */
 const SAVE_SLACK_MS = 5000;
 
 const tabOrDeviceDrafts = (key: string): Record<string, QuizDraft> => {
@@ -132,7 +122,6 @@ const store = (key: string, drafts: Record<string, QuizDraft>): void => {
   }
 };
 
-/** Kept answers the server hasn't replaced with anything newer; the rest are dropped. */
 export function restoreQuizDrafts(
   key: string | null,
   saved: (questionId: string) => SavedQuizAnswer | undefined
@@ -141,7 +130,6 @@ export function restoreQuizDrafts(
   const kept: Record<string, QuizDraft> = {};
   for (const [qid, d] of Object.entries(tabOrDeviceDrafts(key))) {
     const server = saved(qid);
-    // Text saved after the student's last edit here (another device, a teacher change), or with no save time, wins.
     if (
       server &&
       server.answer !== d.value &&
@@ -155,7 +143,6 @@ export function restoreQuizDrafts(
   return kept;
 }
 
-/** Records edited answers until the server confirms it has them, in this tab and on the device. */
 export function keepQuizDrafts(
   key: string | null,
   values: Record<string, string>,
@@ -171,7 +158,6 @@ export function keepQuizDrafts(
     if (value === undefined) continue;
     const before = prev[qid];
     if (before?.value === value) continue;
-    // A value the screen shows as saved with no kept copy was confirmed already.
     if (!before && value === (saved(qid)?.answer ?? '')) continue;
     next[qid] = { value, editedAt: at };
     changed = true;
@@ -179,7 +165,6 @@ export function keepQuizDrafts(
   if (changed) store(key, next);
 }
 
-/** Notes that the student just changed this answer. */
 export function stampQuizEdit(
   editedAt: Record<string, number>,
   questionId: string
@@ -187,7 +172,6 @@ export function stampQuizEdit(
   editedAt[questionId] = Date.now();
 }
 
-/** The server confirmed this answer; its kept copy is no longer needed. */
 export function markQuizDraftSaved(
   key: string | null,
   questionId: string,
@@ -201,7 +185,6 @@ export function markQuizDraftSaved(
   store(key, rest);
 }
 
-/** Forgets every kept answer for this response once the attempt is submitted. */
 export function clearQuizDrafts(sessionId: string, responseKey: string): void {
   const prefix = `${sessionId}/${responseKey}/`;
   for (const k of [...tabDrafts.keys()])
@@ -218,7 +201,6 @@ export function clearQuizDrafts(sessionId: string, responseKey: string): void {
   }
 }
 
-/** Removes kept answers whose key matches, in this tab and on the device. */
 function removeWhere(match: (key: string) => boolean): void {
   for (const k of [...tabDrafts.keys()]) if (match(k)) tabDrafts.delete(k);
   try {
@@ -234,13 +216,11 @@ function removeWhere(match: (key: string) => boolean): void {
   }
 }
 
-/** Forgets every kept answer on this device after an explicit sign-out, and keeps nothing more on this page. */
 export function clearAllQuizDrafts(): void {
   cleared = true;
   removeWhere(() => true);
 }
 
-/** At a student sign-in, drops kept answers another student left on this device; anonymous sign-ins drop nothing. */
 export function dropOtherStudentsQuizDrafts(
   user: { uid: string; isAnonymous: boolean } | null
 ): void {

@@ -1,5 +1,3 @@
-/** Publishing a bank-draw assignment refreshes the key the server graders read. */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -90,7 +88,6 @@ const plainQuizData = {
   createdAt: 0,
   updatedAt: 0,
 } satisfies QuizData;
-// Keyed with every bank loaded, as the Quiz widget hands it to publish.
 const quizData = applyCurrentAnswerKeys(
   { ...plainQuizData },
   { questions: [] },

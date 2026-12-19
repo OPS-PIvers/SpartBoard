@@ -2,10 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { expectTabOrderStaysInDrawer } from './helpers/drawerTabbing';
 import { dismissWelcomeToast } from './helpers/dismissWelcomeToast';
 
-// Clock is migrated to the schema-driven settings drawer (see
-// tests/e2e/settings-drawer.spec.ts for the generic chrome coverage this
-// spec doesn't repeat).
-
 const addClockWidget = async (page: Page) => {
   await page.addStyleTag({
     content:
@@ -18,7 +14,6 @@ const addClockWidget = async (page: Page) => {
   await expect(clockButton).toBeVisible();
   await clockButton.click({ force: true });
 
-  // Close the dock, then select the new widget: the gear only renders while selected.
   await page.mouse.click(0, 0);
   const clockWidget = page
     .locator('.widget', { has: page.getByTestId('clock-time-container') })
@@ -51,12 +46,10 @@ test.describe('clock settings drawer at 1280x800', () => {
     const timeContainer = clockWidget.getByTestId('clock-time-container');
 
     const beforeText = (await timeContainer.textContent())?.trim() ?? '';
-    // Default config shows seconds (HH:MM:SS); the toggle below removes them.
     expect(beforeText.length).toBeGreaterThan(0);
 
     const drawer = await openDrawer(page);
 
-    // Behavior group: showSeconds off -> the rendered time string shortens.
     const showSecondsToggle = drawer.getByRole('switch', {
       name: 'Show Seconds',
     });
@@ -67,7 +60,6 @@ test.describe('clock settings drawer at 1280x800', () => {
       .poll(async () => (await timeContainer.textContent())?.trim().length)
       .toBeLessThan(beforeText.length);
 
-    // Display group lives on the Style tab: clockStyle -> lcd shows the LCD ghost-digits background.
     await dismissWelcomeToast(page);
     await drawer.getByRole('tab', { name: 'Style' }).click();
     const lcdOption = drawer.getByRole('radio', { name: 'LCD Panel' });
@@ -78,8 +70,6 @@ test.describe('clock settings drawer at 1280x800', () => {
     await drawer.locator('[data-testid="settings-drawer-close"]').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Reopen: both values are still shown.
-    // Re-select the widget: the gear only renders while it is selected.
     await clockWidget.click({ position: { x: 20, y: 20 } });
     const reopened = await openDrawer(page);
     await expect(
@@ -102,7 +92,6 @@ test.describe('clock settings drawer at 1280x800', () => {
     expect(visited).toEqual(
       expect.arrayContaining(['format24', 'showSeconds'])
     );
-    // Display fields (clockStyle, glow) live on the Style tab now.
     expect(visited).not.toEqual(expect.arrayContaining(['clockStyle']));
     await expect(drawer).toBeVisible();
   });

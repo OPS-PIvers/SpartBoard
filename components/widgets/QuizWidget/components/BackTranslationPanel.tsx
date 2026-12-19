@@ -1,10 +1,3 @@
-/**
- * BackTranslationPanel — explicit teacher-side back-translation of one
- * free-response answer (docs/plans/QUIZ_TRANSLATION.md §6). The student's own
- * words stay the primary record; the English rendering is machine-generated
- * and clearly labelled as such.
- */
-
 import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useCallback, useState } from 'react';
@@ -21,15 +14,10 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface BackTranslationPanelProps {
-  /** The student's answer, exactly as written. */
   text: string;
-  /** Non-English BCP-47 tag the student was reading when they answered. */
   locale: string;
-  /** Already-cached back-translations on this response doc, keyed by hash. */
   cache?: Record<string, QuizResponseBackTranslation>;
-  /** Persists one hash through the teacher-owner response write path. */
   onSave: (hash: string, entry: QuizResponseBackTranslation) => Promise<void>;
-  /** Renders the note that the student read a translated rubric. */
   translatedRubric?: boolean;
 }
 

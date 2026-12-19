@@ -1,17 +1,13 @@
 import { findPageBlurSpans } from '@/components/tours/web/studentData';
 import type { BlurSettings } from './blurSettings';
 
-/** Set on each element blurred for one picture; removed right after it. */
 export const BLUR_ATTR = 'data-spart-blur';
-/** Set on elements the admin picked with Click to blur; kept while recording. */
 export const PICK_ATTR = 'data-spart-blur-pick';
 export const HOVER_ATTR = 'data-spart-blur-hover';
 const STYLE_ATTR = 'data-spart-blur-style';
 const OWN_HOST = '[data-spart-extension]';
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD']);
-// Below this, an image is an icon, not content.
 const MIN_IMAGE_AREA = 32 * 32;
-// A text node beside more siblings than this is wrapped, so its whole container isn't blurred.
 const MAX_SIBLINGS = 3;
 const FIELD_SKIP_TYPES = new Set([
   'button',
@@ -26,13 +22,11 @@ const FIELD_SKIP_TYPES = new Set([
   'hidden',
 ]);
 
-// Filter only: blur never moves anything, and no transition delays it.
 const blurCss = (attr: string) =>
   `[${attr}]{filter:blur(6px)!important;transition:none!important}`;
 
 type Root = Document | ShadowRoot;
 
-/** The document and every open shadow root inside it. */
 function rootsOf(doc: Document): Root[] {
   const out: Root[] = [doc];
   for (let i = 0; i < out.length; i++)
@@ -42,7 +36,6 @@ function rootsOf(doc: Document): Root[] {
   return out;
 }
 
-/** Adds this attribute's blur rule to the root once; the returned function removes it if it was added here. */
 export function ensureBlurStyle(root: Root, attr: string): () => void {
   const host =
     root instanceof Document ? (root.head ?? root.documentElement) : root;
@@ -83,7 +76,6 @@ const bigEnough = (el: Element) => {
 const CELLS =
   ':scope > th, :scope > td, [role="columnheader"], [role="rowheader"], [role="gridcell"], [role="cell"]';
 
-/** A row of column headings: every cell is a column header (a `th scope="row"` is a row header). */
 const isHeaderRow = (row: Element): boolean => {
   const cells = Array.from(row.querySelectorAll(CELLS));
   return (
@@ -96,7 +88,6 @@ const isHeaderRow = (row: Element): boolean => {
   );
 };
 
-/** Elements to blur in one root, plus text nodes whose matches need their own wrapper. */
 function findTargets(
   root: Root,
   settings: BlurSettings
@@ -115,7 +106,6 @@ function findTargets(
         const text = n as Text;
         const parent = text.parentElement;
         const value = text.nodeValue ?? '';
-        // The shortest match is a five-digit id.
         if (!parent || value.trim().length < 5 || SKIP_TAGS.has(parent.tagName))
           continue;
         const spans = findPageBlurSpans(value, settings);
@@ -150,7 +140,6 @@ function findTargets(
   return { elements, wraps };
 }
 
-/** Wraps each matched span of the text node in a blurred span; the returned function puts the node back. */
 function wrapSpans(
   text: Text,
   spans: readonly { start: number; end: number }[]
@@ -192,7 +181,6 @@ const countOf = (doc: Document, sel: string) => {
   }
 };
 
-/** A selector that matches only this element right now, lengthened one ancestor at a time until it does. */
 export function uniqueSelector(el: Element): string {
   const doc = el.ownerDocument;
   const parts: string[] = [];
@@ -220,7 +208,6 @@ export function uniqueSelector(el: Element): string {
   return `html > ${parts.join(' > ')}`;
 }
 
-/** Marks every element each picked selector matches, so a vague one blurs too much rather than too little. */
 export function markPicks(
   doc: Document,
   selectors: readonly string[]
@@ -243,7 +230,6 @@ export function markPicks(
   return out;
 }
 
-/** Blurs these elements for one picture; the returned function lifts exactly that. */
 export function blurElements(
   doc: Document,
   els: readonly Element[]
@@ -257,7 +243,6 @@ export function blurElements(
   };
 }
 
-/** Blurs everything the settings and picks cover in this frame; the returned function undoes exactly that. */
 export function applyPageBlur(
   doc: Document,
   settings: BlurSettings,

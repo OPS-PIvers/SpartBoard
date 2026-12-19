@@ -97,17 +97,11 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     updateWidget(widget.id, { config: { ...config, zoom: 1.0 } });
   };
 
-  // Track the outer widget element so we can anchor the floating toolbar
-  // just outside the widget's frame (bottom-left). The toolbar lives in a
-  // portal under <body> so it never overlaps full-bleed iframe content
-  // (Google Docs tabs, YouTube chrome, etc.).
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [widgetEl, setWidgetEl] = useState<HTMLElement | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [isHot, setIsHot] = useState(false);
   const [focusCount, setFocusCount] = useState(0);
-  // Delayed-hide timer so the pointer can cross the small gap between the
-  // widget and the portaled toolbar without the toolbar flickering off.
   const hideTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -116,10 +110,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         `[data-widget-id="${widget.id}"]`
       ) ?? null;
     if (!el && contentRef.current) {
-      // The floating toolbar anchors to the nearest [data-widget-id] ancestor.
-      // If an EmbedWidget is ever rendered outside DraggableWindow (preview
-      // surfaces, starter-pack thumbnails, etc.) the toolbar silently won't
-      // render — this warns so the gap is discoverable.
       if (import.meta.env.DEV) {
         console.warn(
           `[EmbedWidget] No [data-widget-id="${widget.id}"] ancestor found; floating toolbar will not render.`
@@ -139,11 +129,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!widgetEl) return;
     updateRect();
 
-    // Coalesce all rect updates (observers + scroll/resize) into one per
-    // animation frame. DraggableWindow updates inline `transform`/`left`/`top`
-    // on every pointermove during drag, which would otherwise trigger a
-    // synchronous getBoundingClientRect + setState + re-render at pointer
-    // rate (~120+Hz on high-DPI).
     let rafId: number | null = null;
     const scheduleUpdate = () => {
       if (rafId != null) return;
@@ -206,9 +191,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
   }, [widgetEl, showToolbar, scheduleHide]);
 
-  // Reset hover/focus state whenever the widget minimizes/restores or flips
-  // to/from the settings face so the toolbar doesn't pop back up afterwards
-  // just because isHot was left true from a pre-transition hover.
   useEffect(() => {
     cancelPendingHide();
     setIsHot(false);
@@ -218,8 +200,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const sanitizedUrl = ensureProtocol(url);
   const embedUrl = convertToEmbedUrl(sanitizedUrl);
 
-  // When autoplay is enabled, append ?autoplay=1 for supported hosts
-  // and apply the YouTube start-at offset (no-op for non-YouTube hosts).
   const finalEmbedUrl = React.useMemo(
     () =>
       applyLinkedSlide(
@@ -297,7 +277,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     () => isVideoEmbed(displayMode, embedUrl, html),
     [displayMode, embedUrl, html]
   );
-  // Maximized and spotlighted widgets are portaled out of the zoomed board.
   const boardScale =
     widget.maximized || isSpotlighted ? 1 : Math.max(1, boardZoom);
   const appliedZoom = isVideo ? 1 / boardScale : effectiveZoom;
@@ -341,9 +320,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const hasContent =
     (displayMode === 'url' && url.trim().length > 0) ||
     (displayMode === 'code' && html.trim().length > 0);
-  // Hide toolbar when flipped to settings — the settings panel sits at the
-  // same z-index and hover on the card edge would otherwise show the iframe
-  // toolbar overlapping the settings UI.
   const toolbarVisible =
     !widget.minimized && !widget.flipped && (isHot || focusCount > 0);
   const flipAbove =

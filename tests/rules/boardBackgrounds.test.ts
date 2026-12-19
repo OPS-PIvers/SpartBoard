@@ -1,10 +1,3 @@
-// Firestore security-rules tests for the default background of new boards:
-//   /admin_settings/board_backgrounds — any authed user reads it (every
-//   teacher's new board does); only an admin sets it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

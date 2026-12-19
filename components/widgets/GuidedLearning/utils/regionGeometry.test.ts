@@ -77,7 +77,6 @@ describe('effectiveRegion', () => {
   });
 
   it('maps a rect region through the letterboxed image footprint', () => {
-    // 1600x900 in 800x600 → image drawn 800x450, offset 75px from the top.
     const g = geometry(800, 600, 1600, 900);
     const r = effectiveRegion(
       step({

@@ -1,4 +1,3 @@
-/** Bloom's Taxonomy levels ordered bottom (widest) to top (narrowest). */
 export const BLOOMS_LEVELS = [
   'remember',
   'understand',

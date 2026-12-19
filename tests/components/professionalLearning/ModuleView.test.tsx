@@ -9,6 +9,10 @@ import {
 import { ModuleView } from '@/components/professionalLearning/learn/ModuleView';
 import { newModule } from '@/config/professionalLearningModules';
 import { parseProgress } from '@/config/professionalLearningDelivery';
+import {
+  PL_CONTINUE_MESSAGE,
+  PL_FRAME_READY_MESSAGE,
+} from '@/config/professionalLearning';
 
 const { completePart, watchPartSessions } = vi.hoisted(() => ({
   completePart: vi.fn(() => Promise.resolve('in-progress')),
@@ -59,8 +63,11 @@ const module = {
   ],
 };
 
+const pick = (name: RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+
 describe('ModuleView', () => {
-  it('opens the first Part and locks the one behind it', () => {
+  it('starts on the Overview and locks the Part behind the first', () => {
     render(
       <ModuleView
         module={module}
@@ -70,12 +77,44 @@ describe('ModuleView', () => {
         onClose={vi.fn()}
       />
     );
+    expect(screen.getByRole('heading', { name: 'Data privacy' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Part 2: Reflect/ })
+    ).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    expect(screen.getByText('Open the link to finish.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open link' })).toBeTruthy();
-    expect(screen.getByText(/Reflection · Locked/)).toBeTruthy();
-    expect(screen.queryByText('What changes for you?')).toBeNull();
   });
 
-  it('shows the reflection once the link is done', () => {
+  it("shows each Part's requirement in the rail, and Done once it is done", () => {
+    const { unmount } = render(
+      <ModuleView
+        module={module}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    const rail = screen.getByRole('navigation', { name: 'Parts' });
+    expect(rail.textContent).toContain('Open the link');
+    expect(rail.textContent).toContain('Submit your reflection');
+    unmount();
+    render(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', { parts: { read: { at: 5 } } })}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    const after = screen.getByRole('navigation', { name: 'Parts' });
+    expect(after.textContent).not.toContain('Open the link');
+    expect(after.textContent).toContain('Done');
+  });
+
+  it('opens on the next Part once one is done, with Next part on the done one', () => {
     render(
       <ModuleView
         module={module}
@@ -85,14 +124,16 @@ describe('ModuleView', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.queryByRole('button', { name: 'Open link' })).toBeNull();
     expect(screen.getByText('What changes for you?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+    pick(/Part 1: Read the policy/);
+    fireEvent.click(screen.getByRole('button', { name: /Next part/ }));
+    expect(screen.getByText('Submit your reflection to finish.')).toBeTruthy();
+    pick(/^Overview/);
     expect(screen.getByText('Overdue')).toBeTruthy();
   });
 
-  it('opens a quiz Part and checks the work on return', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+  it('plays a quiz Part in the page and checks the work when its Continue fires', () => {
     const quizModule = {
       ...module,
       parts: [
@@ -114,19 +155,48 @@ describe('ModuleView', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByText('Score 80% or higher.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Open activity' }));
-    expect(open).toHaveBeenCalledWith(
-      `${window.location.origin}/quiz?code=ABC123`,
-      '_blank',
-      'noopener,noreferrer'
+    pick(/Part 1: Privacy check/);
+    expect(
+      screen.getByText('Score 80% or higher on this Quiz to finish.')
+    ).toBeTruthy();
+    const frame = screen.getByTitle('Privacy check');
+    expect(frame.getAttribute('src')).toBe(
+      `${window.location.origin}/quiz?code=ABC123`
     );
+    expect(frame.className).toContain('invisible');
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PL_FRAME_READY_MESSAGE },
+          origin: window.location.origin,
+          source: (frame as HTMLIFrameElement).contentWindow,
+        })
+      );
+    });
+    expect(frame.className).not.toContain('invisible');
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
     expect(completePart).not.toHaveBeenCalled();
     act(() => {
-      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PL_CONTINUE_MESSAGE },
+          origin: window.location.origin,
+          source: window,
+        })
+      );
+    });
+    expect(completePart).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: PL_CONTINUE_MESSAGE },
+          origin: window.location.origin,
+          source: (frame as HTMLIFrameElement).contentWindow,
+        })
+      );
     });
     expect(completePart).toHaveBeenCalledWith('m1', 'quiz', undefined);
-    open.mockRestore();
   });
 
   it('says an activity Part is not ready when it has no session', () => {
@@ -151,8 +221,9 @@ describe('ModuleView', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.queryByRole('button', { name: 'Open activity' })).toBeNull();
-    expect(screen.getByText("This Part isn't available yet.")).toBeTruthy();
+    pick(/Part 1: Watch/);
+    expect(screen.queryByTitle('Watch')).toBeNull();
+    expect(screen.getByText("This part isn't available yet.")).toBeTruthy();
   });
 
   it('checks in to an Event before an earlier Part is done, then asks for the check-out code', async () => {
@@ -179,6 +250,7 @@ describe('ModuleView', () => {
         onClose={vi.fn()}
       />
     );
+    pick(/Part 3: Workshop/);
     expect(screen.getByText('Oct 14, media center')).toBeTruthy();
     expect(screen.getByLabelText('Check-in code')).toHaveProperty(
       'value',
@@ -241,10 +313,9 @@ describe('ModuleView', () => {
         onClose={vi.fn()}
       />
     );
+    pick(/Part 1: Privacy check/);
     expect(
-      screen.getByText(
-        /^Score 80% or higher\. Attempt 2 of 3\. Your next attempt opens/
-      )
+      screen.getByText(/^Attempt 2 of 3\. Your next attempt opens/)
     ).toBeTruthy();
     rerender(
       <ModuleView
@@ -262,7 +333,45 @@ describe('ModuleView', () => {
         'You have used all 3 attempts. Ask Pat Lee for another attempt.'
       )
     ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Open activity' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Check my work' })).toBeNull();
+    expect(screen.queryByTitle('Privacy check')).toBeNull();
+  });
+
+  it('opens the finish screen when the last Part is done', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', { parts: { read: { at: 5 } } })}
+        dueAt={null}
+        now={1}
+        onClose={onClose}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Finish, locked' })
+    ).toHaveProperty('disabled', true);
+    rerender(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', {
+          state: 'completed',
+          completedAt: 9,
+          parts: { read: { at: 5 }, think: { at: 9, text: 'More care' } },
+        })}
+        dueAt={null}
+        now={1}
+        onClose={onClose}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'You finished this module' })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
+    expect(onClose).toHaveBeenCalled();
+    pick(/Part 2: Reflect/);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Finish$/ })[1]);
+    expect(
+      screen.getByRole('heading', { name: 'You finished this module' })
+    ).toBeTruthy();
   });
 });

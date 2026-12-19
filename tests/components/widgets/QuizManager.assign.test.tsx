@@ -1,9 +1,3 @@
-/**
- * Tests for QuizManager's assign stepper: the Quiz steps, last-used rule
- * prefill, class picks, Manual start and PLC sharing, all checked through
- * the `onAssign` arguments.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
@@ -23,10 +17,6 @@ import type {
   QuizBehaviorSettings,
 } from '@/types';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
-
-// ---------------------------------------------------------------------------
-// Heavy hook stubs
-// ---------------------------------------------------------------------------
 
 let mockPlcs: { id: string; name: string }[] = [];
 vi.mock('@/hooks/usePlcs', () => ({
@@ -75,10 +65,6 @@ vi.mock('@/hooks/useLastQuizAssignSettings', () => ({
     save: vi.fn(),
   }),
 }));
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const ROSTERS: ClassRoster[] = [
   {
@@ -203,7 +189,6 @@ describe('QuizManager assign stepper', () => {
     const behavior = call[1] as QuizBehaviorSettings;
     expect(behavior.sessionMode).toBe('student');
     expect(behavior.attemptLimit).toBe(5);
-    // No bell periods: Scheduled, so a due date is set and Manual is off.
     expect(call[4]).toEqual(expect.any(Number));
     expect(call[8]).toEqual({
       classes: { classIds: [], studentsByClass: {} },

@@ -23,7 +23,6 @@ const HARNESS_USER = {
   getIdToken: () => Promise.resolve('harness-token'),
 } as unknown as User;
 
-// What a teacher sees with no permission docs saved; localStorage overrides still apply.
 const teacherCanAccessFeature = (featureId: GlobalFeature): boolean =>
   resolveAuthBypassFeatureOverride(featureId, undefined, window.localStorage) ??
   FEATURE_DEFAULTS[featureId]?.missingDocPublic === true;
@@ -35,7 +34,6 @@ export const buildHarnessAuth = (
   user: HARNESS_USER,
   isAdmin: false,
   canAccessFeature: teacherCanAccessFeature,
-  // Mirrors AuthContext: Routine Guide also needs its preview flag.
   canAccessWidget: (type) =>
     type !== 'routineGuide' || teacherCanAccessFeature('routine-guide'),
   hasOrg: true,
@@ -57,7 +55,6 @@ export interface HarnessDashboardInput {
 export const buildHarnessDashboard = (
   input: HarnessDashboardInput
 ): DashboardContextValue => {
-  // Class widgets start on the board's class, so fixtures land on the first roster.
   const dashboard: Dashboard = {
     ...input.dashboard,
     defaultRosterId:

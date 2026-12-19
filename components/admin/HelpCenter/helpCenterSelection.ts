@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-// Kept with the tab so the record/edit round trip and a reload land on the same item (H17).
 export const HELP_CENTER_SELECTION_KEY =
   'spart.adminSettings.helpCenter.selected';
 
@@ -33,7 +32,6 @@ const subscribe = (fn: () => void): (() => void) => {
   };
 };
 
-/** The selected Help Center item id and its setter, shared by Admin Settings and the round trip. */
 export function useHelpCenterSelection(): [
   string | null,
   (id: string | null) => void,

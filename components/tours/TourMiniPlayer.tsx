@@ -2,7 +2,6 @@ import React from 'react';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
 import { freshTourPictureUrl } from '@/components/widgets/GuidedLearning/utils/liveTour';
 
-/** The step's picture, shown when its anchor can't be found on screen. */
 const TourMiniPlayer: React.FC<{
   set: GuidedLearningSet;
   step: GuidedLearningStep;

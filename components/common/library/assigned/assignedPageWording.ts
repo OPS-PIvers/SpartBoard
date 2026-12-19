@@ -1,22 +1,15 @@
 import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import { formatOpensAt } from './assignedWording';
 
-// ASSIGNED_LIST_AND_PAGE.md V1 to V3 and W2: the dated list's words and its one due-now button.
-
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** V1: the only status words a teacher sees. */
 export type PageStatusWord = 'Open' | 'Paused' | 'Closed';
 
 export interface RowSentence {
-  /** Null when no class has opened yet (V2). */
   word: PageStatusWord | null;
-  /** The status word's own words, such as "Open for Period 2". */
   lead: string;
-  /** What happens next or what is left, joined with " · ". */
   detail: string[];
-  /** Classes paused while others are open, as in "2 paused"; null otherwise. */
   alsoPaused?: string | null;
 }
 
@@ -31,7 +24,6 @@ const submittedText = (classes: readonly AssignedClass[]) => {
     : `${n} submitted`;
 };
 
-// A one-class run still names its class when it has one, as in "Open for Period 1".
 const forClasses = (word: string, of: readonly AssignedClass[]) =>
   of.length === 0
     ? word
@@ -41,7 +33,6 @@ const forClasses = (word: string, of: readonly AssignedClass[]) =>
         : word
       : `${word} for ${of.length} classes`;
 
-/** V2: what happens next for classes not opened yet, as sentence parts; empty when nothing is set. */
 export function nextParts(
   waiting: readonly AssignedClass[],
   nowMs: number
@@ -69,7 +60,6 @@ export function nextParts(
   ];
 }
 
-/** "Periods 3, 4 and 5" for classes named "Period N"; otherwise the names in a list. */
 export function classNames(labels: readonly string[]): string {
   const named = labels.filter((l) => l.trim());
   const nums = named.map((l) => /^Period (\S+)$/.exec(l.trim())?.[1]);
@@ -82,7 +72,6 @@ export function classNames(labels: readonly string[]): string {
   return list(named);
 }
 
-/** V3: what is left once a run is closed; empty when nothing is. */
 function leftText(s: AssignedStatus): string | null {
   switch (s.grading) {
     case 'needs-grading': {
@@ -100,7 +89,6 @@ function leftText(s: AssignedStatus): string | null {
   }
 }
 
-/** W1: the row's one sentence, as a status word plus what happens next or what is left. */
 export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
   const by = (st: AssignedClass['status']) =>
     s.classes.filter((c) => c.status === st);
@@ -153,10 +141,8 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
   return { word: 'Closed', lead: 'Closed', detail };
 }
 
-/** W2: the row's button, shown only when something is due now. */
 export interface DueNow {
   kind: 'open' | 'close';
-  /** Null on a single-line assignment, which acts on the whole run. */
   classKey: string | null;
   label: string;
 }
@@ -180,7 +166,6 @@ export function dueNow(s: AssignedStatus): DueNow | null {
   return null;
 }
 
-/** The row's date: "Today", "Yesterday", or "Dec 1". */
 export function assignedDateLabel(ms: number, nowMs: number): string {
   const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
   const diff = Math.round((day(nowMs) - day(ms)) / 86_400_000);
@@ -195,7 +180,6 @@ export function assignedDateLabel(ms: number, nowMs: number): string {
   });
 }
 
-/** L4: the Library's one plain link for an assigned item, in the Assigned tab's words. */
 export function libraryLinkText(s: AssignedStatus, nowMs: number): string {
   const due = dueNow(s);
   if (due) return due.label;

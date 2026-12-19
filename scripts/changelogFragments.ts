@@ -1,7 +1,3 @@
-// Release notes come from public/changelog.json plus one fragment file per PR in changelog.d/, so parallel PRs never edit the same file.
-// node scripts/changelogFragments.ts check     validate the fragments and print the merged counts
-// node scripts/changelogFragments.ts collect   fold every fragment into public/changelog.json and delete them
-
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -30,7 +26,6 @@ export interface Fragment {
 const isObject = (v: unknown): v is Json =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Compares "2026.11.19.2" style versions numerically, part by part. */
 export function compareVersions(a: string, b: string): number {
   const pa = a.split('.').map(Number);
   const pb = b.split('.').map(Number);
@@ -41,13 +36,11 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-// Only the same-day .N counter moves; the date parts never do.
 const bumpVersion = (v: string) =>
   v.split('.').length > 3
     ? v.replace(/\d+$/, (n) => String(Number(n) + 1))
     : `${v}.2`;
 
-/** Base file plus fragments; new entries slot in newest-first, new widget notes go on top. A clash renumbers instead of failing, so two PRs that merge cleanly can't break the build. */
 export function mergeChangelog(
   base: unknown,
   fragments: Fragment[],
@@ -181,13 +174,11 @@ export function readFragments(root: string): Fragment[] {
     });
 }
 
-/** What the app serves as /changelog.json: the committed file with every fragment folded in. */
 export function loadChangelog(root: string): Changelog {
   const base: unknown = JSON.parse(readFileSync(join(root, CHANGELOG), 'utf8'));
   return mergeChangelog(base, readFragments(root));
 }
 
-/** The merged changelog as it stood at a git ref, or null when the ref has no changelog. */
 export function loadChangelogAtRef(
   root: string,
   ref: string

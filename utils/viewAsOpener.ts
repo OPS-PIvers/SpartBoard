@@ -1,4 +1,3 @@
-// Admin-side half of the View as handoff (docs/plans/shipped/ADMIN_VIEW_AS.md D4): opens the tab, mints, posts the token.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -60,7 +59,6 @@ function onMessage(event: MessageEvent): void {
   const tab = Array.from(tabs).find((t) => t.win === event.source);
   if (!tab) return;
   if (tab.delivered) {
-    // A second ready means the tab reloaded and lost its in-memory sign-in.
     if (tab.session) endSession(tab.session.sid);
     tab.win.postMessage({ type: VIEW_AS_ENDED }, window.location.origin);
     forget(tab);
@@ -78,10 +76,8 @@ function pollClosed(): void {
   }
 }
 
-/** Where a View as tab lands: the teacher app, or the Substitute Portal as a sub sees it. */
 export type ViewAsPage = 'teacher' | 'subs';
 
-/** Opens the tab synchronously (keeps the click's pop-up allowance), then mints the session for it. */
 export async function openViewAsTab(
   targetEmail: string,
   page: ViewAsPage = 'teacher'

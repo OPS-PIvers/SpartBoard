@@ -1,8 +1,3 @@
-// Student-facing sessions and public flashcard pages take district staff or an admin, never a student's own district Google account.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

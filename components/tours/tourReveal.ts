@@ -6,7 +6,6 @@ const TOUR_ATTR = 'data-tour';
 const HOVER_VISIBLE = '[class*="hover:visible"]';
 const HOVER_CLICKABLE = '[class*="hover:pointer-events-auto"]';
 
-/** CSS that shows a tour's hover-only controls, and whatever a `data-tour-reveal-swap` says sits under them. */
 export function tourRevealCss(anchorRefs: readonly string[]): string {
   const ids = [
     ...new Set(anchorRefs.map((ref) => parseTourAnchorRef(ref).id)),
@@ -24,7 +23,6 @@ export function tourRevealCss(anchorRefs: readonly string[]): string {
   ].join('\n');
 }
 
-/** Keeps the hover-only controls a running tour points at on screen, since a step can't hover; returns the undo. */
 export function revealTourAnchors(
   anchorRefs: readonly string[],
   doc: Document = document

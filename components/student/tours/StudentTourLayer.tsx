@@ -9,7 +9,6 @@ import { StudentHelpButton } from './StudentHelpButton';
 import { useStudentHelpTours } from './useStudentHelpTours';
 import type { StudentTourIdentity } from './useStudentTourIdentity';
 
-// One fixed board for every student page, so moving between pages never ends a tour.
 const STUDENT_BOARD: Dashboard = {
   id: 'student-pages',
   name: '',
@@ -23,8 +22,6 @@ const NOOP = () => {
 };
 const NO = () => false;
 
-// Student pages mount no AuthProvider; the runner gets a student with no flags or widgets.
-// user stays null, so no run log is written (students can't write tour runs).
 const studentAuth = (orgId: string | null): AuthContextType =>
   ({
     user: null,
@@ -45,7 +42,6 @@ const studentAuth = (orgId: string | null): AuthContextType =>
     isExternalUser: false,
   }) as unknown as AuthContextType;
 
-/** The tour player and Help button over student pages. */
 const StudentTourLayer: React.FC<{ identity: StudentTourIdentity }> = ({
   identity,
 }) => {

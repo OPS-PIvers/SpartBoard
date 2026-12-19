@@ -4,8 +4,6 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Blocks new handrolled small uppercase labels; use components/common/SectionLabel.tsx. Baseline counts only shrink.
-// What stays: one-site colours (teal, purple, indigo), per-item colour maps, table captions, and text-xxxs badges.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(
   repoRoot,
@@ -15,10 +13,8 @@ const SKIP = [
   'components/dev',
   'components/playground',
   'components/common/SectionLabel.tsx',
-  // Button's own size classes, not labels.
   'components/common/Button.tsx',
 ];
-// Elements whose uppercase text is a control, a tab, a chip or a table heading, not a label.
 const NOT_LABEL_TAGS = new Set([
   'button',
   'a',

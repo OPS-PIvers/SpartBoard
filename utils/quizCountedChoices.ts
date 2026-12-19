@@ -10,14 +10,12 @@ import {
   overAnsweredResponseSections,
 } from '@/utils/quizSections';
 
-/** Answers with the current attempt's revived picks set aside as passed again, or null when none were revived. */
 export function restorePassedAnswers(
   response: Pick<
     QuizResponse,
     'answers' | 'countedChoices' | 'completedAttempts' | 'status'
   >
 ): QuizResponseAnswer[] | null {
-  // A retake in progress still carries the last attempt's pick; leave its answers alone.
   if (response.status !== 'completed') return null;
   const current = response.countedChoices;
   if (current?.attempt !== (response.completedAttempts ?? 0)) return null;
@@ -28,7 +26,6 @@ export function restorePassedAnswers(
   );
 }
 
-/** The new picks and answers for one section, or null when the pick doesn't fit the section. */
 export function countedChoicesPatch(
   response: Pick<
     QuizResponse,
@@ -40,7 +37,6 @@ export function countedChoicesPatch(
   >,
   sections: readonly QuizSessionSection[] | undefined,
   sectionId: string,
-  /** Question ids that count; null goes back to the first N in order. */
   picked: readonly string[] | null
 ): {
   countedChoices: QuizCountedChoices | null;
@@ -64,7 +60,6 @@ export function countedChoicesPatch(
       return null;
     }
   }
-  // A picked answer that was set aside as passed is a real answer again; unpicking sets it aside again.
   const inSection = new Set(over.section.questionIds);
   const pickedSet = new Set(ids);
   const revived = new Set(current?.revived ?? []);
@@ -96,7 +91,6 @@ export function countedChoicesPatch(
   };
 }
 
-/** Section ids whose saved pick changes the default first-N choice. */
 export function sectionsWithTeacherPick(
   response: Pick<QuizResponse, 'countedChoices' | 'completedAttempts'>
 ): string[] {
@@ -113,7 +107,6 @@ export type SaveCountedChoices = (
   picked: string[] | null
 ) => Promise<void>;
 
-/** Each over-answered section of a finished response, ready for the picker. */
 export function countedChoiceSections(
   response: Pick<
     QuizResponse,
@@ -151,7 +144,6 @@ export function countedChoiceSections(
   }));
 }
 
-/** Section id to its new count (undefined = answer all), for sections whose count the teacher changed. */
 export function chooseCountChanges(
   before: Pick<QuizData, 'sections'> | null | undefined,
   after: Pick<QuizData, 'sections'> | null | undefined
@@ -166,7 +158,6 @@ export function chooseCountChanges(
   return out;
 }
 
-/** The session's sections with the new counts, or null when none of them change. */
 export function sectionsWithCounts(
   sections: readonly QuizSessionSection[] | undefined,
   changes: ReadonlyMap<string, number | undefined>

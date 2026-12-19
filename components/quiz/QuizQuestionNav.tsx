@@ -1,5 +1,3 @@
-/** Back, a question list to jump with, and forward, at the top of a self-paced quiz. */
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,12 +32,9 @@ const arrowCls =
 export const QuizQuestionNav: React.FC<{
   index: number;
   total: number;
-  /** Builds the list rows; called only while the menu is open. */
   getRows: () => ReviewRow[];
-  /** False for a question in another part, which this one can't reach yet. */
   canReach: (index: number) => boolean;
   onJump: (index: number) => void;
-  /** True while Next is saving, so a jump can't race the advance. */
   disabled?: boolean;
 }> = ({ index, total, getRows, canReach, onJump, disabled = false }) => {
   const { t } = useTranslation();
@@ -70,7 +65,6 @@ export const QuizQuestionNav: React.FC<{
       disabled: disabled || !canReach(row.index),
       onClick: () => onJump(row.index),
     }));
-  // The menu hides itself with no items, so a closed one holds a stand-in.
   const openItems = menuOpen ? rowItems() : [];
   if (menuOpen && openItems.length === 0) setMenuOpen(false);
   const items: OverflowMenuItem[] = menuOpen

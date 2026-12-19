@@ -1,4 +1,3 @@
-// Admin card for `admin_settings/getting_started`: which tours, in what order and tier (D17).
 import { Button } from '@/components/common/Button';
 import { helpAudienceOf } from '@/types/helpCenter';
 import React, { useState } from 'react';
@@ -46,7 +45,6 @@ export const GettingStartedPanel: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Hidden guides stay listable so a draft can be lined up; teachers skip them until shown.
   const titleOf = (itemId: string): string | null => {
     const item = items.find((other) => other.id === itemId);
     if (!item) return null;
@@ -57,7 +55,6 @@ export const GettingStartedPanel: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      // Merged so the sidebar switch on the Previews tab survives.
       await setDoc(
         doc(db, 'admin_settings', GETTING_STARTED_SETTINGS_DOC),
         {

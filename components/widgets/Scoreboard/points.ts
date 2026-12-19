@@ -17,7 +17,6 @@ export type ScoreboardPointPresetId =
 
 const DEFAULT_POINT_VALUES: readonly number[] = [1];
 
-/** The saved point buttons when they are one of the presets, else a single 1. */
 export const scoreboardPointValues = (
   config: ScoreboardConfig
 ): readonly number[] => {
@@ -47,7 +46,6 @@ export const DEFAULT_QUICK_AMOUNTS: readonly ScoreboardQuickAmount[] = [
 export const MAX_QUICK_AMOUNTS = 4;
 const MAX_QUICK_AMOUNT = 999;
 
-/** Saved quick amounts as whole numbers 1-999, without repeats; unset means 5 and 10. */
 export const scoreboardQuickAmounts = (
   config: ScoreboardConfig
 ): readonly number[] => {
@@ -67,7 +65,6 @@ const MAX_TIED_MARKS = 3;
 
 export type LeaderMark = 'leader' | 'tied' | null;
 
-/** Teams sharing the top score above zero; one team leads, several are tied. */
 export const scoreboardLeaders = (
   teams: ScoreboardTeam[]
 ): Map<string, Exclude<LeaderMark, null>> => {
@@ -76,14 +73,12 @@ export const scoreboardLeaders = (
   const top = Math.max(...teams.map((t) => t.score));
   if (top <= 0) return marks;
   const leaders = teams.filter((t) => t.score === top);
-  // A big tie (a whole quiz class on full marks) marks nothing.
   if (leaders.length > MAX_TIED_MARKS) return marks;
   const mark = leaders.length > 1 ? 'tied' : 'leader';
   for (const team of leaders) marks.set(team.id, mark);
   return marks;
 };
 
-/** Competition rank: tied scores share a rank. */
 export const scoreboardRank = (
   teams: ScoreboardTeam[],
   team: ScoreboardTeam

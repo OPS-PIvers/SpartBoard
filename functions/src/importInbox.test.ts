@@ -1,4 +1,3 @@
-// The Import inbox: token and flag checks, Send validation, the block list and the reader-failure log.
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 
@@ -893,7 +892,6 @@ describe('inbox cap counting', () => {
     };
     expect(await run(rows(2))).toEqual({ ok: true, sets: ['d0'] });
     expect((await run(rows(4))).ok).toBe(false);
-    // Expired and unparsable leftovers don't block a send.
     expect((await run(rows(5, { expireAt: ts(10) }))).ok).toBe(true);
     expect((await run(rows(5, { title: '' }))).ok).toBe(true);
   });

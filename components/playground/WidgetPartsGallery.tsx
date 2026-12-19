@@ -1,4 +1,3 @@
-// The selected widget's own components, read from a fresh copy of the real widget, each added on click or dragged onto a Frame.
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { tokenHex } from '@/config/playgroundTokens';
@@ -23,7 +22,6 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { GALLERY_GAP } from './galleryWidth';
 
 const PAD = 16;
-// A long part this much wider than tall gets the whole row, so it is not drawn too small to see.
 const WIDE = 3;
 const TILE_H = 88;
 const LOAD_LIMIT_MS = 30_000;
@@ -33,7 +31,6 @@ const SPINNER_LIMIT_MS = 10_000;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Resolves once the page has stopped changing for a moment, or after a limit for pages that never do. */
 const settled = (doc: Document): Promise<void> =>
   new Promise((resolve) => {
     const View = doc.defaultView;
@@ -132,7 +129,6 @@ export const WidgetPartsGallery: React.FC<{
   canAdd: boolean;
   cols: number;
   cellW: number;
-  /** The panel's content width, for parts that take a whole row. */
   width: number;
   onAdd: (p: WidgetPart) => void;
 }> = ({ frame, canAdd, cols, cellW, width, onAdd }) => {
@@ -154,7 +150,6 @@ export const WidgetPartsGallery: React.FC<{
     for (;;) {
       if (isStopped()) return;
       doc = iframeRef.current?.contentDocument ?? null;
-      // A spinner means the widget's sample data is still arriving.
       if (
         doc &&
         findWidgetRoot(doc) &&
@@ -218,7 +213,6 @@ export const WidgetPartsGallery: React.FC<{
           className="pointer-events-none fixed left-[-20000px] top-0 opacity-0"
         >
           <WorkingWidgetFrame
-            // A new widget gets a new page, so the last one is never read for it.
             key={key}
             ref={iframeRef}
             widgetType={widget.widgetType}

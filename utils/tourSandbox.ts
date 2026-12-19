@@ -1,14 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { TourMaterialContent, TourMaterialKind } from '@/types';
 
-/** Why an item is in the sandbox: made or loaded by the tour, or a copy of a real item it edited. */
 export type SandboxOrigin = 'created' | 'sample' | 'copy';
 
 export interface SandboxItem extends TourMaterialContent {
   origin: SandboxOrigin;
-  /** Bumped on every write, so lists re-sort newest first. */
   seq: number;
-  /** Written again after it was first put, so a sample the teacher worked on. */
   changed?: boolean;
 }
 
@@ -17,13 +14,9 @@ type Shelf = ReadonlyMap<string, SandboxItem>;
 export interface TourSandboxState {
   active: boolean;
   items: Readonly<Record<TourMaterialKind, Shelf>>;
-  /** Real items the tour deleted; lists hide them until the sandbox ends. */
   removed: Readonly<Record<TourMaterialKind, ReadonlySet<string>>>;
-  /** Real items a teacher picked for the tour; their writes are real. */
   passthrough: ReadonlySet<string>;
-  /** Tour material id to the library item it is on this run. */
   bound: ReadonlyMap<string, { kind: TourMaterialKind; id: string }>;
-  /** Faked assignment writes (publish, pause), shown on the real assignment rows. */
   assignmentPatches: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
 }
 
@@ -75,10 +68,8 @@ export const getTourSandbox = (): TourSandboxState => state;
 export const useTourSandbox = (): TourSandboxState =>
   useSyncExternalStore(subscribe, getTourSandbox, getTourSandbox);
 
-/** Starts an empty sandbox; library writes stay in memory until it ends. */
 export const startTourSandbox = (): void => emit({ ...empty(), active: true });
 
-/** Drops everything the sandbox held; nothing it held was ever written. */
 export const endTourSandbox = (): void => {
   if (state.active) emit(empty());
 };
@@ -93,14 +84,12 @@ export const sandboxId = (): string =>
 export const isSandboxId = (id: unknown): boolean =>
   typeof id === 'string' && id.startsWith(SANDBOX_PREFIX);
 
-/** A join code shaped like a real one, for faked assignments. */
 export const fakeJoinCode = (): string =>
   Array.from(
     { length: 6 },
     () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]
   ).join('');
 
-/** Whether writes to this item stay in memory. */
 export const isSandboxed = (id?: string | null): boolean =>
   state.active && !(id && state.passthrough.has(id));
 
@@ -109,7 +98,6 @@ export const sandboxGet = (
   id: string
 ): SandboxItem | undefined => state.items[kind].get(id);
 
-/** Finds an item by a field of its library entry, like a Drive file id. */
 export const sandboxFind = (
   kind: TourMaterialKind,
   match: (meta: Record<string, unknown>) => boolean
@@ -134,7 +122,6 @@ export const sandboxPut = (
   emit({ ...state, items: { ...state.items, [kind]: shelf } });
 };
 
-/** Removes a sandbox item, or hides a real one for the rest of the tour. */
 export const sandboxRemove = (kind: TourMaterialKind, id: string): void => {
   if (!state.active) return;
   const shelf = new Map(state.items[kind]);
@@ -147,7 +134,6 @@ export const sandboxRemove = (kind: TourMaterialKind, id: string): void => {
   emit({ ...state, items: { ...state.items, [kind]: shelf }, removed });
 };
 
-/** Real items whose writes go through, for materials the teacher picked. */
 export const setSandboxPassthrough = (ids: readonly string[]): void => {
   if (state.active) emit({ ...state, passthrough: new Set(ids) });
 };
@@ -166,7 +152,6 @@ export const tourMaterialItem = (
 ): { kind: TourMaterialKind; id: string } | undefined =>
   state.bound.get(materialId);
 
-/** Records a faked assignment write so the tour shows it as done. */
 export const sandboxPatchAssignment = (
   id: string,
   patch: Readonly<Record<string, unknown>>
@@ -182,7 +167,6 @@ export const sandboxPatchAssignment = (
   });
 };
 
-/** Assignment rows with the tour's faked writes applied. */
 export function withSandboxAssignmentPatches<T extends { id: string }>(
   real: readonly T[],
   sandbox: TourSandboxState
@@ -195,7 +179,6 @@ export function withSandboxAssignmentPatches<T extends { id: string }>(
   });
 }
 
-/** The library list as the tour sees it: its own items first, deleted ones gone. */
 export function mergeSandboxList<T extends { id: string }>(
   real: readonly T[],
   kind: TourMaterialKind,
@@ -218,7 +201,6 @@ export function mergeSandboxList<T extends { id: string }>(
   return [...own, ...rest];
 }
 
-/** Items a teacher can keep when the tour ends: what it made, or the sample it worked on. */
 export const keepableSandboxItems = (): {
   kind: TourMaterialKind;
   id: string;
@@ -241,7 +223,6 @@ export const keepableSandboxItems = (): {
 type Keeper = (content: TourMaterialContent) => Promise<void>;
 const keepers = new Map<TourMaterialKind, Keeper[]>();
 
-/** A mounted widget's real save, used when a teacher keeps a tour's item. */
 export const registerSandboxKeeper = (
   kind: TourMaterialKind,
   keeper: Keeper
@@ -254,7 +235,6 @@ export const registerSandboxKeeper = (
     );
 };
 
-/** Saves a sandbox item to the teacher's real library; false when no widget can save that kind. */
 export const keepSandboxItem = async (
   kind: TourMaterialKind,
   id: string
@@ -266,7 +246,6 @@ export const keepSandboxItem = async (
   return true;
 };
 
-/** A sandbox id, an item with one, or a list holding one. */
 const touchesSandbox = (arg: unknown): boolean =>
   isSandboxId(arg) ||
   (Array.isArray(arg) && arg.some(touchesSandbox)) ||
@@ -274,7 +253,6 @@ const touchesSandbox = (arg: unknown): boolean =>
     typeof arg === 'object' &&
     isSandboxId((arg as { id?: unknown }).id));
 
-/** Wraps a hook's API so calls on sandbox items do nothing while the sandbox is on. */
 export function sandboxApi<T extends object>(api: T, overrides: Partial<T>): T {
   if (!state.active) return api;
   const out = { ...api } as Record<string, unknown>;

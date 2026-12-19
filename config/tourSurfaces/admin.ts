@@ -9,7 +9,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Access tabs
   'admin.widgets': {
     label: 'Admin Settings > Widgets',
     kind: 'panel',
@@ -70,7 +69,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Widget configuration modals (gear button on a Widgets row)
   'admin.shared.widget-config': {
     label: 'Building selector and dock defaults inside widget config modals',
     kind: 'shared',
@@ -80,7 +78,6 @@ export const SURFACES: TourSurfaceMap = {
     ],
     needs: ['admin'],
   },
-  // Generic modal shell; its own fields (in FeatureConfigurationPanel) are Weather's only.
   'admin.widgets.config.weather': {
     label: 'Weather admin configuration',
     kind: 'modal',
@@ -556,7 +553,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Content tabs
   'admin.backgrounds': {
     label: 'Admin Settings > Background Manager',
     kind: 'panel',
@@ -741,7 +737,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Organization tab and its sections
   'admin.organization': {
     label: 'Admin Settings > Organization',
     kind: 'panel',
@@ -971,7 +966,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Tools and PLC tabs
   'admin.links': {
     label: 'Admin Settings > Links',
     kind: 'panel',

@@ -9,7 +9,6 @@ interface PaperScoreNoteProps {
   disabled?: boolean;
 }
 
-/** Beside the grader's Score box once the teacher overrides a bubbled paper score or an auto score. */
 export const PaperScoreNote: React.FC<PaperScoreNoteProps> = ({
   onClearOverride,
   anchor = tourTypeAttr('quiz-grading.clear-paper-override', 'quiz'),

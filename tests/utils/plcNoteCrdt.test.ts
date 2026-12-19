@@ -15,7 +15,6 @@ import {
   seedNoteDoc,
 } from '@/utils/plcNoteCrdt';
 
-/** Two docs wired to each other through explicitly flushed update queues. */
 function peers() {
   const a = new Y.Doc();
   const b = new Y.Doc();
@@ -24,7 +23,6 @@ function peers() {
   a.on('update', (u: Uint8Array) => toB.push(u));
   b.on('update', (u: Uint8Array) => toA.push(u));
   const sync = () => {
-    // Drain repeatedly: applying an update can emit another.
     while (toA.length > 0 || toB.length > 0) {
       const forB = toB.splice(0, toB.length);
       const forA = toA.splice(0, toA.length);
@@ -92,13 +90,6 @@ describe('applyTextEdit', () => {
 });
 
 describe('large pastes', () => {
-  /**
-   * One update per burst is the cheap path, but the yUpdates rule rejects a
-   * payload over 200,000 chars — and by the time that write fails the
-   * publisher has already drained its buffer, so the paste would live on in
-   * the local doc and the mirrored `body` while never reaching a teammate.
-   * Long inserts are therefore chunked across transactions.
-   */
   it('splits a long paste into individually publishable updates', () => {
     const doc = new Y.Doc();
     const updates: string[] = [];
@@ -125,10 +116,6 @@ describe('large pastes', () => {
     expect(updates).toHaveLength(1);
   });
 
-  // Yjs encodes text as UTF-8 before base64, so a budget in UTF-16 units
-  // under-counts every non-Latin script. 64,000 CJK chars are one UTF-16 unit
-  // each but three UTF-8 bytes each, and used to encode to ~256,000 base64
-  // chars — over the cap, so the paste never reached a co-editor.
   it.each([
     ['Latin', 'x'],
     ['Cyrillic', 'д'],
@@ -153,7 +140,6 @@ describe('large pastes', () => {
 
   it('does not tear a surrogate pair at a chunk boundary', () => {
     const doc = new Y.Doc();
-    // Emoji are 2 UTF-16 units, so a 64k boundary lands mid-pair.
     const pasted = '🎉'.repeat(80_000);
     applyTextEdit(noteBody(doc), pasted);
 
@@ -182,7 +168,6 @@ describe('concurrent body edits', () => {
     applyTextEdit(noteBody(a), 'Agenda\n\nDecisions\n');
     sync();
 
-    // Offline from each other, both type.
     applyTextEdit(noteBody(a), 'Agenda: standards\n\nDecisions\n');
     applyTextEdit(noteBody(b), 'Agenda\n\nDecisions: retake policy\n');
     sync();
@@ -207,7 +192,6 @@ describe('concurrent body edits', () => {
   });
 
   it('converges under randomized interleaved editing', () => {
-    // Deterministic LCG so a failure is reproducible.
     let seed = 1337;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;

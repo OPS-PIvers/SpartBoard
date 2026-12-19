@@ -64,7 +64,6 @@ export const AlgebraTilesTool: React.FC = () => {
       'unit-pos',
       'unit-neg',
     ];
-    // Single pass to group tiles and compute counts
     const groupedTiles: Record<AlgebraTileKind, Tile[]> = {
       'x2-pos': [],
       'x2-neg': [],

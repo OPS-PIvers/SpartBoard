@@ -33,7 +33,6 @@ export function parseEarthNetworksDetails(
 const finite = (n: number | null | undefined): n is number =>
   typeof n === 'number' && Number.isFinite(n);
 
-// Null when the station sensor sends no temperature, which would otherwise render as 0°.
 export function readStationTemperature(
   o: NonNullable<EarthNetworksResponse['o']>
 ): { temp: number; feelsLike: number } | null {
@@ -46,7 +45,6 @@ export function parseOpenWeatherDetails(data: OpenWeatherData): WeatherDetails {
   const sunrise = num(data.sys?.sunrise);
   const sunset = num(data.sys?.sunset);
   return {
-    // OpenWeather's current temp_max/temp_min are not the day's high and low.
     high: null,
     low: null,
     humidity: num(data.main.humidity),
@@ -67,7 +65,6 @@ interface EpaUvHour {
   UV_VALUE?: unknown;
 }
 
-/** EPA rows look like {DATE_TIME: "Oct/26/2026 07 AM", UV_VALUE: 3}; keeps the first day listed. */
 export function parseEpaUvHours(rows: unknown): WeatherDetails['uvHours'] {
   if (!Array.isArray(rows)) return null;
   const months = 'janfebmaraprmayjunjulaugsepoctnovdec';
@@ -92,7 +89,6 @@ export function parseEpaUvHours(rows: unknown): WeatherDetails['uvHours'] {
 
 const UV_TIMEOUT_MS = 5000;
 
-/** Fetches today's hourly UV forecast for a ZIP; falls back to `previous` if it is today's, else null. */
 export async function fetchUvHours(
   zip: string,
   signal?: AbortSignal,
@@ -124,7 +120,6 @@ export const UV_LEVELS = [
   [0, 'low'],
 ] as const;
 
-/** Sunrise and sunset (epoch ms) for the given local day and place, after the NOAA/suncalc formulas. */
 export function sunTimes(
   date: Date,
   lat: number,
@@ -132,7 +127,6 @@ export function sunTimes(
 ): { sunrise: number; sunset: number } | null {
   const lw = RAD * -lon;
   const phi = RAD * lat;
-  // From local noon, so the nearest solar transit is today's even just after midnight.
   const noon = new Date(date);
   noon.setHours(12, 0, 0, 0);
   const d = noon.getTime() / DAY_MS - 0.5 + J1970 - J2000;
@@ -172,7 +166,6 @@ export type MoonPhase = (typeof MOON_PHASES)[number];
 
 const toDays = (ms: number) => ms / DAY_MS - 0.5 + J1970 - J2000;
 
-/** Moon phase from 0 (new) through 0.5 (full) back to 1: the moon's ecliptic longitude ahead of the sun's. */
 export function moonPhaseFraction(ms: number): number {
   const d = toDays(ms);
   const sm = RAD * (357.5291 + 0.98560028 * d);
@@ -184,7 +177,6 @@ export function moonPhaseFraction(ms: number): number {
         0.0003 * Math.sin(3 * sm)) +
     RAD * 102.9372 +
     Math.PI;
-  // Astronomical Almanac low-precision lunar longitude, good to about 0.3 degrees.
   const t = d / 36525;
   const term = (amp: number, a: number, b: number) =>
     amp * Math.sin(RAD * (a + b * t));
@@ -202,7 +194,6 @@ export function moonPhaseFraction(ms: number): number {
   return ((((moonLon - sunLon) % turn) + turn) % turn) / turn;
 }
 
-/** Names the day's phase the way almanacs do: new, quarter and full only on the day they happen. */
 export function moonPhase(dayStart: Date): MoonPhase {
   const p0 = moonPhaseFraction(dayStart.getTime());
   const p1 = moonPhaseFraction(dayStart.getTime() + DAY_MS);
@@ -242,13 +233,9 @@ const isDetailField = (field: string): field is WeatherDetailField =>
 export interface DetailRow {
   field: WeatherDetailField;
   value: string;
-  /** Shown smaller after the value. */
   unit?: string;
-  /** Wind: compass degrees the wind blows from. */
   direction?: number;
-  /** Moon: phase fraction, 0 new through 0.5 full. */
   phase?: number;
-  /** Sunrise and sunset: epoch ms. */
   time?: number;
 }
 
@@ -264,7 +251,6 @@ interface FormatInput {
 
 type RowParts = Omit<DetailRow, 'field'>;
 
-/** Display parts per enabled field, in order. */
 export function buildDetailRows(
   fields: readonly WeatherDetailField[],
   input: FormatInput
@@ -278,7 +264,6 @@ export function buildDetailRows(
     unit: '"',
   });
   const sun = sunTimes(now, lat, lon);
-  // A stored time from an earlier sync is only used on the day it belongs to.
   const today = (ms: number | null | undefined) =>
     num(ms) && new Date(ms).toDateString() === now.toDateString() ? ms : null;
   const time = (ms: number | null | undefined): RowParts | null => {
@@ -357,8 +342,6 @@ export function buildDetailRows(
       }
     }
   };
-  // A reading the source didn't send still keeps its place, so a teacher sees the toggle worked.
-  // Drops fields saved before a reading was retired.
   return fields.filter(isDetailField).map((field) => ({
     field,
     ...(parts(field) ?? { value: '--' }),

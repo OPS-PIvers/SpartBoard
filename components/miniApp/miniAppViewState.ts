@@ -1,9 +1,6 @@
-// Mini App student view state: one union in place of the old hasSubmitted/turnedIn/excluded booleans.
-
 import type { MiniAppSession } from '@/types';
 import type { MiniAppSubmitKind } from '@/utils/miniAppResults';
 
-/** A v2 submission: the frame's request id is absent for legacy messages. */
 export interface SubmitRequest {
   kind: Exclude<MiniAppSubmitKind, 'done'>;
   requestId?: string;
@@ -15,7 +12,6 @@ export type SubmissionStatus =
   | { kind: 'saved'; at: number }
   | { kind: 'error'; payload: unknown; request?: SubmitRequest };
 
-/** The app is showing: its save status, whether anything was submitted, and v2 attempts used. */
 export interface OpenView {
   kind: 'open';
   save: SubmissionStatus;
@@ -23,13 +19,11 @@ export interface OpenView {
   attemptsUsed: number;
 }
 
-/** Every attempt is used; the app is replaced by the Turned in screen for good. */
 export interface TurnedInView {
   kind: 'turnedIn';
   attemptsUsed: number;
 }
 
-/** The teacher skipped this student; `behind` keeps tracking so a later un-skip restores it. */
 export interface ExcludedView {
   kind: 'excluded';
   behind: OpenView | TurnedInView;
@@ -127,7 +121,6 @@ export type SessionLoadEvent =
   | { type: 'snapshot'; session: MiniAppSession | null }
   | { type: 'listenerError' };
 
-/** Not found is final: a listener error ends the subscription, and a later doc never replaces it. */
 export function sessionLoadReducer(
   state: SessionLoad,
   event: SessionLoadEvent

@@ -1,15 +1,3 @@
-/**
- * Strand tagging chips for a single annotation — shared by the text popover
- * (`AnnotatedResponseView`) and the audio timestamp notes
- * (`AudioAnnotatedResponseView`).
- *
- * The `name` on each tag is snapshotted when the tag is added, because the
- * student review reads the question's base `rubricSnapshot` and can't resolve
- * a criterion id that came from a per-student override rubric. The live name
- * wins whenever the id is still in the effective rubric. Tag mutation lives in
- * `utils/rubricStrandTags.ts`.
- */
-
 import React from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,16 +13,13 @@ const ROW_BASE =
   'flex min-w-0 items-start gap-1.5 rounded-md px-1.5 py-0.5 text-left text-xs font-semibold transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
 
 interface ChipsProps {
-  /** Effective rubric for this response; no chips render without one. */
   rubric: Rubric | undefined;
   value: RubricStrandTag[] | undefined;
   onToggle: (criterionId: string) => void;
   disabled?: boolean;
-  /** Anchor for one strand chip, keyed by criterion id. */
   chipAnchor?: (criterionId: string) => TourAnchorAttrs;
 }
 
-/** One check row per criterion, full name shown. Keys 1-9 tag while the list has focus. */
 export const RubricStrandChips: React.FC<ChipsProps> = ({
   rubric,
   value,
@@ -82,7 +67,7 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
               {...tourFieldAttr('quiz-grading.strand-chip', 'quiz', c.id)}
               className={`${ROW_BASE} ${
                 on
-                  ? 'bg-violet-50 text-violet-800'
+                  ? 'bg-brand-blue-lighter text-brand-blue-dark'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -90,7 +75,7 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
                 aria-hidden
                 className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                   on
-                    ? 'border-violet-600 bg-violet-600 text-white'
+                    ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
                     : 'border-slate-300 bg-white'
                 }`}
               >
@@ -134,13 +119,11 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
 
 interface PillsProps {
   tags: RubricStrandTag[] | undefined;
-  /** Supplied on the teacher side so a renamed strand shows its live name. */
   rubric?: Rubric;
   className?: string;
   tone?: 'light' | 'dark';
 }
 
-/** Read-only rendering of the same tags, for lists and the student review. */
 export const RubricStrandPills: React.FC<PillsProps> = ({
   tags,
   rubric,
@@ -151,11 +134,8 @@ export const RubricStrandPills: React.FC<PillsProps> = ({
   if (!tags || tags.length === 0) return null;
   const pillCls =
     tone === 'dark'
-      ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
-      : 'border-violet-200 bg-violet-50 text-violet-700';
-  // Deliberately not a list role: these render inside a button in the
-  // grader's highlights rail, where list semantics are dropped anyway. A
-  // visually-hidden prefix carries the meaning instead.
+      ? 'border-brand-blue-lighter/50 bg-brand-blue-light/30 text-brand-blue-lighter'
+      : 'border-brand-blue-primary/20 bg-brand-blue-lighter text-brand-blue-primary';
   return (
     <span className={`flex flex-wrap gap-1 ${className}`}>
       <span className="sr-only">

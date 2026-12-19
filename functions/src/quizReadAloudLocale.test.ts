@@ -1,6 +1,3 @@
-// Translated read-aloud (PR3): a locale routes to its own voice, cache and manifest slice,
-// and the absence of a locale must leave today's English behaviour byte-for-byte intact.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -56,7 +53,6 @@ import {
 
 type Doc = Record<string, unknown>;
 
-// Keys that would walk up the prototype chain instead of writing an own property.
 const UNSAFE_MERGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const deepMerge = (target: Doc, patch: Doc): Doc => {

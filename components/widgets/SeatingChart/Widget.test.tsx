@@ -18,9 +18,6 @@ vi.mock('@/context/useAuth', () => ({
       id === 'seating-chart-plans' ? flags.plans : false,
   }),
 }));
-// Class groups default OFF here, so these suites keep asserting the
-// pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
-// Flip `gate.enabled` inside a test to exercise the feature.
 const gate = vi.hoisted(() => ({ enabled: false }));
 vi.mock('@/hooks/useRosterGroupsGate', () => ({
   useRosterGroupsGate: () => gate.enabled,
@@ -80,11 +77,9 @@ describe('SeatingChartWidget', () => {
     const widget = createWidget();
     const { container } = render(<SeatingChartWidget widget={widget} />);
 
-    // 1. Switch to Setup mode
     const setupButton = screen.getByText('Setup');
     fireEvent.click(setupButton);
 
-    // 2. Find the furniture item
     const furnitureItem = container.querySelector(
       'div[style*="left: 100px"][style*="top: 100px"]'
     );
@@ -92,7 +87,6 @@ describe('SeatingChartWidget', () => {
 
     if (!furnitureItem) throw new Error('Furniture item not found');
 
-    // 3. Start dragging (PointerDown)
     fireEvent.pointerDown(furnitureItem, {
       clientX: 100,
       clientY: 100,
@@ -100,7 +94,6 @@ describe('SeatingChartWidget', () => {
       bubbles: true,
     });
 
-    // 4. Move (PointerMove)
     fireEvent(
       window,
       new PointerEvent('pointermove', {
@@ -110,10 +103,8 @@ describe('SeatingChartWidget', () => {
       })
     );
 
-    // EXPECTATION: updateWidget should NOT be called yet (optimization)
     expect(mockUpdateWidget).not.toHaveBeenCalled();
 
-    // 5. Stop dragging (PointerUp)
     fireEvent(
       window,
       new PointerEvent('pointerup', {
@@ -121,10 +112,8 @@ describe('SeatingChartWidget', () => {
       })
     );
 
-    // 6. Now it SHOULD be called
     expect(mockUpdateWidget).toHaveBeenCalledTimes(1);
 
-    // Check arguments
     const lastCall = (mockUpdateWidget as Mock).mock.lastCall as [
       string,
       { config: SeatingChartConfig },
@@ -143,23 +132,19 @@ describe('SeatingChartWidget', () => {
     const widget = createWidget();
     const { container } = render(<SeatingChartWidget widget={widget} />);
 
-    // 1. Switch to Setup mode
     const setupButton = screen.getByText('Setup');
     fireEvent.click(setupButton);
 
-    // 2. Find the furniture item
     const furnitureItem = container.querySelector(
       'div[style*="left: 100px"][style*="top: 100px"]'
     );
     expect(furnitureItem).toBeTruthy();
     if (!furnitureItem) throw new Error('Furniture item not found');
 
-    // 3. Click the item (PointerDown + PointerUp + Click)
     fireEvent.pointerDown(furnitureItem);
     fireEvent.pointerUp(window);
     fireEvent.click(furnitureItem);
 
-    // 4. Verify selection (the item should have a ring class or the floating menu should be visible)
     expect(furnitureItem.className).toContain('ring-2');
     expect(screen.getByTitle('Rotate Left')).toBeTruthy();
   });
@@ -168,25 +153,20 @@ describe('SeatingChartWidget', () => {
     const widget = createWidget();
     const { container } = render(<SeatingChartWidget widget={widget} />);
 
-    // 1. Switch to Setup mode
     fireEvent.click(screen.getByText('Setup'));
 
-    // 2. Find the furniture item and canvas
     const furnitureItem = container.querySelector('div[style*="left: 100px"]');
     const canvas = container.querySelector('.flex-1.relative.bg-white\\/90');
 
     if (!furnitureItem || !canvas) throw new Error('Elements not found');
 
-    // 3. Select the item
     fireEvent.pointerDown(furnitureItem);
     fireEvent.pointerUp(window);
     fireEvent.click(furnitureItem);
     expect(furnitureItem.className).toContain('ring-2');
 
-    // 4. Click the canvas
     fireEvent.click(canvas);
 
-    // 5. Verify deselection
     expect(furnitureItem.className).not.toContain('ring-2');
     expect(screen.queryByTitle('Rotate Left')).toBeNull();
   });
@@ -195,14 +175,11 @@ describe('SeatingChartWidget', () => {
     const widget = createWidget();
     const { container } = render(<SeatingChartWidget widget={widget} />);
 
-    // Switch to Setup mode
     fireEvent.click(screen.getByText('Setup'));
 
-    // Find items
     const desk1 = container.querySelector('div[style*="left: 100px"]');
     if (!desk1) throw new Error('Desks not found');
 
-    // 1. Select item normally
     fireEvent.pointerDown(desk1, {
       bubbles: true,
       clientX: 100,
@@ -212,13 +189,10 @@ describe('SeatingChartWidget', () => {
     fireEvent.pointerUp(window);
     fireEvent.click(desk1);
 
-    // 2. Give component time to update state and find rotate button
     const rotateLeftBtn = await screen.findByTitle('Rotate Left');
 
-    // Clear mock before actual action to ignore selection state updates
     mockUpdateWidget.mockClear();
 
-    // 3. Click rotate left (-45)
     fireEvent.click(rotateLeftBtn);
 
     expect(mockUpdateWidget).toHaveBeenCalledTimes(1);
@@ -228,7 +202,6 @@ describe('SeatingChartWidget', () => {
     ];
     const updates = lastCall[1].config.furniture;
 
-    // The rotated item should be 315 (-45 = 315)
     expect(updates[0].rotation).toBe(315);
   });
 
@@ -241,7 +214,6 @@ describe('SeatingChartWidget', () => {
     const desk1 = container.querySelector('div[style*="left: 100px"]');
     if (!desk1) throw new Error('Desk not found');
 
-    // Select the item
     fireEvent.pointerDown(desk1, {
       clientX: 100,
       clientY: 100,
@@ -253,7 +225,6 @@ describe('SeatingChartWidget', () => {
 
     const deleteBtn = await screen.findByTitle('Delete');
 
-    // Clear mock before actual action to ignore selection state updates
     mockUpdateWidget.mockClear();
 
     fireEvent.click(deleteBtn);
@@ -265,7 +236,6 @@ describe('SeatingChartWidget', () => {
     ];
     const updates = lastCall[1].config.furniture;
 
-    // Furniture array should be empty
     expect(updates.length).toBe(0);
   });
 
@@ -285,7 +255,6 @@ describe('SeatingChartWidget', () => {
   });
 
   it('should apply templates to generate new layouts', () => {
-    // Need custom roster for students
     const widget = createWidget();
     widget.config = {
       ...widget.config,
@@ -299,7 +268,6 @@ describe('SeatingChartWidget', () => {
 
     fireEvent.click(screen.getByText('Setup'));
 
-    // Apply template
     const applyBtn = screen.getByRole('button', { name: 'Apply Layout' });
     fireEvent.click(applyBtn);
 
@@ -310,14 +278,9 @@ describe('SeatingChartWidget', () => {
     ];
     const updates = lastCall[1].config.furniture;
 
-    // 4 students should generate 4 desks
     expect(updates.length).toBe(4);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Pure layout generator tests — no React rendering needed
-// ---------------------------------------------------------------------------
 
 const CANVAS_W = 400;
 const CANVAS_H = 400;
@@ -344,7 +307,6 @@ describe('generateColumnsLayout', () => {
   });
 
   it('does not exceed student count when columns × desksPerColumn > students', () => {
-    // 5 students, 3 columns → desksPerColumn=2 → 6 slots but only 5 filled
     expect(generateColumnsLayout(5, 3, CANVAS_W, CANVAS_H, GRID)).toHaveLength(
       5
     );
@@ -376,8 +338,6 @@ describe('generateColumnsLayout', () => {
 });
 
 describe('generateHorseshoeLayout', () => {
-  // The horseshoe generates a fixed 23-desk layout regardless of roster size:
-  // outer U = 4 left + 6 bottom + 4 right (14), inner U = 3 left + 3 bottom + 3 right (9).
   const FIXED_DESK_COUNT = 23;
 
   it('always returns 23 desks regardless of student count', () => {
@@ -394,9 +354,7 @@ describe('generateHorseshoeLayout', () => {
 
   it('side arm desks are rotated inward (90° or 270°), bottom rows are 0°', () => {
     const items = generateHorseshoeLayout(0, CANVAS_W, CANVAS_H, GRID);
-    // All rotations should be 0, 90, or 270 only
     expect(items.every((i) => [0, 90, 270].includes(i.rotation))).toBe(true);
-    // Some desks must be rotated (the arm desks)
     expect(items.some((i) => i.rotation !== 0)).toBe(true);
   });
 
@@ -455,18 +413,6 @@ describe('generatePodsLayout', () => {
   });
 });
 
-/**
- * Pool filter (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D22).
- *
- * Two things here are specific to Seating Chart rather than shared with the
- * other pooled widgets, and both would have shipped broken:
- *  - a seat holding a pooled-out student used to fall back to printing the
- *    assignment key, which in class mode is a raw student UUID — on a
- *    projected widget;
- *  - the legacy name-key migration decides "unmigrated" by asking whether a
- *    key is in the student list, so it has to keep seeing the WHOLE class or a
- *    pooled-out student looks like a stale name key and triggers a rewrite.
- */
 describe('SeatingChartWidget — class group pool', () => {
   const pooledContext: Partial<DashboardContextValue> = {
     ...mockDashboardContext,
@@ -542,8 +488,6 @@ describe('SeatingChartWidget — class group pool', () => {
     render(
       <SeatingChartWidget widget={seatedWidget({ rosterPoolGroupId: 'g1' })} />
     );
-    // A rewrite here would persist an assignments map built from the pooled
-    // list, quietly dropping everyone the pool hides.
     expect(mockUpdateWidget).not.toHaveBeenCalled();
   });
 

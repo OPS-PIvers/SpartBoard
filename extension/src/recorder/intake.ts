@@ -7,7 +7,6 @@ import {
   type RecordedWebStep,
 } from '@/components/tours/web/recorderProtocol';
 
-// Steps saved with no editor open go through a SpartBoard intake tab (WEB_TOURS_UX.md U17); D3 still holds.
 const JOBS_KEY = 'recorder.jobs';
 const SAVED_KEY = 'recorder.saved';
 const INTAKE_PATH = '/web-tour-intake';
@@ -16,7 +15,6 @@ const BATCH = 10;
 export interface IntakeJob {
   jobId: string;
   target: IntakeTarget;
-  /** Set once the intake tab created the job's new draft; later batches append to it. */
   setId?: string;
   title: string;
   steps: RecordedWebStep[];
@@ -28,7 +26,6 @@ export interface IntakeStatus {
   drafts: IntakeDraft[];
   pending: number;
   failed: boolean;
-  /** The last job that finished: where its steps went, to open it in SpartBoard. */
   saved: { setId: string; title: string; origin: string } | null;
 }
 
@@ -40,7 +37,6 @@ const readJobs = async (): Promise<IntakeJob[]> => {
 };
 const writeJobs = (jobs: IntakeJob[]) => session().set({ [JOBS_KEY]: jobs });
 
-// Every job-list read-modify-write runs through one promise chain so none overwrites another.
 let jobsChain: Promise<unknown> = Promise.resolve();
 const withJobs = <T>(fn: () => Promise<T>): Promise<T> => {
   const run = jobsChain.then(fn);
@@ -56,12 +52,10 @@ export function createIntake(origins: readonly string[], notify: () => void) {
   let portOrigin = origins[0] ?? '';
   let phase: IntakeStatus['phase'] = 'none';
   let drafts: IntakeDraft[] = [];
-  // The protocol the intake tab reviews; a tab from before protocol 4 never says.
   let pageProtocol = 0;
   const forPage = (steps: RecordedWebStep[]) =>
     steps.map((s) => stepForPage(s, pageProtocol));
   let openedTab: number | null = null;
-  // New-draft jobs whose first batch went out on this port, waiting for `intake/created`.
   const awaitingDraft = new Set<string>();
 
   const post = (msg: object) => {
@@ -72,7 +66,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
     }
   };
 
-  /** Posts every job the tab hasn't saved; a new draft gets one batch until it exists, so it is made once. */
   const flush = async () => {
     if (!port || phase !== 'ready') return;
     for (const job of await readJobs()) {
@@ -108,7 +101,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
     await chrome.tabs.remove(tabId).catch(() => undefined);
   };
 
-  /** The SpartBoard origin to use: one the author already has open, else the listing's first. */
   const pickOrigin = async (): Promise<string> => {
     const tabs = await chrome.tabs
       .query({ url: origins.map((o) => `${o}/*`) })
@@ -140,7 +132,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
             await flush();
           } else if (msg.type === 'intake/signin') {
             phase = 'signin';
-            // Signing in needs the author, so the tab comes to the front.
             const tab = p.sender?.tab;
             if (tab?.id !== undefined) {
               await chrome.tabs
@@ -199,7 +190,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
       });
     },
 
-    /** The intake tab was closed before it connected: let ensure() open another. */
     tabRemoved(tabId: number) {
       if (tabId !== openedTab) return;
       openedTab = null;
@@ -209,7 +199,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
       }
     },
 
-    /** Opens an intake tab in the background unless one is connected or opening. */
     async ensure(): Promise<void> {
       if (port || phase === 'opening') return;
       phase = 'opening';
@@ -223,7 +212,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
       notify();
     },
 
-    /** Queues steps for the intake tab, adding to `jobId` when given; the job id, or null when storage can't hold them. */
     async save(
       target: IntakeTarget,
       title: string,
@@ -259,7 +247,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
       return savedId;
     },
 
-    /** Sends failed jobs again. */
     async retry(): Promise<void> {
       await withJobs(async () => {
         const jobs = await readJobs();
@@ -270,7 +257,6 @@ export function createIntake(origins: readonly string[], notify: () => void) {
       await flush();
     },
 
-    /** The panel left the Send form: drop the finished notice and close a tab nothing needs. */
     async idle(): Promise<void> {
       await session().remove(SAVED_KEY);
       await closeOpenedTab();

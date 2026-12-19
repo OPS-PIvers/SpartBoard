@@ -1,4 +1,3 @@
-// View as audit entries and the unlocked direct-save path (docs/plans/shipped/ADMIN_VIEW_AS.md D13, D14, D16).
 import {
   DocumentReference,
   FieldValue,
@@ -17,11 +16,9 @@ import {
   type ViewAsAuditInput,
 } from '@/utils/viewAsApprove';
 
-/** Larger values are logged as a size marker so an entry stays under the doc limit. */
 const MAX_VALUE_BYTES = 100_000;
 export const VIEW_AS_OMITTED_KEY = '__viewAsOmitted';
 
-/** Total data budget for one logged change; JSON chars can take up to 3 bytes each in UTF-8. */
 const MAX_RAW_WRITE_DATA_BYTES = 200_000;
 
 function capValue(value: unknown, limit: number = MAX_VALUE_BYTES): unknown {
@@ -80,7 +77,6 @@ async function readFields(
   return out;
 }
 
-/** Runs a user write; unlocked view-as also audits the changed fields (dotted, null = whole doc) and toasts. */
 export async function viewAsDirectSave<T>(
   ref: DocumentReference,
   fields: readonly string[] | null,
@@ -118,7 +114,6 @@ export async function viewAsDirectSave<T>(
   return result;
 }
 
-/** Audits a doc the caller just created with addDoc, so its path is only known afterwards. */
 export async function viewAsAuditCreated(
   ref: DocumentReference
 ): Promise<void> {
@@ -137,7 +132,6 @@ export async function viewAsAuditCreated(
   updateViewAsTabState({ savedNotice: getViewAsTabState().savedNotice + 1 });
 }
 
-/** Logs a confirmed outward action (assign, share, AI, Drive export...) by its label. */
 export async function recordViewAsOutward(
   label: string,
   path?: string
@@ -164,7 +158,6 @@ export interface ViewAsRawWrite {
 
 const MAX_WRITE_DEPTH = 8;
 
-/** JSON-safe copy of written data: sentinels and Firestore types become plain markers. */
 export function describeWriteData(value: unknown, depth = 0): unknown {
   if (value === undefined) return null;
   if (value === null || typeof value !== 'object') {
@@ -189,13 +182,11 @@ export function describeWriteData(value: unknown, depth = 0): unknown {
   return out;
 }
 
-/** Logs raw writes an unlocked tab made outside the wrapped save paths, so every change stays in the View as log (D16). */
 export async function recordViewAsRawWrites(
   writes: readonly ViewAsRawWrite[]
 ): Promise<void> {
   if (writes.length === 0 || !viewAsAuditsWrite()) return;
   const targetUid = getViewAsTabState().session?.targetUid;
-  // Paths and ops always survive; each write's data shares a budget that keeps the entry under 1 MB.
   const dataLimit = Math.min(
     MAX_VALUE_BYTES,
     Math.floor(MAX_RAW_WRITE_DATA_BYTES / writes.length)
@@ -206,7 +197,6 @@ export async function recordViewAsRawWrites(
     writes[0].path.startsWith(`users/${targetUid}/`) &&
     !writes[0].path.startsWith(`users/${targetUid}/private`);
   try {
-    // Built directly: recordViewAsAudit would cap the whole `writes` list and drop every path.
     const { ref, data } = await buildViewAsAuditEntry({
       action: 'view_as_outward',
       ...(own ? { path: writes[0].path } : {}),

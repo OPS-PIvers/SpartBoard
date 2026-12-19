@@ -5,7 +5,6 @@ import type {
   ImportSendRequest,
 } from '@/utils/import/contract';
 
-/** `fetchImportPageV1` reply (functions/src/importPageFetch.ts). */
 export type ImportPageFetchResult =
   | { status: 'ok'; page: ImportSendRequest }
   | { status: 'blocked' }
@@ -15,7 +14,6 @@ export type ImportPageFetchResult =
       reason: 'sign-in' | 'refused' | 'unreachable' | 'no-content';
     };
 
-/** What the window knows about a dropped link's page. */
 export type DroppedPage =
   | { status: 'reading' }
   | { status: 'read'; item: ImportInboxItem }
@@ -23,7 +21,6 @@ export type DroppedPage =
   | { status: 'use-extension' }
   | { status: 'plain' };
 
-/** Reads a dropped public link on the server (D17); any failure leaves it a plain link. */
 export async function readDroppedPage(url: string): Promise<DroppedPage> {
   try {
     const call = httpsCallable<{ url: string }, ImportPageFetchResult>(

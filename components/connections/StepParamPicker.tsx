@@ -79,7 +79,6 @@ const MaterialsPicker: React.FC<PickerProps> = ({
   const config = widget.config as MaterialsConfig;
   const [openAt, setOpenAt] = useState<DOMRect | null>(null);
   const open = openAt !== null;
-  // Escape closes just this menu, not the editor under it.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -106,7 +105,6 @@ const MaterialsPicker: React.FC<PickerProps> = ({
     return m ? [{ id, label: m.label }] : [];
   });
   const offered = new Set(options.map((o) => o.id));
-  // Materials removed from the widget drop out, so they can't linger unseen in the step.
   const chosen = Array.isArray(params?.items)
     ? (params.items as unknown[]).filter(
         (x): x is string => typeof x === 'string' && offered.has(x)
@@ -187,7 +185,6 @@ const MaterialsPicker: React.FC<PickerProps> = ({
   );
 };
 
-/** A step's own choice for widgets whose action takes one; nothing for the rest. */
 export const StepParamPicker: React.FC<PickerProps & { action: string }> = (
   props
 ) => {

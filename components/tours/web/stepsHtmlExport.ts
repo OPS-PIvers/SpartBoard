@@ -16,7 +16,6 @@ import { hostOf, webTourSequenceOf } from './tourSequence';
 import { loadStepPicture } from './webPictures';
 
 const BRAND_RED = '#ad2122';
-/** Pictures wider than this are scaled down so the file stays small enough to paste. */
 const MAX_PICTURE_W = 1600;
 const MAX_SHOWN_W = 800;
 
@@ -30,7 +29,6 @@ const escapeHtml = (s: string): string =>
 
 const TOKEN = /\*\*([^*\n]+?)\*\*|\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g;
 
-/** Step text as HTML: `**bold**`, https links and line breaks, with everything else escaped. */
 export function stepTextHtml(text: string): string {
   let out = '';
   let last = 0;
@@ -47,20 +45,17 @@ export function stepTextHtml(text: string): string {
   return out.replace(/\r?\n/g, '<br>');
 }
 
-/** A step picture ready to embed: a data URL with the ring and markup drawn in, and the width to show it at. */
 export interface ExportPicture {
   src: string;
   width: number;
 }
 
-/** Lines around the steps: an opening summary, the site to begin on, and the date sent. */
 export interface ArticleExtras {
   intro?: string;
   startHost?: string;
   updated?: string;
 }
 
-// Help desks drop <style> blocks, so the spacing rides on each tag.
 const P_STYLE = 'margin:0 0 12px;line-height:1.6';
 const H2_STYLE = 'margin:28px 0 8px;font-size:18px;line-height:1.3';
 const IMG_STYLE =
@@ -70,11 +65,9 @@ const FOOT_STYLE =
 
 const oneLine = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
-/** A step with no title, words or picture adds nothing to an article. */
 const isBlankStep = (step: StepsViewStep, hasPicture: boolean): boolean =>
   !step.title.trim() && !step.text.trim() && !hasPicture;
 
-/** Step numbers an article reader would trip on: no title, no words, or no picture. */
 export interface ArticleIssues {
   untitled: number[];
   noText: number[];
@@ -82,7 +75,6 @@ export interface ArticleIssues {
   blank: number;
 }
 
-/** What to look at before sending the steps as a help article; blank steps are left out and counted. */
 export function articleIssues(steps: readonly StepsViewStep[]): ArticleIssues {
   const out: ArticleIssues = {
     untitled: [],
@@ -109,7 +101,6 @@ const listed = (nums: readonly number[]): string =>
     ? `Step ${nums[0]}`
     : `Steps ${nums.slice(0, -1).join(', ')} and ${nums[nums.length - 1]}`;
 
-/** One line per thing worth fixing before the article goes out. */
 export function issueLines(issues: ArticleIssues): string[] {
   const has = (nums: readonly number[]) => (nums.length === 1 ? 'has' : 'have');
   const lines: string[] = [];
@@ -128,7 +119,6 @@ export function issueLines(issues: ArticleIssues): string[] {
   return lines;
 }
 
-/** The steps as an article body: headings, words and pictures, with no scripts or classes. */
 export function buildStepsArticle(
   steps: readonly StepsViewStep[],
   pictures: Readonly<Record<string, ExportPicture>>,
@@ -176,7 +166,6 @@ export function buildStepsArticle(
   return blocks.join('\n\n');
 }
 
-/** The tour as one HTML document a help desk article can take. */
 export function buildStepsHtml(
   title: string,
   steps: readonly StepsViewStep[],
@@ -214,7 +203,6 @@ const roundRect = (
   ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
 };
 
-/** Draws the step picture with its target ring and markup baked in, so it reads the same pasted anywhere. */
 export async function bakeStepPicture(
   blob: Blob,
   pic: StepsPicture,
@@ -231,7 +219,6 @@ export async function bakeStepPicture(
   if (!ctx) throw new Error('No canvas');
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
-  // Ring sizes follow the page's CSS pixels, as the on-screen ring does.
   const px = w / Math.max(1, pic.cssW || pic.w);
   if (pic.target) {
     const pad = 6 * px;
@@ -302,7 +289,6 @@ export async function bakeStepPicture(
   return { src, width: Math.max(1, shown) };
 }
 
-/** A file name for the tour: its title in lowercase words joined by dashes. */
 export const stepsFileName = (title: string): string =>
   `${
     title
@@ -312,7 +298,6 @@ export const stepsFileName = (title: string): string =>
       .slice(0, 80) || 'web-tour'
   }.html`;
 
-/** The published tour's steps and baked pictures; a picture that won't load is left out and counted. */
 export async function webTourExportParts(
   setId: string,
   set: GuidedLearningSet,
@@ -342,14 +327,12 @@ export async function webTourExportParts(
   return { steps, pictures, missing };
 }
 
-/** A live tour picture's bytes, read from its download address. */
 async function fetchLivePicture(url: string): Promise<Blob> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Picture answered ${res.status}`);
   return res.blob();
 }
 
-/** A published live tour's steps and baked pictures; a picture that can't be read is linked as it is, without its ring. */
 export async function liveTourExportParts(
   set: GuidedLearningSet,
   load: (url: string) => Promise<Blob> = fetchLivePicture
@@ -384,14 +367,12 @@ export async function liveTourExportParts(
   return { steps, pictures, missing };
 }
 
-/** The site the tour begins on, from its first targeted step. */
 function startHostOf(set: GuidedLearningSet): string | undefined {
   const first = webTourSequenceOf(set).find((step) => step.web?.urlPattern);
   const host = first?.web ? hostOf(first.web.urlPattern) : null;
   return host ? host.replace(/^www\./, '') : undefined;
 }
 
-/** The tour's own summary and its starting site, for the article around the steps. */
 export function articleExtrasOf(set: GuidedLearningSet): ArticleExtras {
   const intro = set.description?.trim();
   const startHost = startHostOf(set);
@@ -401,7 +382,6 @@ export function articleExtrasOf(set: GuidedLearningSet): ArticleExtras {
   };
 }
 
-/** The published tour's steps as an HTML file, pictures included. */
 export async function webTourStepsHtml(
   setId: string,
   set: GuidedLearningSet,
@@ -410,7 +390,6 @@ export async function webTourStepsHtml(
 ): Promise<{ html: string; missing: number }> {
   const { steps, pictures, missing } = await webTourExportParts(setId, set);
   return {
-    // A help desk shows its own modified date, so only the file carries one.
     html: buildStepsHtml(title, steps, pictures, labels, {
       ...articleExtrasOf(set),
       updated: new Date().toLocaleDateString('en-US', {
@@ -423,7 +402,6 @@ export async function webTourStepsHtml(
   };
 }
 
-/** Saves the HTML as a file in the browser's downloads. */
 export function downloadHtml(html: string, fileName: string): void {
   const url = URL.createObjectURL(
     new Blob([html], { type: 'text/html;charset=utf-8' })

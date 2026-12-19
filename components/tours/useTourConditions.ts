@@ -7,7 +7,6 @@ import {
   type TourFact,
 } from '@/config/tourConditions';
 
-/** Answers live-tour conditions for the signed-in teacher. */
 export function useTourConditions(): TourConditionCheck {
   const {
     selectedBuildings,

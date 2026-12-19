@@ -842,7 +842,6 @@ describe('sketch canvas', () => {
       updated_at: at10,
       open_url: expect.stringContaining('/playground/s1') as unknown,
     });
-    // The whole Sketch goes to the canvas only, never into Claude's reply.
     expect(opened._meta?.['spartboard/sketch']).toMatchObject({
       id: 's1',
       title: 'Poll results',
@@ -887,7 +886,6 @@ describe('sketch canvas', () => {
     expect(usage()).toMatchObject({ canvasSaves: 1 });
     expect(usage()?.writes).toBeUndefined();
 
-    // The next save names the updated_at the last one returned.
     const again = await call(
       'save_sketch_canvas',
       saveArgs({ updated_at: res.updated_at, title: 'Second' })
@@ -1182,7 +1180,6 @@ describe('saved components', () => {
       y: 0,
     });
     const grown = placed.sketch.pieces.find((p) => p.id === 'row');
-    // label 80 + go 100 + the 400 wide copy, with two 8px gaps.
     expect(row?.w).toBe(400);
     expect(grown?.w).toBe(596);
   });

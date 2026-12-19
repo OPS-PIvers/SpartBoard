@@ -9,7 +9,6 @@ import {
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-// One in-memory bank doc on the "server"; the listener and transactions both read it.
 let stored: Record<string, unknown> | undefined;
 let listener: ((snap: unknown) => void) | null = null;
 let listenError: ((err: unknown) => void) | null = null;
@@ -41,7 +40,6 @@ vi.mock('firebase/firestore', () => ({
     _db: unknown,
     fn: (tx: unknown) => Promise<unknown>
   ) => {
-    // Like Firestore: if the doc changed after the read, the commit fails and the function reruns.
     for (let attempt = 0; attempt < 5; attempt++) {
       let write: Record<string, unknown> | undefined;
       const seen = stored;
@@ -107,7 +105,6 @@ describe('useCommentBankDoc', () => {
     stored = { ...bankOf('Clarity') };
     const { result } = mount();
     act(push);
-    // Another tab adds "Run-on" after this tab last heard from the server.
     stored = { ...bankOf('Clarity', 'Run-on'), version: 1 };
     let added: string | undefined;
     await act(async () => {
@@ -123,7 +120,6 @@ describe('useCommentBankDoc', () => {
       'Run-on',
       'Wordiness',
     ]);
-    // The id the caller saw is the one that was saved.
     expect((stored as unknown as CommentBank).items[2].id).toBe(added);
     expect(stored?.version).toBe(2);
   });
@@ -137,7 +133,6 @@ describe('useCommentBankDoc', () => {
       api(result).update((b) => removeBankItem(b, 'id-0'));
     });
     expect(names(api(result).bank)).toEqual([]);
-    // A stale snapshot from before the commit doesn't bring the item back.
     act(() =>
       listener?.({
         exists: () => true,
@@ -200,7 +195,6 @@ describe('useCommentBankDoc', () => {
     const { result } = mount();
     act(push);
     beforeCommit = () => {
-      // Another tab commits between this tab's read and its commit.
       stored = { ...bankOf('Clarity', 'Run-on', 'Passive voice'), version: 2 };
     };
     await act(async () => {

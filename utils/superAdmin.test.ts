@@ -14,8 +14,6 @@ describe('isSuperAdminActor', () => {
   });
 
   it('rejects a super_admin member doc from a non-operator org', () => {
-    // isMemberSuperAdmin() in firestore.rules reads organizations/orono/members
-    // by fixed path, so this roleId buys nothing server-side.
     expect(isSuperAdminActor('a@b.c', 'super_admin', 'other-district')).toBe(
       false
     );

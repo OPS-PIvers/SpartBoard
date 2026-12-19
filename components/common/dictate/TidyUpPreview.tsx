@@ -22,7 +22,6 @@ export interface TidyUpPreviewProps {
   light?: boolean;
 }
 
-/** Before and after for one tidied passage; nothing changes until the student picks (D9). */
 export const TidyUpPreview: React.FC<TidyUpPreviewProps> = ({
   before,
   after,
@@ -88,12 +87,10 @@ export const TidyUpPreview: React.FC<TidyUpPreviewProps> = ({
 
 export interface TidyUpNoticeProps {
   message: string;
-  /** Offers Undo when set. */
   onUndo?: () => void;
   light?: boolean;
 }
 
-/** One line after a tidy-up: what happened, and Undo when there is something to undo. */
 export const TidyUpNotice: React.FC<TidyUpNoticeProps> = ({
   message,
   onUndo,

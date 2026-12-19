@@ -1,8 +1,3 @@
-/**
- * Splitting a typed PDF into versions without AI (QUIZ_IMPORT_VERSIONS V7, V13):
- * section headings at the top of a page, each version's own key, and rubric
- * tables read row by row.
- */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -67,7 +62,6 @@ const line = (text: string, page = 1, y?: number): DocLine => ({
 });
 
 describe('reading a versioned PDF without AI', () => {
-  // This test pays the cold pdfjs import, which passes 5 s on a loaded CI shard.
   it('splits each version with its own key', async () => {
     const quiz = await readQuizDocument(new Blob([bytes]), {
       fileName: 'Unit 5 Test.pdf',
@@ -102,7 +96,6 @@ describe('reading a versioned PDF without AI', () => {
       'Central vacuole',
       'Cytoplasm',
     ]);
-    // The heading printed on a version's second page isn't a question's text.
     expect(a.questions.some((q) => q.text.includes('Version A'))).toBe(false);
     expect(retake.questions.map((q) => q.type)).toEqual([
       'free-response',

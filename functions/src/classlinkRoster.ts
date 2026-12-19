@@ -1,8 +1,3 @@
-/**
- * `getClassLinkRosterV1` — fetches the calling teacher's ClassLink OneRoster
- * classes and per-class students (F12 split out of the old monolithic
- * `index.ts`). Held in memory only; nothing is persisted.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import axios, { AxiosError } from 'axios';
 import {
@@ -59,7 +54,6 @@ export const getClassLinkRosterV1 = onCall(
         'User must have an email associated with their account.'
       );
     }
-    // userEmail drives the ClassLink roster lookup below, so it must be verified (same rail as isAdmin()).
     if (request.auth.token.email_verified !== true) {
       throw new HttpsError(
         'permission-denied',
@@ -105,7 +99,6 @@ export const getClassLinkRosterV1 = onCall(
         }
       );
 
-      // Students share the staff email domain; only a ClassLink staff record lists its classes.
       const teacher = (userResponse.data.users ?? []).find(isOneRosterStaff);
       if (!teacher) {
         return { classes: [], studentsByClass: {} };
@@ -124,9 +117,7 @@ export const getClassLinkRosterV1 = onCall(
         false,
         started
       );
-      // A cut-off list would add only some classes to the verified list, so fail instead.
       if (!classes) throw new Error('class list truncated');
-      // The dialog can import only these classes, so they join the caller's verified list (a full re-read is the refresh job's).
       try {
         await writeVerifiedClasses(admin.firestore(), request.auth.uid, {
           classlink: null,
@@ -143,9 +134,6 @@ export const getClassLinkRosterV1 = onCall(
       }
       const studentsByClass: Record<string, ClassLinkStudent[]> = {};
 
-      // Chunk the per-class student lookups so a teacher with 100+ classes
-      // doesn't fire 100+ simultaneous HTTP requests at ClassLink. Audit
-      // item #5. Batch size 15 is the mid-point of the audit's 10-20 range.
       const CLASSLINK_FANOUT_CHUNK = 15;
       for (const classBatch of chunk(classes, CLASSLINK_FANOUT_CHUNK)) {
         await Promise.all(
@@ -166,11 +154,6 @@ export const getClassLinkRosterV1 = onCall(
                 err.message === ONEROSTER_BUDGET_ERROR
               )
                 throw err;
-              // Single-class failures aren't fatal (the teacher's other
-              // classes should still load), but they must be visible —
-              // an empty `[]` here without a log makes ClassLink auth
-              // expiry or per-class permission issues silently look like
-              // "this class has no students" to the teacher.
               console.warn(
                 '[getClassLinkRosterV1] students fetch failed for class',
                 {

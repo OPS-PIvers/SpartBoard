@@ -18,14 +18,12 @@ export interface CountedChoiceOption {
   text: string;
 }
 
-/** One over-answered choose-N section: which of the student's answers count. */
 export const CountedChoicesPicker: React.FC<{
   sectionId: string;
   sectionTitle: string;
   count: number;
   options: CountedChoiceOption[];
   counted: readonly string[];
-  /** True when the teacher has already changed the default pick. */
   teacherPicked: boolean;
   onSave: (picked: string[] | null) => Promise<void>;
 }> = ({

@@ -37,7 +37,6 @@ const emptyQuestion = (): GuidedLearningQuestion => ({
   correctAnswer: '',
 });
 
-/** Question type, prompt and answer key for a question step. */
 export const StudioQuestionFields: React.FC<{
   step: GuidedLearningStep;
   onChange: StepChange;

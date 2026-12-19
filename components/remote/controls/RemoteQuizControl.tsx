@@ -1,5 +1,3 @@
-// Phone remote for a live quiz: the private hands/idle list the board deliberately hides.
-
 import React, { useMemo, useState } from 'react';
 import { Clock, Hand } from 'lucide-react';
 import {
@@ -19,7 +17,6 @@ interface RemoteQuizControlProps {
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-// The remote never scores or shows questions, so the answer key is not fetched on a phone.
 const EMPTY_QUIZ: QuizData = {
   id: 'remote',
   title: '',

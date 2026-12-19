@@ -4,9 +4,6 @@ import { renderHook } from '@testing-library/react';
 vi.mock('firebase/firestore', () => {
   const docs = new Map<string, unknown>();
   const deletedPaths: string[] = [];
-  // When set, the next getDoc/getDocs call rejects with this error, then
-  // auto-clears. Used to drive the discriminated failure paths in
-  // loadSharedCollection / loadSharedCollectionBoards.
   let nextGetDocError: unknown = null;
   let nextGetDocsError: unknown = null;
 
@@ -55,9 +52,6 @@ vi.mock('firebase/firestore', () => {
       docs.delete(ref.path);
       return Promise.resolve(undefined);
     }),
-    // `query`/`where` are pass-throughs: the mock has no query engine, so
-    // listHostSubShares' hostUid filter is not exercised here — its mode and
-    // expiry filtering is.
     query: vi.fn((ref: unknown) => ref),
     where: vi.fn(() => ({})),
     writeBatch: vi.fn(() => {
@@ -113,9 +107,6 @@ vi.mock('firebase/firestore', () => {
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
-// The hook mints the teacher's calendar.readonly token at share time so the
-// bundler can read their own calendars. Silent by default here: a share made
-// by a teacher who never granted the scope still has to work.
 const ensureGoogleScopeMock = vi.fn().mockResolvedValue(null);
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -124,8 +115,6 @@ vi.mock('@/context/useAuth', () => ({
     user: { uid: 'host-uid' },
   }),
 }));
-// A video activity's questions are a JSON file in the teacher's own Drive,
-// which is why the share writer builds a reader for it at all.
 const loadQuizMock = vi.fn();
 vi.mock('@/utils/quizDriveService', () => ({
   QuizDriveService: class {
@@ -288,7 +277,6 @@ describe('useSharedCollection', () => {
       expect(config.lastResult).toBeUndefined();
       expect(config.mode).toBe('pick');
     }
-    // The host's in-memory board keeps its names.
     expect(
       (boards[0].widgets[0].config as Record<string, unknown>).firstNames
     ).toBe('Alice\nBob');
@@ -296,13 +284,9 @@ describe('useSharedCollection', () => {
 
   it('shareCollection cleans up the parent doc when a board batch fails', async () => {
     const helpers = await getHelpers();
-    // The hook calls writeBatch twice: once for the parent doc, then again
-    // for the board batch. Let parent succeed, then fail the boards commit
-    // to drive the partial-write recovery path in commitBoardBatches.
     const fsMod = (await vi.importMock('firebase/firestore')) as {
       writeBatch: ReturnType<typeof vi.fn>;
     };
-    // Parent batch — commits successfully.
     fsMod.writeBatch.mockImplementationOnce(() => {
       const staged: Array<[string, unknown]> = [];
       return {
@@ -315,8 +299,6 @@ describe('useSharedCollection', () => {
         }),
       };
     });
-    // Board batch — commit rejects (simulates a Firestore-rules denial
-    // mid-share after the parent has already landed).
     fsMod.writeBatch.mockImplementationOnce(() => ({
       set: vi.fn(),
       commit: vi.fn(() => Promise.reject(new Error('rules denied write'))),
@@ -332,8 +314,6 @@ describe('useSharedCollection', () => {
       })
     ).rejects.toThrow(/Failed to upload all boards/);
 
-    // commitBoardBatches' cleanup deleted the parent doc so the recipient
-    // sees "not-found" rather than a half-populated share.
     expect(
       helpers.deletedPaths.some((p) => p.startsWith('shared_collections/'))
     ).toBe(true);
@@ -370,8 +350,6 @@ describe('useSharedCollection', () => {
     return { shareId, api: result.current };
   };
 
-  // Board snapshots reach Firestore scrubbed of student names, so the names a
-  // sub needs travel in a Drive file only the named subs can read (plan §3.4).
   describe('the names file', () => {
     const subShareInput = (boards: Dashboard[]) => ({
       collection: sourceCollection(),
@@ -425,7 +403,6 @@ describe('useSharedCollection', () => {
       });
     });
 
-    // A wall's posts are the students' own words, so they ride the same file.
     it('puts an open wall’s posts in the file', async () => {
       const { result } = renderHook(() => useSharedCollection());
       const writeNames = vi.fn().mockResolvedValue({
@@ -519,7 +496,6 @@ describe('useSharedCollection', () => {
       expect(parent.namesFileId).toBeUndefined();
     });
 
-    // Otherwise a roster the teacher has since deleted keeps reaching the sub.
     it('rewrites an existing file even when the names are now gone', async () => {
       const { result } = renderHook(() => useSharedCollection());
       const shareId = await result.current.shareSubstituteCollection({
@@ -557,8 +533,6 @@ describe('useSharedCollection', () => {
       expect(existingFileId).toBe('names-file');
     });
 
-    // The share doc is what the sweep reads to revoke, so a write that failed
-    // must leave no file id behind.
     it('leaves the share without a file when the write fails', async () => {
       const { result } = renderHook(() => useSharedCollection());
 
@@ -575,8 +549,6 @@ describe('useSharedCollection', () => {
     });
   });
 
-  // A Drawing's strokes live in the teacher's own account, so a sub signed in
-  // as themselves sees an empty canvas unless the strokes travel with the share.
   describe('bundled widget content', () => {
     const drawingBoard = (id: string): Dashboard => ({
       ...dashboard(id),
@@ -635,8 +607,6 @@ describe('useSharedCollection', () => {
       ] as unknown as Dashboard['widgets'],
     });
 
-    // Sharing is a hot action and most shares have no Calendar widget: a GIS
-    // round-trip nothing will read is pure latency.
     it('mints no token for a share with nothing that needs one', async () => {
       ensureGoogleScopeMock.mockClear();
 
@@ -645,8 +615,6 @@ describe('useSharedCollection', () => {
       expect(ensureGoogleScopeMock).not.toHaveBeenCalled();
     });
 
-    // The bundler cannot mint a Google token; this hook is where the teacher's
-    // own one is passed in, so the wiring is only provable from here.
     it('reads the teacher’s calendar with their own granted token', async () => {
       ensureGoogleScopeMock.mockResolvedValueOnce('token-abc');
       getEventsMock.mockResolvedValueOnce([
@@ -737,8 +705,6 @@ describe('useSharedCollection', () => {
       ]);
     });
 
-    // A quiz is an answer key, so it must land in keys/, which the rules keep
-    // to the subs the share names, and never in the broadly readable content/.
     it('writes a quiz into the share’s keys, not its content', async () => {
       const helpers = await getHelpers();
       helpers.docs.set('users/host-uid/quizzes/q-1', {
@@ -772,7 +738,6 @@ describe('useSharedCollection', () => {
       ).toBe(false);
     });
 
-    // Same rule for a video activity, whose questions carry their keys too.
     it('writes a video activity into the share’s keys, not its content', async () => {
       const helpers = await getHelpers();
       helpers.docs.set('users/host-uid/video_activities/va-1', {
@@ -822,7 +787,6 @@ describe('useSharedCollection', () => {
       ).toBe(false);
     });
 
-    // And the same for a guided learning set, which travels with its answers.
     it('writes a guided learning set into the share’s keys, not its content', async () => {
       const helpers = await getHelpers();
       helpers.docs.set('users/host-uid/guided_learning/set-1', {
@@ -902,8 +866,6 @@ describe('useSharedCollection', () => {
       ]);
     });
 
-    // A blip on re-read must not regress a widget that worked on the last
-    // push: the sub would see an empty canvas where strokes used to be.
     it('keeps the last good bundle when a re-push cannot read the item', async () => {
       await seedStrokes('b1');
       const { shareId, api } = await shareWithDrawing([drawingBoard('b1')]);
@@ -912,8 +874,6 @@ describe('useSharedCollection', () => {
       const before = helpers.docs.get(contentPath);
       expect(before).toBeDefined();
 
-      // The bundler's per-page read fails; the existing-content read after it
-      // must still succeed, so only one getDocs is poisoned.
       helpers.failNextGetDocs({ code: 'unavailable' });
       const onBundle = vi.fn();
       await api.updateSubstituteShare({
@@ -928,17 +888,12 @@ describe('useSharedCollection', () => {
       expect(helpers.docs.get(contentPath)).toEqual(before);
     });
 
-    // The sub watches contentVersion live and reloads on it, and a bundled
-    // read that lands early caches "nothing bundled" with no retry anywhere,
-    // so the bump has to be the last thing the push writes.
     it('leaves the version alone when the content write fails', async () => {
       await seedStrokes('b1');
       const { shareId, api } = await shareWithDrawing([drawingBoard('b1')]);
       const fsMod = (await vi.importMock('firebase/firestore')) as {
         writeBatch: ReturnType<typeof vi.fn>;
       };
-      // The first two batches write for real, so a version bumped in the
-      // parent's own batch would land and be seen below.
       const real = fsMod.writeBatch.getMockImplementation() as () => unknown;
       fsMod.writeBatch.mockImplementationOnce(real);
       fsMod.writeBatch.mockImplementationOnce(real);
@@ -965,8 +920,6 @@ describe('useSharedCollection', () => {
       expect(parent.contentVersion).toBe(1);
     });
 
-    // A board dropped from the collection takes its content with it, or the
-    // sub keeps seeing a drawing from a board that is no longer shared.
     it('drops content the next push no longer covers', async () => {
       await seedStrokes('b1');
       const { shareId, api } = await shareWithDrawing([drawingBoard('b1')]);
@@ -1062,7 +1015,6 @@ describe('useSharedCollection', () => {
     };
     expect(parent.boardIds).toEqual(['b1']);
     expect(parent.contentVersion).toBe(2);
-    // Untouched fields survive the update.
     expect(parent.expiresAt).toBe(9999999999999);
     expect(
       helpers.deletedPaths.includes(`shared_collections/${shareId}/boards/b2`)
@@ -1072,14 +1024,11 @@ describe('useSharedCollection', () => {
     );
   });
 
-  // A half-finished re-push leaves the share standing, so the message must
-  // not tell the teacher it was cancelled.
   it('updateSubstituteShare says the share is still live when a board batch fails', async () => {
     const { shareId, api } = await seedSubShare();
     const fsMod = (await vi.importMock('firebase/firestore')) as {
       writeBatch: ReturnType<typeof vi.fn>;
     };
-    // Parent batch commits; the board batch that follows it rejects.
     fsMod.writeBatch.mockImplementationOnce(() => ({
       update: vi.fn(),
       set: vi.fn(),
@@ -1102,12 +1051,9 @@ describe('useSharedCollection', () => {
         ],
       })
     ).rejects.toThrow(/still has the share/);
-    // And the share itself is left standing for the retry.
     expect(helpersDeletedParent(await getHelpers(), shareId)).toBe(false);
   });
 
-  // A grant the update no longer resolves is still a live Drive permission,
-  // and only the ledger tells the expiry sweep to take it back.
   it('updateSubstituteShare keeps grant records it no longer resolves', async () => {
     const { result } = renderHook(() => useSharedCollection());
     const shareId = await result.current.shareSubstituteCollection({
@@ -1172,7 +1118,6 @@ describe('useSharedCollection', () => {
       expiresAt: number;
     };
     expect(parent.expiresAt).toBeLessThan(Date.now());
-    // The sweep deletes them, once it has revoked the Drive grants.
     expect(helpers.docs.has(`shared_collections/${shareId}/boards/b1`)).toBe(
       true
     );

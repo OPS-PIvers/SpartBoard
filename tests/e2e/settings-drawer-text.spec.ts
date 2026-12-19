@@ -1,7 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Default chromium project with auth bypass; helpers copied from tests/e2e/settings-drawer.spec.ts.
-
 const addNoteWidget = async (page: Page) => {
   await page.addStyleTag({
     content:
@@ -14,7 +12,6 @@ const addNoteWidget = async (page: Page) => {
   await expect(noteButton).toBeVisible();
   await noteButton.click({ force: true });
 
-  // Close the dock, then select the new widget: the gear only renders while selected.
   await page.mouse.click(0, 0);
   const noteWidget = page
     .locator('.widget', { has: page.locator('[contenteditable]') })
@@ -48,19 +45,15 @@ test.describe('Note settings drawer at 1280x800', () => {
 
     const drawer = await openDrawer(page);
 
-    // Content group: applying a template writes sanitized HTML into the widget.
     await drawer.getByRole('button', { name: 'Spartan Scholar' }).click();
     await expect(editable).toContainText('Spartan Scholar Code');
 
-    // Style tab: fontColor is a universal style field driven by `styleKeys`.
     await drawer.getByRole('tab', { name: 'Style' }).click();
     await drawer.getByRole('radio', { name: 'Select font color Blue' }).click();
     await expect(editable).toHaveCSS('color', 'rgb(37, 99, 235)');
 
-    // Close, reopen: the applied content and style persist.
     await drawer.locator('[data-testid="settings-drawer-close"]').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    // Focus returns to the gear, or to the widget root when the toolbar is not rendered.
     const focusReturned = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       return (
@@ -70,7 +63,6 @@ test.describe('Note settings drawer at 1280x800', () => {
     });
     expect(focusReturned).toBe(true);
 
-    // Re-select the widget: the gear only renders while it is selected.
     await noteWidget.click({ position: { x: 20, y: 20 } });
     const reopened = await openDrawer(page);
     await expect(editable).toContainText('Spartan Scholar Code');
@@ -90,7 +82,6 @@ test.describe('Note settings drawer at 1280x800', () => {
     const heading = drawer.getByRole('heading').first();
     await heading.focus();
 
-    // Walk from the heading to the template-grid field, checking focus stays in the dialog.
     let reachedField = false;
     for (let i = 0; i < 20 && !reachedField; i += 1) {
       await page.keyboard.press('Tab');

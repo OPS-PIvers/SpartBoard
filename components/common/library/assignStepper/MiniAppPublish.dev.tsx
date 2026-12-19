@@ -1,4 +1,3 @@
-// DEV-only: what students see once a teacher publishes Mini App results, for /assign-stepper-dev.
 import React from 'react';
 import { MiniAppPublishedResults } from '@/components/miniApp/MiniAppPublishedResults';
 import type { PublishedMiniAppResult } from '@/types';

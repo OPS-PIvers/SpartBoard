@@ -1,6 +1,5 @@
 import { runLineCountGuard } from './helpers/lineCountGuard';
 
-// Fails on a new hand-made spinner; use Spinner (size, tone, layout="block") from components/common.
 runLineCountGuard({
   name: 'spinner guard',
   baseline: 'tests/fixtures/spinnerGuardBaseline.json',

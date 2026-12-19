@@ -1,5 +1,3 @@
-// Two rules suites on one emulator project id wipe each other's seed data via clearFirestore().
-
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -10,11 +8,9 @@ const rulesDir = resolve(__dirname, 'rules');
 
 const PROJECT_ID_DECL = /^const PROJECT_ID = '([^']+)';$/gm;
 
-// Storage rules read Firestore from the emulator's own project; Storage suites run one file at a time.
 const STORAGE_EMULATOR_PROJECT = 'demo-spartboard-rules';
 const isStorageSuite = (source: string) => /storage:\s*\{/.test(source);
 
-/** Only the `initializeTestEnvironment(...)` call: seed data has `projectId` fields too. */
 function initEnvCall(source: string): string[] {
   const start = source.indexOf('initializeTestEnvironment(');
   if (start === -1) return [];
@@ -60,7 +56,6 @@ describe('Firestore rules suites: emulator project isolation', () => {
   });
 
   it('never points initializeTestEnvironment at a literal project id', () => {
-    // A hard-coded projectId would bypass the PROJECT_ID scan below.
     const offenders = suites
       .filter((suite) => suite.hasLiteralProjectId)
       .map((suite) => suite.name);

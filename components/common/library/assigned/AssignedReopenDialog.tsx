@@ -11,14 +11,11 @@ type Who = 'everyone' | 'students';
 export interface AssignedReopenDialogProps {
   title: string;
   status: AssignedStatus;
-  /** Present where the kind can reopen for chosen students; it opens that picker. */
   onPickStudents?: () => void;
-  /** Reopens one class for everyone; null is the whole single-line assignment. */
   onReopen: (classKey: string | null) => Promise<unknown> | void;
   onClose: () => void;
 }
 
-/** R7: Reopen for everyone in a class, or only chosen students. */
 export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
   title,
   status,

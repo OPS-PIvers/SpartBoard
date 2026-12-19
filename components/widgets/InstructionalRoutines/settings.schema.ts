@@ -21,7 +21,6 @@ export default defineSettings<InstructionalRoutinesConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: widgetStateAction
         {
           key: 'selectedRoutineId',
           type: 'custom',

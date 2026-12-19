@@ -16,12 +16,10 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyFindCoursesProps {
-  /** Every roster; ClassLink ones are looked up. */
   rosters: ClassRoster[];
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>;
   onReplaced?: (contextIds: string[]) => void;
-  /** Called when the found list shows or clears. */
   onListShown?: (shown: boolean) => void;
 }
 
@@ -35,7 +33,6 @@ const STATUS_TEXT: Record<Exclude<FoundSectionStatus, 'ready'>, string> = {
 const errorMessage = (err: unknown, fallback: string): string =>
   err instanceof Error && err.message ? err.message : fallback;
 
-/** Find each class's Schoology section by its ClassLink id and link the picks (SCHOOLOGY_AUTO_LINK.md D3). */
 export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
   rosters,
   addToast,
@@ -60,7 +57,6 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
       );
       setRows(sorted);
       onListShown?.(sorted.length > 0);
-      // A move waits for a tick, unless its class is relinked here anyway (which drops the old link).
       const relinked = new Set(
         sorted
           .filter((r) => r.status === 'ready' && !r.movesFromRosterId)

@@ -3,11 +3,9 @@ import { readFileSync, readdirSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Assign step settings rows come from QuizStepRows (StepRow, StepToggleRow, StepSubRows) so their labels can't drift.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STEP_DIR = 'components/common/library/assignStepper';
 const EXTRA = ['components/widgets/MiniApp/components/MiniAppResultsStep.tsx'];
-// The Modifications editor marks settings that differ from the class with its own row (ModificationRow).
 const SKIP = new Set([
   'QuizStepRows.tsx',
   'AssignStep.tsx',

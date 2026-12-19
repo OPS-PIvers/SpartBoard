@@ -13,7 +13,6 @@ interface Props {
   step: GuidedLearningPublicStep;
   autoPlay?: boolean;
   onEnded?: () => void;
-  /** Pauses playback while set, and resumes what it paused when cleared. */
   paused?: boolean;
   onError?: () => void;
 }
@@ -39,7 +38,6 @@ export const AudioInteraction: React.FC<Props> = ({
     }
   }, [autoPlay]);
 
-  // Pausing the element is external-system sync; only a clip this paused resumes.
   const heldPlayingRef = useRef(false);
   useEffect(() => {
     const el = audioRef.current;

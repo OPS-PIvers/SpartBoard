@@ -1,4 +1,3 @@
-// The question text a student reads; a short stem is a bold heading, a long or multi-paragraph one reads as body text.
 import React from 'react';
 import type { QuestionAudio } from '@/types';
 import { PromptText } from '@/components/common/PromptText';
@@ -11,12 +10,9 @@ export const QuestionPrompt: React.FC<{
   blankCount?: number;
   light: boolean;
   className?: string;
-  /** The teacher's recording, played from a button above any text. */
   audio?: QuestionAudio;
-  /** Views of the recording used this attempt, for its view limit. */
   audioViewsUsed?: number;
   onAudioView?: () => void;
-  /** Keys the play button so each question starts fresh. */
   questionId?: string;
 }> = ({
   questionId,

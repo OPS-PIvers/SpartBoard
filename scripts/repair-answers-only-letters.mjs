@@ -60,7 +60,6 @@ const key = (
     .get()
 ).data();
 const keyById = new Map((key?.questions ?? []).map((q) => [q.id, q]));
-// The session doesn't record its stack; its paper responses do.
 const all = await sessionRef.collection('responses').get();
 const batchIds = [
   ...new Set(
@@ -87,7 +86,6 @@ if (batch.editorLetters === true) {
   process.exit(0);
 }
 
-// The editor order must hold exactly the recorded options, and only for multiple choice.
 const nextOrder = { ...batch.choiceOrder };
 for (const [qid, recorded] of Object.entries(batch.choiceOrder ?? {})) {
   const q = keyById.get(qid);
@@ -111,7 +109,6 @@ const responses = {
   docs: all.docs.filter((r) => r.data().paperBatchId === batchId),
 };
 responses.size = responses.docs.length;
-// Responses already re-read by an earlier, interrupted run; never re-read twice.
 const done = new Set(Object.keys(batch.lettersRepaired ?? {}));
 let changedAnswers = 0;
 const writes = [];
@@ -149,7 +146,6 @@ if (!args.apply) {
   console.log('Dry run. Nothing written. Add --apply to write.');
   process.exit(0);
 }
-// Each chunk records its responses on the stack in the same commit, so a rerun skips them.
 for (let i = 0; i < writes.length; i += 200) {
   const wb = db.batch();
   const chunk = writes.slice(i, i + 200);

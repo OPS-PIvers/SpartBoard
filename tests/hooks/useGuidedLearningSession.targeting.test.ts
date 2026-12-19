@@ -4,9 +4,6 @@ import { doc, setDoc } from 'firebase/firestore';
 import { useGuidedLearningSessionTeacher } from '@/hooks/useGuidedLearningSession';
 import type { GuidedLearningSet } from '@/types';
 
-// M17 §5 B3-gl — createSession's `window` param mirrors openAt/closeAt/dueAt
-// onto the session doc, matching AssignTargetingSection's contract.
-
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   doc: vi.fn(() => 'session-doc-ref'),
@@ -38,7 +35,6 @@ function baseSet(): GuidedLearningSet {
 beforeEach(() => {
   mockSetDoc.mockReset().mockResolvedValue(undefined);
   mockDoc.mockReset().mockReturnValue('session-doc-ref');
-  // crypto.randomUUID is used to mint the session id.
   vi.stubGlobal('crypto', { randomUUID: () => 'session-1' });
 });
 

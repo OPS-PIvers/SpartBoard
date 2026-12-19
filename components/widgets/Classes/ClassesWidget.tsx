@@ -10,7 +10,6 @@ interface Props {
   widget: WidgetData;
 }
 
-/** Retired Classes widget (S9): points older boards at the sidebar's Classes section. */
 const ClassesWidget: React.FC<Props> = ({ widget }) => {
   const { t } = useTranslation();
 

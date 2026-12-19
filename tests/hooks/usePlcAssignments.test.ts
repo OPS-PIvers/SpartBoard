@@ -1,21 +1,3 @@
-// Hook test for `usePlcAssignments` (Phase 3). Mirrors
-// `usePlcQuizzes.test.ts` structure exactly — same mock surface, same
-// snapshot-driven parser exercise, same plcId-reset coverage. The two
-// hooks share a pattern, so the tests should too.
-//
-// Tests pin the following invariants:
-//   - server-side orderBy(updatedAt, desc) wiring
-//   - listener gating (null plcId, signed-out user)
-//   - parser drops malformed docs (missing required fields, wrong types)
-//   - parser coerces optional sharedByName/sharedByEmail to ''
-//   - parser falls back on unknown sessionMode and non-number attemptLimit
-//   - state resets synchronously when plcId changes (no stale-PLC flash)
-//   - shareAssignmentTemplate / deleteAssignmentTemplate target the
-//     canonical doc paths
-//   - `writePlcAssignmentTemplate` (fire-and-forget helper used by the
-//     reverse-bubble-up path in `useQuizAssignments`) swallows errors via
-//     `logError` so it never blocks the canonical assignment write.
-
 import {
   describe,
   it,
@@ -101,10 +83,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// ---------------------------------------------------------------------------
-// usePlcAssignments - subscription wiring
-// ---------------------------------------------------------------------------
-
 describe('usePlcAssignments - subscription wiring', () => {
   it('uses server-side orderBy(updatedAt, desc) so latest edits surface first', () => {
     mockOnSnapshot.mockReturnValue(() => undefined);
@@ -135,10 +113,6 @@ describe('usePlcAssignments - subscription wiring', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// usePlcAssignments - parseTemplate (via snapshot)
-// ---------------------------------------------------------------------------
-
 function fakeSnap(docs: Array<{ id: string; data: Record<string, unknown> }>) {
   return {
     forEach: (fn: (d: { id: string; data: () => unknown }) => void) => {
@@ -164,7 +138,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
       cb(
         fakeSnap([
           {
-            // Valid — must survive
             id: 'a',
             data: {
               quizTitle: 'Fractions',
@@ -181,7 +154,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
             },
           },
           {
-            // Missing quizTitle — must be dropped
             id: 'b',
             data: {
               quizId: 'quiz-2',
@@ -192,8 +164,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
             },
           },
           {
-            // syncGroupId not a string — must be dropped (the doc would be
-            // unable to participate in collaborative editing)
             id: 'c',
             data: {
               quizTitle: 'C Quiz',
@@ -205,7 +175,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
             },
           },
           {
-            // sharedAt not a number — must be dropped (sort key invalid)
             id: 'd',
             data: {
               quizTitle: 'D Quiz',
@@ -283,8 +252,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
               quizTitle: 'X',
               quizId: 'quiz-1',
               syncGroupId: 'group-A',
-              // Garbage mode — must be coerced rather than dropping the
-              // row, so a corrupt write doesn't hide it from Library.
               sessionMode: 'banana',
               sessionOptions: {},
               attemptLimit: null,
@@ -321,8 +288,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
               syncGroupId: 'group-A',
               sessionMode: 'teacher',
               sessionOptions: {},
-              // String — pre-Phase-3 docs that snuck through, or a
-              // future schema regression. Default to null = unlimited.
               attemptLimit: 'one',
               sharedBy: 'u1',
               sharedAt: 1000,
@@ -336,10 +301,6 @@ describe('usePlcAssignments - parseTemplate (via snapshot)', () => {
     expect(result.current.templates[0].attemptLimit).toBeNull();
   });
 });
-
-// ---------------------------------------------------------------------------
-// usePlcAssignments - state reset on plcId change
-// ---------------------------------------------------------------------------
 
 describe('usePlcAssignments - state reset on plcId change', () => {
   it('resets templates + loading synchronously when plcId changes (no stale-PLC flash)', () => {
@@ -384,10 +345,6 @@ describe('usePlcAssignments - state reset on plcId change', () => {
     expect(result.current.loading).toBe(true);
   });
 });
-
-// ---------------------------------------------------------------------------
-// usePlcAssignments - mutators
-// ---------------------------------------------------------------------------
 
 describe('usePlcAssignments - mutators', () => {
   it('shareAssignmentTemplate writes the canonical payload to plcs/{plcId}/assignments/{plcAssignmentId}', async () => {
@@ -439,11 +396,6 @@ describe('usePlcAssignments - mutators', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// writePlcAssignmentTemplate — fire-and-forget helper used from
-// `useQuizAssignments.createAssignment` reverse-bubble-up
-// ---------------------------------------------------------------------------
-
 describe('writePlcAssignmentTemplate', () => {
   it('writes the canonical payload to plcs/{plcId}/assignments/{plcAssignmentId}', async () => {
     await writePlcAssignmentTemplate(PLC_ID, TEACHER_UID, {
@@ -478,11 +430,6 @@ describe('writePlcAssignmentTemplate', () => {
     const err = new Error('quota-exceeded');
     mockSetDoc.mockRejectedValueOnce(err);
 
-    // The canonical assignment write in `useQuizAssignments.createAssignment`
-    // already committed by the time this helper is called. Rejecting here
-    // would surface as an unhandled-promise rejection because the call
-    // site uses `void writePlcAssignmentTemplate(...)`. The helper must
-    // log + swallow so the create flow stays fast.
     await expect(
       writePlcAssignmentTemplate(PLC_ID, TEACHER_UID, {
         plcAssignmentId: 'tmpl-1',

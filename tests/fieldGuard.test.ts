@@ -4,7 +4,6 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Blocks new handrolled text fields: use TextField, TextAreaField or NumberField from components/common/TextField.tsx.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/fieldGuardBaseline.json');
 const SKIP = [
@@ -73,7 +72,6 @@ const typeOf = (el: ts.JsxOpeningLikeElement): string | null => {
   return 'text';
 };
 
-/** Counts raw text-like inputs and textareas in a source string. */
 export const countRawFields = (text: string): number => {
   let n = 0;
   const visit = (node: ts.Node) => {
@@ -91,7 +89,6 @@ export const countRawFields = (text: string): number => {
   return n;
 };
 
-/** Counts consts named like a field class string (inputClass, FIELD, fieldClass...). */
 export const countFieldClassConstants = (text: string): number => {
   let n = 0;
   const visit = (node: ts.Node) => {

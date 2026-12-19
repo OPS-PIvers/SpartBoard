@@ -12,7 +12,6 @@ interface StudioWelcomeCardProps {
   onEnabledChange: (next: boolean) => void;
 }
 
-/** Pinned first card in the filmstrip: opens the welcome screen editor; it never moves. */
 export const StudioWelcomeCard: React.FC<StudioWelcomeCardProps> = ({
   enabled,
   imageUrl,

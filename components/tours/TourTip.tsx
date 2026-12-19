@@ -20,7 +20,6 @@ import {
 
 export interface TourTipStatus {
   text: string;
-  /** `turn` waits on the teacher; `playing` is Autopilot at work; `done` is a step's real result. */
   kind: 'turn' | 'playing' | 'done';
   testId: string;
 }
@@ -30,32 +29,22 @@ interface TourTipProps {
   headingRef: React.Ref<HTMLDivElement>;
   left: number;
   top?: number;
-  /** Pins the tip's bottom edge instead, for a tip above its target. */
   bottom?: number;
   width: number;
-  /** Arrow toward the target; null for a centred tip. */
   tether: TetherArrow | null;
   plain: boolean;
   animate: boolean;
   title: string;
-  /** Step text, slide preview or the missing-anchor line. */
   children?: React.ReactNode;
   looking: boolean;
   status: TourTipStatus | null;
   onShowMe?: () => void;
-  /** Shown on steps Autopilot can perform. */
   autopilotStep?: { onRun: () => void };
-  /** Asks before Autopilot performs a step that outlives the tour. */
   confirm?: { onYes: () => void; onNo: () => void };
-  /** Shown on steps that don't move on by themselves. */
   next?: { onNext: () => void; last: boolean; label?: string };
-  /** Shown on a step waiting for a real result, so the teacher is never stuck. */
   skip?: { onSkip: () => void };
-  /** Sparty perched on the tip, when the caller has checked `useShowSparty` (D20). */
   sparty?: SpartyPose;
-  /** The step's target, which Sparty never covers. */
   avoid?: Box | null;
-  /** Sits Sparty beside the title whenever, floating, he would touch the bar or chip or leave the screen. */
   clearOfChrome?: boolean;
 }
 
@@ -63,7 +52,6 @@ const ARROW_W = 18;
 const ARROW_H = 9;
 
 const arrowStyle = ({ edge, offset }: TetherArrow): React.CSSProperties => {
-  // Drawn pointing up, then turned to face its edge; overlaps the border by 1px.
   const half = ARROW_W / 2;
   const rotate = { top: 0, right: 90, bottom: 180, left: 270 }[edge];
   const base: React.CSSProperties = {
@@ -76,14 +64,12 @@ const arrowStyle = ({ edge, offset }: TetherArrow): React.CSSProperties => {
     return { ...base, top: -ARROW_H + 1, left: offset - half };
   if (edge === 'bottom')
     return { ...base, bottom: -ARROW_H + 1, left: offset - half };
-  // Side arrows rotate about their centre, so shift by half the length difference.
   const shift = (ARROW_W - ARROW_H) / 2;
   return edge === 'left'
     ? { ...base, left: -ARROW_H + 1 - shift, top: offset - ARROW_H / 2 }
     : { ...base, right: -ARROW_H + 1 - shift, top: offset - ARROW_H / 2 };
 };
 
-/** The step's instruction, tethered to its target by an arrow. */
 export const TourTip: React.FC<TourTipProps> = ({
   boxRef,
   headingRef,
@@ -109,9 +95,7 @@ export const TourTip: React.FC<TourTipProps> = ({
 }) => {
   const { t } = useTranslation();
   const floatRef = useRef<HTMLDivElement>(null);
-  // Once he'd have touched the bar or chip he stays beside the title, so the tip never flips back and forth.
   const [hitChrome, setHitChrome] = useState(false);
-  // Near the screen's left edge he leans out less, so he's never cut off.
   const lean = Math.min(SPARTY_LEAN, Math.max(0, left - 4));
   const perched = sparty
     ? spartyPerch({ x: left, y: top, w: width }, avoid, tether, lean)

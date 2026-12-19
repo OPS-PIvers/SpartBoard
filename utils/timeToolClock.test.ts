@@ -66,7 +66,6 @@ const EVENTS: TimeToolClockEvent[] = [
   { type: 'switchMode', mode: 'stopwatch' },
 ];
 
-// Which (phase, event) pairs may change state. `adjust` and `switchMode` also depend on mode.
 const ALLOWED: Record<TimeToolClockEvent['type'], TimeToolPhase[]> = {
   start: ['idle', 'paused'],
   pause: ['running', 'unstamped'],

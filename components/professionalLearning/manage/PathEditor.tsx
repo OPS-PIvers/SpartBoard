@@ -1,6 +1,5 @@
 import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Map as MapIcon,
   MousePointerClick,
   Plus,
@@ -79,7 +78,6 @@ const HISTORY = 50;
 const tileClass =
   'flex h-full w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-sm font-semibold';
 
-/** A line's tour field: "start", "2", "2-pass", "2-else" or "2-1" for module 2's first route. */
 const lineKey = (line: PathLine, number: (id: string) => number) => {
   if (line.from === null) return 'start';
   const n = number(line.from);
@@ -90,7 +88,6 @@ const lineKey = (line: PathLine, number: (id: string) => number) => {
   return `${n}-${outlet + 1}`;
 };
 
-/** "A", "A and B", "A, B and C". */
 const andList = (names: readonly string[]) =>
   names.length < 2
     ? (names[0] ?? '')
@@ -100,12 +97,10 @@ interface Props {
   initial: LearningPath;
   isNew: boolean;
   config: LearningConfig;
-  /** The modules this author may put on a path. */
   modules: readonly LearningModule[];
   onClose: () => void;
 }
 
-/** Builds one path on its map: a + on every line adds a module there, and removing one joins the lines around it (L20, L21). */
 export const PathEditor: React.FC<Props> = ({
   initial,
   isNew,
@@ -142,7 +137,6 @@ export const PathEditor: React.FC<Props> = ({
     (byId.get(node.moduleId)?.title ?? '') || 'Untitled module';
   const numberOf = (id: string) => p.nodes.findIndex((n) => n.id === id) + 1;
 
-  /** Every change to the map: drops what no route reaches, orders the rest, and can be undone. */
   const commit = (raw: PathNode[]) => {
     const { nodes, dropped } = tidyPath(raw);
     setPast((prev) => [...prev.slice(1 - HISTORY), p.nodes]);
@@ -350,15 +344,6 @@ export const PathEditor: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.path-back')}
-        >
-          Paths
-        </Button>
         <div className="order-last flex min-w-0 basis-full flex-col sm:order-none sm:basis-0 sm:flex-1">
           <h2 className="truncate text-lg font-bold text-slate-900">
             {p.title || (isNew ? 'New path' : 'Untitled path')}

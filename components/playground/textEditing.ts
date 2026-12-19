@@ -1,13 +1,9 @@
-// Which text Piece is being typed on the canvas, and the caret and word helpers it uses.
 import { createContext, useContext } from 'react';
 
 export interface TextEdit {
   id: string;
-  /** Where the double-click landed, so the word there is selected; absent selects all the text. */
   at?: { x: number; y: number };
-  /** The canvas zoom, so the outline stays one width on screen. */
   zoom: number;
-  /** `text` is null when nothing changed; `size` is the drawn box in design pixels. */
   onDone: (
     id: string,
     text: string | null,
@@ -22,7 +18,6 @@ export const useTextEdit = (id: string): TextEdit | null => {
   return edit?.id === id ? edit : null;
 };
 
-/** The caret position under a screen point, in any browser. */
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   if (typeof document.caretPositionFromPoint === 'function') {
     const pos = document.caretPositionFromPoint(x, y);
@@ -34,7 +29,6 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
     : null;
 }
 
-/** Selects the word under the point, as a double-click does in Slides; otherwise all the text. */
 export function selectWordAt(el: HTMLElement, at?: { x: number; y: number }) {
   const sel = window.getSelection();
   if (!sel) return;
@@ -52,7 +46,6 @@ export function selectWordAt(el: HTMLElement, at?: { x: number; y: number }) {
   sel.addRange(range);
 }
 
-/** The start and end of the word around `offset`; an empty span between words. */
 export function wordBounds(text: string, offset: number): [number, number] {
   const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}_'’-]/u.test(c);
   let start = offset;
@@ -62,15 +55,12 @@ export function wordBounds(text: string, offset: number): [number, number] {
   return [start, end];
 }
 
-/** The words typed into the box, without the line break a browser adds after a trailing newline. */
 export function typedText(el: HTMLElement): string {
-  // jsdom has no innerText.
   const text = el.innerText ?? el.textContent ?? '';
   return el.lastChild?.nodeName === 'BR' && text.endsWith('\n')
     ? text.slice(0, -1)
     : text;
 }
 
-/** True when the text keeps to one line, so typing widens the box instead of wrapping. */
 export const isOneLineText = (wrap: string | undefined): boolean =>
   /(^|\s)(whitespace-nowrap|whitespace-pre|truncate)(\s|$)/.test(wrap ?? '');

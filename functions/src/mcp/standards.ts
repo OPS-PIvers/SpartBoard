@@ -1,4 +1,3 @@
-// Minnesota standards tags on quiz and bank questions, mirroring tagFromBenchmark in utils/learningTargets.ts.
 import type * as admin from '../firebaseAdmin';
 import { ToolError } from './activity';
 
@@ -17,10 +16,8 @@ export const STANDARD_SETS = [
   'actfl-cando-2026',
 ] as const;
 export const MAX_STANDARDS_PER_QUESTION = 10;
-/** Distinct codes per save, which bounds the catalog reads one call makes. */
 export const MAX_STANDARDS_PER_SAVE = 100;
 
-/** QuestionTargetTag in types.ts. */
 export interface TargetTag {
   id: string;
   kind: 'standard' | 'plc' | 'personal';
@@ -55,7 +52,6 @@ function shortTitle(rest: string): string {
   return `${clause.slice(0, TITLE_MAX).replace(/\s+\S*$/, '')}…`;
 }
 
-/** Mirrors benchmarkHeading / parseStandardHeading in utils/standardsCatalog.ts. */
 export function benchmarkHeading(b: Benchmark): {
   code: string;
   title: string;
@@ -87,7 +83,6 @@ export function tagFromBenchmark(b: Benchmark): TargetTag {
   };
 }
 
-/** Normalizes "MN ELA 6.1.2.1" style input to a bare code, keeping an explicit "set:code" id. */
 export function normalizeStandardRef(raw: string): string {
   const s = raw.trim();
   if (
@@ -105,7 +100,6 @@ export const standardCodes = (targets: TargetTag[] | undefined): string[] =>
     .filter((t) => t.kind === 'standard')
     .map((t) => t.code ?? t.id);
 
-/** Loads catalog docs for every code referenced, keyed by code and by full id. */
 export async function loadBenchmarks(
   db: admin.firestore.Firestore,
   refs: string[]
@@ -118,7 +112,6 @@ export async function loadBenchmarks(
   const ids = [...new Set(refs.filter((r) => r.includes(':')))];
   const codes = [...new Set(refs.filter((r) => !r.includes(':')))];
   const out = new Map<string, Benchmark[]>();
-  // Bare codes are queried rather than fanned out to one doc read per set.
   const [byId, byCode] = await Promise.all([
     ids.length
       ? db.getAll(...ids.map((id) => db.doc(`standards_catalog/${id}`)))
@@ -145,7 +138,6 @@ export async function loadBenchmarks(
   return out;
 }
 
-/** Replaces a question's standard tags with `refs`, keeping PLC and personal targets and existing tags in place. */
 export function applyStandards(
   n: number,
   current: TargetTag[] | undefined,

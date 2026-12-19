@@ -1,5 +1,3 @@
-// Test double for utils/plcContentWrites: routes each write through the (mocked) firestore setDoc/updateDoc/deleteDoc.
-// Hook suites keep asserting the exact path and payload they did before the writes moved to plcContentWriteV1.
 import * as fs from 'firebase/firestore';
 import { db } from '@/config/firebase';
 

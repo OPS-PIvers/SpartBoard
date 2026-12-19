@@ -1,4 +1,3 @@
-// DEV-only: the Writing assign stepper with classes and no bell periods, for "Different time for each class" on /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React from 'react';
 import type { ClassRoster, WritingAssignmentDefinition } from '@/types';

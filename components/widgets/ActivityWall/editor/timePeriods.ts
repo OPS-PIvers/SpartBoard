@@ -5,7 +5,6 @@ import {
   parseWallDate,
 } from '@/components/activityWall/render/timelineDates';
 
-/** What is wrong with a time period row, or null when it is fine or still blank. */
 export const timePeriodError = (period: ActivityWallPeriod): string | null => {
   const from = period.from.trim();
   const to = period.to.trim();
@@ -20,7 +19,6 @@ export const timePeriodError = (period: ActivityWallPeriod): string | null => {
   return null;
 };
 
-/** Rows to save: blank rows drop out; trimmed text otherwise. */
 export const cleanTimePeriods = (
   periods: ActivityWallPeriod[] | undefined
 ): ActivityWallPeriod[] =>

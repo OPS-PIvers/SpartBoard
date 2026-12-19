@@ -23,9 +23,6 @@ vi.mock('@/config/firebase', () => ({
 const mockDoc = doc as Mock;
 const mockOnSnapshot = onSnapshot as Mock;
 
-// onSnapshot handler capture: each subscription pushes its
-// { next, error, unsub } so individual tests can drive the
-// success/error callback of a specific listener and assert teardown.
 interface Listener {
   next: (snap: unknown) => void;
   error: (err: { code?: string; message?: string }) => void;
@@ -37,8 +34,6 @@ function lastListener(): Listener {
   return listeners[listeners.length - 1];
 }
 
-// Fake single-doc snapshot: the hook reads `snap.data()` only. A missing
-// doc resolves to `undefined` (Firestore returns undefined for absent docs).
 const fakeDocSnap = (data: Record<string, unknown> | undefined) => ({
   data: () => data,
 });
@@ -82,7 +77,6 @@ describe('usePresetSubEmails — listener wiring', () => {
   it('canonicalizes a legacy building ID before targeting the doc', () => {
     renderHook(() => usePresetSubEmails('orono-high-school'));
 
-    // canonicalBuildingId('orono-high-school') === 'high'
     expect(mockDoc).toHaveBeenCalledWith(
       { __mock: 'db' },
       'preset_sub_emails',
@@ -153,14 +147,6 @@ describe('usePresetSubEmails — snapshot mapping', () => {
     });
   });
 
-  // Regression: consumers (ShareLinkCreatorModal, ShareCollectionLinkCreator
-  // Modal) each re-implemented trim().toLowerCase() at 4 separate call sites
-  // and repeatedly missed one of them across several review rounds — a
-  // space-padded or mixed-case Firestore preset would pass validation but
-  // leave a chip stuck "enabled" after being added, render with visible
-  // whitespace, or collide on its React key. Normalizing once here, at the
-  // single source every consumer reads from, makes every consumer trivially
-  // correct instead of needing the same fix copy-pasted in 4 places.
   it('trims and lowercases every email so every consumer gets an already-canonical value', () => {
     const { result } = renderHook(() => usePresetSubEmails('high'));
     act(() => {
@@ -177,10 +163,6 @@ describe('usePresetSubEmails — snapshot mapping', () => {
     });
   });
 
-  // Regression (#2432 review): normalizing collapses case-variant legacy
-  // entries to identical strings, but the map alone doesn't dedup them —
-  // consumers would render duplicate React keys and two inert chips for one
-  // real mailbox.
   it('dedups case-variant entries that normalize to the same email', () => {
     const { result } = renderHook(() => usePresetSubEmails('high'));
     act(() => {
@@ -197,11 +179,6 @@ describe('usePresetSubEmails — snapshot mapping', () => {
     });
   });
 
-  // Regression (#2432 round-8 review): a whitespace-only Firestore entry
-  // ('   ') trims to '', which passed the old dedup filter as a normal
-  // entry — every consumer got an invisible, permanently-enabled, inert
-  // preset chip (isValidOronoEmail('') is false, so a click always no-ops
-  // with no error feedback).
   it('drops whitespace-only entries after normalizing', () => {
     const { result } = renderHook(() => usePresetSubEmails('high'));
     act(() => {
@@ -253,8 +230,6 @@ describe('usePresetSubEmails — building change & cleanup', () => {
     const firstUnsub = listeners[0].unsub;
     rerender({ b: 'middle' });
 
-    // Old listener torn down; the stale snapshot's building (`high`) no longer
-    // matches the new canonical (`middle`), so the hook re-enters loading.
     expect(firstUnsub).toHaveBeenCalledTimes(1);
     expect(result.current).toEqual({ emails: [], loading: true });
     expect(mockDoc).toHaveBeenLastCalledWith(
@@ -274,8 +249,6 @@ describe('usePresetSubEmails — building change & cleanup', () => {
       lastListener().next(fakeDocSnap({ emails: ['a@x.org'] }));
     });
 
-    // 'orono-high-school' canonicalizes to 'high' — same building, so the
-    // cached snapshot still applies and the hook stays resolved.
     rerender({ b: 'orono-high-school' });
 
     expect(result.current).toEqual({ emails: ['a@x.org'], loading: false });

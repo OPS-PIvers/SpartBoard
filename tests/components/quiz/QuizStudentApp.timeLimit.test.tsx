@@ -1,8 +1,3 @@
-/**
- * Overall quiz time limit: the clock counts from the server-stamped
- * `attemptStartedAt`, scales by the student's extended time, and submits the
- * attempt when it runs out. "Now" is the mocked server-offset clock.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -53,7 +48,6 @@ const {
   };
 });
 
-// M17 C3/F2 — the student's own pointer doc; null for an untargeted assignment.
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => hookState.pointer,
 }));

@@ -1,9 +1,7 @@
-// The saveCourseV1 calls that turn a Course (or none) into a name over picked classes (D4, D5).
 import type { ClassRoster } from '@/types';
 import type { Course, SaveCourseRequest } from './contract';
 import type { CourseGroup } from './courseGroups';
 
-/** The requests that turn `course` (null for a new Course) into `name` over `selected`, in order. */
 export function courseEditRequests(
   groups: readonly CourseGroup<Pick<ClassRoster, 'id'>>[],
   course: Course | null,
@@ -11,9 +9,7 @@ export function courseEditRequests(
   selected: readonly string[]
 ): SaveCourseRequest[] {
   if (!course) {
-    // A deleted class still listed on a Course doesn't stop it being the base.
     const existing = new Set(groups.flatMap((g) => g.rosters.map((r) => r.id)));
-    // Build on a saved Course whose classes are all picked, so its Agenda and links carry over.
     const base = groups
       .map((g) => g.course)
       .filter(
@@ -54,7 +50,6 @@ export function courseEditRequests(
       },
     });
   }
-  // D5: each removed class becomes its own Course with a copy of the Agenda and links.
   for (const rosterId of removed)
     out.push({ action: 'unlink', courseId: course.id, rosterId });
   return out;

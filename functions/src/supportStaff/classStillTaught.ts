@@ -1,17 +1,12 @@
-// A grant is still live: the teacher's roster doc exists for its Class and ClassLink still lists the teacher and the student on it.
 import type { Firestore } from 'firebase-admin/firestore';
 import type { SupportStaffGrant } from './shared.gen';
 import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
 import { OPERATOR_ORG_ID } from '../authz';
 
 export interface ClassStillTaughtDeps {
-  /** The teacher's sign-in email, or null for a deleted account. */
   teacherEmail: (teacherUid: string) => Promise<string | null>;
-  /** The ClassLink class ids this address teaches, or null when ClassLink doesn't list them as staff. Throws on an outage. */
   teacherClassIds: (email: string) => Promise<Set<string> | null>;
-  /** The ClassLink student ids enrolled in a class. Throws on an outage. */
   classStudentIds: (classId: string) => Promise<ReadonlySet<string>>;
-  /** Trust any roster testClassId; otherwise it must name a real mock class doc. */
   mockClasses?: boolean;
 }
 
@@ -21,10 +16,8 @@ type GrantClass = Pick<
 >;
 type ClassKey = Omit<GrantClass, 'studentSourcedId'>;
 
-/** Who a still-taught Class lets through: every student (mock class), the enrolled ones, or nobody (null). */
 export type ClassAudience = 'mock' | ReadonlySet<string> | null;
 
-/** Fails closed: a missing roster, a re-linked roster or ClassLink dropping the teacher all mean nobody. */
 export async function classAudience(
   db: Firestore,
   cls: ClassKey,
@@ -34,7 +27,6 @@ export async function classAudience(
     .doc(`users/${cls.teacherUid}/rosters/${cls.rosterId}`)
     .get();
   if (!roster.exists) return null;
-  // Mock classes on spartboard-dev have no ClassLink record; the roster is the authority.
   if (roster.get('testClassId') === cls.classlinkClassId) {
     if (deps.mockClasses ?? IS_DEV_PROJECT) return 'mock';
     const mock = await db
@@ -55,7 +47,6 @@ export async function classAudience(
 const admits = (audience: ClassAudience, sid: string): boolean =>
   audience === 'mock' || audience?.has(sid) === true;
 
-/** Fails closed: a missing roster, a re-linked roster, or ClassLink dropping the teacher or the student all mean no access. */
 export async function classStillTaught(
   db: Firestore,
   grant: GrantClass,
@@ -64,7 +55,6 @@ export async function classStillTaught(
   return admits(await classAudience(db, grant, deps), grant.studentSourcedId);
 }
 
-/** One check per (teacher, roster, Class) and one email lookup per teacher for the checker's life; rejects on an outage. */
 export function classChecker(
   db: Firestore,
   deps: ClassStillTaughtDeps
@@ -93,7 +83,6 @@ const classCache = new Map<
   { at: number; ids: Promise<Set<string> | null> }
 >();
 
-/** Caches a teacher's ClassLink classes per instance, in flight too; a failed lookup is not cached. */
 export function cachedTeacherClassIds(
   load: (email: string) => Promise<Set<string> | null>,
   now: () => number = Date.now
@@ -115,7 +104,6 @@ const studentCache = new Map<
   { at: number; ids: Promise<ReadonlySet<string>> }
 >();
 
-/** Caches a class's ClassLink enrollment per instance; a failed lookup is not cached. */
 export function cachedClassStudentIds(
   load: (classId: string) => Promise<ReadonlySet<string>>,
   now: () => number = Date.now

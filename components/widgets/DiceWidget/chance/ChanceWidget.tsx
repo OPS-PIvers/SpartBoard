@@ -45,7 +45,6 @@ const randomValues = (n: number, lo: number, hi: number): number[] =>
 const randomSides = (n: number): CoinSide[] =>
   Array.from({ length: n }, () => (Math.random() < 0.5 ? 'heads' : 'tails'));
 
-/** Values a stepper change keeps: existing results stay, new items get fresh ones. */
 const resize = <T,>(prev: T[] | undefined, n: number, make: () => T): T[] =>
   Array.from({ length: n }, (_, i) => prev?.[i] ?? make());
 
@@ -55,7 +54,6 @@ interface FlipState {
   spins: number[];
 }
 
-/** Dice, coin flip, spinner and random number, with an optional tally. */
 export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { t } = useTranslation();
   const { updateWidget } = useDashboardActions();
@@ -76,7 +74,6 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     rotation: restingRotation(landedOn, setup.sections),
     spinning: false,
   }));
-  // Follows saved spins (its own, undo, another device) and section changes.
   if (
     !wheel.spinning &&
     (wheel.sections !== setup.sections || wheel.seenSpin !== config.lastSpin)
@@ -136,7 +133,6 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   ) => {
     const latest = configRef.current;
     const key = tallyKey(s);
-    // The setup changed mid-roll (settings or another device): drop this result.
     if (
       tallyKey(readSetup(latest)) !== key ||
       readSetup(latest).mode !== s.mode
@@ -245,7 +241,6 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       config: { ...configRef.current, tally: undefined },
     });
 
-  // What to show right now.
   const diceValues =
     cycling && mode === 'dice'
       ? cycling
@@ -471,7 +466,6 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               data-testid="dice-summary"
               className="shrink-0 text-center font-semibold text-slate-700 truncate"
               style={{
-                // Keeps its space while rolling so the dice don't resize.
                 visibility: busy ? 'hidden' : 'visible',
                 fontSize:
                   'calc(clamp(12px, 5cqmin, 28px) * var(--widget-text-scale, 1))',
@@ -515,7 +509,6 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             gap: 'clamp(6px, 2cqmin, 12px)',
             paddingTop: 'clamp(4px, 2.5cqmin, 14px)',
             paddingBottom: 'clamp(4px, 2.5cqmin, 14px)',
-            // Equal sides keep the controls centered and clear of the resize grip.
             paddingLeft: 26,
             paddingRight: 26,
           }}

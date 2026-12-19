@@ -11,7 +11,6 @@ import {
   shouldCheckSyncRemovals,
 } from './districtLibraryOrigin';
 
-// A typed-but-unset mark, as on an ordinary QuizQuestion.
 const plainQ: { id: string; districtItemId?: string } = { id: 'q1' };
 const libQ = { id: 'q2', districtItemId: 'item-a' };
 const libSlot = { id: 's1', districtItemId: 'item-b' };
@@ -46,7 +45,6 @@ describe('districtMetaFields', () => {
       districtLinkedItemId: 'item-z',
     });
     expect(districtMetaFields({}, linked).districtLinkedItemId).toBe('item-z');
-    // A duplicate passes null: an unlinked copy that still carries the origin.
     expect(districtMetaFields({}, linked, null)).toEqual({
       districtOrigin: ['item-z'],
     });
@@ -121,7 +119,6 @@ describe('shouldCheckSyncRemovals', () => {
       canonicalHasDraws: false,
     };
     expect(shouldCheckSyncRemovals(base)).toBe(true);
-    // Ordinary synced assignments behave as before: no extra check.
     expect(shouldCheckSyncRemovals({ ...base, linkedCopy: false })).toBe(false);
   });
 

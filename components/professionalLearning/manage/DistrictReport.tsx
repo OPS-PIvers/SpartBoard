@@ -124,7 +124,6 @@ const RequiredItem: React.FC<{ row: RequiredRow }> = ({ row }) => {
   );
 };
 
-/** The required training rows with their search and type filter. */
 const RequiredTraining: React.FC<{ rows: RequiredRow[] }> = ({ rows }) => {
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
@@ -170,7 +169,6 @@ const RequiredTraining: React.FC<{ rows: RequiredRow[] }> = ({ rows }) => {
   );
 };
 
-/** How many staff still need each mandatory topic, from private licensure profiles (L19). */
 const TopicsCard: React.FC<{ topics: TopicCounts }> = ({ topics }) => {
   const most = Math.max(1, ...topics.needed.map((n) => n.count));
   return (
@@ -215,10 +213,8 @@ const TopicsCard: React.FC<{ topics: TopicCounts }> = ({ topics }) => {
   );
 };
 
-/** The district report for Managers (L28, L36), or a building admin's required training (L17), as counts only. */
 export const DistrictReport: React.FC<{
   scope?: Report['scope'];
-  /** Must be stable; a dev harness passes sample data. */
   load?: (year: string) => Promise<Report>;
 }> = ({ scope = 'district', load = loadYear }) => {
   const title = scope === 'building' ? 'Building report' : 'District report';

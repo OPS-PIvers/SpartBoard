@@ -1,4 +1,3 @@
-// list_tour_anchors: a namespace summary with no filter, else one page of matching anchors.
 import { TOUR_ANCHOR_LIST, type TourAnchorEntry } from './tourAnchorList';
 
 export const ANCHOR_PAGE = 100;

@@ -28,7 +28,7 @@ describe('signToolJwt', () => {
     expect(protectedHeader.kid).toBe(TOOL_SIGNING_KID);
     expect(protectedHeader.typ).toBe('JWT');
     expect(payload.iss).toBe('client-123');
-    expect(payload.sub).toBe('client-123'); // defaults to issuer
+    expect(payload.sub).toBe('client-123');
     expect(payload.jti).toBeTruthy();
     expect(payload.foo).toBe('bar');
     expect(payload.exp as number).toBeGreaterThan(payload.iat as number);

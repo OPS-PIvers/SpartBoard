@@ -33,7 +33,6 @@ const projectId = projectArg ? (PROJECTS[projectArg] ?? projectArg) : null;
 const onlyKind = argAfter('--kind');
 const BATCH_LIMIT = 400;
 
-// Mirrors SESSION_COLLECTION in functions/src/gradebook/gradeIndex.ts.
 const SESSION_COLLECTION = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
@@ -44,7 +43,6 @@ const SESSION_COLLECTION = {
   'activity-wall': 'activity_wall_sessions',
 };
 
-// Mirrors isReviewQuiz in functions/src/gradebook/gradeRowMath.ts (session fields only).
 function isReviewSession(d) {
   if (d.widgetKind === 'quiz' || d.widgetKind === 'review') {
     return d.widgetKind === 'review';
@@ -89,7 +87,6 @@ if (switchDoc.data()?.enabled !== true) {
   );
 }
 
-// Older sessions get older timestamps, so the worker drains them first and live edits stay behind.
 let queued = 0;
 let batch = db.batch();
 let inBatch = 0;

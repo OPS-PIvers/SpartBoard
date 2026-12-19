@@ -10,7 +10,6 @@ import type {
 } from '@/types';
 import { tsToMillis } from '@/utils/plc';
 
-// Limits from docs/plans/shipped/PLC_MEETING_RECORDING.md; firestore.rules and storage.rules pin the same numbers.
 export const PLC_RECORDINGS_SUBCOLLECTION = 'recordings';
 export const PLC_TRANSCRIPT_SUBCOLLECTION = 'transcript';
 export const PLC_TRANSCRIPT_DOC_ID = 'main';
@@ -26,7 +25,6 @@ export const PLC_RECORDING_SEGMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const PLC_RECORDING_MAX_PARTS = 200;
 export const PLC_RECORDING_MIME = 'audio/webm;codecs=opus';
 export const PLC_RECORDING_CONTENT_TYPE = 'audio/webm';
-// Mirrors STALE_JOB_MS in functions/src/plcMeetingNotes.ts.
 export const STALE_NOTES_JOB_MS = 12 * 60 * 1000;
 
 const STATUSES: ReadonlySet<PlcRecordingStatus> = new Set<PlcRecordingStatus>([
@@ -48,20 +46,16 @@ const LIVE_STATUSES: ReadonlySet<PlcRecordingStatus> = new Set([
   'paused',
 ]);
 
-/** True while someone is still recording (or paused) on the note (MR-D3). */
 export const isPlcRecordingLive = (r: Pick<PlcRecording, 'status'>): boolean =>
   LIVE_STATUSES.has(r.status);
 
-/** True while the audio files still exist in Storage (MR-D9, MR-D10). */
 export const plcRecordingHasAudio = (
   r: Pick<PlcRecording, 'audioDeletedAt'>
 ): boolean => !r.audioDeletedAt;
 
-/** Storage folder holding one recording's audio. */
 export const plcRecordingAudioDir = (plcId: string, recordingId: string) =>
   `${PLC_MEETING_AUDIO_PREFIX}/${plcId}/${recordingId}`;
 
-/** A live 30-second segment, before finalizing concatenates its part. */
 export const plcRecordingSegmentPath = (
   plcId: string,
   recordingId: string,
@@ -70,7 +64,6 @@ export const plcRecordingSegmentPath = (
 ) =>
   `${plcRecordingAudioDir(plcId, recordingId)}/${partIndex}/${segmentIndex}.webm`;
 
-/** One finalized part, the file players and Gemini read. */
 export const plcRecordingPartPath = (
   plcId: string,
   recordingId: string,
@@ -124,7 +117,6 @@ function parseDraft(raw: unknown): PlcRecordingDraft | null {
   };
 }
 
-/** Parse a recordings doc, or `null` when an identifying field is missing. */
 export function parsePlcRecording(
   id: string,
   data: unknown
@@ -192,7 +184,6 @@ function parseSegment(raw: unknown): PlcTranscriptSegment | null {
   return { speaker, startMs: nonNegInt(raw.startMs), text: raw.text };
 }
 
-/** Parse `transcript/main`; malformed segments are dropped, not fatal. */
 export function parsePlcRecordingTranscript(
   data: unknown
 ): PlcRecordingTranscript {
@@ -206,7 +197,6 @@ export function parsePlcRecordingTranscript(
   };
 }
 
-/** Recordings on one note, oldest first, so each keeps its place in the note (MR-D12). */
 export const plcRecordingsForNote = (
   recordings: readonly PlcRecording[],
   noteId: string
@@ -215,13 +205,11 @@ export const plcRecordingsForNote = (
     .filter((r) => r.noteId === noteId)
     .sort((a, b) => a.createdAt - b.createdAt);
 
-/** The note's in-progress recording, if any; only one may run at a time (MR-D3). */
 export const livePlcRecordingForNote = (
   recordings: readonly PlcRecording[],
   noteId: string
 ): PlcRecording | null =>
   recordings.find((r) => r.noteId === noteId && isPlcRecordingLive(r)) ?? null;
 
-/** True while a drafted set of notes waits for an editor (MR-D19 "Notes ready"). */
 export const plcRecordingDraftPending = (r: PlcRecording): boolean =>
   !!r.draft && !r.draftResolvedAt;

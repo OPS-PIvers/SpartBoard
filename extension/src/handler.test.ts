@@ -99,7 +99,6 @@ describe('web-tour/start', () => {
       startWebTour,
     });
     await expect(handle(start, top)).resolves.toEqual({ ok: true, tabId: 12 });
-    // The asking tab goes with it, so a check can return there.
     expect(startWebTour).toHaveBeenCalledWith(start, top.tab?.id);
   });
 

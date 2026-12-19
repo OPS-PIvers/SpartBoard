@@ -5,7 +5,6 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import { inkOf, markupColorOf } from './markupStyle';
 import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 
-/** The numbered comments under the image, as they will print (K10); a row opens its comment. */
 export const MarkupCommentList: React.FC<{ editor: PaperMarkupEditor }> = ({
   editor,
 }) => {

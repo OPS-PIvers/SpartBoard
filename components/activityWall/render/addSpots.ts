@@ -1,7 +1,6 @@
 import type { ActivityWallSubmission } from '@/types';
 import type { WallPlacement, WallRenderActions, WallRenderMode } from './types';
 
-/** Hover-plus spots render only for posters: students and the teacher on the widget face. */
 export const showsAddSpots = (
   mode: WallRenderMode,
   onAddAt: WallRenderActions['onAddAt']
@@ -15,7 +14,6 @@ const effectiveOrder = (submission: ActivityWallSubmission) =>
     ? submission.order
     : submission.submittedAt;
 
-/** Timeline placement for the gap at `index` (0 = before the first card, n = after the last). */
 export const gapPlacement = (
   items: ActivityWallSubmission[],
   index: number

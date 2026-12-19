@@ -7,7 +7,6 @@ import type {
 } from '@/types';
 import { resolveStudentTargetRef } from '@/utils/studentTargetRef';
 
-/** One roster student as an assign picker lists it; `ref` is null without a school sign-in. */
 export interface RosterStudentRow {
   studentId: string;
   name: string;
@@ -19,7 +18,6 @@ export type TargetableStudentRow = RosterStudentRow & { ref: StudentTargetRef };
 export const studentDisplayName = (s: Student): string =>
   `${s.firstName} ${s.lastName}`.trim();
 
-/** How a picker turns a roster student into a pickable ref; null greys the row out. */
 export type StudentRefFor = (
   student: Student,
   roster: ClassRoster
@@ -45,7 +43,6 @@ export const isTargetableRow = (
   row: RosterStudentRow
 ): row is TargetableStudentRow => row.ref !== null;
 
-/** A saved group's members split into those with a school sign-in and those without. */
 export function rosterGroupMembers(
   roster: ClassRoster,
   group: RosterGroup,
@@ -68,7 +65,6 @@ export function rosterGroupMembers(
   return { members, targetable, skipped };
 }
 
-/** Search-filtered student rows for one roster, shared by the assign student pickers. */
 export function useRosterStudentRows(
   roster: ClassRoster | null,
   search: string,

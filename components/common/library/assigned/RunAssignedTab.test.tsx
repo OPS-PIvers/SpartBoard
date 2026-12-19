@@ -409,7 +409,6 @@ describe('RunAssignedTab bulk select', () => {
       vi.fn(() => Promise.resolve(0))
     );
     await userEvent.click(screen.getByRole('button', { name: 'Select' }));
-    // Row buttons hide while picking.
     expect(screen.queryByRole('button', { name: 'Monitor' })).toBeNull();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     expect(screen.getByText('2 selected')).toBeTruthy();

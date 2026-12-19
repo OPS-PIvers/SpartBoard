@@ -260,7 +260,6 @@ describe('useTabStrikePolicy', () => {
     expect(hook.result.current.warningOpen).toBe(false);
     comeBack();
     expect(onExitClosed).toHaveBeenCalledWith('returned', expect.any(Number));
-    // Re-armed: the next exit is timed too.
     leave();
     await flush();
     comeBack();

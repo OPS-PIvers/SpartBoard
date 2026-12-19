@@ -162,7 +162,6 @@ describe('PreviewsPanel', () => {
       within(group).getByTestId('access-row-import-flashcards')
     ).toBeInTheDocument();
     expect(within(group).queryByTestId('access-row-import-link')).toBeNull();
-    // Turning it back on keeps the row until the change is saved.
     fireEvent.click(
       within(
         within(group).getByTestId('access-row-import-flashcards')
@@ -409,8 +408,6 @@ describe('PreviewsPanel', () => {
     expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
   });
 
-  // Launch-as-teacher is the one switch behind a Cloud Function that writes on
-  // another user's behalf, so it has to read as off until an admin turns it on.
   it('offers substitute launching, off, and writes to its own doc', async () => {
     await renderPanel();
     const toggle = district('Substitutes can start an activity');

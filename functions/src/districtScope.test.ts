@@ -16,7 +16,6 @@ import { isGlobalFeatureGranted, isWidgetGranted } from './featureGrant';
 const store = new Map<string, any>();
 let reads: string[] = [];
 
-/** The writing fake plus the domains collection-group query the org lookup uses. */
 function districtDb() {
   const base = fakeFirestore(store);
   const query = (filters: [string, unknown][]): any => ({

@@ -1,4 +1,3 @@
-// Modifications step body: groups of students, each with one set of shared rules.
 import { AccommodationLanguageSelect } from './AccommodationLanguageSelect';
 import { StudentNameList } from '@/components/common/StudentNameList';
 import React, {
@@ -60,28 +59,17 @@ import { AddLink } from '@/components/common/AddLink';
 export interface ModificationGroupsStepProps {
   groups: ModificationGroup[];
   onChange: (next: ModificationGroup[]) => void;
-  /** Targetable students the Classes step sends the quiz to. */
   rows: ClassStudentRow[];
-  /** Saved class groups, offered above the students in the Students menu. */
   classGroups?: ModificationClassGroup[];
-  /** Students in those classes with no school sign-in. */
   unresolvableCount: number;
   quizContext: ModificationsQuizContext;
-  /** First time option's label ("15 min", "Standard"); absent hides the row. */
   timeLimitLabel?: string;
-  /** Some question has a modified version; shows the Modified questions row. */
   hasModifiedQuestions?: boolean;
-  /** Some question has a Level 2 version; the row offers Level 2. */
   hasLevel2Questions?: boolean;
-  /** Current per-student overrides, for the translation advisory. */
   overridesByKey: Parameters<typeof effectiveClassOverride>[1];
-  /** True while a support's Drive file is still being shared. */
   onSharingChange?: (sharing: boolean) => void;
-  /** Shows the Printed version row. */
   printedAvailable?: boolean;
-  /** Drive files of class presets: shared with the class, so never deleted here. */
   keepFileIds?: ReadonlySet<string>;
-  /** Editing a launched quiz: the languages it serves, since nothing translates after assign. */
   servedLocales?: readonly string[];
 }
 
@@ -91,7 +79,6 @@ export const ModificationRow = <T extends string = string>({
   ...control
 }: {
   label: string;
-  /** Bold blue label for a setting that differs from the class. */
   emphasized?: boolean;
 } & SettingsRowControl<T>): React.ReactElement => (
   <SettingsRow<T>
@@ -133,7 +120,6 @@ const TIME_RULES: Record<string, TimeRule> = {
   unlimited: 'unlimited',
 };
 
-// A launched quiz covers exactly the languages its session serves.
 const servedCoverage = (locales: readonly string[]) => ({
   index: Object.fromEntries(
     locales.map((locale) => [
@@ -183,7 +169,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
     auth?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) === true;
   const fewerQuestionsOn =
     quizContext.fewerQuestions === true && quizContext.questions.length > 1;
-  // A subset saved before (per student, or from a class preset) stays visible so it can be cleared.
   const questionsRowFor = (g: ModificationGroup) =>
     fewerQuestionsOn ||
     (quizContext.questions.length > 0 && !!g.questionIds?.length);
@@ -207,7 +192,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
 
   const set = (id: string, patch: Partial<ModificationGroup>) =>
     onChange(list.map((g) => (g.id === id ? { ...g, ...patch } : g)));
-  // A Drive share finishes after other edits, so supports apply to the latest groups.
   const latest = useRef(groups);
   useLayoutEffect(() => {
     latest.current = groups;
@@ -218,7 +202,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
   ) => {
     const current = latest.current;
     if (!current.some((g) => g.id === id)) {
-      // The group was removed while its file was sharing.
       deleteDriveCopies(update([]));
       return;
     }
@@ -243,7 +226,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
         : [],
     [rows, overridesByKey, translation, servedLocales]
   );
-  // Assign translates on its own, so the notice shows only when it can't.
   const autoTranslateBlocked =
     !!servedLocales ||
     isNonEnglishQuizSource(translation?.sourceLanguage) ||

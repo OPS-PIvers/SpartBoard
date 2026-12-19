@@ -10,7 +10,6 @@ import {
 } from '@/utils/bellSchedule';
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
 
-/** The teacher's bell periods for the per-period pickers. */
 export function useTeacherBellPeriodOptions(): BuildingBellPeriodOption[] {
   const { selectedBuildings, featurePermissions } = useAuth();
   const buildings = useAdminBuildings();
@@ -28,7 +27,6 @@ export function useTeacherBellPeriodOptions(): BuildingBellPeriodOption[] {
   }, [featurePermissions, selectedBuildings, buildings]);
 }
 
-/** The assign modal's per-period context, or undefined when the teacher's buildings list no class periods. */
 export function useAssignPeriodAccess(
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>
 ): AssignPeriodAccessContext | undefined {

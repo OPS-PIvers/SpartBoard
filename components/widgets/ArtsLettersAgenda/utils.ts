@@ -14,7 +14,6 @@ import {
   PART_LABEL_MAX_LENGTH,
 } from './constants';
 
-/** Keeps well-formed, unique-id parts (capped); an empty result means "use the defaults". */
 export const sanitizeAgendaParts = (
   value: unknown
 ): ArtsLettersAgendaPart[] => {
@@ -35,7 +34,6 @@ export const sanitizeAgendaParts = (
   return out;
 };
 
-/** The stored list as the admin typed it: no trimming or dropping, so the editor never fights the keyboard. */
 export const editableAgendaParts = (
   value: unknown
 ): ArtsLettersAgendaPart[] => {
@@ -56,7 +54,6 @@ export interface AgendaPartLists {
   detailed: ArtsLettersAgendaPart[];
 }
 
-/** Reads one building's lists out of the widget's admin config; unset lists fall back to the defaults. */
 export const resolveAgendaPartLists = (
   adminConfig: unknown,
   buildingId: string | undefined

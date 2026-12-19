@@ -20,13 +20,10 @@ interface CurrentQuestionCardProps {
   total: number;
   doneCount: number;
   onAdvance: () => Promise<void>;
-  /** This widget instance's id, for live-tour anchor scoping. */
   widgetId?: string;
-  /** Class controls, shown at the top of the card. */
   periodControls?: React.ReactNode;
 }
 
-// Blue Lighter panel per the approved design — flat fill, no accent stripes.
 export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
   session,
   currentQ,
@@ -51,7 +48,6 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
   const isSelfPaced = session.sessionMode === 'student';
   const isLast = session.currentQuestionIndex >= session.totalQuestions - 1;
   const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
-  // D18: a Review question that opens a section shows its divider first.
   const section =
     session.widgetKind === 'review' && currentQ
       ? sectionStartingAt(session, currentQ.id)
@@ -143,7 +139,6 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
     );
   }
 
-  // Self-paced: the status counts below carry progress, so only class controls show.
   if (isSelfPaced || !currentQ) {
     if (!periodControls) return null;
     return (

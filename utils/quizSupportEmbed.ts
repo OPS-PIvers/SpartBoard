@@ -1,4 +1,3 @@
-// Turns a support into a URL that shows inside the quiz's side panel.
 import type { QuizSupport } from '@/types';
 
 const DOCS_RE =
@@ -6,7 +5,6 @@ const DOCS_RE =
 const YT_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
 const YT_PATH_RE = /^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]+)/;
 
-/** Embeddable https URL for a link or Drive support, or null when it can't be shown safely. */
 export function embeddableSupportUrl(support: QuizSupport): string | null {
   if (support.kind === 'text') return null;
   if (support.kind === 'drive')

@@ -1,13 +1,10 @@
-// Full-window loading mark: two brand-blue squares turn a quarter at a time; their shared square is solid blue with a white hairline.
 import React, { useEffect, useRef } from 'react';
 import { pieceMarker } from '@/utils/pieceMarker';
+import { trackFrameLoader } from '@/utils/learningFrameReady';
 
 export interface PageLoaderProps {
-  /** Read aloud; nothing is shown on screen. */
   label?: string;
-  /** `dark` for pages on a dark background. */
   tone?: 'light' | 'dark';
-  /** Background classes for the window. */
   className?: string;
 }
 
@@ -32,7 +29,6 @@ const orbit = (ms: number) => {
   return {
     a: { x: r2(ax - half), y: r2(ay - half) },
     b: { x: r2(bx - half), y: r2(by - half) },
-    // The red square runs just past the edges so it covers where the outlines cross.
     shared: {
       x: r2(x1 - BLEED),
       y: r2(y1 - BLEED),
@@ -47,7 +43,6 @@ const setBox = (el: SVGRectElement | null, box: Record<string, number>) => {
   for (const [k, v] of Object.entries(box)) el.setAttribute(k, String(v));
 };
 
-/** The moving mark alone, for a full-window state that also shows its own messages. */
 export const LoaderMark: React.FC<{
   tone?: 'light' | 'dark';
   label?: string;
@@ -55,6 +50,8 @@ export const LoaderMark: React.FC<{
   const squareRefs = useRef<(SVGRectElement | null)[]>([]);
   const sharedRef = useRef<SVGRectElement>(null);
   const rest = orbit(0);
+
+  useEffect(() => trackFrameLoader(), []);
 
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -69,7 +66,6 @@ export const LoaderMark: React.FC<{
   }, []);
 
   const dark = tone === 'dark';
-  // Both fills first, then both outlines, so neither square hides the other's edge; dark pages skip the fills.
   const squares = dark
     ? ['fill-none stroke-white', 'fill-none stroke-white']
     : [

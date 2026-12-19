@@ -1,4 +1,3 @@
-// Landing cards this slice owns, keyed for the B1 card registry.
 
 import type { ComponentType } from 'react';
 import type { TeamCardId } from '@/types';

@@ -1,4 +1,3 @@
-// The injected `window.SpartBoard` helper (docs/plans/shipped/MINI_APP_RESULTS.md D2, D3), run in jsdom as the frame.
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -37,7 +36,6 @@ beforeEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '<button data-spart-submit>Submit</button>';
   posted = [];
-  // In jsdom the frame's parent is the window itself.
   vi.spyOn(window, 'postMessage').mockImplementation((data: unknown) => {
     posted.push({ data: data as Record<string, unknown> });
   });

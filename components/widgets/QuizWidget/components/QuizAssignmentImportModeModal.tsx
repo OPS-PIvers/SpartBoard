@@ -1,22 +1,3 @@
-/**
- * QuizAssignmentImportModeModal — picker shown to a teacher who pastes a
- * shared-assignment URL. Lets them choose whether to:
- *
- *  - Sync — join a synchronized group with the share's other peers. Edits
- *    any peer makes to the source quiz publish to the canonical doc and
- *    surface as a "Sync available" pill on every other peer's library
- *    card. Use for PLC work where teachers want to keep their copies in
- *    lockstep.
- *
- *  - Make a copy — frozen one-time snapshot, identical to legacy import
- *    behavior. Use when the teacher wants to fork the quiz and edit
- *    independently of the originator.
- *
- * Only shown when the share doc carries a `syncGroupId` — legacy shares
- * pass straight through to "copy" without a picker. Built on the shared
- * `Modal` primitive (matches QuizAssignmentImportSetupModal).
- */
-
 import React from 'react';
 import { Cloud, Copy, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -25,9 +6,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { IconButton } from '@/components/common/IconButton';
 
 interface QuizAssignmentImportModeModalProps {
-  /** Title of the shared quiz, displayed under the modal header. */
   quizTitle: string;
-  /** Optional originator name. Empty/missing renders without attribution. */
   originatorName?: string;
   onPick: (mode: SharedAssignmentImportMode) => void;
   onClose: () => void;

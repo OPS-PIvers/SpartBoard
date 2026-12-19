@@ -86,7 +86,6 @@ const renderEditor = (overrides: Partial<WritingAssignmentDefinition> = {}) => {
   return onSave;
 };
 
-// The editor autosaves; closing flushes what the quiet period has not written.
 const closeEditor = () =>
   fireEvent.click(
     screen.getAllByRole('button', { name: 'Close' }).slice(-1)[0]
@@ -165,7 +164,6 @@ describe('WritingEditorModal', () => {
   it('opens the rubric builder for Rubric and attaches the rubric built', async () => {
     const onSave = renderEditor();
     fireEvent.click(screen.getByRole('radio', { name: 'Rubric' }));
-    // Nothing is graded by rubric until one is attached.
     expect(screen.getByRole('radio', { name: 'Ungraded' })).toBeChecked();
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Essay rubric' },

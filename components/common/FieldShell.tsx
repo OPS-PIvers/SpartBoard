@@ -7,15 +7,12 @@ export interface FieldShellProps {
   hint?: string;
   error?: string;
   required?: boolean;
-  /** Id of the control the label names. */
   htmlFor?: string;
-  /** Id for the hint or error line, so the control can point at it. */
   messageId?: string;
   children: React.ReactNode;
   className?: string;
 }
 
-/** Label above a control with a hint or error line below. */
 export const FieldShell: React.FC<FieldShellProps> = ({
   label,
   hint,

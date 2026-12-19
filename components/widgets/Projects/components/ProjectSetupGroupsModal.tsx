@@ -1,11 +1,3 @@
-/**
- * ProjectSetupGroupsModal — turns a library project into a running one.
- *
- * Creates the run, then commits a group set for one class: either the set the
- * Group Maker pushed over (D7/D8), or hand-named groups for a class with no
- * ClassLink roster, which is the teacher-only tracker of D6.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Users } from 'lucide-react';
@@ -30,7 +22,6 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-/** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -41,7 +32,6 @@ interface ProjectSetupGroupsModalProps {
   rosters: ClassRoster[];
   existingGroups: ProjectGroup[];
   pendingImport: ProjectsPendingImport | null | undefined;
-  /** Roster to preselect when there is no push to consume. */
   defaultRosterId?: string | null;
   onCommit: (
     entries: ProjectGroupImportEntry[]
@@ -83,11 +73,9 @@ export const ProjectSetupGroupsModal: React.FC<
     [classId, existingGroups]
   );
 
-  /** The push, resolved against the roster that produced it (D8). */
   const resolved = useMemo(() => {
     if (!pendingImport || !usingPush) return [];
     const byId = new Map(roster?.students.map((s) => [s.id, s]) ?? []);
-    // Test-class students sign in by email, so the email is their identity.
     const testEmailOf = (s: { classLinkSourcedId?: string; email?: string }) =>
       isTestRoster && !s.classLinkSourcedId && s.email?.trim()
         ? s.email.trim().toLowerCase()
@@ -97,10 +85,8 @@ export const ProjectSetupGroupsModal: React.FC<
         .map((id) => byId.get(id))
         .filter((s): s is NonNullable<typeof s> => Boolean(s));
       return {
-        // D11 — carrying the Group Maker's own names across is opt-in.
         name: carryNames ? group.name : `Group ${groupsInClass + index + 1}`,
         order: index,
-        // D33 — the Group Maker's color comes along; otherwise one is dealt by order.
         color: resolveGroupColor(group.color, groupsInClass + index),
         sourcedIds: students
           .map((s) => s.classLinkSourcedId)
@@ -126,7 +112,6 @@ export const ProjectSetupGroupsModal: React.FC<
   const count = usingPush ? resolved.length : manualCount;
   const wouldExceed = groupsInClass + count > MAX_GROUPS;
 
-  // D9 — fresh ids, so a re-import lands alongside what is already tracked.
   const buildEntries = (): ProjectGroupImportEntry[] =>
     usingPush
       ? resolved.map((group) => ({

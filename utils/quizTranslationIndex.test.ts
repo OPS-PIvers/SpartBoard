@@ -1,6 +1,3 @@
-// Index counts live in the translatable subset, which since PR4 includes FIB:
-// an untranslated FIB question keeps the locale uncovered until it is translated.
-
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizTranslation } from '@/types';
 import {

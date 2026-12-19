@@ -166,7 +166,6 @@ describe('useWidgetRoster', () => {
   it('stamps an older widget with the only class and seeds the board default', () => {
     mockDashboard({ rosters: [rosters[0]], viewerRosterId: null });
     renderHook(() => useWidgetRoster(widget('stations', {}), { stamp: true }));
-    // The stamp is not the teacher's edit, so it leaves no undo step.
     expect(updateWidget).toHaveBeenCalledWith(
       'w1',
       { config: { rosterId: 'r1' } },

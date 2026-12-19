@@ -17,13 +17,6 @@ import {
   submittedMarker,
 } from '@/components/widgets/LunchCount/redesign/lunchCountFormat';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.immediate.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Admin user: exercises the path where the non-admin "full dashboard export"
-// backup never runs, so the PII-supplement backup is the ONLY thing standing
-// between an admin's roster data and permanent loss.
 const authMock = {
   user: {
     uid: 'test-admin',
@@ -162,10 +155,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -226,7 +215,6 @@ function makePiiWidget(id: string): WidgetData {
     h: 1,
     z: 1,
     flipped: false,
-    // `names` is a roster PII field (see utils/dashboardPII.ts PII_WIDGET_FIELDS).
     config: { names: 'Alice\nBob' },
   };
 }
@@ -301,8 +289,6 @@ describe('DashboardContext plural saveDashboards PII backup', () => {
       );
     });
 
-    // The admin path never calls exportDashboard (that's non-admin only) —
-    // the PII-supplement Drive upload must be the backup for admins.
     expect(exportDashboardMock).not.toHaveBeenCalled();
     expect(uploadFileMock).toHaveBeenCalledTimes(1);
     expect(uploadFileMock).toHaveBeenCalledWith(
@@ -311,7 +297,6 @@ describe('DashboardContext plural saveDashboards PII backup', () => {
       'Data/Dashboards'
     );
 
-    // Firestore only ever receives the scrubbed dashboards.
     expect(saveDashboardsMock).toHaveBeenCalledTimes(1);
     const savedDashboards = saveDashboardsMock.mock.calls[0][0] as Dashboard[];
     const savedDash2 = savedDashboards.find((d) => d.id === 'dash-2');
@@ -319,8 +304,6 @@ describe('DashboardContext plural saveDashboards PII backup', () => {
       (savedDash2?.widgets[0].config as Record<string, unknown>).names
     ).toBeUndefined();
 
-    // The Drive backup must happen BEFORE the Firestore write, not after —
-    // otherwise a crash/reload between the two steps would still lose PII.
     const uploadOrder = uploadFileMock.mock.invocationCallOrder[0];
     const firestoreOrder = saveDashboardsMock.mock.invocationCallOrder[0];
     expect(uploadOrder).toBeLessThan(firestoreOrder);
@@ -339,8 +322,6 @@ describe('DashboardContext PII backup with no live Drive connection', () => {
     exportDashboardMock.mockClear();
     listFilesMock.mockClear();
     vi.useFakeTimers();
-    // Simulates a teacher whose Google access token expired mid-session —
-    // useGoogleDrive returns a null driveService until the token refreshes.
     driveMock.driveService = null as unknown as typeof realDriveService;
   });
 
@@ -363,15 +344,9 @@ describe('DashboardContext PII backup with no live Drive connection', () => {
       );
     });
 
-    // No Drive backup was possible, so the PII-bearing board must never be
-    // handed to Firestore in scrubbed form — that would permanently lose the
-    // roster names (no Drive copy exists, and Firestore only holds the
-    // scrubbed version).
     expect(uploadFileMock).not.toHaveBeenCalled();
     expect(saveDashboardsMock).not.toHaveBeenCalled();
 
-    // The save must fail loudly (matching the existing Drive-upload-failure
-    // path) rather than silently succeeding with data loss.
     const errorToasts =
       stateRef.current?.toasts.filter((t) => t.type === 'error') ?? [];
     expect(
@@ -380,15 +355,11 @@ describe('DashboardContext PII backup with no live Drive connection', () => {
       )
     ).toBe(true);
 
-    // The abort routes through `authError`, so the teacher also gets the
-    // actionable "Reconnect" toast rather than only a generic sync failure.
     const reconnectToast = errorToasts.find((t) =>
       t.message.includes('Google Drive connection expired')
     );
     expect(reconnectToast?.action?.label).toBe('Reconnect');
 
-    // The in-memory dashboard still has its PII field, ready to be backed up
-    // and saved successfully once the Drive connection is restored.
     const liveDash2 = stateRef.current?.dashboards.find(
       (d) => d.id === 'dash-2'
     );
@@ -481,7 +452,6 @@ describe('DashboardContext reorderDashboards', () => {
       'c',
       'b',
     ]);
-    // Boards outside the subset keep their order, so only the two swapped docs are written.
     expect(batch.update).toHaveBeenCalledTimes(2);
   });
 
@@ -562,9 +532,6 @@ describe('DashboardContext updateWidgetConfigsAcrossBoards rollback', () => {
 
   it('reverts the optimistic config update on other boards, but not the active board, and toasts when the save fails', async () => {
     const stateRef = setup();
-    // dash-1 becomes the active board (first loaded) and rides the normal
-    // autosave, not this call's saveDashboards batch — its own optimistic
-    // update must survive even though the other boards' save fails.
     const dashActive = makeDashboard('dash-1', [
       makeMaterialsWidget('w1', ['m1']),
     ]);
@@ -592,8 +559,6 @@ describe('DashboardContext updateWidgetConfigsAcrossBoards rollback', () => {
       );
     });
 
-    // Without a revert, the teacher's own UI would show "m1" as already
-    // removed from dash-2/dash-3 even though nothing was ever persisted.
     const reverted2 = stateRef.current?.dashboards
       .find((d) => d.id === 'dash-2')
       ?.widgets.find((w) => w.id === 'w2')?.config as unknown as {
@@ -607,9 +572,6 @@ describe('DashboardContext updateWidgetConfigsAcrossBoards rollback', () => {
     expect(reverted2.selectedItems).toEqual(['m1']);
     expect(reverted3.selectedItems).toEqual(['m1']);
 
-    // The active board's update was never part of the failed save — it must
-    // NOT be reverted, or a local, already-independently-persisted change
-    // would visibly snap back in the UI for an unrelated failure.
     const activeConfig = stateRef.current?.dashboards
       .find((d) => d.id === 'dash-1')
       ?.widgets.find((w) => w.id === 'w1')?.config as unknown as {
@@ -689,8 +651,6 @@ describe('DashboardContext save baseline PII scrub', () => {
       string,
       unknown
     >;
-    // The saved document is scrubbed; a baseline still carrying `names` would
-    // make this widget read as locally changed on every save.
     expect(baselineConfig.names).toBeUndefined();
   });
 
@@ -700,15 +660,12 @@ describe('DashboardContext save baseline PII scrub', () => {
       { ...makeDashboard('dash-1', [makePiiWidget('w-pii')]), isPinned: false },
     ]);
 
-    // Local widget drift sends the next snapshot down the conflict-merge
-    // branch, which takes every board-level field straight from the server.
     act(() => {
       stateRef.current?.updateWidget('w-pii', {
         config: { seatCount: 24 },
       });
     });
 
-    // Another device pins the board with a targeted updateDoc.
     await pushSnapshot([
       {
         ...makeDashboard('dash-1', [makePiiWidget('w-pii')]),
@@ -730,8 +687,6 @@ describe('DashboardContext save baseline PII scrub', () => {
 
     const baseline = saveDashboardMock.mock.calls.at(-1)?.[1] as
       { dashboardFields: Record<string, string> } | undefined;
-    // A baseline still reading "false" would make the accepted pin look like a
-    // local edit and clobber a newer server value on the next save.
     expect(baseline?.dashboardFields.isPinned).toBe('true');
   });
 });
@@ -781,7 +736,6 @@ describe('DashboardContext transaction self-echo', () => {
       ]),
     ]);
 
-    // Edit an unrelated widget so the autosave fires without touching the roster.
     saveDashboardMock.mockResolvedValueOnce(4242);
     act(() => {
       stateRef.current?.updateWidget('w-text', {
@@ -792,13 +746,9 @@ describe('DashboardContext transaction self-echo', () => {
       await vi.advanceTimersByTimeAsync(4000);
     });
 
-    // Firestore only ever receives the scrubbed board.
     const scrubbed = saveDashboardMock.mock.calls.at(-1)?.[0] as Dashboard;
     expect(configOf(scrubbed, 'w-pii').names).toBeUndefined();
 
-    // A transaction commit bypasses the local mutation queue, so it comes back
-    // as a real snapshot (hasPendingWrites false), not a suppressed local echo.
-    // It also carries an edit the transaction folded in from another device.
     await pushSnapshot([
       {
         ...scrubbed,
@@ -817,14 +767,9 @@ describe('DashboardContext transaction self-echo', () => {
     ]);
 
     const live = stateRef.current?.activeDashboard;
-    // The roster must survive — Firestore holds only the scrubbed config.
     expect(configOf(live, 'w-pii').names).toBe('Alice\nBob');
-    // ...and the echo must not be dropped wholesale, or the edit the
-    // transaction merged in from another device would be lost.
     expect(configOf(live, 'w-text').content).toBe('from-other-device');
 
-    // The next save must still find PII to back up — writing `{}` over the
-    // supplement is what made the loss permanent.
     updateFileContentMock.mockClear();
     uploadFileMock.mockClear();
     act(() => {
@@ -840,8 +785,6 @@ describe('DashboardContext transaction self-echo', () => {
       ...updateFileContentMock.mock.calls.map((c) => c[1] as Blob),
       ...uploadFileMock.mock.calls.map((c) => c[0] as Blob),
     ];
-    // The roster didn't change, so Drive is left as it is; any write must still carry it.
-    // An empty supplement serializes to the two bytes of `{}`. (jsdom Blob has no `.text()`.)
     for (const blob of blobs) expect(blob.size).toBeGreaterThan(2);
     expect(configOf(stateRef.current?.activeDashboard, 'w-pii').names).toBe(
       'Alice\nBob'
@@ -865,9 +808,6 @@ describe('DashboardContext renameDashboard', () => {
 
   it('writes only the name, not the whole board', async () => {
     const stateRef = setup();
-    // dash-1 becomes active; dash-2 is the one being renamed, and this device
-    // has no save baseline for it — a full-document write would push a stale
-    // widget array over whatever is actually stored.
     await settleSnapshot(stateRef, [
       makeDashboard('dash-1', []),
       makeDashboard('dash-2', [makePiiWidget('w-pii')]),
@@ -918,7 +858,6 @@ describe('DashboardContext save baseline vs concurrent snapshot', () => {
       ]),
     ]);
 
-    // Hold the autosave in flight so a snapshot can land mid-write.
     let resolveSave: (updatedAt: number) => void = () => undefined;
     saveDashboardMock.mockReturnValueOnce(
       new Promise<number>((resolve) => {
@@ -935,8 +874,6 @@ describe('DashboardContext save baseline vs concurrent snapshot', () => {
     });
     expect(saveDashboardMock).toHaveBeenCalled();
 
-    // Another device edits the widget this one has NOT touched. The snapshot
-    // merge adopts it into local state and advances the baseline with it.
     await pushSnapshot([
       makeDashboard('dash-1', [
         { ...makeTextWidget('w-local', 'l0'), version: 1 },
@@ -965,9 +902,6 @@ describe('DashboardContext save baseline vs concurrent snapshot', () => {
     const baseline = saveDashboardMock.mock.calls.at(-1)?.[1] as
       { widgets: WidgetData[] } | undefined;
     const baseRemote = baseline?.widgets.find((w) => w.id === 'w-remote');
-    // The settled save's pre-write capture still held version 1. Restoring it
-    // would make the adopted remote edit read as a local change, so the next
-    // transaction would write r1 back over whatever that device wrote next.
     expect(baseRemote?.version).toBe(2);
     expect((baseRemote?.config as Record<string, unknown>).content).toBe('r1');
   });
@@ -1002,7 +936,6 @@ describe('DashboardContext stale PII supplement', () => {
     );
 
     const stateRef = setup();
-    // Firestore only ever holds the scrubbed config; Drive supplies the roster.
     const scrubbedWidget = {
       ...makePiiWidget('w-pii'),
       version: 1,
@@ -1016,9 +949,6 @@ describe('DashboardContext stale PII supplement', () => {
       'Alice\nBob'
     );
 
-    // Device A deletes "Bob": the widget version moves, Firestore gets the
-    // scrubbed doc and the Drive supplement is rewritten with just "Alice".
-    // Hold the re-read open so the window between the two is observable.
     let releaseReread: () => void = () => undefined;
     listFilesMock.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -1034,13 +964,9 @@ describe('DashboardContext stale PII supplement', () => {
       makeDashboard('dash-1', [{ ...scrubbedWidget, version: 2 }]),
     ]);
 
-    // Re-overlaying the version-1 cache here is what resurrected "Bob" and
-    // wrote him straight back to the same Drive file on the next autosave.
     expect(
       configOf(stateRef.current?.activeDashboard, 'w-pii').names
     ).toBeUndefined();
-    // ...and the authoritative supplement is re-read rather than waiting for
-    // the next board switch.
     expect(listFilesMock).toHaveBeenCalled();
 
     await act(async () => {
@@ -1087,7 +1013,6 @@ describe('DashboardContext lunch notes sent from another device', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    // The smartboard sent a class: Firestore carries the marker and pizza count, Drive the notes.
     const day = getCentralDayKey();
     const notes = {
       '11:30 - GR1': { notes: 'Sam: gluten free', extraPizza: 2, sentAt: 1 },
@@ -1113,7 +1038,6 @@ describe('DashboardContext lunch notes sent from another device', () => {
     expect(config.lastSubmittedDetails).toEqual(notes);
     expect(config.lastSubmittedPizza).toEqual({ '11:30 - GR1': 2 });
 
-    // A marker Drive has no notes for is read once, not on every snapshot.
     const later = {
       ...marker,
       lastSubmittedClasses: ['11:30 - GR1', '12:00 - GR2'],
@@ -1161,7 +1085,6 @@ describe('DashboardContext autosave when the Drive PII backup fails', () => {
     z: 1,
     flipped: false,
     version: 1,
-    // Firestore only ever holds the scrubbed config.
     config: { rosterMode: 'custom' },
   });
 
@@ -1202,8 +1125,6 @@ describe('DashboardContext autosave when the Drive PII backup fails', () => {
     expect(updateFileContentMock).toHaveBeenCalled();
     expect(stateRef.current?.saveRetrying).toBe(true);
 
-    // Any snapshot (another board, another tab) still carries widget version 1.
-    // It used to read as another device's edit and restore Drive's "Ada" over the typing.
     await pushSnapshot([{ ...server, updatedAt: 2000 }]);
     typeNames(stateRef, 'Ada\nGrace\nAlan');
     await act(async () => {
@@ -1213,9 +1134,7 @@ describe('DashboardContext autosave when the Drive PII backup fails', () => {
       configOf(stateRef.current?.activeDashboard, 'w-rand').firstNames
     ).toBe('Ada\nGrace\nAlan');
 
-    // The PII guarantee holds: a failed backup never reaches Firestore.
     expect(saveDashboardMock).not.toHaveBeenCalled();
-    // One non-blocking notice per failure streak, not one per attempt.
     const notices =
       stateRef.current?.toasts.filter((t) =>
         t.message.startsWith("Couldn't save yet")
@@ -1223,7 +1142,6 @@ describe('DashboardContext autosave when the Drive PII backup fails', () => {
     expect(notices).toHaveLength(1);
     expect(notices[0].type).toBe('warning');
 
-    // Drive recovers: the backoff retry saves without another keystroke.
     updateFileContentMock.mockReset();
     updateFileContentMock.mockResolvedValue(undefined);
     await act(async () => {
@@ -1253,7 +1171,6 @@ describe('DashboardContext autosave when the Drive PII backup fails', () => {
     await settleSnapshot(stateRef, [makeDashboard('dash-1', [serverRandom()])]);
 
     typeNames(stateRef, 'Grace');
-    // First attempt after the debounce, then retries at +2s, +4s, +8s.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
@@ -1334,7 +1251,6 @@ describe('DashboardContext PII supplement shared with another device', () => {
   it('does not rewrite the Drive copy when a save leaves names and picks unchanged', async () => {
     const stateRef = await loadLunchBoard();
 
-    // The daily menu sync rewrites the whole config from this device's copy.
     saveDashboardMock.mockResolvedValueOnce(5151);
     act(() => {
       stateRef.current?.updateWidget('w-lunch', {
@@ -1349,10 +1265,8 @@ describe('DashboardContext PII supplement shared with another device', () => {
     });
 
     expect(saveDashboardMock).toHaveBeenCalled();
-    // Another device may have saved newer picks to Drive; this copy must not land over them.
     expect(driveWrites()).toHaveLength(0);
 
-    // Its own echo still shows the names and picks.
     const saved = saveDashboardMock.mock.calls.at(-1)?.[0] as Dashboard;
     await pushSnapshot([{ ...saved, updatedAt: 5151 }]);
     expect(configOf(stateRef.current?.activeDashboard, 'w-lunch')).toEqual(
@@ -1428,7 +1342,6 @@ describe('DashboardContext PII supplement shared with another device', () => {
     });
     expect(updateFileContentMock).toHaveBeenCalledTimes(1);
 
-    // Its own save echoes back at the new version; Drive still has the old names.
     const saved = saveDashboardMock.mock.calls.at(-1)?.[0] as Dashboard;
     await pushSnapshot([saved]);
     await act(async () => {
@@ -1451,7 +1364,6 @@ describe('DashboardContext PII supplement shared with another device', () => {
   it('never blanks the Drive copy after a snapshot dropped names it had not reloaded yet', async () => {
     const stateRef = await loadLunchBoard();
 
-    // Another device moves the widget version; the re-read of Drive stays pending.
     listFilesMock.mockReturnValue(new Promise(() => undefined));
     await pushSnapshot([
       makeDashboard('dash-1', [
@@ -1640,7 +1552,6 @@ describe('DashboardContext lunch notes on copied boards and partial loads', () =
     });
     const { lastSubmittedDetails: laptopNotes, ...marker } = fromLaptop;
     listFilesMock.mockResolvedValue([{ id: 'pii-1', name: 'dash-1-pii.json' }]);
-    // Drive hasn't got the laptop's notes yet while this board loads.
     downloadFileMock.mockResolvedValue(piiBlob({}));
     const stateRef = setup();
     await settleSnapshot(stateRef, [
@@ -1684,7 +1595,6 @@ describe('DashboardContext lunch notes on copied boards and partial loads', () =
 
   it('reads Drive once for a sent list, however many autosaves follow', async () => {
     const { stateRef, day } = await loadLaptopSend();
-    // The laptop had no Drive, so Drive never gets class A's notes.
     downloadFileMock.mockClear();
     downloadFileMock.mockResolvedValue(piiBlob({}));
     listFilesMock.mockClear();

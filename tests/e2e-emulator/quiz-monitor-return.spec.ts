@@ -9,7 +9,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Leaving the monitor mid-session must not end, pause or lose it (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1, D5).
 const QUIZ = 'Fractions check';
 const DOCS =
   'http://127.0.0.1:8080/v1/projects/demo-spartboard-e2e/databases/(default)/documents';
@@ -38,7 +37,6 @@ const sessionIdForCode = async (code: string): Promise<string> => {
   return name.split('/').pop() ?? '';
 };
 
-// A student's response as the student app writes it, sent to the emulator with rules bypassed.
 const studentResponds = async (
   sessionId: string,
   uid: string,

@@ -1,20 +1,3 @@
-/**
- * Build-time prerender for the public legal/support pages.
- *
- * The app is a client-rendered SPA, so /privacy, /terms, and /support would
- * otherwise serve an empty shell to crawlers — including Google's OAuth
- * verification checks, which require the Privacy Policy / Terms URLs to have
- * readable content. This script renders the real React components to static
- * HTML and writes dist/{privacy,terms,support}/index.html. Firebase Hosting
- * serves those files ahead of the `**` SPA rewrite; when the SPA bundle then
- * boots on top, it renders the same route, so users and crawlers see
- * identical content (single source of truth — the components).
- *
- * Pipeline (see the `build` script in package.json):
- *   1. vite build                  → dist/ (SPA, hashed assets)
- *   2. vite build --ssr this file  → dist-ssr/prerender-legal.js
- *   3. node dist-ssr/prerender-legal.js
- */
 import fs from 'fs';
 import path from 'path';
 import React from 'react';

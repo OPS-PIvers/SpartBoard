@@ -14,7 +14,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Pins what a co-teacher sees when a board holding a colleague's Quiz widget is opened from its share link (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1).
 const HOST_UID = 'colleague-host-uid';
 const HOST_NAME = 'Ms. Rivera';
 const QUIZ_ID = 'colleague-quiz';
@@ -46,7 +45,6 @@ const quizWidget = (view: QuizView, extra: Record<string, unknown> = {}) => ({
   },
 });
 
-// Firestore REST values for the emulator seed.
 type RestValue = Record<string, unknown>;
 const toRest = (value: unknown): RestValue => {
   if (value === null || value === undefined) return { nullValue: null };
@@ -70,7 +68,6 @@ const toRest = (value: unknown): RestValue => {
   };
 };
 
-// The copy the colleague's own widget publishes for board members.
 const publishColleagueQuiz = async (
   request: APIRequestContext,
   shareId: string,
@@ -121,7 +118,6 @@ const publishColleagueQuiz = async (
   expect(res.ok()).toBe(true);
 };
 
-// Share docs live in a session-storage mock under auth bypass; the share link imports from it.
 const openSharedBoard = async (
   page: Page,
   shareId: string,
@@ -160,7 +156,6 @@ const openSharedBoard = async (
 
 const VIEW_ONLY_NOTE = 'View only. Assign saves a copy to your library.';
 
-// The colleague's quiz, read-only: the preview plus the copy-to-assign bar and nothing else.
 const expectColleagueQuiz = async (widget: Locator): Promise<void> => {
   await expect(widget.getByText(VIEW_ONLY_NOTE)).toBeVisible();
   await expect(widget.getByText('Preview', { exact: true })).toBeVisible();
@@ -170,7 +165,6 @@ const expectColleagueQuiz = async (widget: Locator): Promise<void> => {
   await expect(
     widget.getByRole('button', { name: 'Assign', exact: true })
   ).toBeVisible();
-  // None of the owner's library, monitor or results controls.
   await expect(
     widget.getByRole('region', { name: 'Quiz library' })
   ).toHaveCount(0);
@@ -189,7 +183,6 @@ const expectColleagueQuiz = async (widget: Locator): Promise<void> => {
   await expect(widget.getByText('Live', { exact: true })).toHaveCount(0);
 };
 
-// Every doc under a path, with its update time, read as the emulator's owner.
 const dumpTree = async (
   request: APIRequestContext,
   docPath: string
@@ -224,7 +217,6 @@ const dumpTree = async (
   return out;
 };
 
-// The share doc the board syncs through (a session-storage mock here) and both emulator subtrees.
 const boardAndOwnerState = async (
   page: Page,
   request: APIRequestContext,
@@ -238,7 +230,6 @@ const boardAndOwnerState = async (
   owner: await dumpTree(request, `users/${HOST_UID}`),
 });
 
-// Where the viewer's copy of the colleague's quiz landed.
 const copyPaths = async (request: APIRequestContext): Promise<string[]> => {
   const res = await request.post(`${FIRESTORE}:runQuery`, {
     headers: { Authorization: 'Bearer owner' },
@@ -255,7 +246,6 @@ const copyPaths = async (request: APIRequestContext): Promise<string[]> => {
     .filter((p): p is string => !!p && p.endsWith(`/quizzes/${QUIZ_ID}-copy`));
 };
 
-// Assign, cancel and Back: the copy lands in the viewer's library and nothing on the board or the colleague's side changes.
 const assignWritesOnlyToViewer = async (
   page: Page,
   request: APIRequestContext,
@@ -267,7 +257,6 @@ const assignWritesOnlyToViewer = async (
     if (msg.type() === 'error' && /permission/i.test(msg.text()))
       errors.push(msg.text());
   });
-  // A copy left by an earlier test lives in another page's Drive mock, so start without one.
   for (const path of await copyPaths(request)) {
     const res = await request.delete(`${FIRESTORE}/${path}`, {
       headers: { Authorization: 'Bearer owner' },

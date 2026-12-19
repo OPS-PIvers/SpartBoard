@@ -18,7 +18,6 @@ interface ActivityWallImportReviewProps {
   onChange: (next: ActivityWallImportData) => void;
 }
 
-/** Review step for an AI-made Activity Wall: the prompt, the layout and, for columns, their labels. */
 export const ActivityWallImportReview: React.FC<
   ActivityWallImportReviewProps
 > = ({ data, onChange }) => {

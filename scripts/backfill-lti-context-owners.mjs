@@ -38,8 +38,7 @@ function loadCredentials() {
   process.exit(1);
 }
 
-const millis = (v) =>
-  typeof v?.toMillis === 'function' ? v.toMillis() : null;
+const millis = (v) => (typeof v?.toMillis === 'function' ? v.toMillis() : null);
 
 /** The uid to stamp on a pre-stamp context: the session owner on server-written evidence, else ''. */
 export function contextOwner({
@@ -50,9 +49,7 @@ export function contextOwner({
   sessionId,
 }) {
   if (!sessionOwner) return '';
-  // The owner's lti_seen_sections record is written by the launch persist, never by a client.
   if (seenSessionId === sessionId) return sessionOwner;
-  // Firestore create times: a context older than its session came from a deleted session at the same id.
   return sessionCreatedMs !== null &&
     contextCreatedMs !== null &&
     contextCreatedMs >= sessionCreatedMs

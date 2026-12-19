@@ -26,7 +26,6 @@ export const RowActionButton: FC<{
   </button>
 );
 
-/** Drag grip for reorderable menu rows; Alt+Arrow keys are the keyboard path. */
 export const RowDragHandle: FC<{
   label: string;
   handle: SortableListDragHandleProps;
@@ -49,7 +48,6 @@ interface InlineNameInputProps {
   initialValue?: string;
   placeholder: string;
   ariaLabel: string;
-  /** Rename saves on blur; create discards so a stray click never makes a board. */
   commitOnBlur: boolean;
   onCommit: (name: string) => void;
   onCancel: () => void;
@@ -76,7 +74,6 @@ export const InlineNameInput: FC<InlineNameInputProps> = ({
   useEffect(() => {
     inputRef.current?.focus();
     inputRef.current?.select();
-    // An outside click unmounts the menu without a blur; still save a changed rename.
     return () => {
       const latest = latestRef.current;
       const trimmed = latest.value.trim();
@@ -107,7 +104,6 @@ export const InlineNameInput: FC<InlineNameInputProps> = ({
         maxLength={100}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
-          // Keep caret keys and Escape away from the menu's own key handling.
           e.stopPropagation();
           if (e.key === 'Enter') {
             if (isImeComposing(e)) return;

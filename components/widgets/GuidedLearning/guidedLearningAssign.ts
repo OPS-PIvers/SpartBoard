@@ -1,4 +1,3 @@
-// The one Guided Learning assign path: session, assignment record and per-student targets.
 import { doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
@@ -36,7 +35,6 @@ import {
   stepTargetsForSteps,
 } from './utils/resultsScoring';
 
-/** Mirrors `functions/src/studentAssignmentTargets.ts`'s input and result. */
 interface SetAssignmentTargetsCallableInput {
   assignmentId: string;
   kind: 'guided-learning';
@@ -75,20 +73,14 @@ export interface GuidedLearningAssignDeps {
 }
 
 export interface GuidedLearningAssignOptions {
-  /** The stepper's Classes value: partly picked classes target only their students. */
   classes?: AssignClassesValue;
-  /** The stepper's Manual: one class also gets a closed gate. */
   manualStart?: boolean;
   audience?: AssignmentAudience;
-  /** Each class's own due date by roster id. */
   dueAtByRosterId?: Record<string, number>;
-  /** The session exists; runs before the assignment record is written. */
   onSessionCreated?: (sessionId: string) => void;
-  /** The assignment record was written. */
   onAssigned?: () => void;
 }
 
-/** Creates the session and its assignment record; returns the student link and session id. */
 export async function assignGuidedLearning(
   deps: GuidedLearningAssignDeps,
   data: GuidedLearningSet,
@@ -98,7 +90,6 @@ export async function assignGuidedLearning(
   options?: GuidedLearningAssignOptions
 ): Promise<{ url: string; sessionId: string }> {
   const { rosters, addToast } = deps;
-  // Snapshot the checked classes now; later roster edits never reshape it.
   const mixed = options?.classes
     ? expandMixedTargeting(targeting, options.classes, rosters)
     : null;
@@ -123,7 +114,6 @@ export async function assignGuidedLearning(
     derived.periodNames,
     derived.rosterIds,
     deps.assignmentMode,
-    // Per-period sessions carry each period's window instead of a shared one.
     {
       openAt: periodGate ? undefined : targeting.openAt,
       closeAt: periodGate ? undefined : targeting.closeAt,
@@ -161,12 +151,10 @@ export async function assignGuidedLearning(
       answerKeys: answerKeysForSteps(data.steps),
       stepTargets: stepTargetsForSteps(data.steps),
     });
-    // D17: the teacher lands on Assigned with the new row on top.
     options?.onAssigned?.();
   } catch (err) {
     console.warn('[GuidedLearning] Failed to record assignment:', err);
   }
-  // Only per-student targeting calls the CF, so a Cloud Functions hiccup can't regress a plain assign.
   const payload = mixed
     ? buildMixedTargetsPayload(undefined, mixed)
     : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
@@ -191,7 +179,6 @@ export async function assignGuidedLearning(
           ),
           'error'
         );
-        // D3 edit-in-place must also refresh targetSkippedCount on re-assign.
         await updateDoc(
           doc(db, 'users', deps.uid, 'guided_learning_assignments', sessionId),
           { targetSkippedCount: skippedCount }

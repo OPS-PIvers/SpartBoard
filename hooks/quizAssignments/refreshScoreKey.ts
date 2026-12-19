@@ -14,13 +14,11 @@ import {
 import { stableStringify } from '@/utils/stableStringify';
 import { QUIZ_ASSIGNMENTS_COLLECTION } from './writers';
 
-/** Lays today's answer keys over the server's instant-score key, as Publish does; true when it changed. */
 export async function refreshScoreOnSubmitKey(
   userId: string,
   assignmentId: string,
   quizData: QuizData
 ): Promise<boolean> {
-  // Same guard as Publish: only a frozen copy under fully loaded current keys may replace the server's key.
   if (!hasEveryCurrentAnswerKey(quizData)) return false;
   const assignmentRef = doc(
     db,
@@ -42,12 +40,10 @@ export async function refreshScoreOnSubmitKey(
   return true;
 }
 
-/** Wraps Reopen so the server's key takes today's answer settings first; parallel reopens share one refresh. */
 export function useReopenWithCurrentKey(
   reopen: (responseKey: string) => Promise<void>,
   session: Pick<QuizSession, 'id' | 'assignmentId' | 'teacherUid'> | null,
   userId: string | undefined,
-  /** The quiz this session grades against, under today's answer keys. */
   loadKeyQuiz: () => Promise<QuizData | null>
 ): (responseKey: string) => Promise<void> {
   const inFlight = useRef<{ id: string; run: Promise<unknown> } | null>(null);

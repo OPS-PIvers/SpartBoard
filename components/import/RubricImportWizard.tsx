@@ -1,4 +1,3 @@
-// The one Import for rubrics, in the rubric editor and on the Library page: CSV, a share link, or a file the AI reads.
 import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { Download } from 'lucide-react';
@@ -19,7 +18,6 @@ import {
 } from '@/utils/import/rubricRead';
 import type { RubricFromSend } from '@/utils/import/rubricFromSend';
 
-/** A bare share id, or the id from a pasted rubric share link. */
 const rubricShareIdFrom = (input: string): string => {
   const trimmed = input.trim();
   const link = parseLibraryShareLink(trimmed);
@@ -53,9 +51,7 @@ interface RubricImportWizardProps {
   isOpen: boolean;
   onClose: () => void;
   ai: RubricAiImport;
-  /** The read rubric, for the host's own rubric review. */
   onRead: (read: RubricFromSend) => void;
-  /** Replaces the shared-rubric read, for the dev page. */
   readShared?: (shareId: string) => Promise<Rubric>;
 }
 
@@ -142,7 +138,6 @@ export const RubricImportWizard: React.FC<RubricImportWizardProps> = ({
           }
         }
         if (source.kind === 'file' && ai.available) {
-          // An empty message closes nothing and shows no error.
           if (!(await ai.confirm())) throw new Error('');
           return {
             data: await readRubricWithAi({ file: source.file }),

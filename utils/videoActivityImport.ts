@@ -1,4 +1,3 @@
-// A video lesson a Platform reader sent (docs/plans/IMPORT.md D32, D33) as Video Activity content.
 import type {
   VideoActivityClip,
   VideoActivityNote,
@@ -22,7 +21,6 @@ export interface ImportedVideoContent {
   questions: VideoActivityQuestion[];
   notes: VideoActivityNote[];
   clip?: VideoActivityClip;
-  /** What didn't come over, for the editor to say once; null when everything did. */
   leftOut: string | null;
 }
 
@@ -49,7 +47,6 @@ const PHRASES: Record<keyof LeftOutCounts, (n: number) => string> = {
     `${plural(n, 'cut', 'cuts')} in the middle of the video (students see that part)`,
 };
 
-/** "Left out: a, b and c." in a fixed order; null when nothing was. */
 export function leftOutSummary(counts: LeftOutCounts): string | null {
   const parts = (Object.keys(PHRASES) as (keyof LeftOutCounts)[])
     .filter((k) => (counts[k] ?? 0) > 0)
@@ -71,7 +68,6 @@ const base = (stop: ImportVideoStop) => ({
   timestamp: stop.time,
 });
 
-/** Right options all stay; wrong ones past the editor's caps are dropped. */
 function fitRows(rows: ChoiceRow[], multi: boolean): ChoiceRow[] {
   const wrongCap = multi
     ? MAX_MULTI_PER_LIST
@@ -108,12 +104,10 @@ function questionFrom(
     incorrectAnswers,
     ...(optionOrder ? { optionOrder } : {}),
     ...image,
-    // No key came with it: the teacher marks the answer before assigning.
     ...(marked === 0 ? { needsKey: true } : {}),
   };
 }
 
-/** Questions, notes and clip for a new activity. */
 export function videoContentFromLesson(
   video: ImportVideoLesson,
   { pictures = new Map() }: { pictures?: ReadonlyMap<string, string> } = {}

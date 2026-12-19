@@ -1,5 +1,3 @@
-// Pure transform for scripts/convert-tour-slides.mjs (LIVE_TOUR_EDITOR.md E11).
-
 export const STEP_SLIDE_FIELDS = [
   'imageIndex',
   'xPct',
@@ -12,7 +10,6 @@ export const STEP_SLIDE_FIELDS = [
   'calloutBox',
 ];
 
-// Per-slide data on GuidedLearningSet; imagePaths stay so deleting a set still cleans up Storage.
 export const SET_SLIDE_FIELDS = [
   'imageUrls',
   'imageKinds',
@@ -34,7 +31,6 @@ function slideUrls(set) {
 }
 
 function stillSlideFor(step, urls, kinds) {
-  // Clamp like normalizeGuidedLearningSet, so drafts and published snapshots agree.
   const raw = typeof step.imageIndex === 'number' ? step.imageIndex : 0;
   const index = Math.min(Math.max(raw, 0), Math.max(urls.length - 1, 0));
   const url = urls[index];
@@ -48,7 +44,6 @@ function thumbnailFor(step, urls, kinds) {
   if (typeof anchor !== 'string' || !anchor.trim()) return null;
   if (anchor === WHOLE_BOARD_ANCHOR) return null;
   const url = stillSlideFor(step, urls, kinds);
-  // No set stores slide dimensions, so w/h start at 0 until a Retake.
   return url ? { url, anchor, w: 0, h: 0 } : null;
 }
 

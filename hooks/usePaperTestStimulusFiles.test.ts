@@ -11,7 +11,6 @@ vi.mock('./useGoogleDrive', () => ({ useGoogleDrive: () => drive }));
 vi.mock('@/utils/paperSheetStimulusImages', () => ({
   browserStimulusImageDeps: () => ({}),
   sharedStimulusBlob: (id: string, read: (id: string) => unknown) => read(id),
-  // An image whose load never settles.
   resolveStimulusImages: (items: unknown[]) =>
     items.length ? new Promise(() => undefined) : Promise.resolve({ src: {} }),
 }));

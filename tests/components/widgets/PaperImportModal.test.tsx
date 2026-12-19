@@ -27,7 +27,6 @@ import type { RasterizedPage } from '@/utils/paperScanRaster';
 import { paperBatchTag } from '@/utils/paperSheetMarker';
 import { buildPaperStubQuiz } from '@/utils/paperSheetPlan';
 
-// The real picker reads the standards catalog; a stand-in applies one tag.
 const FAKE_TAG: QuestionTargetTag = {
   id: 'tag-1',
   kind: 'personal',
@@ -213,7 +212,6 @@ const parkedReview = (): PaperPendingReview => ({
   targets: {},
 });
 
-// Rows read as blank wait on the teacher like a doubtful row does.
 const settleBlankRows = () => {
   for (const reason of screen.queryAllByText('No mark found')) {
     const item = reason.closest('li');
@@ -259,7 +257,6 @@ describe('PaperImportModal', () => {
     expect(importButton).toBeDisabled();
     expect(screen.getByLabelText('Key for question 2')).toHaveValue('2');
     fireEvent.click(screen.getByLabelText('This key is correct'));
-    // Question 3 read as blank: the teacher confirms it first.
     expect(screen.getByText('No mark found')).toBeInTheDocument();
     expect(importButton).toBeDisabled();
     settleBlankRows();
@@ -267,7 +264,6 @@ describe('PaperImportModal', () => {
     fireEvent.click(importButton);
 
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
-    // Key lands before any response (Q19).
     expect(onSaveQuiz.mock.invocationCallOrder[0]).toBeLessThan(
       onImport.mock.invocationCallOrder[0]
     );
@@ -360,7 +356,6 @@ describe('PaperImportModal', () => {
     expect(screen.getByText('More than one bubble')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Question 1: C'));
     expect(screen.queryByText(/row to check/)).toBeNull();
-    // The settled row stays listed with the teacher's pick.
     expect(screen.getByLabelText('Question 1: C')).toHaveAttribute(
       'aria-pressed',
       'true'

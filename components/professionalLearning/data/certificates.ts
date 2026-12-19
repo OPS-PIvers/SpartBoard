@@ -5,7 +5,6 @@ import {
   type CheckedCertificate,
 } from '@/config/professionalLearningRecords';
 
-/** One certificate's public fields by its code, or null when no certificate has it. */
 export async function readCertificate(
   code: string
 ): Promise<CheckedCertificate | null> {

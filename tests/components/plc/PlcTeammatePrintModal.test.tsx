@@ -1,9 +1,3 @@
-// PlcTeammatePrintModal — the teammate picker, the "what would print" preview
-// and the print itself (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §6).
-//
-// What matters here is that the browser sends SELECTIONS and prints the seat
-// map it is handed back (D16): it never plans a batch of its own.
-
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -12,7 +6,6 @@ import type { PaperPrintJob } from '@/utils/paperSheetPrint';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import type { TeammatePrintContext } from '@/hooks/usePlcTeammatePrintContext';
 
-/** Features the signed-in teacher has; empty means handwritten boxes are off. */
 const features = new Set<string>();
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: (id: string) => features.has(id) }),
@@ -36,12 +29,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-/**
- * Sheet stimuli reach a teammate only through the link-shared URL, so the
- * resolver is driven here by which URLs an <img> agrees to load.
- */
 let loadableUrls = new Set<string>();
-/** URLs whose <img> neither loads nor errors, so the resolver stays in flight. */
 let pendingUrls = new Set<string>();
 const getDriveFileAsBlob = vi.fn(() => Promise.resolve(null));
 vi.mock('@/hooks/useGoogleDrive', () => ({
@@ -232,7 +220,6 @@ describe('PlcTeammatePrintModal', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
     expect(screen.getByText('2 sheets')).toBeInTheDocument();
 
-    // A class with no names available still prints its full count (D19).
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 4' }));
     expect(screen.getByText('5 sheets')).toBeInTheDocument();
 
@@ -289,7 +276,6 @@ describe('PlcTeammatePrintModal', () => {
     expect(
       screen.getByText(/goes into Bob Teacher’s library/)
     ).toBeInTheDocument();
-    // It is an explanation, not a refusal: the unnamed-stack banner still shows.
     expect(screen.getByText(/print without student names/)).toBeInTheDocument();
   });
 
@@ -322,7 +308,6 @@ describe('PlcTeammatePrintModal', () => {
     open();
     pick('Bob Teacher');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
-    // Two students plus the two spares the modal defaults to.
     expect(screen.getByText('4 sheets')).toBeInTheDocument();
 
     fireEvent.click(
@@ -515,7 +500,6 @@ describe('PlcTeammatePrintModal — printing', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
     await waitFor(() => expect(print).toHaveBeenCalled());
     const paper = print.mock.calls[0][0].testPaper ?? '';
-    // The shared story prints once as Resource A; the note prints with question 1.
     expect(paper.match(/A shared story/g)).toHaveLength(1);
     expect(paper).toContain('A short note');
     expect(paper.match(/Use Resource A\./g)).toHaveLength(2);
@@ -586,7 +570,6 @@ describe('PlcTeammatePrintModal — printing', () => {
       })
     );
     pick('Bob Teacher');
-    // Spares alone are a printable stack, so the button is live.
     expect(screen.getByRole('button', { name: /^Print$/ })).toBeEnabled();
   });
 
@@ -638,13 +621,11 @@ describe('PlcTeammatePrintModal — printing', () => {
       expect(banner).toHaveTextContent(
         "This picture isn’t shared with the PLC: “Amelia's map”. It won’t print. Ask Amelia Ruiz to share it"
       );
-      // The one the owner did share is not named as a problem.
       expect(banner).not.toHaveTextContent('Unit 3 graph');
 
       fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
-      // The sheet still prints; the image the teammate cannot open is left out.
       expect(print.mock.calls[0][0].sheetStimuli).toEqual([shared]);
     });
 
@@ -673,7 +654,6 @@ describe('PlcTeammatePrintModal — printing', () => {
       open(withStimuli(shared));
       pick('Bob Teacher');
       fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
-      // Printing now would leave the image out with nothing said about it.
       expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
       expect(print).not.toHaveBeenCalled();
     });

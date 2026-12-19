@@ -10,7 +10,6 @@ import {
   useDashboardCanvasSelector,
 } from '@/context/dashboardCanvasStore';
 
-/** Bottom bar for widgets picked with Ctrl+drag: pin or group them in one step. */
 export const BoxSelectionBar: React.FC = () => {
   const ids = useBoxSelection();
   if (ids.length === 0) return null;

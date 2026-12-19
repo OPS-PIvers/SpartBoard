@@ -1,4 +1,3 @@
-// Google Sheets export for Guided Learning results, through the shared Quiz exporter.
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { formatQuizAnswerPlain } from '@/utils/assignmentExportShared';
 import { isAnswerCorrect } from '@/hooks/useGuidedLearningSession';
@@ -20,7 +19,6 @@ const SHEET_TYPE: Record<GuidedLearningQuestionType, QuizQuestionType> = {
 
 type GlSheetAnswer = QuizResponse['answers'][number];
 
-/** One quiz-shaped question per GL question step, first copy of each id. */
 export function glSheetQuestions(steps: GuidedLearningStep[]): QuizQuestion[] {
   const seen = new Set<string>();
   const out: QuizQuestion[] = [];
@@ -49,7 +47,6 @@ export function glSheetQuestions(steps: GuidedLearningStep[]): QuizQuestion[] {
   return out;
 }
 
-/** Quiz-shaped responses; each answer carries the GL grader's verdict, first answer per step. */
 export function glSheetResponses(
   responses: GuidedLearningResponse[],
   steps: GuidedLearningStep[]
@@ -86,7 +83,6 @@ export function glSheetResponses(
   });
 }
 
-/** Scores a GL sheet answer from the verdict `glSheetResponses` stored on it. */
 export function glSheetGrade(
   question: QuizQuestion,
   _answer: string,
@@ -107,11 +103,9 @@ export function glSheetGrade(
 export interface GuidedLearningExportOptions {
   byStudentUid?: Map<string, { givenName: string; familyName: string }>;
   teacherName?: string;
-  /** Gradebook final score per student; adds a Final score column when set. */
   finalScore?: (response: GuidedLearningResponse) => string;
 }
 
-/** Creates a results sheet for a Guided Learning assignment and returns its URL. */
 export function exportGuidedLearningResults(
   token: string,
   title: string,

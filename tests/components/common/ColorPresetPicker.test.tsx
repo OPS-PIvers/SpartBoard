@@ -116,7 +116,6 @@ describe('ColorPresetPicker', () => {
     const match = screen.getByRole('radio', { name: 'Match' });
     expect(match).toHaveAttribute('aria-checked', 'true');
     expect(match).toHaveAttribute('tabindex', '0');
-    // The fallback hex paints the custom swatch but does not check the matching preset.
     expect(
       screen.getByRole('radio', { name: 'Select date color Slate' })
     ).toHaveAttribute('aria-checked', 'false');

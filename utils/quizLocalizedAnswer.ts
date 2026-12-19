@@ -1,10 +1,3 @@
-/**
- * The conversion boundary between the English canonical answer (what is written
- * to Firestore and graded) and the displayed form the student sees (D36, §4.5).
- * Mapping is by INDEX between the already-lockstep English and localized arrays
- * on the question. Never throws.
- */
-
 import type { LocalizedQuestionStrings, QuizPublicQuestion } from '@/types';
 
 type Direction = 'toDisplay' | 'toCanonical';
@@ -12,7 +5,6 @@ type Direction = 'toDisplay' | 'toCanonical';
 let missReported = false;
 let ambiguityReported = false;
 
-/** Map one value across a pair of index-aligned arrays; falls back to the input. */
 function mapValue(
   value: string,
   english: string[] | undefined,
@@ -21,7 +13,6 @@ function mapValue(
   if (!english || !labels || english.length !== labels.length) return value;
   const i = english.indexOf(value);
   if (i >= 0) {
-    // Projection drops ambiguous locale arrays; this only fires if one slipped through.
     if (english.lastIndexOf(value) !== i && !ambiguityReported) {
       ambiguityReported = true;
       console.error(
@@ -30,7 +21,6 @@ function mapValue(
     }
     return labels[i];
   }
-  // The value may already be in the target form — accept it rather than mangle it.
   if (labels.indexOf(value) >= 0) return value;
   if (!missReported) {
     missReported = true;
@@ -78,7 +68,6 @@ function convert(
     return value
       .split('|')
       .map((pair) => {
-        // indexOf, not split(':') — a definition may itself contain a colon.
         const sep = pair.indexOf(':');
         if (sep < 0) return mapValue(pair, leftFrom, leftTo);
         const term = mapValue(pair.slice(0, sep), leftFrom, leftTo);
@@ -87,11 +76,9 @@ function convert(
       })
       .join('|');
   }
-  // Free response and FIB carry no index-aligned arrays — identity.
   return value;
 }
 
-/** English canonical -> the form displayed in `locale`. Identity when absent. */
 export function toDisplayAnswer(
   q: QuizPublicQuestion,
   locale: string | undefined,
@@ -100,7 +87,6 @@ export function toDisplayAnswer(
   return convert(q, locale, canonical, 'toDisplay');
 }
 
-/** Displayed form -> the English canonical value that gets written and graded. */
 export function toCanonicalAnswer(
   q: QuizPublicQuestion,
   locale: string | undefined,

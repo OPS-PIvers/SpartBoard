@@ -1,5 +1,3 @@
-// Builds the Analysis numbers for one or more Classes straight from the score index (ANALYSIS.md D6, D8, D9).
-
 import type { ClassRoster, Student } from '@/types';
 import {
   gradebookDocId,
@@ -28,7 +26,6 @@ export interface AnalysisSourceInput {
   rows: readonly GradeIndexRow[];
   marks: readonly GradebookMark[];
   configs: readonly GradebookColumnConfig[];
-  /** The Classes in scope: one, or every Class for All my Classes. */
   classes: readonly AnalysisClass[];
   settings: GradebookSettingsBody;
   now: number;
@@ -37,11 +34,9 @@ export interface AnalysisSourceInput {
 export interface AnalysisBuild {
   data: AnalysisData;
   roster: RosterFacts;
-  /** Class ids each student is in, for Compare classes. */
   classesByUid: ReadonlyMap<string, string[]>;
 }
 
-/** Class name without the course prefix ("English 8 · Period 4" -> "Period 4"). */
 export function shortClassName(name: string): string {
   const i = name.lastIndexOf('·');
   return i >= 0 ? name.slice(i + 1).trim() : name;
@@ -62,7 +57,6 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
     rows.map((r) => [gradebookDocId(r.sessionId, r.studentUid), r])
   );
 
-  // A column counts unless the teacher hid it in every Class in scope that has it.
   const rosterIdsBySession = new Map<string, Set<string>>();
   for (const r of rows) {
     const set = rosterIdsBySession.get(r.sessionId) ?? new Set<string>();
@@ -122,7 +116,6 @@ export function buildAnalysisData(input: AnalysisSourceInput): AnalysisBuild {
     return out;
   };
 
-  // Each class file gives a student its own id; map every class's ids onto the one this page keys on.
   const canonicalIds = (c: AnalysisClass, ids: readonly string[]): string[] => {
     const uidById = new Map([...c.studentByUid].map(([uid, s]) => [s.id, uid]));
     return ids.flatMap((id) => {

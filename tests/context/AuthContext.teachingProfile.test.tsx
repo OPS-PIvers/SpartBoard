@@ -9,14 +9,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-// Teaching profile on the profile doc: gradesTaught (absent/empty = derive
-// from buildings) and subjectsTaught. userGradeLevels maps the effective
-// grades back to bands so a saved grade list overrides the building bands.
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('firebase/auth', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/auth')>('firebase/auth');
@@ -30,9 +22,6 @@ vi.mock('firebase/auth', async () => {
 });
 
 vi.mock('firebase/firestore', () => ({
-  // Preserve the path segments so individual tests can target the profile
-  // doc specifically — otherwise the admin/membership/profile getDoc calls
-  // are indistinguishable.
   doc: vi.fn((_db: unknown, ...segments: string[]) => ({
     __path: segments.join('/'),
   })),
@@ -44,18 +33,10 @@ vi.mock('firebase/firestore', () => ({
   onSnapshot: vi.fn(() => () => undefined),
 }));
 
-// ---------------------------------------------------------------------------
-// Probe + harness
-// ---------------------------------------------------------------------------
-
 interface DocRef {
   __path: string;
 }
 
-// Holder for the latest AuthContext value the Probe sees. Writing to it from
-// a `useEffect` (post-commit) rather than during render keeps the
-// `react-hooks/immutability` rule happy — that rule fires on any module-
-// level mutation inside a render function.
 const ctxHolder: { current: AuthContextType | null } = { current: null };
 
 const Probe: React.FC = () => {
@@ -120,9 +101,6 @@ function setProfileDocData(data: Record<string, unknown> | null): void {
         data: () => data,
       } as unknown as DocSnap);
     }
-    // admins/{email}, etc. — non-existent so isAdmin resolves to false and
-    // the test isn't accidentally elevated to admin (which gates a setDoc
-    // path we want to leave alone here).
     return Promise.resolve({
       exists: () => false,
       data: () => undefined,
@@ -136,9 +114,6 @@ async function mountWithProfile(
   ctxHolder.current = null;
   setProfileDocData(profile);
 
-  // No-op snapshot subscriptions so user_roles / app_settings / org member /
-  // feature_permissions / global_permissions / org buildings listeners don't
-  // fire spurious data into the context during these tests.
   vi.mocked(firestore.onSnapshot).mockImplementation(() => () => undefined);
 
   const onAuthMock = vi.mocked(firebaseAuth.onAuthStateChanged);
@@ -150,9 +125,6 @@ async function mountWithProfile(
     </AuthProvider>
   );
 
-  // The AuthProvider registers its onAuthStateChanged listener on mount.
-  // Drive a fake user through it so the profile-load effect (which depends
-  // on `user`) actually runs.
   const lastCall = onAuthMock.mock.calls[onAuthMock.mock.calls.length - 1];
   if (!lastCall) {
     throw new Error(
@@ -161,9 +133,6 @@ async function mountWithProfile(
   }
   const listener = lastCall[1] as (u: User | null) => void;
   const user = buildFakeUser();
-  // `auth.currentUser` is read by several AuthContext effects to short-circuit
-  // late callbacks for previous users; align it with the mounted user so those
-  // guards don't drop our snapshot deliveries.
   Object.defineProperty(auth, 'currentUser', {
     configurable: true,
     writable: true,
@@ -174,18 +143,10 @@ async function mountWithProfile(
     listener(user);
   });
 
-  // `waitFor` retries the assertion across microtask flushes, so it handles
-  // the async work the profile-load effect does after the synchronous
-  // listener fires (`getDoc` resolving, the `useEffect` dependency on
-  // `user` re-running, etc.).
   await waitFor(() => {
     expect(ctxHolder.current?.profileLoaded).toBe(true);
   });
 }
-
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
 
 beforeEach(() => {
   vi.clearAllMocks();

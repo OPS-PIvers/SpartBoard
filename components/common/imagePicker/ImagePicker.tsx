@@ -1,4 +1,3 @@
-// The one image picker: upload, paste, drop, Google Drive or an image link, as a settings field or a small button.
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
@@ -29,7 +28,6 @@ export type ImagePickerSlot =
 
 type Anchors = Partial<Record<ImagePickerSlot, TourAnchorAttrs>>;
 
-/** Opens a 'detached' picker under any element, such as a menu's row. */
 export interface ImagePickerHandle {
   openAt: (el: HTMLElement) => void;
 }
@@ -37,19 +35,14 @@ export interface ImagePickerHandle {
 interface ImagePickerOwnProps extends Omit<ImageSourcesBase, 'scopeRef'> {
   value?: string;
   onRemove?: () => void;
-  /** 'field' fills a settings row; 'button' opens the picker under a button; 'detached' opens it through handleRef. */
   layout?: 'field' | 'button' | 'detached';
   handleRef?: React.Ref<ImagePickerHandle>;
-  /** Names the button and the panel it opens. */
   label?: string;
-  /** Live-tour scope: the widget type (or area) and field key every control is tagged with. */
   tourScope: { type: string; field: string };
-  /** Existing anchor ids a migrated control keeps instead of the shared ones. */
   tourOverrides?: Anchors;
   buttonClassName?: string;
   buttonStyle?: React.CSSProperties;
   iconStyle?: React.CSSProperties;
-  /** What the 'button' layout shows instead of its icon, such as an icon and a word. */
   buttonContent?: (busy: boolean) => React.ReactNode;
 }
 
@@ -68,7 +61,6 @@ const SLOT_TAGS: Record<
   remove: (t, f) => tourFieldAttr('image-picker.remove', t, f),
 };
 
-/** Sits above whatever surface holds the picker, even a z-critical dialog. */
 const layerZ = (el: Element | null | undefined): number => {
   let z: number = Z_INDEX.popover;
   for (let n = el ?? null; n; n = n.parentElement) {
@@ -78,7 +70,6 @@ const layerZ = (el: Element | null | undefined): number => {
   return z;
 };
 
-/** Drops any host layer above the Google Picker below it while the picker is open; returns the undo. */
 const belowGooglePicker = (el: Element | null | undefined): (() => void) => {
   const lowered: Array<[HTMLElement, string]> = [];
   for (let n = el?.parentElement ?? null; n; n = n.parentElement) {
@@ -154,7 +145,6 @@ const LinkRow: React.FC<{
   );
 };
 
-/** Upload, Google Drive and Image link side by side; Image link opens its field in place. */
 const SourceButtons: React.FC<{
   src: ImageSources;
   tag: (slot: ImagePickerSlot) => TourAnchorAttrs;
@@ -241,11 +231,9 @@ type PanelPos = {
   top: number;
   left: number;
   z: number;
-  /** Where the button was when the panel was placed. */
   at: { top: number; left: number };
 };
 
-/** Places the panel under the button, or above it near the bottom of the screen. */
 const panelPos = (el: HTMLElement): PanelPos => {
   const r = el.getBoundingClientRect();
   const width = Math.min(360, window.innerWidth - 16);
@@ -258,7 +246,6 @@ const panelPos = (el: HTMLElement): PanelPos => {
   };
 };
 
-/** The drop box in a small panel under the button, above any dialog. */
 const Panel: React.FC<{
   anchor: React.RefObject<HTMLElement | null>;
   pos: PanelPos;
@@ -269,19 +256,16 @@ const Panel: React.FC<{
 }> = ({ anchor, pos, label, onClose, children, panelRef }) => {
   const ignore = useMemo(() => [anchor], [anchor]);
   useClickOutside(panelRef, onClose, ignore);
-  // Focus moves into the panel so Tab, Escape and paste work there.
   useEffect(() => {
     panelRef.current
       ?.querySelector<HTMLElement>('button:not([disabled])')
       ?.focus();
   }, [panelRef]);
-  // The panel is placed once, so it closes when its button moves.
   const closeRef = useRef(onClose);
   useLayoutEffect(() => {
     closeRef.current = onClose;
   });
   useEffect(() => {
-    // A late scroll from the click's own focus leaves the button where the panel was placed.
     const moved = () => {
       const now = anchor.current?.getBoundingClientRect();
       return (
@@ -387,12 +371,10 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
   const src = useImageSources({
     ...sourceOptions,
     ...delivery,
-    // A small button takes a paste only while its panel is open.
     pasteScope:
       isButton && !open ? 'off' : (sourceOptions.pasteScope ?? 'dialog'),
     scopeRef: isButton ? panelRef : fieldRef,
   });
-  // The Google Picker must sit above the panel and any z-critical host while it is open.
   const pickFromDrive = async () => {
     const host = isButton ? anchorEl() : fieldRef.current;
     if (isButton) setOpen(false);

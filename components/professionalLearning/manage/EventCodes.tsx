@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Select } from '@/components/common/Select';
@@ -15,13 +15,11 @@ import {
 
 type Stage = 'in' | 'out';
 
-/** The check-in and check-out codes a presenter shows at an Event (L9). */
 export const EventCodes: React.FC<{
   module: LearningModule;
   onClose: () => void;
-  /** Must be stable; a dev harness passes sample codes. */
   load?: typeof loadEventCodes;
-}> = ({ module, onClose, load = loadEventCodes }) => {
+}> = ({ module, load = loadEventCodes }) => {
   const events = module.parts.filter((p) => p.kind === 'event');
   const [partId, setPartId] = useState(events[0]?.id ?? '');
   const [stage, setStage] = useState<Stage>('in');
@@ -73,15 +71,6 @@ export const EventCodes: React.FC<{
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.event-codes-back')}
-        >
-          Back
-        </Button>
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           {module.title || 'Untitled module'}
         </h2>

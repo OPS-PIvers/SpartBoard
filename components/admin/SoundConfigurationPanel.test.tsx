@@ -34,8 +34,6 @@ describe('SoundConfigurationPanel', () => {
 
     render(<SoundConfigurationPanel config={config} onChange={mockOnChange} />);
 
-    // If the lookup missed (raw-id bug), it would fall back to the default
-    // sensitivity of 1.0x instead of the saved 2.5x.
     expect(screen.getByText('Default Sensitivity (2.5x)')).toBeInTheDocument();
   });
 

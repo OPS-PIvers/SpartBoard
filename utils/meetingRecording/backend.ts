@@ -16,7 +16,6 @@ export interface RecordingPatch {
   heartbeat?: boolean;
 }
 
-/** Everything the recorder hook touches outside the browser; injected in tests. */
 export interface MeetingRecordingBackend {
   createRecording: (input: {
     plcId: string;

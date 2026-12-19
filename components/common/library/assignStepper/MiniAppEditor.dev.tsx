@@ -1,4 +1,3 @@
-// DEV-only: the Mini App editor with the answer key panel and Try as student, for /assign-stepper-dev mockups.
 import React from 'react';
 import { MiniAppEditorModal } from '@/components/widgets/MiniApp/components/MiniAppEditorModal';
 import {

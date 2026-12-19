@@ -1,4 +1,3 @@
-// Reads a Package file zip in the browser and validates it (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M31).
 import JSZip from 'jszip';
 import {
   DISTRICT_PACKAGE_LIMITS,
@@ -11,7 +10,6 @@ import {
 export interface ReadDistrictPackage {
   contents: DistrictPackageContents;
   warnings: string[];
-  /** The picture at a `pictures/...` path, typed for upload. */
   picture: (path: string) => Promise<Blob>;
 }
 
@@ -21,11 +19,9 @@ export type ReadDistrictPackageResult =
 
 const MB = 1024 * 1024;
 
-/** Size the zip's own header records for an entry, read before inflating it; null when the header has none. */
 export function declaredUncompressedSize(
   entry: JSZip.JSZipObject
 ): number | null {
-  // JSZip keeps the central-directory size on an internal field it does not type.
   const size = (entry as unknown as { _data?: { uncompressedSize?: unknown } })
     ._data?.uncompressedSize;
   return typeof size === 'number' && size >= 0 ? size : null;
@@ -33,7 +29,6 @@ export function declaredUncompressedSize(
 
 class TooLarge extends Error {}
 
-/** Inflates text, refusing an entry whose header or actual length is over `limit` bytes. */
 async function readText(
   entry: JSZip.JSZipObject,
   limit: number
@@ -41,7 +36,6 @@ async function readText(
   const declared = declaredUncompressedSize(entry);
   if (declared !== null && declared > limit) throw new TooLarge(entry.name);
   const text = await entry.async('string');
-  // A header can understate the size, so check what came out too.
   if (text.length > limit) throw new TooLarge(entry.name);
   return text;
 }
@@ -70,7 +64,6 @@ export async function readDistrictPackage(
     .filter((f) => !f.dir)
     .map((f) => f.name);
 
-  // One budget for every JSON file, so a zip bomb can't exhaust memory before validation.
   let jsonBudget: number = DISTRICT_PACKAGE_LIMITS.jsonBytes;
   const parseJson = async (path: string): Promise<unknown> => {
     const entry = zip.file(path);
@@ -117,7 +110,6 @@ export async function readDistrictPackage(
   const result = validateDistrictPackage(manifest, zipPaths, files);
   if (!result.ok) return result;
 
-  // Picture sizes come from the zip header, so an oversized picture is refused before any upload starts.
   const tooBig = result.contents.manifest.entries
     .flatMap((e) => e.pictures)
     .filter((path) => {

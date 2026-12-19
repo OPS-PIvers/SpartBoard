@@ -1,18 +1,3 @@
-/**
- * Shared, brand-aligned UI kit for the Google Classroom add-on iframes
- * (teacher attachment-setup + student view). These screens render inside
- * Classroom's fixed-height iframe, so the shell owns the scroll (the document
- * body is `overflow: hidden` globally): an `h-screen overflow-y-auto` outer with
- * a `min-h-full` inner centers short content and scrolls tall content — the same
- * pattern QuizStudentApp's period picker uses.
- *
- * The visual language is SpartBoard's, tuned for the LIGHT context it lives in:
- * Classroom's chrome is white, so these surfaces are light (matching SpartBoard's
- * student-facing / login screens) with brand-blue accents, Lexend (`font-sans`),
- * generous spacing, and restrained motion — clean white cards rather than the
- * teacher dashboard's dark glass. No spike-era debug tables/logs: only friendly
- * status + branded error banners are ever shown to teachers/students.
- */
 import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -23,14 +8,8 @@ import {
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { Spinner } from '@/components/common/Spinner';
 
-/**
- * Full-bleed branded page wrapper. Fills the Classroom iframe, paints a calm
- * light background + a faint brand glow, and owns the vertical scroll so content
- * taller than the iframe is always reachable.
- */
 export const AddonShell: React.FC<{
   children: React.ReactNode;
-  /** Max content width. Defaults to a comfortable single-column card width. */
   maxWidthClassName?: string;
 }> = ({ children, maxWidthClassName = 'max-w-xl' }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-linear-to-b from-white to-slate-100 font-sans text-slate-900">
@@ -45,10 +24,6 @@ export const AddonShell: React.FC<{
   </div>
 );
 
-/**
- * Brand lockup + page title. A small gradient tile carries the section icon so
- * the screen reads as SpartBoard at a glance even inside Classroom's chrome.
- */
 export const AddonHeader: React.FC<{
   icon: LucideIcon;
   title: string;
@@ -71,7 +46,6 @@ export const AddonHeader: React.FC<{
   </header>
 );
 
-/** A clean white surface — the standard content container for these screens. */
 export const AddonCard: React.FC<{
   children: React.ReactNode;
   className?: string;
@@ -94,7 +68,6 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
     'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-brand-blue-light',
 };
 
-/** Brand button with a built-in loading spinner + consistent focus ring. */
 export const AddonButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: ButtonVariant;
@@ -125,11 +98,6 @@ export const AddonButton: React.FC<
   </button>
 );
 
-/**
- * Single-line progress indicator — replaces the spike's scrolling log. Shows the
- * current step with a spinner while work is in flight; an idle/last message
- * otherwise. `aria-live` so screen readers hear step changes.
- */
 export const AddonStatus: React.FC<{
   message: string | null;
   busy?: boolean;
@@ -146,7 +114,6 @@ export const AddonStatus: React.FC<{
   );
 };
 
-/** Branded inline error banner. */
 export const AddonError: React.FC<{ message: string | null }> = ({
   message,
 }) =>
@@ -165,14 +132,6 @@ export interface AddonSelectOption {
   label: string;
 }
 
-/**
- * Brand-styled single-select dropdown. A native `<select>`'s open option list is
- * OS-rendered (unstyled, overflows the control), so this is a custom listbox: a
- * trigger + a popover pinned to the trigger's width (`left-0 right-0`) that
- * scrolls (`max-h-60`) instead of spilling past its container. Click-outside +
- * Escape close it; long labels truncate. Empty option lists show a muted
- * placeholder row rather than a zero-height popup.
- */
 export const AddonSelect: React.FC<{
   value: string;
   onChange: (value: string) => void;
@@ -200,8 +159,6 @@ export const AddonSelect: React.FC<{
       className="relative"
       ref={ref}
       onBlur={(e) => {
-        // Close when focus leaves the whole control (e.g. Tab past the last
-        // option) — useClickOutside only handles pointer dismissal.
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >

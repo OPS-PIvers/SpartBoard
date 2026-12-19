@@ -6,12 +6,9 @@ import type {
 
 type Phrase = readonly [text: string, isFinal: boolean];
 
-/** Test double for the browser's SpeechRecognition. */
 export class FakeRecognition implements BrowserRecognition {
   static instances: FakeRecognition[] = [];
-  /** When false the fake has no `unspokenPunctuation` property, like older Chrome. */
   static punctuation = false;
-  /** Makes the next `start()` throw. */
   static failStart = false;
 
   lang = '';
@@ -39,7 +36,6 @@ export class FakeRecognition implements BrowserRecognition {
     FakeRecognition.failStart = false;
   }
 
-  /** The recognition object the engine is using now. */
   static get current(): FakeRecognition {
     const last = FakeRecognition.instances.at(-1);
     if (!last) throw new Error('no recognition created');
@@ -63,7 +59,6 @@ export class FakeRecognition implements BrowserRecognition {
     this.onend?.();
   }
 
-  /** Deliver a results list; `resultIndex` is the first changed row. */
   emit(phrases: readonly Phrase[], resultIndex = 0): void {
     const results = phrases.map(([transcript, isFinal]) => ({
       isFinal,
@@ -76,7 +71,6 @@ export class FakeRecognition implements BrowserRecognition {
     });
   }
 
-  /** A finished phrase, added to this session's growing results list. */
   final(text: string): void {
     this.heard.push([text, true]);
     this.emit(this.heard, this.heard.length - 1);
@@ -86,13 +80,11 @@ export class FakeRecognition implements BrowserRecognition {
     this.onerror?.({ error });
   }
 
-  /** The browser ends the session on its own. */
   end(): void {
     this.onend?.();
   }
 }
 
-/** Put the fake on `window`; returns a function that removes it. */
 export function installFakeRecognition(): () => void {
   FakeRecognition.reset();
   Object.defineProperty(window, 'webkitSpeechRecognition', {

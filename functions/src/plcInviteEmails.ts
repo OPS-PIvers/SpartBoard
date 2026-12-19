@@ -1,26 +1,3 @@
-/**
- * PLC invitation email trigger.
- *
- * Fires on any write to `/plc_invitations/{inviteId}` and queues a
- * transactional email via the `firestore-send-email` extension by writing
- * to `/mail/{inviteId}`. Handles creates AND re-sends (the client overwrites
- * the same deterministic doc id `${plcId}_${emailLower}` when an admin
- * re-invites the same email).
- *
- * Gate: `/global_permissions/invite-emails.enabled` — same kill switch the
- * organization-invite path uses. When disabled, the invite doc still lands
- * (the sidebar UI keeps working for the invitee), but no email goes out.
- *
- * Security: `/mail/*` writes are denied to clients in `firestore.rules`; the
- * Admin SDK inside this function is the only path that can create these docs,
- * which is why the extension is safe to point at a user-writable collection.
- *
- * Shape of the email body is mirrored from `organizationInvites.ts`
- * (`buildInvitationEmail`, `escapeHtml`, `MailDoc`) rather than imported,
- * to keep the two invite pipelines independent — each can evolve its own
- * template without one breaking the other.
- */
-
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -33,11 +10,6 @@ import {
 if (!admin.apps.length) {
   admin.initializeApp();
 }
-
-// ---------------------------------------------------------------------------
-// Types (shape matches types.ts PlcInvitation — kept local because the
-// functions package doesn't share a tsconfig with the root.)
-// ---------------------------------------------------------------------------
 
 export type PlcInviteStatus = 'pending' | 'accepted' | 'declined';
 
@@ -69,20 +41,7 @@ export interface MailDoc {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-/**
- * Prod claim URL origin. Hardcoded to match `organizationInvites.ts` — a
- * future refactor can hoist this into a shared config if we need per-env
- * origins.
- */
 export const CLAIM_URL_ORIGIN = 'https://spartboard.web.app';
-
-// ---------------------------------------------------------------------------
-// Pure helpers — exported for test coverage
-// ---------------------------------------------------------------------------
 
 export function escapeHtml(raw: string): string {
   return raw
@@ -93,16 +52,10 @@ export function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Builds the user-facing accept URL for a given invite id. */
 export function buildPlcAcceptUrl(inviteId: string): string {
   return `${CLAIM_URL_ORIGIN}/plc-invite/${inviteId}`;
 }
 
-/**
- * Validates the parsed invite doc. Returns null for shape-mismatched data so
- * the trigger can skip without throwing (throws trigger Firestore retries,
- * which would keep re-queuing the same broken mail).
- */
 export function parseInviteDoc(raw: unknown): PlcInvitationDoc | null {
   if (!raw || typeof raw !== 'object') return null;
   const data = raw as Record<string, unknown>;
@@ -135,20 +88,6 @@ export function parseInviteDoc(raw: unknown): PlcInvitationDoc | null {
   return doc;
 }
 
-/**
- * Decides whether the trigger should queue an email for this write.
- *
- * Queue when the post-state is a pending invite AND either:
- *   - the doc didn't exist before (fresh invite), OR
- *   - the previous `invitedAt` differs (re-send: same deterministic id with
- *     a new timestamp stamp).
- *
- * Skip for:
- *   - deletes (no post-state)
- *   - accept/decline transitions (post-state status != 'pending')
- *   - no-op writes (pending -> pending with the same invitedAt)
- *   - malformed docs
- */
 export function shouldSendEmail(
   before: PlcInvitationDoc | null,
   after: PlcInvitationDoc | null
@@ -213,7 +152,6 @@ export function buildPlcInvitationEmail(opts: {
   return { subject, text, html };
 }
 
-/** Mirrors firestore.rules isPlcMembershipManager: an active lead or co-lead of the PLC. */
 export function isPlcMembershipManager(
   plcData: admin.firestore.DocumentData | undefined,
   uid: string
@@ -244,7 +182,6 @@ export type InviteMailDecision =
   | { ok: true; inviterName: string; plcName: string }
   | { ok: false; reason: string };
 
-/** Mail goes out only when a staff lead invites a well-formed org address; names come from Auth and the PLC, not the invite. */
 export async function inviteMayBeMailed(
   db: admin.firestore.Firestore,
   auth: Pick<admin.auth.Auth, 'getUser'>,
@@ -264,7 +201,6 @@ export async function inviteMayBeMailed(
   if (!(await checker.isStaff(inviterEmail))) return no('inviter is not staff');
   if (!(await checker.isOrgAddress(invite.inviteeEmailLower)))
     return no('recipient is not on an org domain');
-  // The Google profile name, which the user can't rewrite from the client the way Auth displayName can.
   const googleName = inviter?.providerData.find(
     (p) => p.providerId === 'google.com'
   )?.displayName;
@@ -272,16 +208,6 @@ export async function inviteMayBeMailed(
   return { ok: true, inviterName, plcName };
 }
 
-// ---------------------------------------------------------------------------
-// Firestore helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Reads the invite-email kill switch from `/global_permissions/invite-emails`.
- * Missing doc / missing `enabled` field defaults to `false` so email never
- * sends accidentally — operator has to opt-in explicitly once the extension
- * is installed and a smoke-test send has landed.
- */
 export async function loadInviteEmailConfig(
   db: admin.firestore.Firestore
 ): Promise<InviteEmailConfig> {
@@ -297,10 +223,6 @@ export async function loadInviteEmailConfig(
     replyTo: typeof data.replyTo === 'string' ? data.replyTo : undefined,
   };
 }
-
-// ---------------------------------------------------------------------------
-// Trigger
-// ---------------------------------------------------------------------------
 
 export const plcInvitationEmail = onDocumentWritten(
   'plc_invitations/{inviteId}',
@@ -330,7 +252,6 @@ export const plcInvitationEmail = onDocumentWritten(
       return;
     }
 
-    // Narrowed by shouldSendEmail: `after` is non-null and pending.
     const invite = after as PlcInvitationDoc;
 
     const db = admin.firestore();
@@ -343,9 +264,6 @@ export const plcInvitationEmail = onDocumentWritten(
       return;
     }
 
-    // Parent-PLC sanity check. The invite doc's plcName is denormalized so
-    // the email renders fine without the parent doc, but if the PLC has
-    // been deleted we shouldn't broadcast an invite for a ghost community.
     const plcSnap = await db.collection('plcs').doc(invite.plcId).get();
     if (!plcSnap.exists) {
       logger.warn('plcInvitationEmail: parent PLC missing — skipping', {
@@ -391,9 +309,6 @@ export const plcInvitationEmail = onDocumentWritten(
     if (emailConfig.from) mailDoc.from = emailConfig.from;
     if (emailConfig.replyTo) mailDoc.replyTo = emailConfig.replyTo;
 
-    // Mail doc id = invite id. Re-sends overwrite the same doc so the
-    // extension re-delivers cleanly and the `/mail/{id}` record stays
-    // traceable back to its source invite.
     try {
       await db.collection('mail').doc(inviteId).set(mailDoc);
       logger.info('plcInvitationEmail: queued mail', {
@@ -402,9 +317,6 @@ export const plcInvitationEmail = onDocumentWritten(
         to: invite.inviteeEmailLower,
       });
     } catch (err) {
-      // Log and swallow. A thrown trigger is retried by Firestore, which
-      // could amplify a transient mail-write failure into a retry loop.
-      // Operators watch the logs for these errors.
       logger.error('plcInvitationEmail: failed to queue mail', {
         inviteId,
         error: err instanceof Error ? err.message : String(err),

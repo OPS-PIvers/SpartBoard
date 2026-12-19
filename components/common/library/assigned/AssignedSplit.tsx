@@ -22,29 +22,22 @@ export interface SplitItem {
   id: string;
   title: string;
   status: AssignedStatus;
-  /** Newest first (ADR 0018). */
   sortAt: number;
 }
 
 export interface AssignedSplitProps<T extends SplitItem> {
   items: readonly T[];
-  /** Every class the items reach, with today's bell. */
   classes: readonly SplitClass[];
-  /** Classes with work still open after their period. */
   stillOpen: ReadonlySet<string>;
   nowMs: number;
   loading: boolean;
-  /** "Quiz", "Activity" and so on. */
   kindLabel: string;
   searchPlaceholder: string;
   emptyTitle: string;
   emptySub: string;
   tourWidgetType: string;
-  /** The right side for one assignment. */
   renderItem: (item: T) => React.ReactNode;
-  /** The right side for one class. */
   renderClass: (cls: SplitClass) => React.ReactNode;
-  /** Another way a typed query finds an item, such as a student's name; null when it finds none. */
   alsoMatches?: (query: string) => ((item: T) => boolean) | null;
 }
 
@@ -86,7 +79,6 @@ const Dot: React.FC<{ className: string }> = ({ className }) => (
   />
 );
 
-/** The Assigned tab: a Quiz or Class list on the left and the picked one's rows on the right. */
 export function AssignedSplit<T extends SplitItem>({
   items,
   classes,
@@ -124,7 +116,6 @@ export function AssignedSplit<T extends SplitItem>({
   );
   const classList = useMemo(() => orderClasses(classes), [classes]);
 
-  // The first pick is the newest open assignment, else the newest one.
   const item =
     matching.find((i) => i.id === pickedItem) ??
     matching.find((i) => matchesShow(i.status, 'open')) ??
@@ -134,7 +125,6 @@ export function AssignedSplit<T extends SplitItem>({
     classList.find((c) => c.id === pickedClass) ??
     classList.find((c) => c.id === defaultClass(classList, nowMs)) ??
     null;
-  // Pin the shown default so a status change or the bell never swaps the pane mid-task.
   if (item && item.id !== pickedItem) setPickedItem(item.id);
   if (cls && cls.id !== pickedClass) setPickedClass(cls.id);
 
@@ -278,7 +268,6 @@ export function AssignedSplit<T extends SplitItem>({
       </div>
     );
 
-  // Narrow widgets and phones pick from a list at the top instead of the side list.
   const narrowPick =
     view === 'quiz' ? (
       <select
@@ -323,53 +312,61 @@ export function AssignedSplit<T extends SplitItem>({
     );
 
   return (
-    <div className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col">
-      <aside
-        className="flex w-[min(280px,34cqw)] shrink-0 flex-col overflow-y-auto border-r border-slate-200 [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0"
-        style={{
-          gap: 'min(6px, 1.4cqmin)',
-          padding: 'min(10px, 2.2cqmin)',
-        }}
-      >
-        {switcher}
-        {view === 'quiz' && (
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            placeholder={searchPlaceholder}
-            anchor={tourTypeAttr(
-              'library-shell.assigned-search',
-              tourWidgetType
-            )}
-            size="scaled"
-          />
-        )}
-        {view === 'quiz' && (
-          <FilterSelect
-            active={show !== 'all'}
-            value={show}
-            onChange={(e) =>
-              setShow(
-                SHOW_OPTIONS.find(([v]) => v === e.target.value)?.[0] ?? 'all'
-              )
-            }
-            aria-label="Show"
-            {...tourTypeAttr(
-              'library-shell.assigned-filter-status',
-              tourWidgetType
-            )}
-          >
-            {SHOW_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </FilterSelect>
-        )}
-        <div className={NARROW_ONLY}>{narrowPick}</div>
+    <div
+      data-assigned-split=""
+      className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col"
+    >
+      <aside className="flex w-[min(280px,34cqw)] shrink-0 flex-col border-r border-slate-200 [@container(max-width:640px)]:max-h-[50%] [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:overflow-y-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0">
         <div
-          className={`flex flex-col ${NARROW_HIDE}`}
-          style={{ gap: 'min(6px, 1.4cqmin)' }}
+          className="flex shrink-0 flex-col"
+          style={{
+            gap: 'min(6px, 1.4cqmin)',
+            padding: 'min(10px, 2.2cqmin)',
+          }}
+        >
+          {switcher}
+          {view === 'quiz' && (
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder={searchPlaceholder}
+              anchor={tourTypeAttr(
+                'library-shell.assigned-search',
+                tourWidgetType
+              )}
+              size="scaled"
+            />
+          )}
+          {view === 'quiz' && (
+            <FilterSelect
+              active={show !== 'all'}
+              value={show}
+              onChange={(e) =>
+                setShow(
+                  SHOW_OPTIONS.find(([v]) => v === e.target.value)?.[0] ?? 'all'
+                )
+              }
+              aria-label="Show"
+              {...tourTypeAttr(
+                'library-shell.assigned-filter-status',
+                tourWidgetType
+              )}
+            >
+              {SHOW_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+          )}
+          <div className={NARROW_ONLY}>{narrowPick}</div>
+        </div>
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${NARROW_HIDE}`}
+          style={{
+            gap: 'min(6px, 1.4cqmin)',
+            padding: '2px min(10px, 2.2cqmin) min(10px, 2.2cqmin)',
+          }}
         >
           {rail}
         </div>

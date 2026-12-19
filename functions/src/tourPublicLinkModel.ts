@@ -1,6 +1,3 @@
-// Public tour links (TOURS_10X.md S6): what a public Steps view shows and the confirmed picture fingerprint; tests/tourPublicLinkParity.test.ts keeps the app's copy equal.
-
-/** The admin-only record per tour, at admin_settings/tour_public_links/tours/{setId}. */
 export const PUBLIC_LINKS_DOC = 'admin_settings/tour_public_links';
 export const PUBLIC_LINKS_SUBCOLLECTION = 'tours';
 export const PUBLIC_TOKEN_RE = /^[0-9a-f]{32}$/;
@@ -31,9 +28,7 @@ export interface PublicLinkRecord {
   kind: PublicTourKind;
   confirmedBy: string;
   confirmedAt: number;
-  /** Each confirmed picture's Storage generation, by object path: the bytes the admin saw. */
   pictures: Record<string, string>;
-  /** Why the link went off after the confirm; it stays off until confirmed again. */
   off?: { reason: PublicLinkOffReason; at: number };
 }
 
@@ -71,9 +66,7 @@ export interface PublicStep {
   onlyIfAppears: boolean;
   observe: boolean;
   picture: PublicStepPicture | null;
-  /** A Message step: words only. */
   message?: true;
-  /** The host this step is on when the tour just moved there from another site. */
   continueOn?: string;
 }
 
@@ -83,7 +76,6 @@ export interface PublicTour {
   steps: PublicStep[];
 }
 
-/** A picture the function may read from the default bucket, by step id. */
 export type PublicPictureSources = Map<string, string>;
 
 type Rec = Record<string, unknown>;
@@ -94,7 +86,6 @@ const num = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : NaN;
 const unit = (v: unknown) => num(v) >= 0 && num(v) <= 1;
 
-/** A step condition: one test, or a list of them (stepsModel.ts hasCondition). */
 const hasCondition = (v: unknown): boolean =>
   Array.isArray(v) ? v.length > 0 : !!v && typeof v === 'object';
 
@@ -105,7 +96,6 @@ const stepsOf = (set: Rec): Rec[] =>
     ? set.steps.map(rec).filter((s): s is Rec => s !== null)
     : [];
 
-// Same rounding and order as pictureChange.ts markupKey.
 const shapeKey = (s: Rec): string => {
   const r = (n: unknown) => Math.round(num(n) * 10000) / 10000;
   if (s.kind === 'arrow')
@@ -119,22 +109,18 @@ const markupKey = (markup: unknown): string =>
     .map((s) => (rec(s) ? shapeKey(rec(s) as Rec) : ''))
     .join(';');
 
-/** A web step's picture, or null. */
 const webPicture = (step: Rec): Rec | null => rec(rec(step.web)?.picture);
 
-/** A Live step as it plays: a whole-board step plays without its anchor (tourSession.ts runStep). */
 const liveTour = (step: Rec): Rec | null => {
   const tour = rec(step.tour);
   return tour && tour.anchor !== WHOLE_BOARD_ANCHOR ? tour : null;
 };
 
-/** A Live step's thumbnail with a url (liveTour.ts tourThumbnail). */
 const liveThumb = (step: Rec): Rec | null => {
   const thumb = rec(liveTour(step)?.thumbnail);
   return thumb && str(thumb.url) ? thumb : null;
 };
 
-/** The picture URL a Live step shows (liveTour.ts freshTourPictureUrl). */
 export function livePictureUrl(step: Rec, set: Rec): string | null {
   const thumb = liveThumb(step);
   if (thumb)
@@ -146,12 +132,10 @@ export function livePictureUrl(step: Rec, set: Rec): string | null {
   return url && kinds[index] !== 'video' ? url : null;
 }
 
-/** A web set's steps by the set's surface: targeted steps and Message steps, in order (components/tours/web/tourSequence.ts). */
 const isMessage = (s: Rec) => s.message === true && !rec(s.web);
 const webSteps = (set: Rec) =>
   stepsOf(set).filter((s) => !!rec(s.web) || isMessage(s));
 
-/** A web urlPattern's host, lowercased, without userinfo or a default port; null when it isn't an http(s) address (tourSequence.ts hostOf). */
 const hostOf = (urlPattern: unknown): string | null => {
   const m = /^(https?):\/\/([^/?#]+)/i.exec(str(urlPattern).trim());
   if (!m) return null;
@@ -160,7 +144,6 @@ const hostOf = (urlPattern: unknown): string | null => {
   return host.endsWith(defaultPort) ? host.slice(0, -defaultPort.length) : host;
 };
 
-/** The host each step is on when the tour just moved there from another site, by step index (tourSequence.ts siteSwitchesOf). */
 const switchHosts = (steps: readonly Rec[]): Map<number, string> => {
   const out = new Map<number, string>();
   let prev: string | null = null;
@@ -177,7 +160,6 @@ const switchHosts = (steps: readonly Rec[]): Map<number, string> => {
 };
 const liveSteps = (set: Rec) => stepsOf(set).filter((s) => !s.web);
 
-/** Every picture a reader of this published tour would see, as one comparable string; null when it isn't a tour. */
 export function pictureFingerprint(published: unknown): string | null {
   const set = rec(published);
   if (!set) return null;
@@ -202,7 +184,6 @@ export const kindOf = (published: unknown): PublicTourKind | null => {
   return !set ? null : isWeb(set) ? 'web' : isLive(set) ? 'live' : null;
 };
 
-// Mirrors components/tours/web/pictureTarget.ts stagePlacement, from geometry only.
 const MARGIN_PX = 200;
 const MIN_CROP = { w: 640, h: 360 };
 const ASSUMED_VIEWPORT = { w: 1440, h: 900 };
@@ -312,7 +293,6 @@ const isWebPicturePath = (setId: string, path: string) => {
   );
 };
 
-/** The object path of a Firebase Storage download URL in `bucket`, limited to tour thumbnail folders. */
 export function livePicturePath(url: string, bucket: string): string | null {
   let parsed: URL;
   try {
@@ -339,7 +319,6 @@ export function livePicturePath(url: string, bucket: string): string | null {
 const text = (v: unknown) => str(v).slice(0, MAX_TEXT);
 const title = (v: unknown) => str(v).slice(0, 300);
 
-/** The published tour as the public page draws it, and where each step's picture is read from; null when it can't be served. */
 export function publicTourOf(
   setId: string,
   published: unknown,
@@ -350,7 +329,6 @@ export function publicTourOf(
   if (!set || !kind) return null;
   const sources: PublicPictureSources = new Map();
   const raw = kind === 'web' ? webSteps(set) : liveSteps(set);
-  // Message steps carry no picture, so only the other steps count toward the cap.
   if (raw.filter((s) => !isMessage(s)).length > MAX_PUBLIC_STEPS) return null;
   const steps: PublicStep[] = [];
   const served = raw.filter((s) => PUBLIC_STEP_ID_RE.test(str(s.id)));
@@ -421,7 +399,6 @@ export function publicTourOf(
   return { tour: { kind, title: title(set.title), steps }, sources };
 }
 
-/** A stored record, or null when it is malformed. */
 export function parseLinkRecord(v: unknown): PublicLinkRecord | null {
   const r = rec(v);
   if (!r) return null;
@@ -433,7 +410,6 @@ export function parseLinkRecord(v: unknown): PublicLinkRecord | null {
     !str(r.confirmedBy)
   )
     return null;
-  // Any off value at all keeps the link off, even a malformed one.
   const off = r.off == null ? null : (rec(r.off) ?? {});
   const raw = Object.entries(rec(r.pictures) ?? {});
   if (raw.length > MAX_CONFIRMED_PICTURES) return null;
@@ -453,7 +429,6 @@ export function parseLinkRecord(v: unknown): PublicLinkRecord | null {
   };
 }
 
-/** The image type the bytes really are; anything else is refused. */
 export function sniffImage(
   b: Uint8Array
 ): 'image/png' | 'image/jpeg' | 'image/webp' | null {

@@ -1,4 +1,3 @@
-// The list beside peer-marked text: each comment or suggested edit with who made it.
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Check, MessageSquare, PencilLine, X } from 'lucide-react';
@@ -11,9 +10,7 @@ const btn =
 export const PeerNotes: React.FC<{
   marks: WritingPeerMark[];
   nameOf: (uid: string) => string;
-  /** Writer: Accept, Reject, Done. Partner: Delete. Teacher: every note with its status. */
   role: 'writer' | 'partner' | 'teacher';
-  /** The writer can accept only while the piece is open for writing. */
   canAccept?: boolean;
   activeId?: string | null;
   onSelect?: (id: string) => void;

@@ -65,8 +65,6 @@ describe('findUnsharedSheetImages', () => {
   });
 
   it('says nothing about a file whose permissions it could not read', async () => {
-    // Guessing "unshared" here would nag the teacher into re-sharing a file
-    // that is already fine, every single print.
     const found = await findUnsharedSheetImages(
       [stim()],
       () => Promise.reject(new Error('403')),

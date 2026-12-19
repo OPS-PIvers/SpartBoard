@@ -1,8 +1,3 @@
-// Staff-audience sessions take only district staff (an active, non-student member doc), named from their own token, across all five assignment types.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -97,7 +92,6 @@ interface Kind {
   name: string;
   collection: string;
   session: Record<string, unknown>;
-  /** The joiner's own doc under the session. */
   sub: string;
   join: (uid: string) => Record<string, unknown>;
 }

@@ -1,6 +1,3 @@
-// Rules for the attempt count, the timed-attempt clock and the server turn-in stamp on quiz and video responses.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

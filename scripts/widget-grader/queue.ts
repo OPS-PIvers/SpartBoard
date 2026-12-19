@@ -1,6 +1,3 @@
-// Loop priority queue (R9, R20-R26): what the widget rubric loop routine works on next.
-// node scripts/widget-grader/queue.ts [--open clock:layout,poll:visual] [--json]
-
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +13,6 @@ import type {
 
 export const MAX_OPEN_LOOP_PRS = 3;
 
-/** R9 input: boards per widget type in prod, aggregate only (scripts/widget-grader/usage.ts). */
 export interface UsageFile {
   generatedAt: string;
   project: string;
@@ -36,7 +32,6 @@ export interface OpenLoop {
   dimension?: DimensionId;
 }
 
-/** Criteria paused by a spot check (R33, R34); loops skip them until re-normed. */
 export type PausedCriteria = Partial<Record<CriterionId, unknown>>;
 
 export interface QueueInput {
@@ -44,7 +39,6 @@ export interface QueueInput {
   scorecards: Scorecard[];
   usage?: UsageFile | null;
   platform?: PlatformFile | null;
-  /** Gate failures CI already tolerates (docs/widget-rubric/gate-baseline.json). */
   gateBaseline?: Record<string, GateId[]> | null;
   openLoops?: OpenLoop[];
   paused?: PausedCriteria;
@@ -79,18 +73,14 @@ export type QueueItem =
 
 export interface Queue {
   items: QueueItem[];
-  /** Scorecards that must be re-graded before any loop touches them (R26). */
   regrade: string[];
-  /** Widgets with nothing scored yet: grade them before they can be queued. */
   ungraded: string[];
-  /** Widgets at or above the loop target (R7). */
   atTarget: string[];
   usedUsage: boolean;
 }
 
 const major = (v: string): number => Number(v.split('.')[0]);
 
-/** R26: a major version change stales the whole card; otherwise only criteria flagged stale need re-grading. */
 export function needsRegrade(rubric: Rubric, card: Scorecard): boolean {
   return (
     wholeCardStale(rubric, card) ||
@@ -98,12 +88,10 @@ export function needsRegrade(rubric: Rubric, card: Scorecard): boolean {
   );
 }
 
-/** A minor bump stales single criteria; only a whole-card stale keeps the card out of the fix queue. */
 function wholeCardStale(rubric: Rubric, card: Scorecard): boolean {
   return card.stale || major(card.rubricVersion) !== major(rubric.version);
 }
 
-/** Weighted shortfall below the loop target across scored dimensions. */
 export function distanceFromTarget(
   rubric: Rubric,
   card: Scorecard
@@ -119,7 +107,6 @@ export function distanceFromTarget(
   return Math.round(total * 1000) / 1000;
 }
 
-// G1/G2 are layout failures, G3/G4 robustness; a gate loop works in that dimension.
 const GATE_DIMENSION: Record<GateId, DimensionId> = {
   G1: 'layout',
   G2: 'layout',
@@ -127,7 +114,6 @@ const GATE_DIMENSION: Record<GateId, DimensionId> = {
   G4: 'robustness',
 };
 
-/** R8: lowest dimension first, then its lowest criterion, skipping paused criteria. */
 export function pickTarget(
   rubric: Rubric,
   card: Scorecard,
@@ -260,7 +246,6 @@ export function buildQueue(input: QueueInput): Queue {
   gates.sort(byPriority);
   widgets.sort(byPriority);
 
-  // Platform gaps go ahead of the first loop that would work on a criterion the Platform lifts.
   const lifts = new Set(input.platform?.lifts ?? []);
   const platform = platformGaps(rubric, input.platform);
   const firstLifted = widgets.findIndex((w) => lifts.has(w.criterionId));
@@ -280,7 +265,6 @@ export interface AgreementLatest {
   latest: { pass: boolean; rubricVersion: string; checkedAt: string } | null;
 }
 
-/** R22 and R25: the loop may run only when calibration passed under this major version and fewer than 3 loop PRs are open. */
 export function preflight(opts: {
   rubric: Rubric;
   agreement: AgreementLatest | null;

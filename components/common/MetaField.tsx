@@ -1,4 +1,3 @@
-// Light metadata rows ("DOK 2", "Learning targets 8P.3.1.1.3"): a small caps label and a plain value that opens a picker.
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -15,7 +14,6 @@ export const MetaChevron: React.FC<{ open?: boolean }> = ({ open }) => (
   />
 );
 
-/** The small caps label of a metadata row; a span when it names no field. */
 const MetaLabel: React.FC<{
   children: React.ReactNode;
   htmlFor?: string;
@@ -33,12 +31,10 @@ const MetaLabel: React.FC<{
   </SectionLabel>
 );
 
-/** One metadata row: label, then its plain value. */
 export const MetaItem: React.FC<{
   label: string;
   htmlFor: string;
   children: React.ReactNode;
-  /** Overrides the surrounding MetaInlineContext. */
   inline?: boolean;
 }> = ({ label, htmlFor, children, inline }) => {
   const contextInline = React.useContext(MetaInlineContext);
@@ -67,7 +63,6 @@ export interface MetaSelectOption {
   label: string;
 }
 
-/** A native select drawn as a plain metadata value with a chevron, like "DOK 2". */
 export const MetaSelect: React.FC<{
   id: string;
   value: string;

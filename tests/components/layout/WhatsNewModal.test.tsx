@@ -5,8 +5,6 @@ import { WhatsNewModal } from '@/components/layout/WhatsNewModal';
 import type { ChangelogEntry } from '@/hooks/useChangelog';
 import { TOUR_START_EVENT } from '@/components/tours/tourState';
 
-// The shape returned by useChangelog — typed explicitly so the mock factory
-// can return it without the `as any` cast that triggers @typescript-eslint/no-unsafe-return.
 interface ChangelogHookReturn {
   entries: ChangelogEntry[];
   loading: boolean;
@@ -15,10 +13,6 @@ interface ChangelogHookReturn {
   entriesSinceCurrent: (v: string) => ChangelogEntry[];
 }
 
-// Mock the hook so each test supplies its own entries without touching
-// the network. We need to keep the named exports the modal uses at
-// import time (writeLastSeenVersion is called inside an effect when
-// the modal opens).
 const useChangelogMock = vi.fn<() => ChangelogHookReturn>();
 const writeLastSeenVersionMock = vi.fn<(v: string | null) => void>();
 
@@ -98,8 +92,6 @@ describe('WhatsNewModal — no-overview entries', () => {
 
   it('formats the entry date as a long human string in English', () => {
     renderModal([detailsOnlyEntry]);
-    // setTz.ts pins TZ=UTC, and formatEntryDate uses { timeZone: 'UTC' },
-    // so the date renders deterministically regardless of host TZ.
     expect(screen.getByText('May 18, 2026')).toBeInTheDocument();
   });
 
@@ -118,22 +110,15 @@ describe('WhatsNewModal — no-overview entries', () => {
     };
     renderModal([detailsOnlyEntry, second]);
     expect(screen.getByText('Older release')).toBeInTheDocument();
-    // Modal renders via createPortal into document.body, so sections live
-    // in the document rather than in the render container. Query the document.
     expect(document.querySelectorAll('section')).toHaveLength(2);
   });
 
   it('marks the latest version as seen when the modal opens', () => {
     renderModal([detailsOnlyEntry]);
-    // The sidebar's unread badge depends on this getting called; a silent
-    // regression here would leave the badge stuck "unread" forever.
     expect(writeLastSeenVersionMock).toHaveBeenCalledWith('2026.05.18');
   });
 
   it('treats an empty overview array as no overview (renders flat details, no disclosure)', () => {
-    // The hook normalizes `overview: []` to undefined before the renderer
-    // ever sees it; this test bypasses the hook via the mock to confirm
-    // the renderer's `hasOverview` gate is its own line of defense.
     const emptyOverviewEntry: ChangelogEntry = {
       version: '2026.05.19',
       date: '2026-05-19',
@@ -175,9 +160,6 @@ describe('WhatsNewModal — preview mode', () => {
       title: "Current build's release",
       details: [{ type: 'fix', text: 'Old bullet.' }],
     };
-    // entriesSinceCurrent is the hook's slicing helper; the modal calls
-    // it with `currentVersion` in preview mode and uses the full `entries`
-    // list in browse mode. Mock it to return only the newer entry.
     useChangelogMock.mockReturnValue({
       entries: [newer, current],
       loading: false,
@@ -228,7 +210,6 @@ describe('WhatsNewModal — overview rendering', () => {
       },
       {
         type: 'fix',
-        // No subtitle — theme-less Fixes section.
         items: [{ text: 'A direct fix bullet under the Fixes heading.' }],
       },
     ],
@@ -246,11 +227,9 @@ describe('WhatsNewModal — overview rendering', () => {
 
   it('renders themed subtitles under the right type buckets', () => {
     renderModal([overviewEntry]);
-    // Type headings appear in fixed order — New, Improvements, Fixes.
     expect(screen.getByText('New')).toBeInTheDocument();
     expect(screen.getByText('Improvements')).toBeInTheDocument();
     expect(screen.getByText('Fixes')).toBeInTheDocument();
-    // Themed subheads appear as bold text on their own.
     expect(screen.getByText('Collections')).toBeInTheDocument();
     expect(screen.getByText('Quiz response security')).toBeInTheDocument();
   });
@@ -268,7 +247,6 @@ describe('WhatsNewModal — overview rendering', () => {
 
   it('renders a theme-less section with no subtitle, bullets flat under the type heading', () => {
     renderModal([overviewEntry]);
-    // The Fixes bullet renders even though its section has no subtitle.
     expect(
       screen.getByText('A direct fix bullet under the Fixes heading.')
     ).toBeInTheDocument();
@@ -303,7 +281,6 @@ describe('WhatsNewModal — overview rendering', () => {
     expect(screen.getByText('Watermark for screenshots.')).toBeInTheDocument();
     expect(screen.getByText('Tab-navigation lock.')).toBeInTheDocument();
 
-    // Sub-bullets render as a nested <ul> under the parent <li>.
     const parentLi = screen
       .getByText('Two new options when publishing quiz results:')
       .closest('li');
@@ -370,8 +347,7 @@ describe('WhatsNewModal — disclosure', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
     const controlsId = button.getAttribute('aria-controls');
     expect(controlsId).toBeTruthy();
-    if (!controlsId) return; // type-guard so getElementById calls below stay clean
-    // Controlled element is not in the DOM while collapsed (unmounted).
+    if (!controlsId) return;
     expect(document.getElementById(controlsId)).toBeNull();
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');

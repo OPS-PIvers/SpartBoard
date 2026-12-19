@@ -1,8 +1,3 @@
-// plc_recompute_failures is server-only: no client, member or admin may read or write a failure count.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

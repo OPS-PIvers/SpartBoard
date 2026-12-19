@@ -20,7 +20,6 @@ import { inEditorOrder as serverInEditorOrder } from '@/functions/src/quizChoice
 import { publicQuestionFromKey } from '@/functions/src/subLaunchAssignment';
 import { printedGroupQuiz } from '@/utils/paperPrintedVersions';
 
-// Editor shows A. 2, B. 4, C. 6, D. All of the above; the key is 6.
 const mc: QuizQuestion = {
   id: 'q-mc',
   timeLimit: 0,

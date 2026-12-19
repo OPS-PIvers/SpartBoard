@@ -39,9 +39,7 @@ describe('summarizeModelSpend', () => {
       calls: 3,
       errors: 1,
     });
-    // $2/M input + $10/M output
     expect(s.models[0].cost).toBeCloseTo(3);
-    // $0.10/M input + $0.40/M output
     expect(s.models[1]).toMatchObject({ provider: 'gemini', fallbacks: 1 });
     expect(s.models[1].cost).toBeCloseTo(0.5);
     expect(s.costByProvider.claude).toBeCloseTo(3);

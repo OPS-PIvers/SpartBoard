@@ -14,7 +14,6 @@ import { SURFACES as STUDENT_GUIDED_LEARNING } from './studentGuidedLearning';
 
 export * from './types';
 
-/** Each area's surfaces; tests/tourAnchorRoutes.test.ts fails on an id two areas share. */
 export const TOUR_SURFACE_AREAS = {
   board: BOARD,
   admin: ADMIN,

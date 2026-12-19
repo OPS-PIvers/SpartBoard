@@ -1,5 +1,3 @@
-// Team shell views on the mockup's fixtures at /teams-shell-dev (auth-bypass builds only), for side-by-side screenshots.
-
 import React, { useMemo, useState } from 'react';
 import { Target } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -176,6 +174,7 @@ function readParams() {
     lead: params.get('role') !== 'member',
     live: params.get('live') === '1',
     capture: params.get('capture') === '1',
+    menu: params.get('menu') === '1',
     type: (params.get('type') ?? 'plc') as PlcGroupType,
   };
 }
@@ -298,6 +297,7 @@ export const TeamsShellDevHarness: React.FC = () => {
           }
           onPage={(id) => setScreen(id === 'targets' ? 'targets' : 'plc')}
           onClose={() => undefined}
+          showMobileMenu={initial.menu}
           panelId="dataOverview"
           banner={
             initial.live ? (

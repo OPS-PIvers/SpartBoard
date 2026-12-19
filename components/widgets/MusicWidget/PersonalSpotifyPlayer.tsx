@@ -1,11 +1,3 @@
-/**
- * Dispatch for personal-Spotify mode on the Music widget front face.
- *  - Loading auth state → loading placeholder
- *  - Not connected → Connect CTA (flip-to-connect hint)
- *  - Connected → <PersonalSpotifyBrowser /> (the 3-tab browse UI)
- * Player rendering (SDK + iframe) now lives inside PersonalSpotifyNowPlayingTab.
- */
-
 import React from 'react';
 import { Music2 } from 'lucide-react';
 import { WidgetData } from '@/types';

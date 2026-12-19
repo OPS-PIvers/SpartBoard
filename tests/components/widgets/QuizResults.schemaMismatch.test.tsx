@@ -2,8 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse } from '@/types';
 
-// Hook stubs mirror QuizResults.regenerate.test.tsx — we only need the
-// surface area QuizResults reaches during render + Export click.
 const addToast = vi.fn();
 const updateWidget = vi.fn();
 const addWidget = vi.fn();
@@ -22,11 +20,9 @@ vi.mock('@/context/useAuth', () => ({
     canAccessFeature: () => false,
     refreshGoogleToken: () => Promise.resolve(null),
     googleAccessToken: 'token-1',
-    // Path B: export handlers acquire the Sheets scope on demand.
     ensureGoogleScope: vi.fn().mockResolvedValue('token-1'),
     user: { uid: 'user-1' },
     orgId: null,
-    // Non-external user so the Export-to-Sheets affordance under test renders.
     isExternalUser: false,
   }),
 }));
@@ -117,11 +113,6 @@ function makePlcConfig(): QuizConfig {
   } as unknown as QuizConfig;
 }
 
-// Header arrays the production code would generate. The "existing" array
-// represents what's currently in the shared sheet (built when the lead's
-// quiz had only Q1). The "expected" array is what the member's *current*
-// quiz produces (Q1 text changed + Q2 added) — the divergence that
-// triggers the mismatch in copy-mode PLC quizzes.
 const EXISTING_HEADERS = [
   'Timestamp',
   'Teacher',
@@ -179,11 +170,6 @@ describe('QuizResults — PLC schema mismatch recovery', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /export to sheets/i }));
 
-    // The banner has to call out *what* differs so the teacher / admin can
-    // tell at a glance whether the gap is a column-count drift or a single
-    // edited question. A length difference shows up as the "N vs M columns"
-    // copy. The two arrays differ in length (12 vs 13) so the banner must
-    // mention both counts.
     await waitFor(() => {
       expect(
         screen.getByText(/12 column.*your quiz produces 13/i)
@@ -230,12 +216,6 @@ describe('QuizResults — PLC schema mismatch recovery', () => {
       )
       .mockResolvedValueOnce(RECOVERY_SHEET_URL);
 
-    // Crucial: the recovery export must NOT persist via onExportUrlSaved.
-    // That callback writes to the assignment doc's PLC export URL; the
-    // recovery sheet is a personal Drive doc for manual merge and should
-    // not become the assignment's canonical export. Without this guard
-    // the next session rehydrates with the wrong URL and re-fires the
-    // recovery loop.
     const onExportUrlSaved = vi.fn().mockResolvedValue(undefined);
 
     render(
@@ -272,22 +252,16 @@ describe('QuizResults — PLC schema mismatch recovery', () => {
     expect(recoveryCallOpts.plcMode).toBe(false);
     expect(recoveryCallOpts.plcSheetUrl).toBeUndefined();
 
-    // Banner must surface the resulting URL so the user can open and copy.
     await waitFor(() => {
       const link = screen.getByRole('link', { name: /open my sheet/i });
       expect(link).toHaveAttribute('href', RECOVERY_SHEET_URL);
     });
 
-    // The red error banner must NOT still be visible alongside the success
-    // link — the original implementation left both on screen, which made
-    // it unclear whether the recovery worked. After recovery we render a
-    // success-styled banner instead.
     expect(
       screen.queryByRole('button', { name: /export to my own sheet/i })
     ).not.toBeInTheDocument();
     expect(screen.getByText(/exported to your own sheet/i)).toBeInTheDocument();
 
-    // Assignment doc's PLC export URL stays untouched.
     expect(onExportUrlSaved).not.toHaveBeenCalled();
   });
 });

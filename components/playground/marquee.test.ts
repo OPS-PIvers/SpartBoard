@@ -18,7 +18,6 @@ const p = (
   ...r,
 });
 
-// A card at the top with two rows inside it, and a loose button below.
 const pieces: SketchPiece[] = [
   p('card', null, { x: 0, y: 0, w: 200, h: 100 }, 0),
   p('row1', 'card', { x: 10, y: 10, w: 180, h: 30 }, 0),
@@ -26,7 +25,6 @@ const pieces: SketchPiece[] = [
   p('button', null, { x: 0, y: 140, w: 80, h: 30 }, 1),
   p('other', null, { x: 0, y: 0, w: 500, h: 500 }, 0, 'g'),
 ];
-// Absolute rects: children here are already in Frame coordinates.
 const rects = new Map(pieces.map((x) => [x.id, x as Rect]));
 const rectOf = (id: string) => rects.get(id) ?? null;
 const pick = (box: Rect) => marqueePick(pieces, 'f', box, rectOf);

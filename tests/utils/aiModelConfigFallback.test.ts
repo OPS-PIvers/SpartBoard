@@ -31,9 +31,6 @@ describe('aiModelConfigFallback', () => {
   });
 
   it('re-arms after resetAiModelConfigFallbackLatch is called', () => {
-    // Guards the DashboardProvider unmount-cleanup contract: a re-mounted
-    // provider (e.g. account switch without page reload) must surface the
-    // toast again on the next stale-config attempt.
     const handler = vi.fn();
     setAiModelConfigFallbackHandler(handler);
 

@@ -31,7 +31,6 @@ const sourceLabel = (copy: PieceCopy): string =>
 const sameEntry = (a: CopyPickerValue, e: CopyEntry): boolean =>
   a.copy.source === e.source && a.copy.key === e.key && a.text === e.text;
 
-/** D23 word search for a text Piece: app strings and the Say list, or typed new copy. */
 export const CopyPicker: React.FC<CopyPickerProps> = ({
   text,
   copy,

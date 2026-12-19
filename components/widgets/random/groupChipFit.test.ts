@@ -28,7 +28,6 @@ describe('groupChipFontPx', () => {
     const names = ['Johnny Bravo', 'Spongebob Squarepants', 'Al'];
     const font = groupChipFontPx({ ...base, names });
     const longest = Math.max(...names.map((n) => twoLineWidth(n, measure)));
-    // Chip chrome is 3.8em with the spacer; the name plus chrome must fit the card body.
     expect(font * (longest + 3.8)).toBeLessThanOrEqual(200);
   });
 
@@ -155,7 +154,6 @@ describe('pickShuffleLayout', () => {
     });
 
   it('gives a wide widget of 24 names much bigger text than before', () => {
-    // The old fit gave these names about 10px at this size.
     expect(at(1690, 360).fontPx).toBeGreaterThan(18);
   });
 

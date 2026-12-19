@@ -43,7 +43,6 @@ describe('parseManifest', () => {
         <resource identifier="g0"><file href="page1.svg"/><file href="page0.svg"/></resource>
       </resources>
     </manifest>`;
-    // page2 + page10 exist on disk but are not referenced anywhere.
     const plan = parseManifest(xml, [
       'page0.svg',
       'page1.svg',
@@ -67,8 +66,6 @@ describe('parseManifest', () => {
       'page0.svg',
       'page1.svg',
     ]);
-    // On a parse failure parseManifest yields nothing usable; resolvePageOrder
-    // (the caller) is what falls back to a numeric filename sort.
     expect(plan.order).toEqual([]);
     expect(plan.sections).toEqual([]);
   });
@@ -82,7 +79,6 @@ describe('parseManifest', () => {
         <resource identifier="g0"><file href="page0.svg"/><file href="page9.svg"/></resource>
       </resources>
     </manifest>`;
-    // page9 is referenced but absent -> dropped; section count reflects reality.
     const plan = parseManifest(xml, ['page0.svg']);
     expect(plan.order).toEqual(['page0.svg']);
     expect(plan.sections).toEqual([

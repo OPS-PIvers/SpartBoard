@@ -1,18 +1,5 @@
-// Cloud Function unit tests for `handleJoinPlcQuizSyncGroup` (Phase 2).
-// Mirrors `plcAssignmentSyncJoin.test.ts` and pins the security-critical
-// Admin-SDK membership check — the rule that prevents a non-PLC-member
-// from sneaking into a synced group's `participants` map by knowing the
-// PLC quiz id alone.
-//
-// We exercise `handleJoinPlcQuizSyncGroup` with a stub Firestore rather
-// than mocking the `onCall` wrapper. The wrapper's auth / argument
-// validation is trivial; the transaction body is where the invariants
-// live.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Mock firebase-admin so the module-level `admin.initializeApp()` no-ops
-// and we have a stable `HttpsError` constructor to assert against.
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
@@ -32,10 +19,6 @@ vi.mock('firebase-functions/v2/https', () => ({
 
 import { handleJoinPlcQuizSyncGroup } from './plcQuizSyncJoin';
 
-// ---------------------------------------------------------------------------
-// Stub Firestore — minimal surface for the transaction handler.
-// ---------------------------------------------------------------------------
-
 interface DocSnap {
   exists: boolean;
   data: () => Record<string, unknown> | undefined;
@@ -45,12 +28,10 @@ interface DocSnap {
 const at = (ms: number) => ({ toMillis: () => ms });
 
 interface StubState {
-  /** Server createTime millis per doc; the root defaults to 100, the header and group to 200. */
   createTimes?: { plc?: number; header?: number; group?: number };
   plc: Record<string, unknown> | null;
   plcQuiz: Record<string, unknown> | null;
   group: Record<string, unknown> | null;
-  /** Captured tx.update() calls — `[ref, patch]` per call. */
   updates: Array<{ path: string; patch: Record<string, unknown> }>;
   markers?: Record<string, Record<string, unknown>>;
   deletes?: string[];
@@ -119,10 +100,6 @@ function makeDb(state: StubState) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 const PLC_ID = 'plc-rules-test';
 const PLC_QUIZ_ID = 'pq-1';
 const SYNC_GROUP_ID = 'sync-group-1';
@@ -148,10 +125,6 @@ describe('handleJoinPlcQuizSyncGroup - membership gate', () => {
     await expect(
       handleJoinPlcQuizSyncGroup(db, NON_MEMBER_UID, PLC_ID, PLC_QUIZ_ID)
     ).rejects.toMatchObject({ code: 'permission-denied' });
-    // Critical invariant: a rejected caller must NOT have caused any
-    // participant writes. If this ever flips the security model has
-    // collapsed — anyone knowing a PLC quiz id could join the sync group
-    // and start publishing edits.
     expect(state.updates).toHaveLength(0);
   });
 
@@ -166,7 +139,7 @@ describe('handleJoinPlcQuizSyncGroup - membership gate', () => {
   });
 
   it('rejects when memberUids is missing or non-array (treated as empty)', async () => {
-    state.plc = {}; // no memberUids field
+    state.plc = {};
     const db = makeDb(state) as unknown as Parameters<
       typeof handleJoinPlcQuizSyncGroup
     >[0];
@@ -188,7 +161,7 @@ describe('handleJoinPlcQuizSyncGroup - data shape gates', () => {
   });
 
   it('rejects when syncGroupId is missing (failed-precondition)', async () => {
-    state.plcQuiz = {}; // exists but no syncGroupId
+    state.plcQuiz = {};
     const db = makeDb(state) as unknown as Parameters<
       typeof handleJoinPlcQuizSyncGroup
     >[0];
@@ -261,10 +234,6 @@ describe('handleJoinPlcQuizSyncGroup - join semantics', () => {
     const patch = state.updates[0].patch as {
       participants: Record<string, { joinedAt: number }>;
     };
-    // Both the prior member and the joining member must be present.
-    // Without the spread copy of `groupData.participants`, a
-    // re-implementation that overwrites the map would silently kick
-    // earlier joiners out of the sync group on every new join.
     expect(Object.keys(patch.participants).sort()).toEqual([
       MEMBER_UID,
       'member-b',
@@ -291,9 +260,6 @@ describe('handleJoinPlcQuizSyncGroup - join semantics', () => {
       version: 5,
       alreadyJoined: true,
     });
-    // No update — re-joining must NOT bump version or rewrite the
-    // participants map. A version bump from a no-op join would race
-    // against the owning client's strictly-monotonic update rule.
     expect(state.updates).toHaveLength(0);
   });
 
@@ -301,7 +267,7 @@ describe('handleJoinPlcQuizSyncGroup - join semantics', () => {
     state.group = {
       plcId: PLC_ID,
       participants: { 'member-b': { joinedAt: 1000 } },
-    }; // no version field
+    };
     const db = makeDb(state) as unknown as Parameters<
       typeof handleJoinPlcQuizSyncGroup
     >[0];
@@ -603,7 +569,6 @@ describe('handleJoinPlcQuizSyncGroup - header detach markers (AB-61)', () => {
   const HDR_MARKER = `hdr:${PLC_ID}:quizzes:${PLC_QUIZ_ID}`;
 
   beforeEach(() => {
-    // Sharer stopped syncing a group made outside this PLC; a teammate remains.
     state.plcQuiz = { syncGroupId: SYNC_GROUP_ID, sharedBy: 'member-b' };
     state.group = { version: 3, participants: { outsider: { joinedAt: 1 } } };
   });
@@ -631,11 +596,9 @@ describe('handleJoinPlcQuizSyncGroup - header detach markers (AB-61)', () => {
   });
 
   it('refuses a forged header pointing at a teammate group', async () => {
-    // Attacker's own header (sharedBy is pinned to the creator) at the victim's group.
     state.plcQuiz = { syncGroupId: SYNC_GROUP_ID, sharedBy: MEMBER_UID };
     state.group = { version: 3, participants: {} };
     state.markers = {
-      // The victim's real marker, left through their own header.
       [`hdr:${PLC_ID}:quizzes:victim-header`]: {
         plcId: PLC_ID,
         plcContentId: 'victim-header',

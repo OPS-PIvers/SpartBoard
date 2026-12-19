@@ -22,14 +22,12 @@ export default defineSettings<HotspotImageConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: image-library-and-pin-placement
         {
           key: 'baseImageUrl',
           type: 'custom',
           label: 'baseImage',
           render: renderBaseImage,
         },
-        // schema-gap: interactive-hotspot-editor
         {
           key: 'hotspots',
           type: 'custom',

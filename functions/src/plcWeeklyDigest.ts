@@ -1,42 +1,3 @@
-/**
- * Opt-in weekly PLC activity digest (Wave 4 — PRD §5 / §8 / §2.3, Decision 2.3).
- *
- * A scheduled (weekly) `onSchedule` function that, for every PLC that has
- * opted in (`digestOptIn === true` on the root doc, default OFF), reads the
- * PLC's `activity` log for the past 7 days, composes ONE shared digest summary,
- * and queues a SINGLE `/mail` doc per PLC addressed to ALL current member
- * emails. There is deliberately NO per-member fan-out (§8): one summary, one
- * mail doc, one `to: [...]` recipient list. The `firestore-send-email`
- * extension delivers the single message to every address.
- *
- * Two independent OFF-by-default gates must BOTH be satisfied for a PLC to
- * receive a digest:
- *
- *   1. A global kill switch at `/global_permissions/plc-digest.enabled`,
- *      loaded EXACTLY like `loadInviteEmailConfig` in `plcInviteEmails.ts`
- *      (missing doc / missing field ⇒ `false`). This is a SEPARATE flag from
- *      the invite-email switch (`invite-emails.enabled`) so an operator can
- *      enable transactional invites without also broadcasting digests.
- *
- *   2. A per-PLC `digestOptIn` flag on the PLC root doc (default `false`). Any
- *      PLC member may toggle it via the `isUpdatingPlcDigestOptIn()` rules
- *      branch (mirroring `isUpdatingPlcFeatures`).
- *
- * Security: `/mail/*` writes are denied to clients in `firestore.rules`; the
- * Admin SDK inside this function is the only path that can create these docs,
- * which is why the `firestore-send-email` extension is safe to point at a
- * user-readable collection.
- *
- * Template helpers (`escapeHtml`, `buildPlcDigestEmail`, `MailDoc`) mirror
- * `buildPlcInvitationEmail` rather than importing it, so the two pipelines stay
- * independent — each can evolve its own template without breaking the other.
- * They are exported for unit-test coverage.
- *
- * Cost posture (§5/§8): a BOUNDED collection scan with batched per-PLC reads.
- * memory / maxInstances / timeZone are pinned so the weekly job can never fan
- * out or monopolise the scheduler slot.
- */
-
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -46,32 +7,17 @@ import {
   resolveStaffEmailsForUids,
 } from './mailRecipients';
 
-// ───────────────────────── tunables (per-run caps) ─────────────────────────
-
-/** Digest window — the trailing 7 days of activity. */
 export const DIGEST_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * Overall safety ceiling on PLCs visited per run — a runaway guard, NOT an
- * expected limit. The sweep PAGINATES (PLC_PAGE_SIZE pages, startAfter cursor),
- * so every PLC up to this ceiling is covered every run; set far above any
- * realistic single-district tenant.
- */
 export const MAX_PLCS_PER_RUN = 5000;
 
-/** Page size for the paginated PLC sweep (startAfter cursor on document id). */
 export const PLC_PAGE_SIZE = 300;
 
-/** Max activity events scanned per PLC per run (bounded read). */
 export const MAX_ACTIVITY_PER_PLC = 500;
 
-/** Max event lines rendered in a single digest body (the long tail is summarised by count). */
 export const MAX_DIGEST_LINES = 25;
 
-/** Max update docs scanned per team per run. */
 export const MAX_UPDATES_PER_PLC = 50;
-
-// ───────────────────────── types (local — no shared tsconfig) ──────────────
 
 export interface DigestEmailConfig {
   enabled: boolean;
@@ -80,9 +26,7 @@ export interface DigestEmailConfig {
 }
 
 export interface MailDoc {
-  /** Visible To — the sender (when a `from` is configured), never recipients. */
   to?: string[];
-  /** Recipients go here so no teacher sees the others' addresses. */
   bcc?: string[];
   from?: string;
   replyTo?: string;
@@ -93,7 +37,6 @@ export interface MailDoc {
   };
 }
 
-/** A single PLC activity event, as written by `writePlcActivityEvent`. */
 export interface DigestActivityEvent {
   type: string;
   actorName: string;
@@ -101,16 +44,12 @@ export interface DigestActivityEvent {
   createdAt: number;
 }
 
-/** A team update marked "Include in weekly email". */
 export interface DigestUpdate {
   title: string;
   authorName: string;
   createdAt: number;
-  /** The lead asked members to acknowledge it in the app. */
   requiresAck?: boolean;
 }
-
-// ───────────────────────── pure helpers (exported for tests) ───────────────
 
 export function escapeHtml(raw: string): string {
   return raw
@@ -121,12 +60,6 @@ export function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Tolerant millis extraction (mirrors `gcPlcOrphans.toMillis`). Accepts a
- * Firestore `Timestamp` (has `.toMillis()`), a raw number (legacy rollout
- * value), or anything else (treated as 0). Returns 0 for null/undefined/
- * malformed so a missing timestamp never throws inside the digest reader.
- */
 export function toMillis(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (
@@ -140,15 +73,10 @@ export function toMillis(value: unknown): number {
   return 0;
 }
 
-/** A PLC has opted in only when `digestOptIn` is the literal boolean `true`. */
 export function isDigestOptIn(plc: { digestOptIn?: unknown }): boolean {
   return plc.digestOptIn === true;
 }
 
-/**
- * An activity event is in-window when its `createdAt` falls within the trailing
- * `windowMs` ending at `now`. Future-dated and pre-window events are excluded.
- */
 export function isWithinDigestWindow(
   createdAt: unknown,
   now: number,
@@ -159,7 +87,6 @@ export function isWithinDigestWindow(
   return ms > now - windowMs && ms <= now;
 }
 
-/** Human-readable label for an activity event type (falls back to the raw type). */
 const EVENT_LABELS: Record<string, string> = {
   member_joined: 'joined the PLC',
   member_left: 'left the PLC',
@@ -181,12 +108,6 @@ export function describeDigestEvent(event: DigestActivityEvent): string {
   return target ? `${actor} ${verb}: ${target}` : `${actor} ${verb}`;
 }
 
-/**
- * Compose the shared digest email body from the in-window events. Newest-first.
- * The long tail beyond `MAX_DIGEST_LINES` is summarised by count so a busy PLC
- * doesn't get a wall of text. Callers only invoke this when `events` is
- * non-empty (an empty week queues no mail at all).
- */
 export function buildPlcDigestEmail(opts: {
   plcName: string;
   events: DigestActivityEvent[];
@@ -288,17 +209,8 @@ export function buildPlcDigestEmail(opts: {
   return { subject, text, html };
 }
 
-// ───────────────────────── Firestore helpers ───────────────────────────────
-
 type Firestore = admin.firestore.Firestore;
 
-/**
- * Reads the digest kill switch from `/global_permissions/plc-digest`. Missing
- * doc / missing `enabled` field defaults to `false` so the digest never sends
- * accidentally — an operator has to opt-in explicitly. Loaded EXACTLY like
- * `loadInviteEmailConfig` in `plcInviteEmails.ts`, against a SEPARATE doc id so
- * the two switches are independent.
- */
 export async function loadDigestConfig(
   db: Firestore
 ): Promise<DigestEmailConfig> {
@@ -315,10 +227,8 @@ export async function loadDigestConfig(
   };
 }
 
-/** Most member uids looked up per PLC; Auth is read in batches of 100. */
 export const MAX_RECIPIENT_UIDS = 500;
 
-/** Active member uids for a PLC root doc; addresses are then read from Firebase Auth, never from this doc. */
 export function collectRecipientUids(plc: {
   memberEmails?: unknown;
   members?: unknown;
@@ -338,7 +248,6 @@ export function collectRecipientUids(plc: {
       }
     }
   }
-  // memberUids is the active-only index; legacy PLCs without it fall back to the map keys.
   const candidates = Array.isArray(plc.memberUids)
     ? (plc.memberUids as unknown[])
     : [
@@ -355,12 +264,6 @@ export function collectRecipientUids(plc: {
   return [...out].sort().slice(0, MAX_RECIPIENT_UIDS);
 }
 
-/**
- * Read up to `MAX_ACTIVITY_PER_PLC` recent activity events for a PLC and return
- * the in-window subset, mapped to the digest event shape. Bounded read — the
- * activity feed is append-only and GC-trimmed to ~90 days, so a single bounded
- * page comfortably covers a 7-day window.
- */
 async function readWindowedActivity(
   plcRef: admin.firestore.DocumentReference,
   now: number
@@ -386,7 +289,6 @@ async function readWindowedActivity(
   return events;
 }
 
-/** In-window updates the lead marked for the weekly email. */
 async function readWindowedUpdates(
   plcRef: admin.firestore.DocumentReference,
   now: number
@@ -426,11 +328,6 @@ interface DigestRunCounts {
   skippedNoRecipients: number;
 }
 
-/**
- * Core sweep, extracted from the scheduler wrapper so it can be exercised
- * directly in tests against a stub / emulator Firestore without invoking
- * `onSchedule`. Bounded PLC scan; one mail doc per opted-in PLC with activity.
- */
 export async function runPlcWeeklyDigest(
   db: Firestore,
   now: number = Date.now(),
@@ -444,7 +341,6 @@ export async function runPlcWeeklyDigest(
     skippedNoRecipients: 0,
   };
 
-  // Global kill switch — default OFF. When disabled, no mail is queued at all.
   const config = await loadDigestConfig(db);
   if (!config.enabled) {
     logger.info('plcWeeklyDigest: kill switch off — skipping run');
@@ -453,10 +349,6 @@ export async function runPlcWeeklyDigest(
 
   const recipientsFor = resolveRecipients ?? staffRecipientResolver(db);
 
-  // Paginated sweep (startAfter cursor on document id) so EVERY PLC is covered,
-  // not just the first page — bounded by MAX_PLCS_PER_RUN (runaway guard) and
-  // the function timeout. Fixes the prior single `limit()` page, which silently
-  // skipped any PLC past the cap every run.
   let lastDoc: admin.firestore.QueryDocumentSnapshot | undefined;
   while (counts.plcsConsidered < MAX_PLCS_PER_RUN) {
     let pageQuery = db
@@ -498,11 +390,6 @@ export async function runPlcWeeklyDigest(
       const plcName = typeof plc.name === 'string' ? plc.name : 'your PLC';
       const body = buildPlcDigestEmail({ plcName, events, updates });
 
-      // ONE mail doc per PLC (NO per-member fan-out, §8). Recipients go in BCC
-      // so no teacher sees another's address; the visible To is the sender when
-      // a `from` is configured, else bcc-only (the firestore-send-email
-      // extension supplies the default from). Deterministic doc id keyed by
-      // PLC + run-week so a retried run overwrites rather than duplicates.
       const weekStamp = Math.floor(now / DIGEST_WINDOW_MS);
       const mailId = `plc-digest_${plcDoc.id}_${weekStamp}`;
       const mailDoc: MailDoc = { bcc: recipients, message: body };
@@ -522,7 +409,6 @@ export async function runPlcWeeklyDigest(
           updates: updates.length,
         });
       } catch (err) {
-        // Log and continue — a thrown handler would retry the whole weekly run.
         logger.error('plcWeeklyDigest: failed to queue digest mail', {
           plcId: plcDoc.id,
           error: err instanceof Error ? err.message : String(err),
@@ -546,11 +432,8 @@ export async function runPlcWeeklyDigest(
 
 export const plcWeeklyDigest = onSchedule(
   {
-    // Weekly, Monday 06:00 America/Chicago — start-of-week recap, off-peak.
     schedule: 'every monday 06:00',
     timeZone: 'America/Chicago',
-    // Cost posture (§5/§8): a bounded scan with batched reads + one mail doc
-    // per PLC. Pin memory + cap concurrency so the weekly job can never fan out.
     memory: '256MiB',
     maxInstances: 1,
     timeoutSeconds: 540,

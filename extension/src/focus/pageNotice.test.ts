@@ -61,12 +61,10 @@ describe('showPageNotice', () => {
       1
     );
     const root = roots.at(-1);
-    // A notice on the same page leaves the cover in place.
     show('notice');
     expect(coverHost()).not.toBeNull();
     expect(root?.textContent).toContain(COVER_TEXT);
     const button = root?.querySelector('button');
-    // Focus that slips out (a click on the background, a blur) comes straight back.
     button?.blur();
     await Promise.resolve();
     expect(root?.activeElement).toBe(button);
@@ -102,7 +100,6 @@ describe('showPageNotice', () => {
     const trap = document.createElement('input');
     document.body.append(trap);
     const pulls = vi.spyOn(trap, 'focus');
-    // The page's modal pulls focus back whenever it lands on the cover.
     const pull = (e: FocusEvent) => {
       if ((e.target as Element).id === 'spartboard-focus-cover') trap.focus();
     };

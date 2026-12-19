@@ -1,4 +1,3 @@
-// Shared and synced-collection board mirroring for Claude's board writes (AI_BOARDS D23).
 import type * as admin from '../firebaseAdmin';
 import { ToolError, type ToolContext } from './activity';
 import { boardWidgets } from './boardStore';
@@ -20,7 +19,6 @@ export { PII_WIDGET_FIELDS, piiKeys } from '../widgetPii';
 const isLegacyHiddenWordKey = (key: unknown): boolean =>
   typeof key === 'string' && key.includes('#') && !key.includes(':');
 
-/** Same scrub as scrubWidgetsPII in utils/dashboardPII.ts. */
 export function scrubWidgetsPII(widgets: Doc[]): Doc[] {
   return widgets.map((widget) => {
     const config: Doc = isObject(widget.config) ? { ...widget.config } : {};
@@ -35,7 +33,6 @@ export function scrubWidgetsPII(widgets: Doc[]): Doc[] {
   });
 }
 
-/** What a Synced share holds: scrubbed, and without this teacher's own use stamps. */
 export function sharedWidgets(widgets: Doc[]): Doc[] {
   return scrubWidgetsPII(widgets.filter((w) => w.transient !== true)).map(
     (widget) => {
@@ -46,7 +43,6 @@ export function sharedWidgets(widgets: Doc[]): Doc[] {
   );
 }
 
-/** Co-edited board fields besides widgets that the share carries and the owner's board must match. */
 export const SHARED_BOARD_FIELDS = [
   'settings',
   'globalStyle',
@@ -55,14 +51,12 @@ export const SHARED_BOARD_FIELDS = [
 
 const LIVE_MODES = new Set(['synced', 'view-only']);
 
-/** The share a board mirrors, when this teacher is its live host. */
 export interface LiveShare {
   ref: admin.firestore.DocumentReference;
   snap: Snapshot;
   data: Doc;
 }
 
-/** A linked collection entry to rename alongside the board. */
 export interface LinkedEntry {
   ref: admin.firestore.DocumentReference;
   snap: Snapshot;
@@ -77,7 +71,6 @@ export interface ShareState {
 const NOT_OWNER =
   'Another teacher owns this board and shares it with this teacher, so Claude cannot change it. Make changes in SpartBoard.';
 
-/** True when a guest's ended copy could still come back to life from its share. */
 async function shareStillLive(
   ctx: ToolContext,
   board: Doc,
@@ -89,7 +82,6 @@ async function shareStillLive(
   if (!snap.exists) return false;
   const host = str(board.linkedShareHostUid);
   if (host) return str(snap.get('originalAuthor')) === host;
-  // A host-less copy, as the client rules: a share made after the board was re-created at its id.
   const shareCreatedMs = snap.createTime?.toMillis();
   if (shareCreatedMs === undefined || boardCreatedMs === undefined) return true;
   return shareCreatedMs <= boardCreatedMs;
@@ -103,7 +95,6 @@ async function readLiveShare(
   const snap = await ref.get();
   const data = snap.data();
   if (!snap.exists || !isObject(data)) return null;
-  // A share someone else re-created, or a frozen copy or substitute link, is not this board's live share.
   if (str(data.originalAuthor) !== ctx.uid) return null;
   const mode = str(data.intendedMode);
   if (mode && !LIVE_MODES.has(mode)) return null;
@@ -112,7 +103,6 @@ async function readLiveShare(
 
 const MAX_COLLECTION_DEPTH = 20;
 
-/** The live linked collection the board sits in, walking up its parent collections. */
 async function linkedCollectionIdOf(
   ctx: ToolContext,
   collectionId: string
@@ -131,7 +121,6 @@ async function linkedCollectionIdOf(
   return null;
 }
 
-/** Same rule as canEditLinkedCollection in utils/linkedCollectionSync.ts. */
 const canEditLink = (link: Doc, uid: string): boolean => {
   if (link.ended === true) return false;
   if (str(link.hostUid) === uid) return true;
@@ -161,7 +150,6 @@ async function readLinkedEntry(
   return { ref, snap, boards };
 }
 
-/** Refuses boards another teacher owns; for a live board, finds its share and synced-collection entry. */
 export async function shareStateOf(
   ctx: ToolContext,
   board: Doc,
@@ -171,7 +159,6 @@ export async function shareStateOf(
   if (!shareId) return { share: null, link: null };
   const role = str(board.linkedShareRole);
   if (role !== 'owner') {
-    // A View-Only copy is removed when its share ends; a guest's ended copy is theirs once the share is gone.
     if (
       role === 'viewer' ||
       board.linkedShareEnded !== true ||
@@ -191,7 +178,6 @@ export async function shareStateOf(
   return { share, link };
 }
 
-/** The board as co-teachers see it (the share wins, as when SpartBoard opens it), keeping this teacher's stamps and Drive-only fields. */
 export function withShareContent(board: Doc, share: LiveShare | null): Doc {
   if (!share || !Array.isArray(share.data.widgets)) return board;
   const own = new Map(boardWidgets(board).map((w) => [str(w.id), w]));
@@ -224,7 +210,6 @@ export function withShareContent(board: Doc, share: LiveShare | null): Doc {
   };
 }
 
-/** For reading: the board with its live share's content when this teacher hosts it. */
 export async function liveBoardView<T extends Doc>(
   ctx: ToolContext,
   board: T
@@ -240,7 +225,6 @@ export async function liveBoardView<T extends Doc>(
   return withShareContent(board, await readLiveShare(ctx, shareId)) as T;
 }
 
-/** Adds the share and link writes to the board's batch, each conditional on what was read. */
 export function mirrorToShare(
   ctx: ToolContext,
   batch: WriteBatch,

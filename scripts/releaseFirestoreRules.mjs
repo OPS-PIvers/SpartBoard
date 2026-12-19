@@ -54,7 +54,6 @@ function formatIssue(issue) {
   return `[${issue.severity}] ${at.line ?? '?'}:${at.column ?? '?'} - ${issue.description}`;
 }
 
-// Application default credentials: a service-account key in prod, a Workload Identity Federation config in dev.
 async function accessToken() {
   const { access_token: token } = await applicationDefault().getAccessToken();
   return token;
@@ -89,9 +88,6 @@ export async function call(
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (error) {
-      // ECONNRESET, socket hang up, DNS — a connection that never reaches a
-      // status code. The bash wrapper retried these while the CLI owned this
-      // call, and this step runs once, outside its retry loop.
       if (attempt >= maxAttempts) {
         throw new Error(`${method} ${path} -> ${error.message}`, {
           cause: error,
@@ -109,7 +105,6 @@ export async function call(
       await retry(String(response.status));
       continue;
     }
-    // The body carries the reason the deploy used to swallow. Print it.
     throw new Error(`${method} ${path} -> ${response.status} ${text}`);
   }
 }
@@ -177,8 +172,6 @@ async function diagnoseRefusal(token, projectId, live, attempted) {
   });
   if (!live?.rulesetName || live.rulesetName === attempted) return;
 
-  // Read-back proves nothing here, since the release already holds this
-  // ruleset. What the probe reads is the status: accepted rather than refused.
   try {
     await call(token, 'PATCH', path, releaseBody(live.rulesetName));
     console.warn(
@@ -207,8 +200,6 @@ async function diagnoseRefusal(token, projectId, live, attempted) {
     );
     return;
   }
-  // Same rules, new ruleset: releasing it changes nothing a teacher can see.
-  // This one is a real state change, so read it back rather than trusting 200.
   try {
     await call(token, 'PATCH', path, releaseBody(copy.name));
   } catch (error) {
@@ -258,7 +249,6 @@ async function main() {
     process.argv[3] ??
     fileURLToPath(new URL('../firestore.rules', import.meta.url));
 
-  // Idempotent: the deploy workflow has usually stripped the file already.
   const source = readFileSync(rulesPath, 'utf8');
   let content;
   if (process.env.RULES_MINIFY === '0') {
@@ -307,7 +297,6 @@ async function main() {
   }
   console.log(`uploaded ruleset ${ruleset.name}`);
 
-  // Diagnostic only, so a project without this release yet must not stop us.
   let current = {};
   try {
     current = await call(
@@ -330,9 +319,6 @@ async function main() {
       rejected.push(`${attempt.label}\n  ${error.message}`);
       continue;
     }
-    // Some shapes omit fields the API may ignore rather than refuse, so read
-    // the release back: a 200 that changed nothing is the silent failure
-    // this script exists to end.
     const applied = await call(
       token,
       'GET',
@@ -348,7 +334,6 @@ async function main() {
     rejected.push(`${attempt.label}\n  ${note}`);
   }
   if (!release) {
-    // Nothing here may throw: the rejections below are the point of the run.
     try {
       console.warn(
         `the project holds ${await countRulesets(token, projectId)} ruleset(s)`

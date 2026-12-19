@@ -4,7 +4,6 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 
 const noopSubscribe = () => () => undefined;
 
-/** False at phone width or with no board open, where a tour has nothing to point at. */
 export function useCanRunLiveTour(): boolean {
   const isMobile = useIsMobile();
   const store = useContext(DashboardCanvasStoreContext);

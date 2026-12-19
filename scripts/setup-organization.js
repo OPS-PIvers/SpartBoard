@@ -32,9 +32,6 @@ import { dirname, join } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Mirror of types/organization.ts CapabilityId + the system role templates.
-// Kept in JS so the script has no runtime dependency on TS — if a capability
-// is added there, add it here too and the migration will seed the new cap.
 const ALL_CAPS = [
   'viewBoards',
   'editBoards',
@@ -193,7 +190,6 @@ function loadSeed(customPath) {
   }
 }
 
-// Collects writes so --dry-run can print them without committing.
 class Writer {
   constructor(db, { dryRun }) {
     this.db = db;
@@ -214,7 +210,6 @@ class Writer {
       return;
     }
     console.log(`\n✏️  Writing ${this.queued.length} documents…`);
-    // Batch in chunks of 400 to stay under the 500-op batch limit.
     for (let i = 0; i < this.queued.length; i += 400) {
       const batch = this.db.batch();
       for (const { path, data } of this.queued.slice(i, i + 400)) {
@@ -254,7 +249,6 @@ async function run() {
   const db = getFirestore();
   const writer = new Writer(db, { dryRun: args.dryRun });
 
-  // 1. Org doc
   const nowIso = new Date().toISOString();
   const buildings = seed.buildings ?? [];
   writer.set(`organizations/${orgId}`, {
@@ -268,17 +262,12 @@ async function run() {
     primaryAdminEmail: seed.org.primaryAdminEmail?.toLowerCase() ?? '',
     status: seed.org.status ?? 'active',
     seedColor: seed.org.seedColor ?? 'bg-indigo-600',
-    // Only include supportUrl when provided — OrgRecord types it as optional
-    // string (not string|null) and Firestore omits undefined fields.
     ...(seed.org.supportUrl ? { supportUrl: seed.org.supportUrl } : {}),
     createdAt: nowIso,
-    // Counters required by OrgRecord. A Phase-4 Cloud Function will keep
-    // `users` in sync; seed `buildings` from the migration input.
     users: 0,
     buildings: buildings.length,
   });
 
-  // 2. Buildings
   for (const b of buildings) {
     if (!b.id) throw new Error('Every building must have an "id".');
     writer.set(`organizations/${orgId}/buildings/${b.id}`, {
@@ -293,7 +282,6 @@ async function run() {
     });
   }
 
-  // 3. Domains
   const domains = seed.domains ?? [];
   for (const d of domains) {
     if (!d.id) throw new Error('Every domain must have an "id".');
@@ -309,12 +297,10 @@ async function run() {
     });
   }
 
-  // 4. System roles
   for (const role of SYSTEM_ROLES) {
     writer.set(`organizations/${orgId}/roles/${role.id}`, role);
   }
 
-  // 5. Student page config
   writer.set(`organizations/${orgId}/studentPageConfig/default`, {
     orgId,
     showAnnouncements: seed.studentPage?.showAnnouncements ?? true,
@@ -326,7 +312,6 @@ async function run() {
       `Welcome, ${seed.org.shortName ?? seed.org.name ?? ''}!`.trim(),
   });
 
-  // 6. Members from legacy /admins/*
   console.log('👥 Scanning /admins/* for domain admins…');
   const adminsSnap = await db.collection('admins').get();
   const adminEmails = adminsSnap.docs.map((d) => d.id.toLowerCase());
@@ -335,7 +320,6 @@ async function run() {
   const allMemberEmails = new Set(adminEmails);
   let skippedExisting = 0;
   for (const email of allMemberEmails) {
-    // Never overwrite an existing member's roleId or status (it may be a super admin or deactivated).
     const existing = await db
       .doc(`organizations/${orgId}/members/${email}`)
       .get();
@@ -344,9 +328,6 @@ async function run() {
       continue;
     }
     const roleId = 'domain_admin';
-    // `addedBy` is reserved for real Firebase Auth uids (per MemberRecord
-    // in types/organization.ts). Migration-created members omit it and
-    // record provenance in `addedBySource` instead.
     writer.set(`organizations/${orgId}/members/${email}`, {
       email,
       orgId,

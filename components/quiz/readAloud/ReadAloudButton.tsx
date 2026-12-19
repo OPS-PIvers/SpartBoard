@@ -1,4 +1,3 @@
-// Icon-only 44×44 speaker (R6: always visible), D2 prominent / ghost variants.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Square, Volume2 } from 'lucide-react';

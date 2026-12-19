@@ -29,21 +29,16 @@ export interface LinkDialogResult {
 
 export interface LinkDialogProps {
   isOpen: boolean;
-  /** The linked words; the teacher can change them. */
   initialText: string;
-  /** The link being edited; absent for a new link. */
   initialTarget?: LinkTarget;
   onSave: (result: LinkDialogResult) => void;
-  /** Shown for an existing link. */
   onRemove?: () => void;
   onClose: () => void;
-  /** Harness hosts list fixture items. */
   itemsSource?: LinkableItemsSource;
 }
 
 type Mode = 'url' | 'widget';
 
-/** The one Add link dialog for To-Dos tasks and Text notes: a web address, a widget, or a library item. */
 export const LinkDialog: React.FC<LinkDialogProps> = (props) =>
   props.isOpen ? <LinkDialogBody {...props} /> : null;
 
@@ -91,7 +86,6 @@ const LinkDialogBody: React.FC<LinkDialogProps> = ({
     libraryType,
     itemsSource
   );
-  // A linked item that left the library still shows by its saved title.
   const savedItem =
     initialTarget?.kind === 'widget' &&
     initialTarget.widgetType === widgetType &&

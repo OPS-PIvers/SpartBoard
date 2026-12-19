@@ -30,7 +30,6 @@ import { publicLinkDevSeed, readConfirmedPicture } from './publicLinkStore';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Spinner } from '@/components/common/Spinner';
 
-/** A step picture as the admin saw it: its address in the page, and the Storage object and generation it came from. */
 interface SeenPicture {
   src: string;
   path?: string;
@@ -44,7 +43,6 @@ type Loaded =
       kind: 'ready';
       set: GuidedLearningSet;
       steps: StepsViewStep[];
-      /** Null while the pictures load. */
       seen: Map<string, SeenPicture> | null;
     };
 
@@ -55,7 +53,6 @@ async function loadPublished(setId: string): Promise<GuidedLearningSet | null> {
   return (await loadPublishedTour(setId))?.set ?? null;
 }
 
-/** Where each step's picture comes from: a web tour's Storage path, or a Live tour's picture address. */
 function pictureSources(
   setId: string,
   set: GuidedLearningSet
@@ -77,15 +74,12 @@ function pictureSources(
   return { steps: stepsFromWebTour(steps), sources, live: false };
 }
 
-/** What the admin confirms: the exact published copy and the exact picture files, read fresh. */
 export interface PublicLinkConfirmation {
   fingerprint: string;
   kind: PublicTourKind;
-  /** Each picture's Storage generation, by object path. */
   pictures: Record<string, string>;
 }
 
-/** The second confirm: every published step at full size, pictures and markup included, read to the end, then the acknowledgement. */
 export const PublicLinkConfirm: React.FC<{
   setId: string;
   onCancel: () => void;
@@ -128,7 +122,6 @@ export const PublicLinkConfirm: React.FC<{
                   generation: pic.generation,
                 });
               } else if (live) {
-                // Not in this project's Storage (an old Drive slide): shown here, never served publicly.
                 seen.set(stepId, { src: source });
               }
             } catch (err) {
@@ -173,7 +166,6 @@ export const PublicLinkConfirm: React.FC<{
     return { steps, pictures, ready: seen !== null, missing };
   }, [loaded]);
 
-  // Reading to the end is the review: count the steps seen and watch for the end of the article.
   const ready = !!view?.ready;
   useEffect(() => {
     const root = review.current?.closest<HTMLElement>('.overflow-y-auto');
@@ -185,7 +177,6 @@ export const PublicLinkConfirm: React.FC<{
       typeof IntersectionObserver === 'undefined'
     )
       return;
-    // The scroller takes focus so the keyboard can page through it.
     const madeFocusable = !root.hasAttribute('tabindex');
     if (madeFocusable) root.tabIndex = 0;
     const stepEls = Array.from(
@@ -217,7 +208,6 @@ export const PublicLinkConfirm: React.FC<{
 
   const total = view?.steps.length ?? 0;
   const reviewed = ready && reachedEnd;
-  // A picture the admin couldn't see is never confirmed.
   const canConfirm =
     loaded.kind === 'ready' && reviewed && view?.missing === 0 && acknowledged;
   const confirm = () => {
@@ -251,7 +241,6 @@ export const PublicLinkConfirm: React.FC<{
       onClose={onCancel}
       title={t('tourPublicLink.confirmTitle')}
       maxWidth="max-w-4xl"
-      // Above the Live editor panel, which sits over the tour layers.
       zIndex="z-dialog"
       footer={
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
@@ -309,7 +298,6 @@ export const PublicLinkConfirm: React.FC<{
       <div
         ref={review}
         data-testid="public-link-review"
-        // Stays above the Live editor panel while a tour runs.
         data-tour-keep-layer=""
         aria-label={t('tourPublicLink.confirmTitle')}
         className="flex flex-col gap-6 pb-4"

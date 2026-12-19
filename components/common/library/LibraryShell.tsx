@@ -39,14 +39,11 @@ const PAGE_FOLDER_PANEL = { mode: 'full' as FolderPanelMode };
 const cycleFolderPanelSetting = (
   current: FolderPanelMode
 ): LibraryFolderPanelSetting => {
-  // Toggle progression: full ↔ rail ↔ hidden. Always lands on an explicit
-  // setting so the user's choice sticks (instead of reverting to 'auto').
   if (current === 'full') return 'rail';
   if (current === 'rail') return 'hidden';
   return 'full';
 };
 
-// On the Library page's white title row: a solid accent primary and an outlined secondary.
 const lightVariantClass = (
   variant: 'primary' | 'secondary',
   accented: boolean
@@ -81,8 +78,6 @@ const renderActionButton = (
   const Icon = action.icon;
   const base =
     'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-bold transition-all shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
-  // Buttons sit on the solid blue header bar: primary inverts to a white
-  // chip; secondary is a translucent white ghost.
   const variantClass = onLight
     ? lightVariantClass(variant, accented)
     : variant === 'primary'
@@ -153,8 +148,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   const pageTitle = pageChrome?.title ?? pageTitleProp;
   const activeFolderView =
     tab === 'library' || tab === 'banks' ? (folderView ?? null) : null;
-  // When the caller doesn't wire a controlled setting, fall back to internal
-  // state so the chevron toggle still works (just won't persist across mounts).
   const [uncontrolledMode, setUncontrolledMode] =
     useState<LibraryFolderPanelSetting>('auto');
   const folderPanelSetting = folderPanelModeProp ?? uncontrolledMode;
@@ -173,7 +166,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
       icon: widgetTool?.icon ?? BookOpen,
       count: counts?.library,
     },
-    // Banks is Quiz-only: managers that never pass `counts.banks` are unchanged.
     ...(counts?.banks !== undefined
       ? [
           {
@@ -201,21 +193,12 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
           },
         ]),
   ];
-  // Embedded callers (e.g. PLC dashboard tile) pass `visibleTabs` to drop
-  // chrome they don't need. Empty array would be a footgun (renders no
-  // nav at all), so we treat undefined/null as "show all" but respect
-  // an explicit empty array if a caller really wants to suppress the
-  // tab bar.
   const tabs = pageTitle
     ? []
     : visibleTabs == null
       ? allTabs
       : allTabs.filter((tabDef) => visibleTabs.includes(tabDef.key));
 
-  // If the active tab is filtered out by `visibleTabs`, redirect to the
-  // first visible tab so the chrome doesn't render an empty nav with a
-  // mismatched tabpanel below. Adjust state during render — same pattern
-  // we use across the codebase for derived-from-props state.
   const firstVisibleTab = tabs[0]?.key;
   if (
     firstVisibleTab &&
@@ -225,9 +208,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     onTabChange(firstVisibleTab);
   }
 
-  // Collapse header action labels to icon-only when the widget is narrow so
-  // buttons never push off-screen. A crude width threshold based on the number
-  // of buttons keeps parity with the inline/overflow logic on library cards.
   const rootRef = useRef<HTMLElement>(null);
   const [rootWidth, setRootWidth] = useState<number | null>(null);
   const [rootHeight, setRootHeight] = useState<number | null>(null);
@@ -260,7 +240,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   ];
   const { actionLabelsHidden: shellLabelsHidden, tabLabelsHidden } =
     resolveHeaderLabels(rootWidth, tabs, actionLabels);
-  // Page title row: buttons go icon-only before the section title would be cut off.
   const pageRowWidth = pageTitle
     ? 48 +
       pageTitle.length * 11 +
@@ -270,7 +249,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     shellLabelsHidden ||
     (pageTitle != null && rootWidth != null && rootWidth < pageRowWidth);
 
-  // The auto band a toggled setting was chosen in; 'expired' once the widget leaves it.
   const autoMode = autoFolderPanelMode(rootWidth);
   const [choiceBand, setChoiceBand] = useState<
     FolderPanelMode | 'expired' | null
@@ -548,10 +526,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
             <aside
               className="shrink-0 bg-white border-r border-brand-gray-lightest overflow-y-auto flex flex-col"
               style={{
-                // Width-based (cqw) sizing, not cqmin: the panel competes for
-                // horizontal space, so the widget's height shouldn't shrink
-                // it. With cqmin, a wide-but-short widget got a needlessly
-                // narrow panel and folder names truncated next to empty space.
                 width:
                   effectiveFolderPanelMode === 'rail'
                     ? 'clamp(44px, 10cqw, 56px)'
@@ -626,7 +600,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         >
           <div
             ref={setScrollEl}
-            className="flex-1 min-w-0 overflow-y-auto"
+            // The Assigned split scrolls its list and detail panes on their own, so this box stops scrolling.
+            className="flex-1 min-w-0 overflow-y-auto [&:has(>[data-assigned-split])]:flex [&:has(>[data-assigned-split])]:flex-col [&:has(>[data-assigned-split])]:overflow-hidden"
             style={{
               paddingInline: 'min(16px, 3.5cqmin)',
               paddingBlock: 'min(14px, 3cqmin)',

@@ -1,4 +1,3 @@
-// Library page > Activity Walls: the widget's own wall library; a wall opens as a page.
 import React, { useState } from 'react';
 import type { ActivityWallConfig, ActivityWallLibraryEntry } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -26,9 +25,7 @@ type OpenWall = {
   folderId: string | null;
 };
 
-/** `source` replaces the live library and folders, for the dev page. */
 export const ActivityWallsSection: React.FC<{
-  /** Leaves the Library page for the board. */
   onLeave: () => void;
   source?: ActivityWallsSource;
 }> = ({ onLeave, source }) => {

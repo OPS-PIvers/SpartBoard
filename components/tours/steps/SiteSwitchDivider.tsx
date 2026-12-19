@@ -1,9 +1,7 @@
 import React from 'react';
 
-/** The one-line break where a tour moves to another website. */
 export const SiteSwitchDivider: React.FC<{
   label: string;
-  /** On the Walk through's dark stage. */
   dark?: boolean;
 }> = ({ label, dark = false }) => (
   <div

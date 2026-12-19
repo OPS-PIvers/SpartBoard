@@ -1,5 +1,3 @@
-// Live data for the Department Hub (TEAMS_REDESIGN T23, T24): hero, next meeting, open work, docs and materials.
-
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClipboardList, Grid2x2, Library, SquareSquare } from 'lucide-react';
@@ -58,7 +56,6 @@ const MAX_OPEN_DECISIONS = 3;
 const MAX_OPEN_ITEMS = 4;
 const MAX_RECENT = 4;
 
-/** Heading that holds agenda items: one named Agenda, else the first. */
 export function agendaSectionOf(headings: readonly string[]): string | null {
   return (
     headings.find((h) => h.trim().toLowerCase().includes('agenda')) ??
@@ -122,7 +119,6 @@ export function useDepartmentHubData(
     [plc, notes, now]
   );
 
-  // The planned note is written the first time someone adds to it or opens it.
   const ensureNextNote = useCallback(async (): Promise<string | null> => {
     if (!next) return null;
     if (next.kind === 'note') return next.note.id;

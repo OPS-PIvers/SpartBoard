@@ -1,4 +1,3 @@
-// The one Writing assign write: session, per-student targets and tagged standards.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -16,7 +15,6 @@ import type {
 } from '@/utils/writingAssign';
 import { isSandboxId } from '@/utils/tourSandbox';
 
-// Mirrors functions/src/studentAssignmentTargets.ts input/result shapes.
 interface SetAssignmentTargetsCallableInput {
   assignmentId: string;
   kind: 'writing';
@@ -40,16 +38,12 @@ interface SetAssignmentTargetsCallableResult {
 
 export interface WritingAssignSubmitDeps {
   uid: string | undefined;
-  /** `useWritingAssignmentSessions().assign`. */
   assign: (input: AssignWritingInput) => Promise<string>;
-  /** The Analysis flag: tagged standards ride the assignment for its rollups. */
   saveStandards: boolean;
-  /** The library item's targets. */
   targets: QuestionTargetTag[] | undefined;
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
-/** Assigns and applies student targets; returns the session id, or throws when the assign itself fails. */
 export async function submitWritingAssignment(
   deps: WritingAssignSubmitDeps,
   { input, expandedTargeting, studentTargetClassIds }: WritingAssignSubmission

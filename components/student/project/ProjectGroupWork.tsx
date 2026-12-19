@@ -18,7 +18,6 @@ const formatSize = (bytes: number): string =>
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-/** Step label for a link or file tagged to one, so "ready for review" can point at something (D19). */
 const stepLabel = (steps: ProjectStep[], stepId?: string): string | null =>
   stepId ? (steps.find((s) => s.id === stepId)?.title ?? null) : null;
 
@@ -60,7 +59,6 @@ interface ProjectGroupWorkProps {
   workLinks: ProjectWorkLink[];
   uploads: ProjectUpload[];
   uploadsLoading: boolean;
-  /** False once the teacher closes the run; the lists stay readable. */
   canEdit: boolean;
   uid: string;
   onAddLink: (link: ProjectWorkLink) => Promise<void>;
@@ -149,7 +147,6 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
           <ul className="mt-2 space-y-1.5">
             {workLinks.map((link) => {
               const forStep = stepLabel(steps, link.stepId);
-              // `??` would keep an empty label; a blank one should show the url.
               const linkText = link.label?.trim() ? link.label : link.url;
               return (
                 <li

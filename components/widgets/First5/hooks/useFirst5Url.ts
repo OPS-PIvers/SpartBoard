@@ -28,7 +28,6 @@ export const useFirst5Url = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [tick, setTick] = useState(() => Date.now());
 
-  // Subscribe to Firestore config
   useEffect(() => {
     const unsubscribe = onSnapshot(
       doc(db, 'feature_permissions_public', 'first-5'),
@@ -50,7 +49,6 @@ export const useFirst5Url = () => {
     return () => unsubscribe();
   }, []);
 
-  // Re-check day number every 60 seconds for rollover detection
   useEffect(() => {
     const interval = setInterval(() => setTick(Date.now()), 60_000);
     return () => clearInterval(interval);

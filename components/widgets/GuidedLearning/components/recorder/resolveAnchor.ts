@@ -12,13 +12,10 @@ import type {
 import type { NameMatcher } from './redaction';
 
 export interface RecordedAnchor {
-  /** Tour anchor ref; empty when untagged, so the runner goes straight to the fallback. */
   anchor: string;
   fallback?: GuidedLearningTourBinding['fallback'];
   untagged: boolean;
-  /** For untagged steps: an id Paul can add to the registry and tag in code. */
   suggestedId?: string;
-  /** The element whose bounds become the step's region. */
   element: HTMLElement;
 }
 
@@ -31,13 +28,11 @@ const slug = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
 
-/** The registry id to tag an untagged element with, from its role and name. */
 export const suggestAnchorId = (
   fallback: GuidedLearningTourBinding['fallback']
 ): string | undefined =>
   fallback ? `${fallback.role}.${slug(fallback.name)}` : undefined;
 
-// The whole-board anchor wraps everything, so a click inside it is not a click on it.
 const TAGGED = "[data-tour]:not([data-tour='board.whole'])";
 
 const fallbackOf = (el: Element): RecordedAnchor['fallback'] => {
@@ -46,11 +41,9 @@ const fallbackOf = (el: Element): RecordedAnchor['fallback'] => {
   return role && name ? { role, name } : undefined;
 };
 
-/** Resolves what a recorded click landed on; null for the recorder's own UI. */
 export function resolveRecordedAnchor(target: Element): RecordedAnchor | null {
   if (target.closest('[data-tour-ignore]')) return null;
   const tagged = target.closest<HTMLElement>(TAGGED);
-  // A menu item inside its opener's tag, or a control inside a whole widget, is its own step.
   const control = tagged ? untaggedControlOf(target, tagged) : null;
   if (tagged && !control) {
     const id = tagged.getAttribute('data-tour') ?? '';
@@ -79,7 +72,6 @@ export function resolveRecordedAnchor(target: Element): RecordedAnchor | null {
 }
 
 const MAX_ANCESTORS = 8;
-/** The queue's cap on the excerpt, in UTF-8 bytes. */
 export const MAX_EXCERPT_BYTES = 2048;
 const MAX_LABEL = 120;
 const KEEP_ATTRS = new Set(['class', 'role', 'type', 'title', 'data-testid']);
@@ -109,7 +101,6 @@ const redactNames = (text: string, matcher: NameMatcher | null): string => {
 
 const byteLength = (s: string) => new TextEncoder().encode(s).length;
 
-/** Trims to `max` UTF-8 bytes, marking the cut. */
 const capBytes = (s: string, max: number): string => {
   if (byteLength(s) <= max) return s;
   let lo = 0;
@@ -122,7 +113,6 @@ const capBytes = (s: string, max: number): string => {
   return `${s.slice(0, lo)}...`;
 };
 
-/** A redacted outerHTML of `element`: whitelisted attributes, no `data-pii` subtrees, names replaced. */
 export function redactedExcerpt(
   element: Element,
   matcher: NameMatcher | null,
@@ -150,7 +140,6 @@ export function redactedExcerpt(
 
 const clip = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
 
-/** The tag, test id, label and role of `element` and its ancestors, innermost first. */
 export function ancestorChain(
   element: Element,
   matcher: NameMatcher | null
@@ -179,13 +168,11 @@ export function ancestorChain(
 
 interface ContextOptions {
   matcher: NameMatcher | null;
-  /** Already scrubbed of student names. */
   fallback?: GuidedLearningTourBinding['fallback'];
   suggestedId?: string;
   pathname?: string;
 }
 
-/** Structural, redacted context for an untagged click, for the unmapped-anchor queue. */
 export function captureUnmappedContext(
   element: Element,
   { matcher, fallback, suggestedId, pathname }: ContextOptions
@@ -193,7 +180,6 @@ export function captureUnmappedContext(
   const widgetType = element
     .closest('[data-tour-widget-type]')
     ?.getAttribute('data-tour-widget-type');
-  // Inside student work or a photo, the name itself may be personal.
   const pii = !!element.closest('[data-pii]');
   return {
     suggestedId: pii ? null : (suggestedId ?? null),
@@ -230,7 +216,6 @@ export interface FrameBox {
   hPct: number;
 }
 
-/** Maps a padded viewport rect (CSS px) onto the captured frame as a top-left image-% box, allowing for DPR and letterboxing. */
 export function rectToFrameBox(
   rect: { x: number; y: number; width: number; height: number },
   viewport: Size,
@@ -251,7 +236,6 @@ export function rectToFrameBox(
   return { xPct: x0, yPct: y0, wPct: x1 - x0, hPct: y1 - y0 };
 }
 
-/** The step placement for a clicked element: its padded box as a centre point and region. */
 export function rectToImagePct(
   rect: { x: number; y: number; width: number; height: number },
   viewport: Size,

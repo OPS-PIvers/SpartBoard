@@ -4,17 +4,13 @@ import {
 } from './flashcardMatch';
 
 const ROW_SEPARATOR = /\s+\/\s+/u;
-// Exactly one space each side, so blank and space-ending rows round-trip.
 const ROWS_JOINER = ' / ';
 const COMPACT_SLASH = /\p{L}\/\p{L}/u;
-// A side with no letters around a spaced slash is math ("3 / 4"), not a list of answers.
 const HAS_LETTER = /\p{L}/u;
 
-/** A card side's accepted answers, one per row; the first is the one students see first. */
 export const splitAnswerRows = (text: string): string[] =>
   text.split(ROWS_JOINER);
 
-/** Rows back into the stored side text, which grading already reads as a list of answers. */
 export const joinAnswerRows = (rows: readonly string[]): string =>
   rows.join(ROWS_JOINER);
 
@@ -35,7 +31,6 @@ const expandPart = (part: string, language: string): string[] => {
   });
 };
 
-/** Spells "el/la doctor/a; el/la médico/a" out as el doctor, la doctora, el médico, la médica. */
 export const expandAnswerRows = (text: string, language: string): string[] => {
   const rows = text
     .split(/\s*;\s*/u)
@@ -47,11 +42,9 @@ export const expandAnswerRows = (text: string, language: string): string[] => {
   return rows.length > 0 ? [...new Set(rows)] : [text];
 };
 
-/** True when the text holds shorthand ("el/la doctor/a", "a; b", "a / b") that spells out into more rows. */
 export const hasAnswerShorthand = (text: string, language: string): boolean =>
   expandAnswerRows(text, language).length > 1;
 
-/** Study-card lines: one per accepted answer, but a shared-phrase swap like "buena / mala nota" stays whole. */
 export const answerDisplayLines = (text: string): string[] => {
   if (!ROW_SEPARATOR.test(text) || spacedSlashSwapVariants(text).length > 0) {
     return [text];

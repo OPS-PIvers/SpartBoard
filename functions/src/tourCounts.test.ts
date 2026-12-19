@@ -1,4 +1,3 @@
-// Tour play counts: one play per new run, one finish per run that reaches the end.
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-functions/v2/firestore', () => ({

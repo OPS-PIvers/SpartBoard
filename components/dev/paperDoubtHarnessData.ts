@@ -1,5 +1,3 @@
-// DEV-only: a plain bubble batch plus a painted scan with doubtful and blank rows, for /paper-test-dev?view=import-doubts.
-
 import type { ClassRoster, PaperBatch, QuizData } from '@/types';
 import { paperBatchTag } from '@/utils/paperSheetMarker';
 import type { RasterizedPage } from '@/utils/paperScanRaster';
@@ -45,7 +43,6 @@ export const doubtHarnessBatch = (rosters: ClassRoster[]): PaperBatch => ({
 
 const solid = (row: number, choice: number): SyntheticMark => ({ row, choice });
 
-// Seat 1: two bubbles on 3, a faint mark on 5, a mark too light to read on 7. Seat 2: clean. Seat 3: stopped after 4.
 const SEAT_MARKS: SyntheticMark[][] = [
   [
     solid(0, 0),
@@ -62,7 +59,6 @@ const SEAT_MARKS: SyntheticMark[][] = [
   [solid(0, 0), solid(1, 2), solid(2, 1), solid(3, 3)],
 ];
 
-/** Cut a row out of a painted page as a PNG, as the real scan reader does. */
 const cropOf =
   (page: RasterPage) =>
   (rect: RectPx): string => {

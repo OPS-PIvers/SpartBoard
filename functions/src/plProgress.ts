@@ -51,7 +51,6 @@ import {
   pathsWithModule,
 } from './plPaths';
 
-/** The caller's work on a Part's staff session: submitted, and its percent once scored. */
 async function activityResult(
   db: admin.firestore.Firestore,
   moduleId: string,
@@ -147,14 +146,12 @@ const fail = (code: FunctionsErrorCode, message: string): RecordOutcome => ({
   message,
 });
 
-/** Records one finished Part for a verified district staff learner; the record and certificate come with the last Part (L8, L13, L22). */
 export async function recordPart(
   db: admin.firestore.Firestore,
   who: PlLearner,
   moduleId: string,
   partId: string,
   text: string,
-  /** The code typed for an Event Part (L9). */
   code = ''
 ): Promise<RecordOutcome> {
   const { email } = who;
@@ -163,7 +160,6 @@ export async function recordPart(
   const module = readModule(moduleData);
   if (!module) return fail('not-found', 'This module is not available.');
 
-  // A Catalog or Assign to staff module is open to all staff; otherwise an assignment, or a path holding it, has to reach the learner.
   let assignmentId: string | null = null;
   const folded =
     module.staffLink === true &&
@@ -171,7 +167,6 @@ export async function recordPart(
       moduleId,
       (await db.doc(`pl_sessions/${moduleId}`).get()).data()
     );
-  // Repeating assignments that reach the learner reopen a finished module (L14), Catalog ones included.
   const repeats: PlRepeat[] = [];
   if (!folded) {
     const me = await learnerFacts(db, email);
@@ -252,7 +247,6 @@ export async function recordPart(
       result
     );
     if (typeof next === 'string') {
-      // A missed score or a used-up cap is kept, so the cap and the wait can count it (L15).
       if ((next === 'score-low' || next === 'stuck') && part && result) {
         const capped =
           (part.requirement.maxAttempts ?? 0) > 0 ||
@@ -282,7 +276,6 @@ export async function recordPart(
       tx.set(ref, next);
       return next;
     }
-    // The record and certificate are written once, with the Part that finishes the module (L22, L24).
     const recordRef = db.collection('pl_records').doc();
     tx.create(recordRef, done.record);
     tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
@@ -311,7 +304,6 @@ export async function recordPart(
   return { ok: true, state: outcome.state };
 }
 
-/** Finishes a path whose route is already done, such as one that reached the learner after its modules (L20). */
 async function recordPath(
   db: admin.firestore.Firestore,
   who: PlLearner,
@@ -340,7 +332,6 @@ async function recordPath(
   return { ok: true, state: 'completed' };
 }
 
-/** Records one finished Part for the caller, or a finished path (PROFESSIONAL_LEARNING.md L8, L13, L20); progress is written only here and by the staff response triggers. */
 export const plProgressV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {

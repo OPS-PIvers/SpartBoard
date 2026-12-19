@@ -8,7 +8,6 @@ import {
 } from './useCanvasViewport';
 import { isDoubleTap } from './touchGestures';
 
-// Content point under screen point s for view v.
 const contentAt = (v: CanvasView, s: { x: number; y: number }) => ({
   x: (s.x - v.x) / v.zoom,
   y: (s.y - v.y) / v.zoom,
@@ -72,7 +71,6 @@ describe('pinch and two-finger pan', () => {
     );
     expect(closed.zoom).toBe(1);
     expect(settlePinch(closed, 0.2)).toEqual(FIT_VIEW);
-    // A two-finger pan at 100% keeps its offset.
     const panned = { zoom: 1, x: 30, y: 0 };
     expect(settlePinch(panned, 1)).toBe(panned);
     const zoomed = { zoom: 2, x: 5, y: 5 };

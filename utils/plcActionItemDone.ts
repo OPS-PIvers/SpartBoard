@@ -1,5 +1,3 @@
-// Applies Google Tasks completion changes to PLC note and doc action items.
-
 import {
   collection,
   doc,
@@ -42,7 +40,6 @@ export interface ApplyActionItemDoneOptions {
   now?: number;
 }
 
-/** Flip only the targeted items; returns null when nothing would change. */
 export function flipActionItems(
   items: readonly PlcActionItem[],
   doneById: ReadonlyMap<string, boolean>,
@@ -53,7 +50,6 @@ export function flipActionItems(
     const done = doneById.get(item.id);
     if (done === undefined || item.done === done) return item;
     changed = true;
-    // Reopening an item takes it out of Recently completed.
     return done
       ? { ...item, done, doneAt: now }
       : { ...item, done, doneAt: null, clearedAt: null };
@@ -91,7 +87,6 @@ async function applyToPlainNote(
   doneById: ReadonlyMap<string, boolean>,
   now: number
 ): Promise<void> {
-  // Re-reading the version on retry is safe here: only the targeted items change.
   await plcNotesMutate(plcId, 'notes', noteId, (data) => {
     if (!data) return { write: null, result: undefined };
     const next = flipActionItems(
@@ -187,7 +182,6 @@ async function applyToNote(
   await applyToPlainNote(plcId, noteId, uid, doneById, now);
 }
 
-/** Write each parent's changes in one go; a failing parent never blocks the rest. */
 export async function applyActionItemDoneChanges(
   changes: readonly ActionItemDoneChange[],
   uid: string,

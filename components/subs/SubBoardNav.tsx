@@ -1,14 +1,3 @@
-/**
- * SubBoardNav — moving between the boards of a shared Collection.
- *
- * The teacher's own `BoardNavFab` is not reusable here: it is wired to
- * `useDashboard()`'s editing actions (create, rename, move, reorder) and opens
- * the Boards modal, none of which a sub may do. This is the same cluster in
- * the same place, sharing its visual primitives, with nothing that writes.
- *
- * Renders nothing for a share with one board, where there is nowhere to go.
- */
-
 import { MenuPanel } from '@/components/common/MenuPanel';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +18,6 @@ interface SubBoardNavProps {
   onPickBoard: (boardId: string) => void;
 }
 
-/** True when the key belongs to whatever the sub is typing in, not to us. */
 function typingInto(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -67,8 +55,6 @@ export const SubBoardNav: React.FC<SubBoardNavProps> = ({
     triggerRef.current?.focus();
   }, []);
 
-  // Arrow keys page through the boards, as they do on the teacher's own FAB.
-  // Bound to the document because the sub's focus is usually inside a widget.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || typingInto(event.target)) return;

@@ -1,4 +1,3 @@
-// On-device phoneme recognizer for Speak (§5, F26-F28): decode and trim here, run the model in a Worker.
 import {
   PRONUNCIATION_MODEL,
   hostedModelUrl,
@@ -32,7 +31,6 @@ export interface RecognizeResult {
   voicedMs: number;
   audio16k: Float32Array;
   decodeMs: number;
-  /** Per-frame log-probabilities for the likelihood verdict; absent when the take was too short to decode. */
   logProbs?: SpeakLogProbs;
 }
 
@@ -52,7 +50,6 @@ export class RecognizerError extends Error {
   }
 }
 
-/** What runs the model; a Worker in the app, a fake in tests. */
 export interface RecognizerBackend {
   load(
     urls: string[],
@@ -87,12 +84,10 @@ export interface RecognizerEnv {
   hasWorker: () => boolean;
   decodeAudio: (audio: Blob) => Promise<Float32Array>;
   now: () => number;
-  /** A first decode slower than this marks the device too slow (F12). */
   slowMs: number;
 }
 
 export const TOO_SLOW_MS = 15_000;
-// Shorter than one model frame (25 ms) gives the model nothing to read.
 const MIN_MODEL_SAMPLES = 400;
 
 interface NetworkInformationLike {
@@ -100,7 +95,6 @@ interface NetworkInformationLike {
   type?: string;
 }
 
-/** True on a cellular or data-saver connection, where the 240 MB download must be asked for first (F28). */
 export function isMeteredConnection(): boolean {
   if (typeof navigator === 'undefined') return false;
   const conn = (
@@ -109,7 +103,6 @@ export function isMeteredConnection(): boolean {
   return conn?.saveData === true || conn?.type === 'cellular';
 }
 
-/** Model URLs in the order tried: this project's bucket, then Hugging Face in dev builds only. */
 export function defaultModelUrls(): string[] {
   const bucket = import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as
     string | undefined;
@@ -174,7 +167,6 @@ function createWorkerBackend(): RecognizerBackend {
           break;
       }
     };
-    // A Worker script that fails to load is a download problem, not an unsupported device.
     w.onerror = (e) => {
       e.preventDefault();
       failAll(
@@ -229,7 +221,6 @@ export function defaultRecognizerEnv(): RecognizerEnv {
   };
 }
 
-// Integrity is permanent too: a bad hosted file fails the same way, and a retry costs another 240 MB.
 const PERMANENT: ReadonlySet<string> = new Set([
   'no-wasm',
   'no-worker',
@@ -294,7 +285,6 @@ export function createRecognizer(
     set({ kind: 'ready' });
   };
 
-  // A failed run may have killed the Worker or its wasm heap, so the next prepare() starts a fresh one.
   const runFailed = (err: unknown): RecognizerError => {
     backend?.dispose();
     backend = null;
@@ -376,7 +366,6 @@ export function createRecognizer(
       return preparing;
     },
     recognize(audio) {
-      // One decode at a time, in call order: the model is single-threaded anyway.
       const next = queue.then(() => runOne(audio));
       queue = next.catch(() => undefined);
       return next;
@@ -393,7 +382,6 @@ export function createRecognizer(
 let singleton: Recognizer | null = null;
 let override: Recognizer | null = null;
 
-/** The page's one recognizer; the model is loaded at most once per page. */
 export function getRecognizer(): Recognizer {
   if (override) return override;
   singleton ??= createRecognizer();

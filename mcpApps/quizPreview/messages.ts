@@ -1,4 +1,3 @@
-// Messages the preview card posts as the teacher: only their own words plus ids, never stored item text another author could write.
 import type {
   FlashcardCardView,
   FlashcardsView,
@@ -14,7 +13,6 @@ const MAX_ASK = 2000;
 const PREFIX = 'From the preview card:';
 export { MAX_ASK };
 
-/** Collapses what the host refuses in a message: long runs of blank lines and spaces. */
 export function cleanMessage(text: string): string {
   return text
     .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
@@ -23,7 +21,6 @@ export function cleanMessage(text: string): string {
     .trim();
 }
 
-/** Seconds as m:ss, or h:mm:ss from an hour on. */
 export function videoTime(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
   const h = Math.floor(total / 3600);

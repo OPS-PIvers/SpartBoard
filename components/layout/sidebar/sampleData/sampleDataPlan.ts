@@ -1,4 +1,3 @@
-// Pure builders for the dev Sample data: library items in their real shapes, and the sample class targets.
 import type {
   ActivityWallAssignment,
   ActivityWallLibraryEntry,
@@ -77,7 +76,6 @@ export interface CreatedItem {
   driveFileId: string;
 }
 
-/** One answer-key row the server answers from. */
 export interface FillKeyQuestion {
   id: string;
   type: string;
@@ -86,7 +84,6 @@ export interface FillKeyQuestion {
   points?: number;
 }
 
-/** Student teams and accommodations for a sample class, keyed by this roster's student ids. */
 export function rosterExtras(
   cls: SampleClass,
   students: readonly Pick<Student, 'id' | 'email'>[]
@@ -115,7 +112,6 @@ export function rosterExtras(
   };
 }
 
-/** Sample students a roster is still missing, numbered after the ones it has. */
 export function missingStudents(
   cls: SampleClass,
   existing: readonly Student[],
@@ -183,7 +179,6 @@ export function toVideoActivityData(
   };
 }
 
-/** The sample diagram, served from the app's own origin. */
 export const SAMPLE_GL_IMAGE = '/playground-samples/cell.svg';
 
 const rotate = <T>(list: T[], by: number): T[] => {
@@ -191,7 +186,6 @@ const rotate = <T>(list: T[], by: number): T[] => {
   return [...list.slice(k), ...list.slice(0, k)];
 };
 
-/** A Guided Learning set: one intro popover, then one multiple choice step per question. */
 export function toGuidedLearningSet(
   item: SampleItem,
   id: string,
@@ -234,7 +228,6 @@ export function toGuidedLearningSet(
   };
 }
 
-/** A flashcard set: each question's text is the term and its answer the definition. */
 export function toFlashcardSet(
   item: SampleItem,
   id: string,
@@ -270,7 +263,6 @@ const escapeHtml = (text: string): string =>
       ] ?? ch
   );
 
-/** A small multiple choice app that reports through `SpartBoard.submit`. */
 export function sampleMiniAppHtml(item: SampleItem): string {
   const blocks = item.questions
     .map((q, i) => {
@@ -307,7 +299,6 @@ document.getElementById('submit').onclick=function(){
 </script></body></html>`;
 }
 
-/** A Mini App that collects results, with its manifest and the key kept out of the HTML. */
 export function toMiniApp(
   item: SampleItem,
   id: string,
@@ -343,10 +334,6 @@ export function toMiniApp(
   };
 }
 
-/**
- * The live sample quiz's modifications: each roster's standing accommodations,
- * plus fewer answer choices for some students and fewer questions for one.
- */
 export function sampleTargeting(
   item: SampleItem,
   rosters: readonly ClassRoster[]
@@ -355,7 +342,6 @@ export function sampleTargeting(
     ...EMPTY_ASSIGN_TARGETING_VALUE,
     dueAt: item.dueAt,
     ...(item.openAt ? { openAt: item.openAt } : {}),
-    // Several classes each get their own row, as a Scheduled assign from the stepper does.
     ...(rosters.length >= 2
       ? { periodPlan: { mode: 'assignment' as const } }
       : {}),
@@ -393,7 +379,6 @@ export function sampleTargeting(
   return { ...base, overridesByKey };
 }
 
-/** True when an assignment reaches at least one sample class. */
 export function reachesSampleClass(
   rosterIds: readonly string[] | undefined,
   sampleRosterIds: ReadonlySet<string>
@@ -401,7 +386,6 @@ export function reachesSampleClass(
   return (rosterIds ?? []).some((id) => sampleRosterIds.has(id));
 }
 
-/** Open quiz assignments on the sample classes, still taking work. */
 export function openQuizAssignments(
   assignments: readonly QuizAssignment[],
   sampleRosterIds: ReadonlySet<string>
@@ -438,7 +422,6 @@ export function openGuidedLearningAssignments(
   );
 }
 
-/** Open flashcard Checks on the sample classes; Study sets collect no work. */
 export function openFlashcardChecks(
   assignments: readonly FlashcardAssignment[],
   sampleRosterIds: ReadonlySet<string>
@@ -451,7 +434,6 @@ export function openFlashcardChecks(
   );
 }
 
-/** A points-graded Writing assignment from the item's one written question. */
 export function toWritingAssignment(
   item: SampleItem,
   id: string,
@@ -469,7 +451,6 @@ export function toWritingAssignment(
   };
 }
 
-/** A text wall that shows names, prompted by the item's one written question. */
 export function toActivityWall(
   item: SampleItem,
   id: string,
@@ -486,7 +467,6 @@ export function toActivityWall(
   };
 }
 
-/** Open walls on the sample classes. */
 export function openWallAssignments(
   assignments: readonly ActivityWallAssignment[],
   sampleRosterIds: ReadonlySet<string>
@@ -507,7 +487,6 @@ export function openWritingRecords(
   );
 }
 
-/** Open Mini App assignments on the sample classes that collect work. */
 export function openMiniAppAssignments(
   assignments: readonly MiniAppAssignment[],
   sampleRosterIds: ReadonlySet<string>
@@ -520,7 +499,6 @@ export function openMiniAppAssignments(
   );
 }
 
-/** A quiz's answer key, in the shape the server answers from. */
 export function quizKey(questions: readonly QuizQuestion[]): FillKeyQuestion[] {
   return questions.map((q) => ({
     id: q.id,

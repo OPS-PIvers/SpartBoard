@@ -50,7 +50,6 @@ describe('resolveNextTarget', () => {
   it('rejects non-whitelisted internal paths', () => {
     expect(resolveNextTarget('/my-assignments')).toBeNull();
     expect(resolveNextTarget('/admin')).toBeNull();
-    // Prefix look-alikes must not slip through — the path must match exactly.
     expect(resolveNextTarget('/quizzes')).toBeNull();
     expect(resolveNextTarget('/quiz/../admin')).toBeNull();
   });

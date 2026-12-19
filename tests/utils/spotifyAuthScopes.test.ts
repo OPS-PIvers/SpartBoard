@@ -1,8 +1,3 @@
-/**
- * Scope list is consumed by both the auth-URL builder (frontend) and the
- * token-exchange validator (backend, kept in sync via REQUIRED_SPOTIFY_SCOPES).
- * If the two drift, partial-consent enforcement breaks silently.
- */
 import { describe, it, expect } from 'vitest';
 import { SPOTIFY_SCOPES } from '@/utils/spotifyAuth';
 

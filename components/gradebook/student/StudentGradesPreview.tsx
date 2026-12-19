@@ -19,7 +19,6 @@ import {
   type StudentGradeRow,
 } from '@/utils/gradebook/studentGrades';
 
-/** D26: shown on the teacher student view only while `student-gradebook` passes. */
 export const PreviewAsStudentButton: React.FC<{ onClick: () => void }> = ({
   onClick,
 }) => {
@@ -44,10 +43,8 @@ interface StudentGradesPreviewProps {
   onExit: () => void;
 }
 
-// Recently changed rows stand in for the student's unseen ones; the teacher can't read their seen marks.
 const PREVIEW_NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** D26 Preview as student: the student's Grades tab built from the same core the server projection uses. */
 export const StudentGradesPreview: React.FC<StudentGradesPreviewProps> = ({
   firstName,
   lastName,

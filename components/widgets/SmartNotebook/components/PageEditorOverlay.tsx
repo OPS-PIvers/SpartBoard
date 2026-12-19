@@ -57,62 +57,30 @@ import { Select } from '@/components/common/Select';
 
 interface PageEditorOverlayProps {
   title: string;
-  /**
-   * Identifies which notebook these pages belong to. Combined with currentPage
-   * into the PageEditor's key so switching notebooks at the same page index
-   * forces a remount (otherwise prepareEditableSvg holds the previous
-   * notebook's tree).
-   */
   activeNotebookId: string;
-  /**
-   * All page URLs in order. The current page (`pageUrls[currentPage]`) is
-   * what the editor loads; the rest power the jump-menu thumbnails.
-   */
   pageUrls: string[];
-  /**
-   * Latest locally-edited SVG for the current page, if the user has been
-   * editing it this session. Takes precedence over the Storage URL so
-   * jumping pages mid-debounce never loses unsaved changes.
-   */
   cachedSvg: string | null;
   currentPage: number;
   sections?: NotebookSection[];
-  /** Existing object→page links for the active notebook (all pages). */
   objectLinks?: NotebookObjectLink[];
   saveStatus: 'idle' | 'saving' | 'error';
   onEditChange: (svg: string) => void;
   onPageChange: (page: number) => void;
-  /** Add or update a link from a single object to a target page. */
   onSaveObjectLink?: (link: NotebookObjectLink) => void;
-  /**
-   * Persist new links produced by a duplicate or paste of linked objects.
-   * Optional helper alongside onSaveObjectLink: a batch path lets the host
-   * coalesce multiple writes (e.g. one Firestore update for all the pasted
-   * hotspots) instead of one round-trip per object.
-   */
   onSaveObjectLinksBatch?: (links: NotebookObjectLink[]) => void;
-  /** Remove an existing link by id. */
   onRemoveObjectLink?: (linkId: string) => void;
   onAddPage?: () => void;
   onDeletePage?: () => void;
   onMovePage?: (dir: -1 | 1) => void;
   canMoveEarlier?: boolean;
   canMoveLater?: boolean;
-  /** Pages hidden from present mode (answer keys). */
   hiddenPages?: number[];
-  /** Hide/unhide the current page. */
   onToggleHiddenPage?: () => void;
   pageOpBusy?: boolean;
   onPresent: () => void;
   onClose: () => void;
 }
 
-/**
- * Default-mode workspace for an open notebook: hosts the live SVG editor plus
- * page navigation (prev/next, jump menu, sections) and an autosave indicator.
- * Following SMART Notebook, notebooks open here directly — Present mode is an
- * opt-in toggle that drops back to the read-only Viewer.
- */
 export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
   title,
   activeNotebookId,
@@ -145,37 +113,17 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [jumpMenuOpen, setJumpMenuOpen] = useState(false);
   const jumpTriggerRef = useRef<HTMLButtonElement>(null);
-  // Tool state lives at the workspace level so the toolbar can sit in the
-  // chrome (matching the DrawingWidget's bottom-rail layout) instead of
-  // floating over the page like the previous SMART-style palette.
   const [tool, setTool] = useState<Tool>('select');
   const [penColor, setPenColor] = useState<string>(DEFAULT_PEN_COLOR);
   const [penWidth, setPenWidth] = useState<number>(PEN_WIDTHS[1]);
-  // Text and eraser have their own size dimension — font-size for text,
-  // hit-radius for the eraser. Kept separate from penWidth so switching
-  // between Pen and Text (or Eraser) doesn't blow away the previous
-  // tool's calibrated size.
   const [textSize, setTextSize] = useState<number>(36);
   const [eraserSize, setEraserSize] = useState<number>(24);
-  // Set when the user clicks the link FAB on a selected object. The
-  // LinkTargetPicker reads this to know which object's link it's editing
-  // and which hotspot box to record on save.
   const [linkRequest, setLinkRequest] = useState<LinkRequest | null>(null);
-  // Mirror of PageEditor's selection count so the toolbar can disable its
-  // layer-order buttons when nothing is selected. We don't lift the full
-  // selection state up — only the cardinality, which is all the toolbar
-  // needs to render correctly.
   const [hasSelection, setHasSelection] = useState(false);
   const [backgroundPickerOpen, setBackgroundPickerOpen] = useState(false);
-  // Imperative handle into the live PageEditor so the toolbar (which lives
-  // in this parent) can trigger selection-scoped actions without the
-  // selection itself having to flow up here.
   const editorApiRef = useRef<PageEditorImperativeApi | null>(null);
-  // Fit resets whenever the page or the notebook changes.
   const zoom = useNotebookZoom(`${activeNotebookId}:${currentPage}`);
 
-  // Reset state when the page changes (adjust-state-while-rendering, so the
-  // loading effect below stays free of synchronous setState).
   const [prevPage, setPrevPage] = useState(currentPage);
   if (currentPage !== prevPage) {
     setPrevPage(currentPage);
@@ -186,9 +134,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
     setBackgroundPickerOpen(false);
   }
 
-  // Load the page SVG text — but only if we don't already have a local cached
-  // edit for this page. The cache wins so a mid-debounce page jump (or a
-  // jump-back) shows the user's latest work instead of stale Storage content.
   useEffect(() => {
     if (cachedSvg) return;
     let cancelled = false;
@@ -215,9 +160,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
 
   const svgToEdit = cachedSvg ?? fetchedSvg;
 
-  // objectId → target page map for links on the current source page, so the
-  // editor can resolve Ctrl/Cmd+click without re-scanning the link array per
-  // pointer event.
   const linkedObjectTargets = useMemo<Record<string, number>>(() => {
     const map: Record<string, number> = {};
     for (const link of objectLinks ?? []) {
@@ -226,8 +168,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
     return map;
   }, [objectLinks, currentPage]);
 
-  // Lesson grouping mirrors the Viewer's footer: surface the current section
-  // and a jump dropdown so teachers can hop straight to a lesson.
   const currentSectionIndex =
     sections?.findIndex(
       (s) =>
@@ -465,9 +405,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               />
             </div>
           ) : (
-            // PageEditor remounts on currentPage change because we key on it —
-            // that's intentional so prepareEditableSvg re-runs against the new
-            // page's source instead of trying to diff the SVG tree.
             <>
               <PageEditor
                 key={`${activeNotebookId}:${currentPage}`}
@@ -505,8 +442,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
                   if (onSaveObjectLinksBatch) {
                     onSaveObjectLinksBatch(links);
                   } else {
-                    // Fallback: per-link save, accepting an extra Firestore
-                    // write per clone for older host wiring.
                     for (const link of links) onSaveObjectLink?.(link);
                   }
                 }}
@@ -526,9 +461,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
                       sourcePage={currentPage}
                       currentTarget={existingTarget}
                       onSelect={(targetPage) => {
-                        // Reuse the existing link's id when updating so the
-                        // Firestore record gets overwritten in place rather
-                        // than accumulating duplicate hotspots.
                         const existing = objectLinks?.find(
                           (l) =>
                             l.objectId === linkRequest.objectId &&
@@ -671,9 +603,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               </div>
               {jumpMenuOpen && (
                 <PageJumpMenu
-                  // Thumbnails point at the committed Storage URLs — a page
-                  // being edited shows its last-saved thumb until autosave
-                  // catches up, which is the right thing for at-a-glance nav.
                   pageUrls={pageUrls}
                   sections={sections}
                   hiddenPages={hiddenPages}
@@ -711,20 +640,6 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
   );
 };
 
-/**
- * Notebook editor toolbar — bottom strip just above page nav, sharing the
- * DrawingWidget's dark-chrome / segmented-control look so the two editors
- * feel like cousins. PageEditor stays presentational; tool state lives in
- * the workspace.
- */
-/**
- * Top-level toolbar buttons. Shape variants live behind a single "Shapes"
- * popover entry so the bar stays compact; the popover sets the active
- * shape sub-tool directly. Select / Eraser take no options, so they
- * don't carry a popover. Pen / Highlighter / Text expose color (and width
- * where it's meaningful) via their per-button popover, matching the
- * DrawingWidget's pattern that teachers already know from the whiteboard.
- */
 type PopoverKey = 'pen' | 'highlighter' | 'text' | 'shapes' | 'eraser';
 
 const SHAPE_SUB_TOOLS: ReadonlyArray<{
@@ -785,10 +700,6 @@ const Toolbar: React.FC<{
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  // Map a top-level tool button to (a) which tool it activates and
-  // (b) which popover it opens. Selecting Shapes opens the popover but
-  // does NOT change the active tool — the shape sub-button inside the
-  // popover does that. Select has no popover.
   const handleToolClick = (
     key: 'select' | 'pen' | 'highlighter' | 'eraser' | 'text' | 'shapes'
   ) => {
@@ -811,10 +722,6 @@ const Toolbar: React.FC<{
     : null;
   const ShapesIcon = activeShape?.Icon ?? Shapes;
 
-  // Per-tool button row builder. Returns JSX (not a component) to satisfy
-  // the static-components rule while keeping the markup readable. Active
-  // state covers both "this tool is currently selected" and (for Shapes)
-  // "the active tool is one of my sub-tools".
   type ToolButtonKey =
     'select' | 'pen' | 'highlighter' | 'eraser' | 'text' | 'shapes';
   const renderToolButton = (
@@ -1141,9 +1048,6 @@ const Toolbar: React.FC<{
               label = 'Stroke width';
               suffix = 'px';
             }
-            // Visual swatch on the left previews the current size. Capped
-            // visually at 28px so a huge value doesn't blow up the popover,
-            // while the numeric label on the right tells the truth.
             const swatchSize = Math.max(4, Math.min(28, value));
             return (
               <div
@@ -1193,17 +1097,6 @@ const Toolbar: React.FC<{
   );
 };
 
-/**
- * Page-background picker. Centered modal mirroring LinkTargetPicker's
- * shape (backdrop + click-outside + ESC) so the editor's secondary
- * dialogs all feel like the same dialect. Three modes:
- *   1. Solid color
- *   2. Solid color + repeating pattern (lines/grid/dots)
- *   3. Uploaded image, embedded as a data URL so the page SVG remains
- *      self-contained
- * "Apply" commits to the live SVG via PageEditor's imperative API; the
- * autosave debounce picks it up from the resulting emitChange.
- */
 const BACKGROUND_COLORS = [
   '#ffffff',
   '#f8fafc',
@@ -1236,7 +1129,6 @@ const BackgroundPicker: React.FC<{
   const [pattern, setPattern] = useState<'lines' | 'grid' | 'dots'>('grid');
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
 
-  // Focus stays in the dialog so a paste reaches the image picker.
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true });
   }, []);
@@ -1548,11 +1440,6 @@ const BackgroundPicker: React.FC<{
   );
 };
 
-/**
- * Small SVG-pattern preview for the picker tiles. Authored inline so the
- * tile previews share the exact same pattern geometry the editor injects
- * into the page SVG via setBackground.
- */
 const PatternPreview: React.FC<{
   pattern: 'lines' | 'grid' | 'dots';
   color: string;

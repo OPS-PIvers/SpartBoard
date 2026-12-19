@@ -31,7 +31,6 @@ const newSection = (): ActivityWallSection => ({
 
 interface LabelledListProps {
   legend: string;
-  /** Singular noun used for the per-item labels under the plural legend. */
   itemNoun: string;
   hint?: string;
   addLabel: string;
@@ -169,7 +168,6 @@ const TimePeriodsList: React.FC<{
       )}
       <ul className="space-y-3">
         {items.map((item, index) => {
-          // Date problems show once both dates are typed; the rest wait for Save.
           const error =
             item.from.trim() && item.to.trim() ? timePeriodError(item) : null;
           const errorId = `${fieldPrefix}-${item.id}-error`;
@@ -281,7 +279,6 @@ const TimePeriodsList: React.FC<{
   );
 };
 
-/** Layout-specific structure fields; wall and word cloud render nothing, timeline only its time periods. */
 export const SectionsEditor: React.FC<SectionsEditorProps> = ({
   layout,
   value,

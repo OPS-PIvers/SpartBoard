@@ -1,5 +1,3 @@
-// Pieces the wall library dialog and the on-widget library share.
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Eraser, Pencil, PlayCircle, Trash2 } from 'lucide-react';
 import {
@@ -60,7 +58,6 @@ export const wallOpenAction = (
   disabledReason: 'This board is view-only.',
 });
 
-/** Edit, Duplicate, [extra], Clear posts, Delete: the order both libraries show. */
 export const wallMenuActions = (handlers: {
   onEdit: () => void;
   onDuplicate: () => void;
@@ -92,7 +89,6 @@ export const wallMenuActions = (handlers: {
 ];
 
 interface WallLibraryActionsOptions {
-  /** False while the library is hidden; each show starts a fresh count pass. */
   active: boolean;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];
@@ -102,7 +98,6 @@ interface WallLibraryActionsOptions {
   confirm: (message: string) => Promise<boolean>;
 }
 
-/** Post counts, Clear posts and Delete for a wall library. */
 export const useWallLibraryActions = ({
   active,
   uid,
@@ -112,13 +107,10 @@ export const useWallLibraryActions = ({
   addToast,
   confirm,
 }: WallLibraryActionsOptions) => {
-  // null marks a server count that failed, so the device count keeps showing.
   const [counts, setCounts] = useState<Record<string, number | null>>({});
-  // Posts already on this device, shown until the server count lands (and offline, where it never does).
   const [cachedCounts, setCachedCounts] = useState<Record<string, number>>({});
   const [countedWhileActive, setCountedWhileActive] = useState(active);
 
-  // Each show starts a fresh count pass so a reopened library never shows stale post totals.
   if (countedWhileActive !== active) {
     setCountedWhileActive(active);
     if (active) {
@@ -127,7 +119,6 @@ export const useWallLibraryActions = ({
     }
   }
 
-  // One aggregate count per wall, cached by entry id so re-sorting never re-bills it.
   const uncountedKey = entries
     .map((entry) => entry.id)
     .filter((id) => !(id in counts))

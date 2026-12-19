@@ -17,7 +17,6 @@ import { cx, getFlashcardSides } from './playerUtils';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface WriteModeProps {
-  /** Missed-card pile for the round summary; absent hides it. */
   missed?: RoundSummaryMissed;
   cards: FlashcardCard[];
   round: number;
@@ -32,7 +31,6 @@ interface WriteModeProps {
   onStar: (cardId: string) => void;
   onNextRound: () => void;
   onRestart?: () => void;
-  /** Check · Write: misses re-queue and "I was right" becomes a teacher flag. */
   check?: WriteModeCheck;
 }
 

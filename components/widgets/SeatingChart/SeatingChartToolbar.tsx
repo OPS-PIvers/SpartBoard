@@ -25,12 +25,10 @@ interface SeatingChartToolbarProps {
   rotateSelected: (delta: number) => void;
   deleteSelected: () => void;
   rosterMode: 'class' | 'custom';
-  /** The widget's own class. */
   classSelection: {
     rosterId: string | null;
     onSelectRoster: (rosterId: string) => void;
   };
-  /** Passed only when class groups are switched on for this teacher. */
   groupSelection?: ActiveClassChipGroupSelection;
 }
 

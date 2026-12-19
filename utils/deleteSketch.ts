@@ -1,4 +1,3 @@
-// Deletes a Playground Sketch and its picture (UI_PLAYGROUND.md D4).
 import { deleteDoc, doc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
 import { db, storage } from '@/config/firebase';
@@ -11,7 +10,6 @@ const isNotFound = (err: unknown): boolean =>
   'code' in err &&
   err.code === 'storage/object-not-found';
 
-/** Picture first, so a failed doc delete never leaves a picture with no Sketch. */
 export async function deleteSketch(sketchId: string): Promise<void> {
   try {
     await deleteObject(ref(storage, sketchPicturePath(sketchId)));

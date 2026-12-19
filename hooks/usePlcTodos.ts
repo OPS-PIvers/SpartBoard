@@ -14,19 +14,9 @@ const PLCS_COLLECTION = 'plcs';
 const TODOS_SUBCOLLECTION = 'todos';
 
 interface UsePlcTodosResult {
-  /** Live (non-soft-deleted) legacy to-dos, oldest first. */
   todos: PlcTodo[];
   loading: boolean;
-  /**
-   * Snapshot subscription error. Non-null means the empty `todos` array
-   * is "couldn't load," not "no items yet."
-   */
   error: Error | null;
-  /**
-   * Soft-delete (archive) the given legacy to-dos (Decision 3.1): writes a
-   * `deletedAt` tombstone to each, `PLC_TODO_ARCHIVE_CHUNK` per server call. Legacy
-   * to-dos are read-only otherwise (§7.4) — imported into note action items.
-   */
   archiveTodos: (ids: string[]) => Promise<void>;
 }
 
@@ -41,8 +31,6 @@ export function parseTodo(
   ) {
     return null;
   }
-  // createdAt is serverTimestamp()-backed on write (Decision 1.3); legacy
-  // docs carry a plain millis number. `tsToMillis` tolerates both.
   const todo: PlcTodo = {
     id,
     text: data.text,
@@ -50,7 +38,6 @@ export function parseTodo(
     createdBy: data.createdBy,
     createdAt: tsToMillis(data.createdAt),
   };
-  // Wave-2 fields (§3.9 / §3.10) — all optional so legacy todos parse cleanly.
   if (typeof data.assigneeUid === 'string') {
     todo.assigneeUid = data.assigneeUid;
   } else if (data.assigneeUid === null) {
@@ -66,8 +53,6 @@ export function parseTodo(
   } else if (data.meetingId === null) {
     todo.meetingId = null;
   }
-  // Soft-delete tombstone (Decision 3.1): resolved to millis; a live snapshot's
-  // pending serverTimestamp yields 0 (treated as "not deleted yet" by filters).
   if (typeof data.deletedAt === 'number') {
     todo.deletedAt = data.deletedAt;
   } else if (data.deletedAt != null) {

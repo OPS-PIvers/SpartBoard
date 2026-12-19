@@ -10,7 +10,6 @@ import {
   type EffectiveResultsVisibility,
 } from '@/utils/quizResultsVisibility';
 
-/** A Check's class level in Quiz's terms; older Checks keep their two values, mapped, not migrated. */
 export const flashcardClassVisibility = (
   visibility: FlashcardPublishedVisibility | undefined
 ): QuizScoreVisibility => {
@@ -26,7 +25,6 @@ export const flashcardClassVisibility = (
   }
 };
 
-/** What one student may see: an unexpired per-student setting wins, else the class level. */
 export const resolveFlashcardResultsVisibility = (
   session: Pick<
     FlashcardSession,
@@ -51,7 +49,6 @@ const QUIZ_LEVELS: readonly string[] = [
   'score-responses-and-answers',
 ];
 
-/** Assigned or published with Quiz-style rules: only those fields come from it. */
 export const isFlashcardV2Check = (
   session: Pick<FlashcardSession, 'rules' | 'scoreVisibility' | 'protection'>
 ): boolean =>
@@ -59,7 +56,6 @@ export const isFlashcardV2Check = (
   session.protection !== undefined ||
   QUIZ_LEVELS.includes(session.scoreVisibility ?? '');
 
-/** The older three score choices, nearest to a Quiz level. */
 export const legacyFlashcardVisibility = (
   visibility: FlashcardPublishedVisibility | undefined
 ): FlashcardScoreVisibility => {

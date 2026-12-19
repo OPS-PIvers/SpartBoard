@@ -1,4 +1,3 @@
-// DEV-only: the class editor's Groups tab with the group editor stepper, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React from 'react';
 import type { ClassRoster } from '@/types';
@@ -65,10 +64,8 @@ const ROSTER: ClassRoster = {
   },
 };
 
-// ?hide=symbol,schedule mimics a building with those steps switched off.
 const params = new URLSearchParams(window.location.search);
 const hidden = params.get('hide') ?? '';
-// ?teacher=1 shows the Groups tab a teacher without Group reminders sees.
 const reminders = params.get('teacher') !== '1';
 const groupSteps = {
   symbol: !hidden.includes('symbol'),

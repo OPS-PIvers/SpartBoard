@@ -102,7 +102,6 @@ describe('buildResultsPrintHtml — key and marks', () => {
     const picked = render(html).querySelector('li.opt.picked');
     expect(picked?.textContent).toContain('Rome');
     expect(picked?.textContent).toContain('✗');
-    // Only the student's own pick carries a mark.
     expect(render(html).querySelectorAll('li.opt .tick')).toHaveLength(1);
   });
 
@@ -632,7 +631,6 @@ describe('buildResultsPrintHtml — students and pages', () => {
     block.getBoundingClientRect = () => ({ top: 0, height: 0 }) as DOMRect;
     unit(0, 600);
     expect(countPrintedPages(block, 1000)).toBe(1);
-    // Starts on page one but would cross its end: pushed whole to page two.
     unit(600, 500);
     expect(countPrintedPages(block, 1000)).toBe(2);
     unit(1100, 600);
@@ -649,7 +647,6 @@ describe('buildResultsPrintHtml — students and pages', () => {
     );
     padBlocksForDuplex(document);
     const blocks = document.querySelectorAll('[data-print-block]');
-    // jsdom lays nothing out, so each student measures one page.
     expect(blocks[0].nextElementSibling?.className).toBe('pad');
     expect(blocks[1].nextElementSibling).toBeNull();
     expect(document.body.style.width).toBe('');
@@ -733,7 +730,6 @@ describe('buildResultsPrintHtml — bubble-sheet reprints', () => {
       opts({ layout: 'both' })
     );
     padBlocksForDuplex(document);
-    // One sheet page plus one report page is even: no blanks at all.
     expect(document.querySelectorAll('.pad')).toHaveLength(0);
 
     document.body.innerHTML = buildResultsPrintHtml(

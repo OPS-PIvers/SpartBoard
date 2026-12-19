@@ -1,4 +1,3 @@
-// Speak step for a Flashcards study assignment (docs/multilingual-pronunciation-engine.md §4.3, S10).
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -8,7 +7,6 @@ import type { FlashcardsSpeakValue } from './flashcardsSpeakValue';
 export interface FlashcardsSpeakStepProps {
   value: FlashcardsSpeakValue;
   onChange: (value: FlashcardsSpeakValue) => void;
-  /** Level, attempts, Strict and Hear it, shown while Speak is on. */
   rules?: React.ReactNode;
 }
 

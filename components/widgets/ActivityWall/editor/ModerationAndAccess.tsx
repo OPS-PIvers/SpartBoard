@@ -24,7 +24,6 @@ interface ModerationAndAccessProps {
   }) => void;
 }
 
-/** Moderation, guest access, attribution, and ClassLink targeting. */
 export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
   moderationEnabled,
   allowGuests,

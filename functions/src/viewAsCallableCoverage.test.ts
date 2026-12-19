@@ -2,12 +2,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-// mixed: one read guard and one write guard, picked per action.
 type Mode = 'read' | 'write' | 'outward' | 'session' | 'mixed';
 
-// Reviewed View as mode per callable (docs/plans/shipped/ADMIN_VIEW_AS.md D7, D14); a new onCall needs a row here.
 const CALLABLE_MODES: Record<string, Mode> = {
-  // Reads only: a read-only View as tab may call these.
   checkUrlCompatibility: 'read',
   fetchExternalProxy: 'read',
   fetchImportImage: 'read',
@@ -67,7 +64,6 @@ const CALLABLE_MODES: Record<string, Mode> = {
   ltiToolColumnCategoriesV1: 'read',
   resolveOrgForUser: 'read',
   tourPublicLinkStartV1: 'read',
-  // Writes: need an unlocked View as session.
   addSupportStaffCaseloadV1: 'write',
   setPreviewOptInV1: 'write',
   removeSupportStaffCaseloadV1: 'write',
@@ -157,7 +153,6 @@ const CALLABLE_MODES: Record<string, Mode> = {
   unlinkClassroomCourse: 'write',
   updatePaperTranscriptV1: 'write',
   setPaperBubbleAnswerV1: 'write',
-  // Outward actions (assign, share, invite, AI, export): unlocked and confirmed.
   addSupportStaffV1: 'outward',
   submitLunchCountV1: 'outward',
   archiveQuizMediaArtifact: 'outward',
@@ -242,16 +237,12 @@ const CALLABLE_MODES: Record<string, Mode> = {
   saveWritingFeedbackV1: 'outward',
   setWritingResultsV1: 'outward',
   setWritingPeerReviewV1: 'outward',
-  // One read guard for shareHost, one write guard for joins and leaves.
   shareMembershipV1: 'mixed',
-  // Preview reads; Merge writes.
   mergeQuizAssignmentsV1: 'mixed',
-  // The session callables read the claim themselves.
   startViewAsSessionV1: 'session',
   startViewAsStudentV1: 'session',
   updateViewAsSessionV1: 'session',
   unlockQuizWithPasswordV1: 'write',
-  // Refuses every View as token itself; the guard ends a stale one first.
   revertViewAsChangeV1: 'write',
 };
 
@@ -273,7 +264,6 @@ function stripComments(source: string): string {
 }
 
 function modeOf(options: string | undefined): Mode | 'unknown' {
-  // allowDeactivated only lets sign-in run for a deactivated account; it does not change the View as mode.
   const opts = (options ?? '')
     .replace(/\s/g, '')
     .replace('allowDeactivated:true', '')

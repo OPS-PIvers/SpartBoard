@@ -1,25 +1,3 @@
-/**
- * ShareStatusBanner — compact share-status chip with a click-to-expand
- * popover. Replaces the original wide top-center pill so the dashboard
- * canvas keeps its real estate during live sessions (especially important
- * on a projector).
- *
- * The chip is a small circular icon button anchored top-right. Color codes
- * the role:
- *
- *  - owner       : brand-blue ring + Radio icon (you're sharing)
- *  - collaborator: brand-blue ring + Cloud icon (Synced participant)
- *  - viewer      : amber ring + Eye icon (View-Only participant)
- *  - ended       : slate ring + Unlink icon (host revoked the share)
- *
- * Clicking the chip opens a glassmorphic popover with the host name, a
- * detail line, and the action button (Stop sharing / Leave / Detach).
- *
- * The sidebar's per-board ShareBadge already carries descriptive copy in
- * the dashboard list, so this chip stays minimal — its job is one-click
- * access to the live action.
- */
-
 import React, { useEffect, useRef, useState } from 'react';
 import { Cloud, Eye, Radio, Unlink, X } from 'lucide-react';
 import { useDashboard } from '@/context/useDashboard';
@@ -35,7 +13,6 @@ export const ShareStatusBanner: React.FC = () => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Click-outside / Escape handling for the popover.
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
@@ -68,8 +45,6 @@ export const ShareStatusBanner: React.FC = () => {
   let Icon: typeof Cloud;
   let label: string;
   let detail: string;
-  // The chip is a colored ring around a neutral background — keeps it tiny
-  // and projector-readable without a heavy filled pill.
   let ringClass: string;
   let actionLabel = 'Stop sharing';
   let actionVariant: 'warning' | 'info' = 'info';
@@ -127,7 +102,6 @@ export const ShareStatusBanner: React.FC = () => {
   };
 
   const accessibleLabel = `${label}${detail ? ` — ${detail}` : ''}`;
-  // Under full pages and the drawer so it never covers their close button; over a shown maximized widget so Stop sharing stays reachable.
   const chipZIndex = activeDashboard.widgets.some(
     (w) => w.maximized && !w.minimized
   )

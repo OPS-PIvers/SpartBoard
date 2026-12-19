@@ -112,7 +112,6 @@ const speakCard = (id: string, term: string) => ({
 
 const STAMP = { dialects: ['es-419'], locked: false, attempts: 3 };
 
-// One progress doc per outcome: 'miss' ends on s 0, 'pass' on s 2, 'none' never practised.
 const session = (
   id: string,
   outcomes: ('miss' | 'pass' | 'none')[],

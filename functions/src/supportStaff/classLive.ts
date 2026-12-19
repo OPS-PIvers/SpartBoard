@@ -1,4 +1,3 @@
-// The live "teacher still teaches this Class and the student is still in it" check every support staff read and write runs before serving a grant.
 import * as admin from '../firebaseAdmin';
 import {
   CLASSLINK_CLIENT_ID,
@@ -20,7 +19,6 @@ export type ClassLive = (
   >
 ) => Promise<boolean>;
 
-/** Callables that run the check list these secrets. */
 export const CLASS_LIVE_SECRETS = [
   CLASSLINK_CLIENT_ID,
   CLASSLINK_CLIENT_SECRET,
@@ -43,7 +41,6 @@ const classStudentIds = cachedClassStudentIds(async (classId) => {
   return loadClassStudentIds(classId, creds());
 });
 
-/** Fails closed: a ClassLink outage hides the Class, or with `throwOnOutage` refuses the call as unavailable. One checker per request. */
 export function classLive(
   db: admin.firestore.Firestore,
   { throwOnOutage = false }: { throwOnOutage?: boolean } = {}

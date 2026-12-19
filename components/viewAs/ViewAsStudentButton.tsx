@@ -1,4 +1,3 @@
-// "View as student" on a student row, shown only inside a teacher's View as tab (docs/plans/shipped/ADMIN_VIEW_AS.md D15).
 import React, { useContext, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { ScanEye } from 'lucide-react';
@@ -11,9 +10,7 @@ import { Spinner } from '@/components/common/Spinner';
 interface ViewAsStudentButtonProps {
   kind: StudentPreviewKind;
   sessionId: string;
-  /** The response doc id (quiz, VA, GL) or post author uid (activity wall). */
   studentKey: string | null | undefined;
-  /** `dark` for rows on a dark surface. */
   tone?: 'light' | 'dark';
   anchor?: TourAnchorAttrs;
 }

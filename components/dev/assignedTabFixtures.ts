@@ -1,4 +1,3 @@
-// Fixture rows for the Quiz Assigned tab in /library-managers-dev?view=quiz-assigned (dev only).
 import type {
   ClassRoster,
   PeriodAccess,
@@ -142,7 +141,6 @@ const base = (
 });
 
 const closed = { closedAt: now - 2 * DAY };
-// Class and seat of each scheduled-for-later student on the Mitosis retake.
 const HELD_PICKS: [number, number][] = [
   [0, 4],
   [1, 2],
@@ -223,9 +221,7 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
       targetStudents: [
         ...[3, 7, 12, 20].map((n) => sid(0, n)),
         ...[1, 9].map((n) => sid(1, n)),
-        // Picked from a class this run no longer covers.
         sid(2, 4),
-        // A student no class list has now.
         { kind: 'classlink', sourcedId: 'gone-1' },
       ],
       periodAccess: Object.fromEntries(
@@ -245,7 +241,6 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
       [KEYS[1]]: row(1, { state: 'open', openedAt: now - 10 * MIN }),
     },
   }),
-  // One student picked inside a class, scheduled for a make-up.
   base('photo-makeup', 'Unit 4 Test: Photosynthesis Make-up', {
     createdAt: now - 7 * DAY,
     rosterIds: [KEYS[2]],
@@ -258,7 +253,6 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     closeAt: now + 45 * MIN,
     periodAccess: undefined,
   }),
-  // Every class closed while five assigned students are scheduled for later.
   base('mitosis', 'Mitosis Unit Test Retake', {
     createdAt: now - 4 * MIN,
     targetMode: 'students',
@@ -284,7 +278,6 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     createdAt: now - 6 * DAY,
     periodAccess: rows(() => closed),
   }),
-  // Two make-ups of the Osmosis quiz, for the Merge dialog.
   base('osmosis-2', 'Osmosis Lab Quiz', {
     quizId: 'quiz-grade',
     status: 'inactive',
@@ -303,7 +296,6 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     targetStudents: [sid(1, 9)],
     periodAccess: { [KEYS[1]]: row(1, closed) },
   }),
-  // Two classes narrowed to most of their students, as a teacher's real Rocks Test was.
   base('rocks', 'Unit 5: Rocks Test', {
     status: 'inactive',
     createdAt: now - 7 * DAY,
@@ -387,7 +379,6 @@ export const ASSIGNED_RESPONSES: Record<string, QuizResponse[]> = {
   'photo-makeup': [],
 };
 
-/** Library rows the fixtures point at, so grading counts load. */
 export const ASSIGNED_QUIZZES: QuizMetadata[] = ASSIGNED_FIXTURES.map((a) => ({
   id: a.quizId,
   title: a.quizTitle,
@@ -397,7 +388,6 @@ export const ASSIGNED_QUIZZES: QuizMetadata[] = ASSIGNED_FIXTURES.map((a) => ({
   updatedAt: now - 30 * DAY,
 }));
 
-/** One choice question, except the Osmosis quiz, whose written answer waits for a grade. */
 export const loadAssignedQuiz = (meta: QuizMetadata): Promise<QuizData> =>
   Promise.resolve({
     id: meta.id,
@@ -425,7 +415,6 @@ export const loadAssignedQuiz = (meta: QuizMetadata): Promise<QuizData> =>
     ],
   } as unknown as QuizData);
 
-/** The same rows as Video Activity assignments, plus a live run (view=video-activity-assigned). */
 export const VA_ASSIGNED_FIXTURES: VideoActivityAssignment[] = [
   ...ASSIGNED_FIXTURES.filter((a) => !a.paper).map(
     (a): VideoActivityAssignment => ({
@@ -485,7 +474,6 @@ export const VA_ASSIGNED_RESPONSES: Record<string, VideoActivityResponse[]> = {
   live: many(KEYS[0], 'in-progress', 22).map(vaResponse),
 };
 
-/** One choice question, except Osmosis, whose short answer waits for a grade. */
 export const VA_ASSIGNED_QUESTIONS: Record<string, VideoActivityQuestion[]> =
   Object.fromEntries(
     VA_ASSIGNED_FIXTURES.map((a) => [
@@ -503,7 +491,6 @@ export const VA_ASSIGNED_QUESTIONS: Record<string, VideoActivityQuestion[]> =
     ])
   );
 
-/** Names for the held students above, standing in for the name lookup. */
 export const HELD_NAMES = new Map(
   HELD_PICKS.map(([c, n]) => {
     const [familyName, givenName] = nameFor(c, n);
@@ -511,7 +498,6 @@ export const HELD_NAMES = new Map(
   })
 );
 
-/** Each held student's class-list key, standing in for the lookup. */
 export const HELD_REF_KEYS = new Map(
   HELD_PICKS.map(([c, n]) => [heldUid(c, n), `classlink:${KEYS[c]}-sid${n}`])
 );

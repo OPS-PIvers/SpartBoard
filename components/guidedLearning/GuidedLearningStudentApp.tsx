@@ -1,15 +1,3 @@
-/**
- * GuidedLearningStudentApp — student-facing guided learning experience.
- * Accessible at /guided-learning/:sessionId (no Google auth required).
- *
- * Flow:
- *  1. Anonymous Firebase auth
- *  2. Load session from Firestore
- *  3. Student enters PIN (optional)
- *  4. Complete guided experience
- *  5. Submit responses and show completion screen
- */
-
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, {
@@ -80,7 +68,6 @@ const GL_SESSIONS_COLLECTION = 'guided_learning_sessions';
 
 type ResponseAnswers = GuidedLearningResponse['answers'];
 
-/** Saved answers overlaid with this visit's, so a write never drops one. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function mergeAnswers(
   saved: ResponseAnswers,
@@ -90,12 +77,7 @@ export function mergeAnswers(
   return [...saved.filter((a) => !localIds.has(a.stepId)), ...local];
 }
 
-// Clearance above the Player's bottom nav footer (max 61px tall).
 const NAV_FOOTER_CLEARANCE_PX = 68;
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-// ─── Root ─────────────────────────────────────────────────────────────────────
 
 export const GuidedLearningStudentApp: React.FC = () => {
   const { t } = useTranslation();
@@ -123,8 +105,6 @@ export const GuidedLearningStudentApp: React.FC = () => {
   );
 };
 
-// ─── Main experience ──────────────────────────────────────────────────────────
-
 const StudentExperience: React.FC<{
   anonymousUid: string;
   isStudentRole: boolean;
@@ -145,12 +125,7 @@ const StudentExperience: React.FC<{
   const isViewOnly = session?.assignmentMode === 'view-only';
   const staffGate = useStaffAudienceGate(isStaffAudience(session));
 
-  // View tracking — log each pageview of a view-only Share link as an
-  // immutable doc in the session's `views/` subcollection. Best-effort and
-  // fire-and-forget. `wroteViewRef` dedupes within a single mount —
-  // refresh-inflation across mounts is accepted per the "URL opens" framing.
   const wroteViewRef = React.useRef<string | null>(null);
-  // Clock-skew guard: the turn-in time is stamped in server-offset time.
   useEffect(() => {
     syncServerTime(anonymousUid);
   }, [anonymousUid]);
@@ -162,15 +137,11 @@ const StudentExperience: React.FC<{
     void addDoc(collection(db, GL_SESSIONS_COLLECTION, sessionId, 'views'), {
       viewedAt: serverTimestamp(),
     }).catch((err) => {
-      // logError so sustained failures surface in error-level filters.
       logError('GuidedLearningStudentApp.viewLog', err, { sessionId });
     });
   }, [isViewOnly, sessionId, anonymousUid]);
 
   const [pin, setPin] = useState('');
-  // Phase 5A: post-PIN class-period picker. When the session has multiple
-  // periods configured, the student chooses one before the experience
-  // begins; the value is persisted on their response doc.
   const [classPeriod, setClassPeriod] = useState<string | null>(null);
   const [flow, dispatchFlow] = useReducer(glFlowReducer, initialGLFlow);
   const started = flow.kind !== 'notStarted';
@@ -180,27 +151,17 @@ const StudentExperience: React.FC<{
   const endCardOpen = flow.kind === 'playing' && flow.endCardOpen;
   const replayKey = flow.kind === 'notStarted' ? 0 : flow.replayKey;
   const [answers, setAnswers] = useState<ResponseAnswers>([]);
-  // Latest answers for queued writes; set in handlers and the response listener.
   const answersRef = useRef<ResponseAnswers>([]);
-  // True once the response doc exists, so later writes update instead of create.
   const responseCreatedRef = useRef(false);
   const seededRef = useRef(false);
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
   const { showConfirm } = useDialog();
-  // Realtime listener on /guided_learning_sessions/{id}/responses/{uid}
-  // so a returning student gets their published score + per-step
-  // `isCorrect` flags, and a teacher unpublish (which clears
-  // `session.revealedAnswers` + flips `scoreVisibility` to 'none')
-  // propagates without a refresh. View-only shares never persist
-  // responses, so the subscription is gated on `shouldSubscribeResponse`.
   const shouldSubscribeResponse = !!sessionId && !!anonymousUid && !isViewOnly;
-  // A failed read keeps the last snapshot rather than looking like "nothing submitted".
   const [responseLoad, dispatchResponse] = useReducer(
     responseLoadReducer,
     shouldSubscribeResponse,
     initialResponseLoad
   );
-  // Adjust-state-while-rendering: when the session loads as view-only, stop expecting a response.
   if ((responseLoad.kind !== 'off') !== shouldSubscribeResponse) {
     dispatchResponse({ type: 'subscribed', on: shouldSubscribeResponse });
   }
@@ -210,14 +171,10 @@ const StudentExperience: React.FC<{
     const unsub = onSnapshot(
       doc(db, GL_SESSIONS_COLLECTION, sessionId, 'responses', anonymousUid),
       (snap) => {
-        // `snap.exists() === false` is the normal "first visit, no
-        // submission yet" path — not an error. A snapshot also clears an
-        // earlier listener failure, so a transient one self-heals.
         const data = snap.exists()
           ? (snap.data() as GuidedLearningResponse)
           : null;
         if (data) responseCreatedRef.current = true;
-        // A reload mid-activity picks up the answers already saved.
         if (
           data &&
           !seededRef.current &&
@@ -237,7 +194,6 @@ const StudentExperience: React.FC<{
         dispatchResponse({ type: 'snapshot', response: data });
       },
       (err) => {
-        // Real listener failures only; the reducer keeps any snapshot already received.
         logError('GuidedLearningStudentApp.responseListener', err, {
           sessionId,
         });
@@ -246,13 +202,6 @@ const StudentExperience: React.FC<{
     );
     return unsub;
   }, [sessionId, anonymousUid, shouldSubscribeResponse]);
-  // M17 C3-gl: this student's accommodation override, read from their own
-  // pointer doc (`/student_assignments/{auth.uid}/items/{sessionId}`) — never
-  // a session-side map (spec §5 C3). Absent for class-wide (non-individually-
-  // targeted) assignments and for view-only shares, which is the normal case.
-  // Firestore rules require the `studentRole` claim to read this doc, so the
-  // read is gated on `isStudentRole` — anonymous/PIN joiners (the majority of
-  // GL traffic) never attempt it, avoiding a permission-denied on every join.
   const pointer = useStudentAssignmentPointer(
     isStudentRole ? anonymousUid : null,
     sessionId || null,
@@ -268,8 +217,6 @@ const StudentExperience: React.FC<{
     }
   }, []);
 
-  // Per-period gate, re-checked as the clock passes a window edge.
-  // This student's own Opens and Closes, on sessions saved with them.
   const studentWindow = useStudentWindow(session, pointer);
   const windowGated = studentWindow.enforced && !isViewOnly;
   const {
@@ -293,7 +240,6 @@ const StudentExperience: React.FC<{
       open: studentWindow.state === 'open',
     },
   });
-  // Close now, Archive and a sub's End all set closeAt; past it the rules refuse student writes.
   const closeAt = session?.closeAt;
   const closeNow = useServerNow(typeof closeAt === 'number' ? 5000 : null);
   const isClosed = windowGated
@@ -308,9 +254,7 @@ const StudentExperience: React.FC<{
   const [seatError, setSeatError] = useState<string | null>(null);
   const [seating, setSeating] = useState(false);
 
-  // Writes run one at a time, each carrying the latest answers.
   const saveResponse = (completedAt: number | null): Promise<void> => {
-    // A signed-in student is graded under their own account, never a PIN.
     const trimmedPin = isStudentRole ? undefined : pin.trim() || undefined;
     const run = async () => {
       const response: GuidedLearningResponse = {
@@ -352,7 +296,6 @@ const StudentExperience: React.FC<{
     setAnswers(next);
     if (isViewOnly || periodPaused) return;
     saveResponse(null).catch((err: unknown) => {
-      // Unsaved answers still go out with the next write or the submit.
       if (perPeriod && isPermissionDenied(err)) freeze();
       else logError('GuidedLearningStudentApp.saveAnswer', err, { sessionId });
     });
@@ -360,18 +303,13 @@ const StudentExperience: React.FC<{
 
   const handleComplete = async () => {
     if (!session || submitting) return;
-    // In the student app the answer key is not available client-side.
-    // Score is computed on the teacher/results side from raw answers + answer key.
-    // View-only shares never persist a response.
     if (isViewOnly) {
       dispatchFlow({ type: 'finishedWithoutSaving' });
       return;
     }
-    // Per-period: the rules refuse the write while the period is shut.
     if (perPeriod && periodPaused) return;
     dispatchFlow({ type: 'submitStarted' });
     try {
-      // The rules want a server-near time; a refusal on a stale clock re-syncs and retries once.
       const save = () => saveResponse(getServerNow());
       try {
         await save();
@@ -405,7 +343,6 @@ const StudentExperience: React.FC<{
     ...(gated ? { paused: periodHold } : {}),
   });
 
-  // Reached-end lives in memory; after a reload the progress doc stands in for it.
   const stepCount = session?.publicSteps.length ?? 0;
   const progressAtEnd =
     replayKey === 0 &&
@@ -414,7 +351,6 @@ const StudentExperience: React.FC<{
     (storedProgress.completed ||
       storedProgress.furthestStepIdx >= stepCount - 1);
 
-  // Asks first when the student submits early or with questions unanswered.
   const handleDone = async () => {
     if (!session || submitting) return;
     if (!submitFailed) {
@@ -441,9 +377,6 @@ const StudentExperience: React.FC<{
   };
 
   const handleStart = async () => {
-    // Auto-select the single period if there's exactly one so the
-    // response still gets tagged consistently. Skipped on view-only
-    // since responses aren't tracked anyway.
     const periods = session?.periodNames ?? [];
     const pickedPeriod =
       classPeriod ?? (periods.length === 1 ? periods[0] : null);
@@ -504,7 +437,6 @@ const StudentExperience: React.FC<{
     case 'awaitingResponse':
       return <FullPageLoader />;
     case 'returningSubmitted': {
-      // The published review, or a "wait for your teacher" placeholder; never Start again.
       const submitted = screen.response;
       const { visibility, revealedAnswers, protection, publishedAt } =
         resolveResultsVisibility(session, submitted);
@@ -517,6 +449,7 @@ const StudentExperience: React.FC<{
             tabWarnings={submitted.resultsTabWarnings ?? 0}
             lockedOut={submitted.resultsLockedOut === true}
             pin={submitted.pin}
+            dark
           >
             <PublishedGLReview
               session={session}
@@ -545,7 +478,6 @@ const StudentExperience: React.FC<{
           isViewOnly={isViewOnly}
           visibility={resolveResultsVisibility(session, myResponse).visibility}
           onReplay={() => {
-            // A fresh player at step 0, straight past the start screen.
             answersRef.current = [];
             setAnswers([]);
             dispatchFlow({ type: 'replay' });
@@ -565,7 +497,6 @@ const StudentExperience: React.FC<{
           onPinChange={setPin}
           selectedPeriod={classPeriod}
           onPeriodChange={setClassPeriod}
-          // View-only Share links skip the PIN and period picker.
           isViewOnly={isViewOnly}
           staffName={
             staffGate.identity
@@ -596,7 +527,6 @@ const StudentExperience: React.FC<{
       break;
   }
 
-  // Convert session to a GuidedLearningSet-like object for GuidedLearningPlayer
   const setForPlayer = {
     id: session.id,
     schemaVersion: session.schemaVersion,
@@ -653,7 +583,6 @@ const StudentExperience: React.FC<{
           hidden={periodPaused}
           className="absolute right-3 z-40 flex flex-col items-end gap-2"
           style={{
-            // Explore mode renders no nav footer, so only safe-area clearance is needed.
             bottom:
               session.mode === 'explore'
                 ? 'max(env(safe-area-inset-bottom, 0px), 0.75rem)'
@@ -691,8 +620,6 @@ const StudentExperience: React.FC<{
   );
 };
 
-// ─── Sub-screens ──────────────────────────────────────────────────────────────
-
 const FinishedCard: React.FC<{
   submitting: boolean;
   onSubmit: () => void;
@@ -700,7 +627,6 @@ const FinishedCard: React.FC<{
 }> = ({ submitting, onSubmit, onBack }) => {
   const { t } = useTranslation();
   const submitRef = useRef<HTMLButtonElement>(null);
-  // Focus is a DOM side effect: the card takes it so keys stop reaching the player.
   useEffect(() => {
     submitRef.current?.focus();
   }, []);
@@ -755,31 +681,10 @@ const FinishedCard: React.FC<{
   );
 };
 
-// ─── Published-score review ──────────────────────────────────────────────────
-//
-// Rendered for a returning student whose teacher has flipped
-// `scoreVisibility` on the session via the archive's "Publish scores"
-// kebab action. The three modes are progressive disclosure:
-//
-//   - score-only: just the percentage tally.
-//   - score-and-responses: above + per-step rows tagging each of the
-//     student's answers correct or incorrect, but never the canonical
-//     correct answer.
-//   - score-responses-and-answers: above + the canonical correct answer
-//     under each row, sourced from `session.revealedAnswers` (populated
-//     atomically by `publishAssignmentScores`).
-//
-// All data the screen needs lives on `myResponse` (score + per-answer
-// `isCorrect`) and `session` (publicSteps, revealedAnswers). We don't
-// recompute correctness client-side — the teacher's publish step is the
-// only writer for those fields, so a stale-cache device can't manufacture
-// a "correct" badge that isn't on the authoritative response doc.
-
 export const PublishedGLReview: React.FC<{
   session: GuidedLearningSession;
   myResponse: GuidedLearningResponse;
   visibility: NonNullable<GuidedLearningSession['scoreVisibility']>;
-  /** Answer key for this student; defaults to the class-wide one. */
   revealedAnswers?: Record<string, string>;
 }> = ({ session, myResponse, visibility, revealedAnswers }) => {
   const { t } = useTranslation();
@@ -789,7 +694,6 @@ export const PublishedGLReview: React.FC<{
   const showAnswers = visibility === 'score-responses-and-answers';
 
   const gradableSteps = session.publicSteps.filter((s) => !!s.question);
-  // First-occurrence per stepId, matching publishAssignmentScores's dedup so this can't contradict the published score.
   const answersByStep = new Map<
     string,
     GuidedLearningResponse['answers'][number]
@@ -901,11 +805,6 @@ export const PublishedGLReview: React.FC<{
   );
 };
 
-/** Stringify a stored student answer for display. Mirrors the format used
- *  by `revealedAnswers` so matching / sorting reads consistently.
- *  Exported alongside `PublishedGLReview` so the test harness can exercise
- *  the colon-split regression case without rendering the full review.
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export function formatStudentAnswer(
   answer: string | string[] | undefined
@@ -913,12 +812,6 @@ export function formatStudentAnswer(
   if (answer === undefined) return '';
   if (typeof answer === 'string') return answer;
   if (answer.length === 0) return '';
-  // Matching is stored as `"${left}:${right}"` strings (see
-  // `isAnswerCorrect`), so split on the FIRST colon — `pair.left` or
-  // `pair.right` may legitimately contain colons themselves (e.g.
-  // "Ratio: 3"). `String#replace(":")` is first-match-only too, but it
-  // doesn't split, so multi-colon strings render with a trailing
-  // colon-bearing fragment. `indexOf` + `slice` is unambiguous.
   return answer
     .map((a) => {
       const i = a.indexOf(':');

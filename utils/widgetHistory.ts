@@ -2,20 +2,16 @@ import type { WidgetData } from '@/types';
 import { stableStringify } from '@/utils/stableStringify';
 
 export const WIDGET_HISTORY_LIMIT = 50;
-// Rapid updates to the same widget (drag stream, typing) fold into one entry.
 export const WIDGET_HISTORY_COALESCE_MS = 1000;
 
 export interface WidgetHistoryEntry {
   before: WidgetData[];
-  // Saved widgets once the entry's own edits committed; undo and redo touch only what differs.
   after: WidgetData[];
   coalesceKey: string | null;
   touchedAt: number;
-  // Live copies of widgets an undo or redo took off the board, so putting them back keeps later system writes.
   parked?: Map<string, WidgetData>;
 }
 
-// Widget id -> config keys the write touched ('all' when it replaced config).
 export type WidgetHistoryRefresh = ReadonlyMap<
   string,
   ReadonlySet<string> | 'all'
@@ -31,7 +27,6 @@ export const createWidgetHistoryStack = (): WidgetHistoryStack => ({
   redo: [],
 });
 
-/** Push `before` as an undo entry; returns true when a new entry was created. */
 export function recordWidgetHistory(
   stack: WidgetHistoryStack,
   before: WidgetData[],
@@ -39,7 +34,6 @@ export function recordWidgetHistory(
   now: number = Date.now()
 ): boolean {
   const top = stack.undo[stack.undo.length - 1];
-  // Same synchronous batch already captured this state.
   if (top && top.before === before) {
     top.touchedAt = now;
     stack.redo = [];
@@ -63,7 +57,6 @@ export function recordWidgetHistory(
   return true;
 }
 
-/** Record the committed result of the newest entry's edits; `refresh` limits it to those widgets and config keys. */
 export function setWidgetHistoryAfter(
   stack: WidgetHistoryStack,
   committed: WidgetData[],
@@ -98,7 +91,6 @@ export function setWidgetHistoryAfter(
   top.after = after;
 }
 
-// Keeps live copies of the widgets this step is about to take off the board.
 const parkRemoved = (
   entry: WidgetHistoryEntry,
   from: WidgetData[],
@@ -115,7 +107,6 @@ const parkRemoved = (
   }
 };
 
-/** Pop an undo entry onto redo; apply it with `revertWidgetHistoryEntry`. */
 export function undoWidgetHistory(
   stack: WidgetHistoryStack,
   current: WidgetData[]
@@ -124,13 +115,11 @@ export function undoWidgetHistory(
   if (!entry) return null;
   parkRemoved(entry, entry.after, entry.before, current);
   stack.redo.push(entry);
-  // The new top is no longer the latest edit, so it must not absorb later ones.
   const top = stack.undo[stack.undo.length - 1];
   if (top) top.coalesceKey = null;
   return entry;
 }
 
-/** Pop a redo entry back onto undo; apply it with `replayWidgetHistoryEntry`. */
 export function redoWidgetHistory(
   stack: WidgetHistoryStack,
   current: WidgetData[]
@@ -165,7 +154,6 @@ const changedKeys = (from: Fields, to: Fields, skip?: string): string[] =>
     (k) => k !== skip && !sameValue(from[k], to[k])
   );
 
-// Copies `keys` from `to` onto `target`, deleting keys `to` lacks; null when nothing changes.
 const assignKeys = (
   target: Fields,
   to: Fields,
@@ -181,7 +169,6 @@ const assignKeys = (
   return next;
 };
 
-// Moves `current` from `from` to `to`, touching only the widgets, fields and config keys that differ.
 export function applyWidgetDiff(
   from: WidgetData[],
   to: WidgetData[],
@@ -231,14 +218,12 @@ export function applyWidgetDiff(
       continue;
     }
     changed = true;
-    // Bump past the live version so the Firestore merge keeps the restored fields.
     kept.push({
       ...(next as unknown as WidgetData),
       version: Math.max(live.version ?? 1, t.version ?? 1) + 1,
     });
   }
 
-  // Widgets the step brings back go after their nearest earlier neighbour in `to`.
   const liveIds = new Set(current.map((w) => w.id));
   let prevId: string | null = null;
   for (const t of to) {

@@ -1,4 +1,3 @@
-// Draws and records a bank-slot quiz attempt's questions on the server, so a student never chooses their own served list.
 import { randomInt } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -10,7 +9,6 @@ import { studentTokenReachesSession } from './studentSessionGate';
 
 const SESSIONS = 'quiz_sessions';
 const MAX_ID_LENGTH = 200;
-/** Mirrors BANK_DEALS_COLLECTION and DEALT_HISTORY_CAP in utils/quizBalancedDeal.ts. */
 export const BANK_DEALS_COLLECTION = 'bank_deals';
 export const DEALT_HISTORY_CAP = 150;
 
@@ -43,7 +41,6 @@ const asStringList = (value: unknown): string[] =>
     ? value.filter((v): v is string => typeof v === 'string')
     : [];
 
-/** The session's frozen slots; malformed entries are dropped. */
 export function parseBankSlots(raw: unknown): BankSlot[] {
   if (!Array.isArray(raw)) return [];
   const out: BankSlot[] = [];
@@ -63,7 +60,6 @@ export function parseBankSlots(raw: unknown): BankSlot[] {
   return out;
 }
 
-/** Mirrors secureShuffle in utils/questionBanks.ts. */
 export function secureShuffle<T>(
   items: readonly T[],
   randomIndex: RandomIndex = secureIndex
@@ -76,7 +72,6 @@ export function secureShuffle<T>(
   return out;
 }
 
-/** Mirrors drawServedQuestionIds in utils/questionBanks.ts. */
 export function drawServedQuestionIds(
   publicQuestionIds: readonly string[],
   slots: readonly BankSlot[],
@@ -103,7 +98,6 @@ export function drawServedQuestionIds(
   return out;
 }
 
-/** Mirrors isValidDraw in utils/questionBanks.ts. */
 export function isValidDraw(
   publicQuestionIds: readonly string[],
   slots: readonly BankSlot[],
@@ -124,7 +118,6 @@ export function isValidDraw(
   return servedIds.length === expected;
 }
 
-/** Mirrors isBalancedSlot in utils/quizBalancedDeal.ts. */
 export function isBalancedSlot(slot: BankSlot): boolean {
   return (
     slot.dealing === 'balanced' &&
@@ -133,7 +126,6 @@ export function isBalancedSlot(slot: BankSlot): boolean {
   );
 }
 
-/** Mirrors balancedPeriodKey in utils/quizBalancedDeal.ts; keyed on fields a student cannot rewrite after join. */
 export function balancedPeriodKey(
   response: Record<string, unknown>,
   responseKey: string,
@@ -149,7 +141,6 @@ export function balancedPeriodKey(
   );
 }
 
-/** The rotation a response may join: a period or class the session targets, else null for an unpersisted random turn. */
 export function trustedPeriodKey(
   session: Record<string, unknown>,
   response: Record<string, unknown>,
@@ -161,7 +152,6 @@ export function trustedPeriodKey(
     const periods = asStringList(session.periodNames).map((p) =>
       encodeResponseKeySegment(p)
     );
-    // Without periods the student app joins with none, so every PIN shares one rotation.
     if (periods.length === 0) return fallback;
     return periods.includes(pin[1]) ? pin[1] : null;
   }
@@ -180,7 +170,6 @@ export function bankDealDocId(slotId: string, periodKey: string): string {
   return `${slotId}__${periodKey}`;
 }
 
-/** Mirrors dealFromRotation in utils/quizBalancedDeal.ts. */
 export function dealFromRotation(
   pool: readonly string[],
   count: number,
@@ -202,7 +191,6 @@ export interface BalancedDealPlan {
   history: string[];
 }
 
-/** Mirrors planBalancedDeal in utils/quizBalancedDeal.ts; null when the response already holds a valid draw. */
 export function planBalancedDeal(
   publicQuestionIds: readonly string[],
   slots: readonly BankSlot[],
@@ -313,13 +301,11 @@ export async function handleDrawQuizBankQuestions(
     const existing = asStringList(response.servedQuestionIds);
     if (existing.length > 0 && isValidDraw(publicQuestionIds, slots, existing))
       return { servedQuestionIds: existing };
-    // A turned-in attempt keeps what it was served; only a teacher unlock or a retake draws again.
     if (response.status === 'completed' && response.unlocked !== true)
       return { servedQuestionIds: existing };
 
     const balanced = slots.filter(isBalancedSlot);
     const period = trustedPeriodKey(session, response, input.responseKey);
-    // A period the session doesn't target gets a random turn, so no student picks their version.
     const counterRefs =
       period === null
         ? []

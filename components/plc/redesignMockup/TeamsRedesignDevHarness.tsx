@@ -1,5 +1,3 @@
-// Teams redesign screens on fixtures at /teams-redesign-dev (auth-bypass builds only), for review screenshots.
-
 import React, { useState } from 'react';
 import {
   BarChart3,

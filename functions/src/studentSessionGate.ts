@@ -5,7 +5,6 @@ const nonEmptyIds = (v: unknown): string[] =>
     ? v.filter((c): c is string => typeof c === 'string' && c.length > 0)
     : [];
 
-/** The session's targeted classes: its `classIds` list, else a legacy single `classId`. */
 function sessionClassesOf(session: Record<string, unknown>): string[] {
   const listed = nonEmptyIds(session.classIds);
   return listed.length ? listed : nonEmptyIds([session.classId]);
@@ -19,7 +18,6 @@ const sharesClass = (
   return sessionClassesOf(session).some((c) => tokenClasses.includes(c));
 };
 
-/** A PIN token proves one session; a pre-scope one in grace, one targeted class (as getMyQuizAttempts). */
 export function pinTokenReachesSession(
   claims: Record<string, unknown>,
   sessionId: string,
@@ -39,7 +37,6 @@ export function pinTokenReachesSession(
   return sharesClass(session, claims);
 }
 
-/** Student tokens reach a session only through their PIN scope or a shared targeted class (#4678); others pass. */
 export function studentTokenReachesSession(
   claims: Record<string, unknown>,
   sessionId: string,

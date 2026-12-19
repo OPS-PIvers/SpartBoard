@@ -1,8 +1,3 @@
-/**
- * Compact bar shown when the Music widget is shrunk below the browse-UI
- * threshold: a now-playing strip (art + title + play/pause) for Premium, or
- * the Spotify embed iframe for Free / SDK-failed.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PersonalSpotifyCompactBar } from '@/components/widgets/MusicWidget/PersonalSpotifyCompactBar';

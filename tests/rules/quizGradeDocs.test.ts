@@ -1,6 +1,3 @@
-// Rules tests: teacher-written quiz grade docs (`quiz_sessions/{id}/grades/{responseKey}`, GRADEBOOK D37).
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -16,8 +13,11 @@ import {
   doc,
   getDoc,
   getDocs,
+  deleteField,
+  FieldPath,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-quiz-grade-docs-test';
@@ -336,6 +336,88 @@ describe('quiz grade docs: writes', () => {
       updateDoc(doc(asOtherTeacher(), gradePath(STUDENT_UID)), { score: 100 })
     );
     await assertFails(deleteDoc(doc(asOtherTeacher(), gradePath(STUDENT_UID))));
+  });
+});
+
+describe('quiz grade docs: the teacher-side batch shapes', () => {
+  beforeEach(() => seed({ scoreVisibility: 'score-and-responses' }));
+
+  const publishBatch = (db: ReturnType<typeof asTeacher>) => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, responsePath(STUDENT_UID)), {
+      score: 90,
+      scorePoints: 9,
+    });
+    batch.set(doc(db, gradePath(STUDENT_UID)), {
+      score: 90,
+      scorePoints: 9,
+      isCorrect: { q1: true },
+      grading: { q1: { points: 1 } },
+      attempt: 1,
+      updatedAt: 1000,
+    });
+    batch.set(doc(db, gradePath(OTHER_STUDENT_UID)), {
+      attempt: 0,
+      updatedAt: 1000,
+    });
+    return batch.commit();
+  };
+
+  it('the teacher publishes a response and its grade doc in one batch', async () => {
+    await assertSucceeds(publishBatch(asTeacher()));
+  });
+
+  it('a site admin publishes a response and its grade doc in one batch', async () => {
+    await assertSucceeds(publishBatch(asAdmin()));
+  });
+
+  it('another teacher cannot slip a grade doc into a batch', async () => {
+    await assertFails(publishBatch(asOtherTeacher()));
+  });
+
+  it('the teacher merge-clears the published fields, on an existing doc or a missing one', async () => {
+    const db = asTeacher();
+    const batch = writeBatch(db);
+    batch.update(doc(db, responsePath(STUDENT_UID)), {
+      resultsOverride: { mode: 'hidden', publishedAt: 1000 },
+    });
+    for (const key of [STUDENT_UID, 'no-grade-yet'])
+      batch.set(
+        doc(db, gradePath(key)),
+        { isCorrect: deleteField(), grading: deleteField(), updatedAt: 1000 },
+        { merge: true }
+      );
+    await assertSucceeds(batch.commit());
+  });
+
+  it('the grader saves and clears one grading entry with the response', async () => {
+    const db = asTeacher();
+    for (const value of [{ points: 1 }, deleteField()]) {
+      const batch = writeBatch(db);
+      batch.update(
+        doc(db, responsePath(STUDENT_UID)),
+        new FieldPath('grading', 'q.1'),
+        value
+      );
+      batch.set(
+        doc(db, gradePath(STUDENT_UID)),
+        { grading: { 'q.1': value }, attempt: 1, updatedAt: 1000 },
+        { merge: true }
+      );
+      await assertSucceeds(batch.commit());
+    }
+  });
+
+  it('deleting an assignment deletes grade docs, present or not, with their responses', async () => {
+    const db = asTeacher();
+    const batch = writeBatch(db);
+    for (const key of [STUDENT_UID, OTHER_STUDENT_UID]) {
+      batch.delete(doc(db, gradePath(key)));
+      batch.delete(doc(db, `${responsePath(key)}/live/state`));
+      batch.delete(doc(db, responsePath(key)));
+    }
+    batch.delete(doc(db, gradePath('never-written')));
+    await assertSucceeds(batch.commit());
   });
 });
 

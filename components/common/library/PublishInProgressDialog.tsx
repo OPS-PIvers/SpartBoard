@@ -11,7 +11,6 @@ interface PublishInProgressDialogProps {
   onCancel: () => void;
 }
 
-// Asked before publishing an assignment students can still open.
 export const PublishInProgressDialog: React.FC<
   PublishInProgressDialogProps
 > = ({ message, onConfirm, onEndAndPublish, onCancel }) => (

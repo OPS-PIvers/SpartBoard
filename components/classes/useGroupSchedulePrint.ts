@@ -4,7 +4,6 @@ import { printGroupSchedule } from '@/utils/groupSchedulePrint';
 import { groupSymbolMarkup } from '@/components/groupReminders/groupSymbolMarkup';
 import { logError } from '@/utils/logError';
 
-/** Opens the printable weekly schedule; returns an error message when printing fails. */
 export const useGroupSchedulePrint = () => {
   const { t } = useTranslation();
   return (rosterName: string, groups: RosterGroup[], students: Student[]) => {

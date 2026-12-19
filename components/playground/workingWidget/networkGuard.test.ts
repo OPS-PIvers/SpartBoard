@@ -15,7 +15,6 @@ import {
   workingWidgetUrl,
 } from './frameParams';
 
-// Runs a worker's source text against a stand-in scope.
 const runWorker = (source: string, ...names: string[]) =>
   // eslint-disable-next-line @typescript-eslint/no-implied-eval
   new Function(...names, source) as (...args: unknown[]) => void;
@@ -262,7 +261,6 @@ describe('installNetworkGuard', () => {
     );
     const context = vm.createContext({ fetch: vi.fn(), seen: null });
     context.self = context;
-    // Scripts in one global share top-level names, as importScripts does in a worker.
     context.importScripts = (url: string) => {
       expect(url).toBe(href);
       vm.runInContext(
@@ -287,7 +285,6 @@ describe('installNetworkGuard', () => {
     const scope = Object.assign(new EventTarget(), { fetch: vi.fn() });
     const seen: unknown[] = [];
     let loaded = (): void => undefined;
-    // Node can't run import() here, so a stand-in loads the worker's code when the test says.
     const load = (url: string) =>
       new Promise<void>((resolve) => {
         loaded = () => {
@@ -396,7 +393,6 @@ describe('installNetworkGuard', () => {
       undo = installNetworkGuard(window, onBlocked);
       const frame = addFrame();
       const child = frame.contentWindow as unknown as Record<string, unknown>;
-      // Model a navigation: same window object, fresh realm globals.
       const FreshXhr = vi.fn() as unknown as { prototype: object };
       FreshXhr.prototype = { open: vi.fn(), send: vi.fn() };
       const FreshSocket = vi.fn();
@@ -414,7 +410,6 @@ describe('installNetworkGuard', () => {
 
     it('guards the new realm a popup gets on another page', () => {
       vi.useFakeTimers();
-      // A frame window stands in for the popup; no load event reaches the opener here.
       const popup = addFrame().contentWindow;
       // eslint-disable-next-line @typescript-eslint/unbound-method
       const realOpen = window.open;

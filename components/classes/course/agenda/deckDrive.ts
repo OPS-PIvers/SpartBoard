@@ -1,4 +1,3 @@
-// Drive calls for an Agenda deck: a 403 here means "not yours to share", not a lost sign-in, so it never fires the sign-in toast.
 import { authError } from '@/utils/driveAuthErrors';
 import { DRIVE_API_URL, DriveSession } from '@/utils/driveRequest';
 import { aspectFromPageSize } from '@/utils/course/agendaFrame';
@@ -13,7 +12,6 @@ import {
 const SLIDES_API_URL = 'https://slides.googleapis.com/v1/presentations';
 const THUMBNAIL_TIMEOUT_MS = 10_000;
 const TIMEOUT_MS = 20_000;
-// Drive's 403 reasons that mean the token itself lacks Drive access.
 const AUTH_REASONS = new Set([
   'authError',
   'insufficientPermissions',
@@ -22,7 +20,6 @@ const AUTH_REASONS = new Set([
 
 export type DeckAccessReason = 'no-access' | 'not-found' | 'policy';
 
-/** Drive refused the deck itself: the teacher can't change its sharing, it is gone, or a district policy blocks the change. */
 export class DeckAccessError extends Error {
   readonly reason: DeckAccessReason;
   constructor(reason: DeckAccessReason) {
@@ -52,7 +49,6 @@ function reasonsOf(body: string): string[] {
   }
 }
 
-/** Maps a failed Drive response to the error a deck caller can act on. */
 export function deckErrorFor(status: number, body: string): Error {
   if (status === 401) {
     return authError('Google Drive access expired. Please sign in again.');
@@ -62,7 +58,6 @@ export function deckErrorFor(status: number, body: string): Error {
     if (reasons.some((r) => AUTH_REASONS.has(r))) {
       return authError('Google Drive access expired. Please sign in again.');
     }
-    // A rate limit is a passing failure, not a refusal.
     if (reasons.some((r) => /rateLimitExceeded/i.test(r))) {
       return new Error('Drive is busy (rate limit).');
     }
@@ -155,7 +150,6 @@ export class DeckDrive implements DeckSharingDrive {
       throw deckErrorFor(response.status, await response.text());
   }
 
-  /** The file's name and whether it is a Google Slides deck; a file this app can't see throws DeckAccessError. */
   async getDeckInfo(
     fileId: string
   ): Promise<{ name: string; isSlides: boolean }> {
@@ -172,7 +166,6 @@ export class DeckDrive implements DeckSharingDrive {
     };
   }
 
-  /** The deck's slide width over height, or null when Google can't say. Never throws. */
   async getDeckAspect(fileId: string): Promise<number | null> {
     try {
       const response = await this.send(
@@ -212,7 +205,6 @@ export class DeckDrive implements DeckSharingDrive {
   }
 }
 
-// Drive thumbnails end in a size like "=s220"; a bigger one gives a more exact shape.
 export function largeThumbnail(link: string): string {
   return /=s\d+$/.test(link) ? link.replace(/=s\d+$/, '=s1600') : link;
 }
@@ -239,7 +231,6 @@ function imageAspect(src: string): Promise<number | null> {
   });
 }
 
-/** D24 reading: a deck Drive refuses reads as 'unknown'; a sign-in or network failure gives null, so no check is written. */
 export async function readDeckForCheck(
   drive: DeckSharingDrive,
   fileId: string,

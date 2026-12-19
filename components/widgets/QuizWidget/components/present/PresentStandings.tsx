@@ -4,15 +4,12 @@ import { rankOrdinal } from '@/utils/reviewLaunch';
 
 interface PresentStandingsProps {
   entries: QuizLeaderboardEntry[];
-  /** Teacher opt-in, off by default — scores alone identify nobody. */
   showNames: boolean;
-  /** Points when gamification is on, percent otherwise. */
   unit: 'pts' | '%';
   limit?: number;
   heading?: string;
 }
 
-/** Projector shows first names only — a full roster name is more exposure. */
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
 export const PresentStandings: React.FC<PresentStandingsProps> = ({
@@ -24,7 +21,6 @@ export const PresentStandings: React.FC<PresentStandingsProps> = ({
 }) => {
   const rows = entries.slice(0, limit);
   if (rows.length === 0) return null;
-  // A long Review ranking wraps into columns so it fits the projector.
   const dense = rows.length > 5;
   const columns = Math.min(4, Math.ceil(rows.length / 8));
   return (

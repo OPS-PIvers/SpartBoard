@@ -56,7 +56,6 @@ export default defineSettings<CalendarConfig>({
             ],
           },
         },
-        // schema-gap: oauthManagedIdList
         {
           key: 'personalCalendarIds',
           type: 'custom',
@@ -69,7 +68,6 @@ export default defineSettings<CalendarConfig>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: contextualSyncStatus
         {
           key: 'isBuildingSyncEnabled',
           type: 'custom',

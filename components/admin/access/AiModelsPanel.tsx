@@ -227,7 +227,6 @@ const IntegrationRow: React.FC<{
   );
 };
 
-/** Admin Settings > Access > AI: allowed models, tier defaults, and a model and limits per AI feature. */
 export const AiModelsPanel: React.FC = () => {
   const editor = useGlobalPermissionsEditor();
   const { usage, claudeConfigured } = useAiUsageLog();
@@ -270,7 +269,6 @@ export const AiModelsPanel: React.FC = () => {
             .map(([id, m]) => [id, currentModelId(m)])
         )
       : {};
-  // Retired picks show as their replacement, and the next save writes that.
   const config: Record<string, unknown> = {
     ...savedConfig,
     ...(typeof savedConfig.advancedModel === 'string' ? { advancedModel } : {}),
@@ -314,7 +312,6 @@ export const AiModelsPanel: React.FC = () => {
     const next = checked
       ? [...new Set([...allowed, id])]
       : allowed.filter((m) => m !== id);
-    // A model taken off the list stops running everywhere it was picked.
     const remaining = Object.fromEntries(
       Object.entries(integrationModels).filter(([, m]) => next.includes(m))
     );

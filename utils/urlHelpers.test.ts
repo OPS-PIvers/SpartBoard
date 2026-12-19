@@ -12,7 +12,6 @@ describe('urlHelpers', () => {
   const originalWindow = global.window;
 
   afterEach(() => {
-    // Restore window after each test
     global.window = originalWindow;
     vi.restoreAllMocks();
   });
@@ -59,7 +58,6 @@ describe('urlHelpers', () => {
 
   describe('getOriginUrl', () => {
     it('returns window.location.origin when window is defined', () => {
-      // Setup window mock
       Object.defineProperty(global, 'window', {
         value: {
           location: {
@@ -144,10 +142,6 @@ describe('urlHelpers', () => {
     });
 
     it('converts YouTube playlist+video URLs where list= precedes v=', () => {
-      // When a user copies a URL from a YouTube playlist page the browser
-      // produces ?list=PLxxx&v=VIDEO_ID — the v= parameter is not first.
-      // The old regex anchored to "watch?v=" so this case was never matched,
-      // leaving a raw watch?v= URL in the iframe src instead of an embed URL.
       expect(
         convertToEmbedUrl(
           'https://www.youtube.com/watch?list=PLrAXtmErZgOeciFP3CBCkEghxA23gf9T&v=dQw4w9WgXcQ'
@@ -245,8 +239,6 @@ describe('urlHelpers', () => {
         );
       });
 
-      // A published-to-web link has an opaque token at /d/e/{token}/, and the
-      // /d/{id} pattern used to read the literal "e" as the file ID.
       it('converts a published-to-web /pub link to /embed', () => {
         const url =
           'https://docs.google.com/presentation/d/e/2PACX-1vQtoken/pub?start=false&loop=false&delayms=3000';
@@ -320,9 +312,6 @@ describe('urlHelpers', () => {
     });
 
     describe('host spoofing', () => {
-      // The docs branch echoes the caller's origin back as the iframe src, so a
-      // substring host check framed an attacker origin. Each vector below
-      // satisfied the old `includes('docs.google.com/')` gate.
       it.each([
         'https://docs.google.com.evil.test/document/d/abc123/edit?q=docs.google.com/',
         'https://docs.google.com.evil.test/docs.google.com/document/d/abc123/edit',
@@ -340,8 +329,6 @@ describe('urlHelpers', () => {
         ).toBe('https://docs.google.com/document/d/abc123/edit?rm=minimal');
       });
 
-      // Drive/Vids stay substring-matched: they rebuild a hardcoded
-      // drive/vids origin, so a spoofed host is never framed.
       it('leaves a spoofed drive host untouched', () => {
         const url = 'https://drive.google.com.evil.test/file/d/abc123/view';
         expect(convertToEmbedUrl(url)).toBe(url);
@@ -371,8 +358,6 @@ describe('urlHelpers', () => {
         ).toBe('https://vids.google.com/vids/abc123/preview');
       });
 
-      // The docs branch is host-gated, so a wrapped Slides link only converts
-      // once the wrapper is unwrapped — Classroom hands teachers this shape.
       it('converts a google.com/url-wrapped Slides link', () => {
         expect(
           convertToEmbedUrl(

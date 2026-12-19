@@ -1,4 +1,3 @@
-// Prompts, schemas and response parsing for Import's AI Conversions (docs/plans/IMPORT.md D8, D10, D11).
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Type, type Schema } from '@google/genai';
 import { parseGeminiJson } from './parseGeminiJson';
@@ -34,7 +33,6 @@ export const CONVERSION_INTEGRATION: Record<ConversionTarget, AiIntegrationId> =
     rubric: 'rubric-import',
   };
 
-/** Rubric reading can take the file itself, read by the model (PDF, Word or a picture). */
 export const RUBRIC_FILE_TYPES: ReadonlySet<string> = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -45,7 +43,6 @@ export const RUBRIC_FILE_TYPES: ReadonlySet<string> = new Set([
   'image/heic',
   'image/heif',
 ]);
-/** Mirrors utils/import/rubricRead.ts MAX_RUBRIC_FILE_BYTES. */
 export const MAX_RUBRIC_FILE_BYTES = 8 * 1024 * 1024;
 export const MAX_RUBRIC_LEVELS = 10;
 export const MAX_RUBRIC_NAME_CHARS = 300;
@@ -53,7 +50,6 @@ export const MAX_RUBRIC_TEXT_CHARS = 2_000;
 
 export const MAX_SOURCE_TITLE_CHARS = 300;
 export const MAX_SOURCE_URL_CHARS = 2_000;
-/** Hard ceiling on what a request may carry (the highest admin input limit); longer text is cut, never refused. */
 export const MAX_SOURCE_TEXT_CHARS = 1_000_000;
 export const MAX_FLASHCARDS = 200;
 export const MAX_TERM_CHARS = 300;
@@ -73,18 +69,14 @@ export interface ConversionSource {
 
 export interface ConversionFile {
   mimeType: string;
-  /** Base64; held in memory for the one call and never stored. */
   data: string;
 }
 
 export interface ConversionRequest {
   target: ConversionTarget;
   source: ConversionSource;
-  /** Rubric only: the file, read by the model instead of `source.text`. */
   file?: ConversionFile;
-  /** The text was cut before the model saw any of it (by the client or by this ceiling). */
   clipped: boolean;
-  /** Board only: widget types the teacher can use. */
   allowedWidgets?: unknown;
 }
 
@@ -113,7 +105,6 @@ export interface RubricConversionLevel {
   description?: string;
 }
 
-/** A rubric as read: a levels grid (`criteria`, the Import contract's shape) or scoring-guide `rows`. */
 export interface RubricConversion {
   target: 'rubric';
   title: string;
@@ -134,13 +125,11 @@ export type ConversionResult = (
   | BoardConversion
   | RubricConversion
 ) & {
-  /** True when the Source was longer than the AI input limit and only its start was read. */
   truncated: boolean;
 };
 
 const bad = (msg: string) => new HttpsError('invalid-argument', msg);
 
-/** Trims, collapses runs of spaces and caps a model or teacher string. */
 export const clean = (raw: unknown, max: number): string =>
   typeof raw === 'string'
     ? raw
@@ -184,25 +173,21 @@ export function parseConversionRequest(raw: unknown): ConversionRequest {
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
-/** A rubric file the model can read, within the size cap; null otherwise. */
 export function parseConversionFile(raw: unknown): ConversionFile | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const f = raw as Record<string, unknown>;
   const mimeType = typeof f.mimeType === 'string' ? f.mimeType : '';
   const data = typeof f.data === 'string' ? f.data : '';
   if (!RUBRIC_FILE_TYPES.has(mimeType)) return undefined;
-  // Checked on the string first, so an oversized upload is refused before it is decoded.
   if (!data || data.length > Math.ceil(MAX_RUBRIC_FILE_BYTES / 3) * 4)
     return undefined;
   if (!BASE64.test(data)) return undefined;
   return { mimeType, data };
 }
 
-// Page text is untrusted: angle brackets are escaped so it can't close the tag it sits in.
 const escapeTags = (text: string): string =>
   text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Cuts the text to the input limit; `truncated` says whether anything was dropped. */
 export function fitSourceText(
   text: string,
   maxChars: number
@@ -322,7 +307,6 @@ export interface ConversionPrompt {
   systemInstruction: string;
   userText: string;
   responseSchema?: Schema;
-  /** Sent to the model beside `userText`. */
   file?: ConversionFile;
 }
 
@@ -425,7 +409,6 @@ export function parseActivityWallResponse(
   let layout: WallLayout = WALL_LAYOUTS.includes(parsed.layout as WallLayout)
     ? (parsed.layout as WallLayout)
     : 'wall';
-  // A columns wall needs at least one column; fall back to free cards.
   if (layout === 'columns' && columns.length === 0) layout = 'wall';
   return {
     title: fallbackTitle(parsed.title, source),
@@ -435,12 +418,10 @@ export function parseActivityWallResponse(
   };
 }
 
-// Page text steers the board, so only plain text settings survive; links (embed, qr) start blank for the teacher to fill.
 const BOARD_CONFIG_KEYS: Readonly<Record<string, readonly string[]>> = {
   text: ['content'],
   poll: ['question'],
 };
-// Settings stored as HTML: the plain text is escaped so it renders only as text.
 const HTML_CONFIG_KEYS = new Set(['text.content']);
 const MAX_BOARD_TEXT_CHARS = 2_000;
 
@@ -465,11 +446,9 @@ const decodeEntities = (text: string): string =>
     return NAMED_ENTITIES[lower] ?? match;
   });
 
-/** Strips markup and entities, leaving the text a reader would see. */
 export const toPlainText = (raw: string): string =>
   decodeEntities(raw.replace(/<[^>]*>?/g, ' ')).replace(/[<>]/g, ' ');
 
-// Ordinary prose: a scheme needs text after its colon (javascript: never passes), a dotted host a real TLD; "Data: facts", Node.js pass.
 const TEXT_LINK =
   /(?:\b(?:https?|ftp|file|data|javascript|vbscript|mailto|blob|tel|sms):(?=\S)|\bjavascript:|\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|co|us|info|biz|ly|me|app|dev|xyz|ru|cn|tk|top|site|online|link|click|be|gl|ai|tv|gg|ca|uk|to|cc)\b)/i;
 
@@ -521,7 +500,6 @@ export function parseBoardResponse(
 const optional = (raw: unknown, max: number): string | undefined =>
   clean(raw, max) || undefined;
 
-/** Levels whose points are all missing are numbered from 1, lowest first, so the rubric still scores. */
 export function parseRubricResponse(
   text: string,
   source: ConversionSource
@@ -574,7 +552,6 @@ export function parseRubricResponse(
     levelWarnings.push(`Only the first ${MAX_CRITERIA} categories were read.`);
   if (numbered)
     levelWarnings.push('No points were printed. Levels were numbered from 1.');
-  // The list the model filled wins; its label only breaks a tie.
   const layout: RubricConversion['layout'] =
     rows.length > 0 && (criteria.length === 0 || parsed.layout === 'guide')
       ? 'guide'

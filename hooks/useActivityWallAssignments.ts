@@ -1,4 +1,3 @@
-// The teacher's Activity Wall assignments, from users/{uid}/activity_wall_assignments.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';

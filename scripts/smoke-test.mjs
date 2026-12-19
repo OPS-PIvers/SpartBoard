@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Post-deploy smoke test: the release is live, the teacher and student entry pages render, no uncaught errors.
-// Usage: node scripts/smoke-test.mjs <base-url> [expected-build-id]
 import { chromium } from '@playwright/test';
 
 const [baseUrl, expectedBuildId] = process.argv.slice(2);
@@ -20,7 +18,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function checkVersion() {
   if (!expectedBuildId) return;
   let seen = null;
-  // The CDN is purged on release, but give stragglers a minute.
   for (let i = 0; i < 12; i++) {
     try {
       const res = await fetch(`${baseUrl}/version.json?t=${Date.now()}`, {
@@ -78,7 +75,6 @@ const rootHasContent = (page) =>
   );
 
 await checkVersion();
-// CI sets SMOKE_BROWSER_CHANNEL=chrome to use the runner's preinstalled Chrome.
 const browser = await chromium.launch({
   channel: process.env.SMOKE_BROWSER_CHANNEL || undefined,
 });

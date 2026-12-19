@@ -1,5 +1,3 @@
-// Checklist import of every question bank, or every quiz, in a Schoology export (.imscc).
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -59,20 +57,16 @@ export interface CartridgeImportSummary {
 
 interface CartridgeBankImportModalProps {
   file: File;
-  /** Question banks by default; `quiz` brings in the export's quizzes and tests. */
   kind?: 'bank' | 'quiz';
   onClose: (summary: CartridgeImportSummary | null) => void;
   existing: readonly LibraryItemPlacement[];
   folders: readonly LibraryFolder[];
   createFolder: (name: string, parentId: string | null) => Promise<string>;
-  /** Saves one read item, pictures attached, into `folderId`. */
   saveItem: (quiz: QuizData, folderId: string) => Promise<void>;
-  /** Uploads a bank's pictures and points its questions at them; no images strips the pointers. */
   attachPictures: (
     quiz: QuizData,
     images: readonly ExtractedImage[]
   ) => Promise<QuizData>;
-  /** False when Drive isn't connected, so pictures can't be copied. */
   canUploadPictures: boolean;
   fetchRemoteImage?: RemoteImageFetcher;
 }
@@ -112,13 +106,11 @@ export const CartridgeBankImportModal: React.FC<
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const savedIds = useRef(new Set<string>());
   const madeFolders = useRef(new Map<string, string>());
-  // A retry reuses the row's quiz, so its id and uploaded pictures stay the same.
   const built = useRef(new Map<string, QuizData>());
   const isQuiz = kind === 'quiz';
   const noun = (n: number): string =>
     isQuiz ? plural(n, 'quiz', 'quizzes') : plural(n, 'bank');
 
-  // Reading the zip is async work outside React, so it runs in an effect.
   useEffect(() => {
     let cancelled = false;
     readCartridgeBanks(file, titleFromFileName(file.name), {
@@ -159,7 +151,6 @@ export const CartridgeBankImportModal: React.FC<
     [read, name, existing, folders]
   );
 
-  // The first plan decides the starting ticks; the teacher's changes win after that.
   const ticked = checked ?? initiallyChecked(rows);
   const importable = rows.filter((r) => !r.empty);
   const selected = importable.filter((r) => ticked.has(r.bank.id));
@@ -217,7 +208,6 @@ export const CartridgeBankImportModal: React.FC<
     let done = 0;
     setSave({ kind: 'saving', done, total: targets.length });
 
-    // Folders first and one at a time, so banks sharing a new folder find it.
     const folderFor = new Map<string, string>();
     for (const row of targets) {
       const key = row.path.join('\u0000');

@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// generateAi gates and bills the district only when a caller is set, so every callable that can reach it must set one.
 const SRC = __dirname;
 
 function sourceFiles(dir: string): string[] {
@@ -28,7 +27,6 @@ function aiReachingFiles(): Map<string, string> {
     }
     imports.set(f, targets);
   }
-  // index.ts only re-exports every function; counting it would pull in the whole codebase.
   const entry = path.join(SRC, 'index.ts');
   const reach = new Set([path.join(SRC, 'aiRouter.ts')]);
   for (let grew = true; grew;) {
@@ -50,7 +48,6 @@ function unwrappedCallables(): string[] {
     const blocks = s.split(/(?=^export const \w+\s*=\s*onCall\b)/m).slice(1);
     for (const block of blocks) {
       const name = /^export const (\w+)/.exec(block)?.[1] ?? '?';
-      // The handler, the call's last argument, must itself be the wrapper.
       const head = block.split(/\nexport /)[0].replace(/\/\/.*$/gm, '');
       if (!/,\s*withDistrictCaller\(\s*async\b/.test(head))
         bad.push(`${path.relative(SRC, file)}: ${name}`);

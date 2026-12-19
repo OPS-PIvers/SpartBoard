@@ -29,7 +29,6 @@ export type LegacySlot = 'settings' | 'appearance';
 
 const FALLBACK_TEXT = 'legacy-settings-loading';
 
-/** Fixed widget id so snapshots never embed a random uuid. */
 export const LEGACY_WIDGET_ID = 'legacy-settings-widget';
 
 export const buildLegacyWidget = (type: WidgetType): WidgetData => {
@@ -43,7 +42,6 @@ export const buildLegacyWidget = (type: WidgetType): WidgetData => {
     w: defaults.w ?? 300,
     h: defaults.h ?? 200,
     z: 1,
-    // Settings/appearance panels only mount when the widget is flipped.
     flipped: true,
     config: { ...(defaults.config ?? {}) },
   } satisfies WidgetData;
@@ -176,7 +174,6 @@ const withProviders = (children: React.ReactNode) => (
   </AuthContext.Provider>
 );
 
-/** Mounts the slot content only — never SettingsPanel or drawer chrome. */
 export const renderLegacySettings = async (
   type: WidgetType,
   slot: LegacySlot = 'settings'
@@ -207,8 +204,6 @@ export const renderLegacySettings = async (
     },
     { timeout: 20000 }
   );
-  // Flush effects that commit one tick after Suspense resolves — dnd-kit's
-  // DndContext mounts its accessibility live region in a useEffect.
   await act(() => Promise.resolve());
   await waitFor(
     () => {

@@ -1,4 +1,3 @@
-// The student's Supports toggle and side panel: teacher-provided text, links and Drive files, all shown inside the quiz.
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -57,7 +56,6 @@ const SupportBody: React.FC<{ support: QuizSupport; light: boolean }> = ({
     <iframe
       title={support.title}
       src={src}
-      // No popups or top navigation, so a support can't take the student out of the quiz.
       sandbox="allow-scripts allow-same-origin allow-forms"
       referrerPolicy="no-referrer"
       className="min-h-[280px] w-full flex-1 rounded-lg border border-slate-200 bg-white"
@@ -65,7 +63,6 @@ const SupportBody: React.FC<{ support: QuizSupport; light: boolean }> = ({
   );
 };
 
-/** Panel beside the question; one support shows directly, several get tabs. */
 export const SupportsPanel: React.FC<{
   supports: QuizSupport[];
   light: boolean;
@@ -155,7 +152,6 @@ export const SupportsPanel: React.FC<{
   );
 };
 
-/** Drag bar between Supports and the sources in the left panel. */
 export const SupportsDivider: React.FC<{
   pct: number;
   onChange: (pct: number) => void;

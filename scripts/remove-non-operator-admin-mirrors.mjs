@@ -1,5 +1,3 @@
-// One-off: retarget or delete organizationMembersSync /admins docs from orgs other than orono; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -67,7 +65,10 @@ async function main() {
     process.exit(args.help ? 0 : 1);
   }
 
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
 
   const snap = await db
@@ -83,15 +84,22 @@ async function main() {
     const opSnap = await db
       .doc(`organizations/${OPERATOR_ORG_ID}/members/${d.id}`)
       .get();
-    plans.push({ ...d, keepRole: operatorAdminRole(opSnap.exists ? opSnap.data() : null) });
+    plans.push({
+      ...d,
+      keepRole: operatorAdminRole(opSnap.exists ? opSnap.data() : null),
+    });
   }
 
   console.log(
     `${args.project}: ${snap.size} synced admin docs, ${stale.length} mirrored from another org.`
   );
   for (const d of plans) {
-    const what = d.keepRole ? `retarget to ${OPERATOR_ORG_ID}/${d.keepRole}` : 'delete';
-    console.log(`  ${d.id}  orgId=${d.data.orgId}  roleId=${d.data.roleId}  -> ${what}`);
+    const what = d.keepRole
+      ? `retarget to ${OPERATOR_ORG_ID}/${d.keepRole}`
+      : 'delete';
+    console.log(
+      `  ${d.id}  orgId=${d.data.orgId}  roleId=${d.data.roleId}  -> ${what}`
+    );
   }
 
   if (!args.apply) {

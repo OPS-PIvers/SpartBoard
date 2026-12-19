@@ -13,7 +13,6 @@ export interface PlcSettingsResult {
   listed?: boolean;
 }
 
-/** Runs one PLC settings, learning target, gradebook or mentoring workspace write on the server. */
 export async function callPlcSettings(
   req: { action: string } & Data
 ): Promise<PlcSettingsResult> {
@@ -39,7 +38,6 @@ async function run(req: { action: string } & Data): Promise<PlcSettingsResult> {
   } catch (err) {
     const reason = (err as { details?: { reason?: unknown } } | null)?.details
       ?.reason;
-    // A malformed write showed the rules' refusal before it moved server-side.
     const message =
       reason === 'invalid'
         ? 'Missing or insufficient permissions.'

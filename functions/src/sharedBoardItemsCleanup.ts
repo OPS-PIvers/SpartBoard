@@ -1,4 +1,3 @@
-// Removes a board share's read-only item copies and its members' item picks when the share ends, and a member's when they leave it.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -13,7 +12,6 @@ function participantUids(data: ShareData): string[] {
   return p && typeof p === 'object' && !Array.isArray(p) ? Object.keys(p) : [];
 }
 
-/** What a share write leaves orphaned: every copy (share ended) or the copies of members who left. */
 export function orphanedCopies(
   before: ShareData,
   after: ShareData
@@ -29,7 +27,6 @@ export function orphanedCopies(
   };
 }
 
-/** Mirrors the rules' sbItemNonceOk: the share's nonce, or a previous-release tab's no-nonce copy written since. */
 function isThisInstanceCopy(
   copy: admin.firestore.QueryDocumentSnapshot,
   share: Record<string, unknown>
@@ -66,7 +63,6 @@ export async function cleanupSharedBoardItems(
     .collection(SHARED_BOARD_ITEMS);
   const now = (await db.collection('shared_boards').doc(shareId).get()).data();
   if (plan.all && now) {
-    // Re-created at the same id: keep only the new instance's copies owned by its members.
     const keep = new Set(participantUids(now));
     if (typeof now.originalAuthor === 'string') keep.add(now.originalAuthor);
     const snap = await items.get();
@@ -77,7 +73,6 @@ export async function cleanupSharedBoardItems(
     return gone.length;
   }
   if (plan.all) {
-    // Only the host and members can have a picks doc.
     const author = before?.originalAuthor;
     await picksDocs(db, shareId, [
       ...new Set([
@@ -93,7 +88,6 @@ export async function cleanupSharedBoardItems(
     await db.recursiveDelete(items, writer);
     return removed;
   }
-  // A member who rejoined before this ran keeps the copies they publish again.
   if (!now) return 0;
   const back = new Set(participantUids(now));
   let removed = 0;

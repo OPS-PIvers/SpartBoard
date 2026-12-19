@@ -177,7 +177,6 @@ describe('VideoPlayer', () => {
 
   it('leaves an unready player alone when pause or question state changes', () => {
     autoReady = false;
-    // A real YT.Player has none of its methods until onReady.
     const unready = { destroy: vi.fn() } as unknown as YTPlayer;
     mockPlayerInstance = unready;
     const { rerender } = render(
@@ -210,10 +209,6 @@ describe('VideoPlayer', () => {
   });
 
   describe('RAF generation guard', () => {
-    /**
-     * Controllable RAF mock: queued callbacks are stored so the test can flush
-     * them on demand, mimicking a frame that fires after polling was stopped.
-     */
     let rafQueue: Array<{ id: number; cb: FrameRequestCallback }>;
     let nextRafId: number;
 
@@ -236,8 +231,6 @@ describe('VideoPlayer', () => {
       );
     });
 
-    // Flush every currently-queued callback once (drains the queue, but
-    // callbacks may enqueue follow-up frames).
     const flushFrame = (timestamp: number) => {
       const pending = rafQueue;
       rafQueue = [];
@@ -245,52 +238,43 @@ describe('VideoPlayer', () => {
     };
 
     it('stops rescheduling once polling is stopped, even for a frame that fires after cancellation', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
 
       const { unmount } = render(<VideoPlayer {...defaultProps} />);
 
-      // onReady scheduled the first tick.
       expect(rafQueue).toHaveLength(1);
 
-      // Simulate the cancellation racing with an already-fired frame: requeue the
-      // pending tick so it survives the cleanup's cancelAnimationFrame, then unmount.
       const orphaned = rafQueue[0].cb;
-      unmount(); // cleanup calls stopPolling → bumps generation, cancels RAF
+      unmount();
       expect(rafQueue).toHaveLength(0);
 
-      // The orphaned tick fires after stop; the generation guard must make it bail
-      // out without enqueuing another frame.
       orphaned(1000);
       expect(rafQueue).toHaveLength(0);
     });
 
     it('keeps a remounted player running while the previous loop stays dormant', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
 
       const { unmount } = render(<VideoPlayer {...defaultProps} />);
       const staleTick = rafQueue[0].cb;
       unmount();
 
-      // Fresh mount starts a new generation/loop.
       const secondPlayer = createMockPlayer();
       secondPlayer.getPlayerState = vi.fn(() => 1);
       mockPlayerInstance = secondPlayer;
       render(<VideoPlayer {...defaultProps} />);
       expect(rafQueue).toHaveLength(1);
 
-      // The stale tick from the unmounted instance must not resurrect itself.
       staleTick(1000);
       expect(rafQueue).toHaveLength(1);
 
-      // The live loop keeps polling across frames (timestamp past the 250 ms
-      // poll interval so the throttle lets it read player state).
       flushFrame(1000);
       expect(rafQueue).toHaveLength(1);
       expect(secondPlayer.getPlayerState).toHaveBeenCalled();
     });
 
     it('teacher mode reports ticks and never seeks back or triggers questions', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 50);
       const onTick = vi.fn();
       const onQuestionTrigger = vi.fn();
@@ -310,7 +294,7 @@ describe('VideoPlayer', () => {
     });
 
     it('ends the video once at the clip end and stops polling', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 60);
       const onVideoEnd = vi.fn();
       render(
@@ -327,7 +311,7 @@ describe('VideoPlayer', () => {
     });
 
     it('does not end at the clip end while a question is still unanswered', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 61);
       const onVideoEnd = vi.fn();
       render(
@@ -344,7 +328,7 @@ describe('VideoPlayer', () => {
     });
 
     it('pauses on a note it has just reached and shows it once', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 20.2);
       const onNoteTrigger = vi.fn();
       const note = { id: 'n1', timestamp: 20, text: 'Look here' };
@@ -363,7 +347,7 @@ describe('VideoPlayer', () => {
     });
 
     it('skips a note well behind a resumed playhead', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 90);
       const onNoteTrigger = vi.fn();
       render(
@@ -379,7 +363,7 @@ describe('VideoPlayer', () => {
     });
 
     it('moves a playhead before the clip start up to the start', () => {
-      player.getPlayerState = vi.fn(() => 1); // PLAYING
+      player.getPlayerState = vi.fn(() => 1);
       player.getCurrentTime = vi.fn(() => 2);
       render(<VideoPlayer {...defaultProps} clip={{ start: 30 }} />);
       flushFrame(1000);

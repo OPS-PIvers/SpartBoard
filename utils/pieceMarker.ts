@@ -1,5 +1,3 @@
-// Marks a shared component's root so Playground Unpack can turn it back into a real Piece (plan D28).
-
 export type PiecePropValue = string | number | boolean | null;
 
 export const PIECE_ATTR = 'data-piece';
@@ -12,7 +10,6 @@ export interface PieceMarkerAttrs {
   'data-piece-text'?: string;
 }
 
-// Markers only render where Unpack reads them (the working-widget page), plus dev and tests.
 const MARKERS_ON =
   import.meta.env.DEV ||
   import.meta.env.MODE === 'test' ||
@@ -21,7 +18,6 @@ const MARKERS_ON =
 
 const NO_MARKER: PieceMarkerAttrs = {};
 
-/** Spread on a shared component's root element; textProp names the prop Unpack fills from the element's text. */
 export function pieceMarker(
   component: string,
   props: Record<string, PiecePropValue | undefined> = {},
@@ -39,7 +35,6 @@ export function pieceMarker(
   };
 }
 
-/** Reads a marker back; malformed or non-scalar props are dropped. */
 export function readPieceMarker(el: Element): {
   component: string;
   props: Record<string, PiecePropValue>;

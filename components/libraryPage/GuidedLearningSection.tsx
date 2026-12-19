@@ -1,4 +1,3 @@
-// Library page > Guided Learning: the widget's own library list; a set opens as a page.
 import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy } from 'react';
 import { ArrowLeft } from 'lucide-react';
@@ -44,7 +43,6 @@ const BACK_LABEL = 'Back to Guided Learning';
 const noop = (): void => undefined;
 const NO_SESSIONS: Record<string, string> = {};
 
-/** Fixture library for the dev page. */
 export interface GuidedLearningSectionSource {
   library: UseGuidedLearningResult;
   archive: UseGuidedLearningAssignmentsResult;
@@ -55,7 +53,6 @@ type OpenSet = { kind: 'edit' } | { kind: 'play'; set: GuidedLearningSet };
 
 export const GuidedLearningSection: React.FC<{
   source?: GuidedLearningSectionSource;
-  /** Closes the Library page; live tours are edited on the board. */
   onCloseLibrary: () => void;
 }> = ({ source, onCloseLibrary }) =>
   source ? (
@@ -99,7 +96,6 @@ const SectionBody: React.FC<
     addToast,
   });
   const [open, setOpen] = useLibraryPageItem<OpenSet>();
-  // Assign is an action, so its stepper opens as a dialog over the list.
   const assign = useGuidedLearningAssignFlow({
     archive,
     createSession,
@@ -112,7 +108,6 @@ const SectionBody: React.FC<
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => {
-    // Live tours are edited on the board.
     if (buildingEntry?.mode === 'tour' && isAdmin) {
       onCloseLibrary();
       requestEditTour({ setId });

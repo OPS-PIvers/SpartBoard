@@ -1,8 +1,6 @@
-// Writing peer review wording on the student page and in the teacher's grader.
 import type { WritingPeerMark } from '@/types';
 import { editParts } from '@/utils/writingPeerText';
 
-/** Student-facing wording, listed for review. */
 export const PEER_STUDENT_STRINGS = {
   tabsLabel: 'Peer review',
   myWriting: 'My writing',

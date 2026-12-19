@@ -1,26 +1,9 @@
-/**
- * Regression test for missing sidebar.plcs locale keys in non-English locales.
- *
- * The PLC (Professional Learning Community) feature was added to the sidebar
- * (SidebarPlcs.tsx, PlcEditModal.tsx, PlcInvitesModal.tsx), and the
- * sidebar.plcs namespace was added to the EN locale, but was never propagated
- * to DE, ES, or FR. All three non-English languages silently fall back to
- * English for the entire PLC panel UI, breaking the localization contract.
- *
- * Additionally, sidebar.settings.remoteControl was added to EN but was not
- * propagated to DE, ES, or FR.
- *
- * This test loads each locale JSON directly (not via i18next) so it catches
- * key-presence issues before the i18next runtime silently swallows them.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-/** All sidebar.plcs keys the current codebase references via t(). */
 const REQUIRED_PLCS_KEYS = [
   'title',
   'newPlc',
@@ -79,7 +62,6 @@ const REQUIRED_PLCS_KEYS = [
 
 type LocaleFile = typeof en;
 
-// Verify EN itself is the reference baseline
 describe('EN locale — sidebar.plcs baseline', () => {
   it('has a sidebar.plcs section', () => {
     expect(en.sidebar).toHaveProperty('plcs');

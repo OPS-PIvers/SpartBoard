@@ -32,7 +32,6 @@ import {
 import type { LandingClass, LandingTab } from './types';
 
 interface StudentLandingV2Props {
-  /** Bell-ordered, roster-matched classes. */
   classes: ClassDirectoryEntry[];
   scheduleFor: ScheduleLookup;
   assignments: AssignmentSummary[];
@@ -45,16 +44,16 @@ interface StudentLandingV2Props {
   tab: LandingTab;
   onTabChange: (tab: LandingTab) => void;
   gradesEnabled: boolean;
+  /** Published results on the Overview and Up next rows (flag student-results-overview). */
+  results?: boolean;
   onSignOut: () => void;
   notice?: React.ReactNode;
-  /** The student's district claim, for the Class page query; null for a PIN sign-in. */
   orgId?: string | null;
 }
 
 const LOCKED_MESSAGE =
   'Locked by your teacher. Ask them to unlock your results.';
 
-/** The student page at /my-assignments (docs/plans/shipped/STUDENT_LANDING_V2.md PR 4). */
 export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   classes,
   scheduleFor,
@@ -68,6 +67,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   tab,
   onTabChange,
   gradesEnabled,
+  results,
   onSignOut,
   notice,
   orgId = null,
@@ -104,7 +104,6 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
     () => new Set(classIdsInSession(classes, scheduleFor, nowMs)),
     [classes, scheduleFor, nowMs]
   );
-  // The row's lock came from a one-time read; re-read so a teacher's unlock opens straight away.
   const onLockedClick = useCallback(
     (a: AssignmentSummary) => {
       if (!pseudonymUid) return;
@@ -118,7 +117,6 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
             return;
           }
           void recheck(a);
-          // A View as student preview stays on this page; leaving would end it.
           if (!studentPreviewBlocksWrite()) window.location.assign(a.openHref);
         })
         .catch((err: unknown) => {
@@ -169,6 +167,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
         onTabChange={onTabChange}
         gradesEnabled={gradesOn}
         grades={gradesOn ? grades : undefined}
+        results={results}
         firstName={firstName}
         pseudonymUid={pseudonymUid}
         onSignOut={onSignOut}

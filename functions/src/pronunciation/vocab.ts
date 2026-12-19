@@ -1,6 +1,5 @@
 // Generated from utils/pronunciation/xlsr53EspeakVocab.json and xlsr53Nuclei.json; tests/pronunciationLookupParity.test.ts keeps them equal.
 
-/** The model vocabulary in id order, specials included. */
 export const VOCAB_TOKENS: readonly string[] = [
   '<pad>',
   '<s>',
@@ -396,7 +395,6 @@ export const VOCAB_TOKENS: readonly string[] = [
   'a4',
 ];
 
-/** Nucleus-bearing tokens (stress S2). */
 export const NUCLEUS_TOKENS: readonly string[] = [
   'a',
   'a.',

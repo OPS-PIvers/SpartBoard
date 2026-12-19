@@ -1,4 +1,3 @@
-// The student's focus page (docs/plans/CHROME_EXTENSION.md F10); its wording waits on Paul's OK (G5).
 import React, { useEffect, useState } from 'react';
 import {
   chromeMuted,
@@ -27,7 +26,6 @@ export function browserLanguage(): string | undefined {
   }
 }
 
-/** What the page's own address says: a parked tab (F10) or a blocked site sent here (F2). */
 export function pageMode(search: string): 'parked' | 'notice' | 'plain' {
   const params = new URLSearchParams(search);
   if (params.has('parked')) return 'parked';
@@ -38,7 +36,6 @@ export const FocusView: React.FC<{
   state: FocusLocalState | null;
   now: number;
   mode?: 'parked' | 'notice' | 'plain';
-  /** Lock outside fullscreen: offer the way back (F2). */
   needsFullscreen?: boolean;
   onFullscreen?: () => void;
 }> = ({ state, now, mode = 'plain', needsFullscreen, onFullscreen }) => {
@@ -110,22 +107,18 @@ export const FocusView: React.FC<{
   );
 };
 
-/** Follows the worker's session state and redraws the minutes on the device clock. */
 export const FocusPage: React.FC = () => {
-  // Undefined until known, so the page never flashes "over" while loading.
   const [state, setState] = useState<FocusLocalState | null | undefined>();
   const [now, setNow] = useState(() => Date.now());
   const [needsFullscreen, setNeedsFullscreen] = useState(false);
   const mode = pageMode(window.location.search);
   const over = state === null || (!!state && !isEnforcing(state, now));
 
-  // A parked tab Chrome never loaded is invisible to the worker, so the page restores itself once focus time is over (F10).
   useEffect(() => {
     if (!over || mode !== 'parked') return;
     const here = window.location.href;
     const original = parkedOriginal(here, here.slice(0, here.indexOf('?')));
     if (!original) return;
-    // A moment's wait, so Lock's rules are gone before the page leaves.
     const timer = setTimeout(() => window.location.replace(original), 2_000);
     return () => clearTimeout(timer);
   }, [over, mode]);
@@ -133,7 +126,6 @@ export const FocusPage: React.FC = () => {
   useEffect(() => {
     let live = true;
     let changed = false;
-    // No state and no ended marker means not checked yet (after a restart): show nothing.
     const fromStore = (s: unknown, ended: unknown) =>
       (s as FocusLocalState | undefined) ?? (ended ? null : undefined);
     const onChanged = (
@@ -160,7 +152,6 @@ export const FocusPage: React.FC = () => {
     };
   }, []);
 
-  // Fullscreen changes resize the page, so a resize is the cue to ask the window again.
   useEffect(() => {
     let live = true;
     const read = () =>

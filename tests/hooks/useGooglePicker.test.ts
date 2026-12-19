@@ -8,7 +8,6 @@ vi.mock('@/context/useAuth', () => ({
 
 const mockUseAuth = useAuth as Mock;
 
-/** Set up global gapi mock that immediately resolves the picker load. */
 function setupGapiMock() {
   (globalThis as Record<string, unknown>).gapi = {
     load: vi.fn(
@@ -19,16 +18,6 @@ function setupGapiMock() {
   };
 }
 
-/**
- * Set up the google.picker global namespace with constructable mocks.
- * DocsView and PickerBuilder are used with `new` in the hook, so they must
- * be real constructor functions (not arrow-function vi.fn mocks).
- */
-/**
- * Captured references to the most recent picker mock — tests can read
- * these after calling `openPicker` to assert on how the builder was
- * configured (view id, mime types, include-folders, etc.).
- */
 let lastDocsViewArg: string | undefined;
 let lastDocsViewInstance: Record<string, Mock> | undefined;
 let lastBuilderInstance: Record<string, Mock> | undefined;
@@ -36,10 +25,8 @@ let lastBuilderInstance: Record<string, Mock> | undefined;
 function setupPickerMock(
   action: 'picked' | 'cancel',
   fileData?: { id: string; name: string; mimeType: string },
-  // Actions the real Picker fires before the terminal one (e.g. 'loaded').
   preActions: string[] = []
 ) {
-  // Chain helper — returns an object whose every method returns itself
   function chainable(): Record<string, Mock> {
     const obj: Record<string, Mock> = {};
     const methods = [
@@ -67,7 +54,6 @@ function setupPickerMock(
   lastBuilderInstance = builderInstance;
   lastDocsViewArg = undefined;
 
-  // setCallback captures the picker response callback, build().setVisible() invokes it
   builderInstance.setCallback = vi.fn().mockImplementation(function (
     this: typeof builderInstance,
     cb: (r: Record<string, unknown>) => void
@@ -104,7 +90,6 @@ function setupPickerMock(
       },
       DocsViewMode: { LIST: 'list' },
       Feature: { MULTISELECT_ENABLED: 'multiselect' },
-      // Must use function() — not arrow — so `new` works
       DocsView: function DocsView(viewId: string) {
         lastDocsViewArg = viewId;
         return docsViewInstance;
@@ -155,9 +140,7 @@ describe('useGooglePicker', () => {
 
     await vi.advanceTimersByTimeAsync(300);
 
-    // First call opens the picker (it resolves immediately via our mock)
     const first = result.current.openPicker();
-    // Second call while first is "active" should resolve null
     const second = await result.current.openPicker();
     expect(second).toBeNull();
 
@@ -165,14 +148,10 @@ describe('useGooglePicker', () => {
   });
 
   it('rejects when gapi script fails to load within timeout', async () => {
-    // Do NOT set up gapi — simulate script never loading
     const { useGooglePicker } = await import('@/hooks/useGooglePicker');
     const { result } = renderHook(() => useGooglePicker());
 
     const promise = result.current.openPicker();
-    // Attach the rejection handler BEFORE advancing timers to prevent
-    // the "unhandled rejection" warning that occurs when the promise
-    // rejects during advanceTimersByTimeAsync before a handler exists.
     const assertion = expect(promise).rejects.toThrow(
       'Google API script failed to load'
     );
@@ -288,9 +267,6 @@ describe('useGooglePicker', () => {
     expect(lastDocsViewInstance?.setMimeTypes).toHaveBeenCalledWith(
       'application/vnd.google-apps.spreadsheet'
     );
-    // Folder navigation must be ENABLED so teachers can browse into Drive
-    // subfolders (the app files quizzes under SpartBoard/Quizzes/) — the fix
-    // for the review comment that flagged the flat sheets-mode list.
     expect(lastDocsViewInstance?.setIncludeFolders).toHaveBeenCalledWith(true);
   });
 

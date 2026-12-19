@@ -1,4 +1,3 @@
-// Moves a legacy `overridesByUid` map on a project grade into per-member override docs.
 import type * as admin from './firebaseAdmin';
 
 type Firestore = admin.firestore.Firestore;
@@ -14,7 +13,6 @@ const isMemberDocId = (id: string): boolean =>
   id !== '..' &&
   !/^__.*__$/.test(id);
 
-/** The legacy map wins over existing override docs, so a previous client's edit isn't shadowed; true when it moved one. */
 export async function migrateLegacyProjectOverrides(
   db: Firestore,
   runId: string,

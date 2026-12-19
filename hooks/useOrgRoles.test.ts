@@ -70,8 +70,6 @@ describe('useOrgRoles', () => {
     mockCall.mockResolvedValue(undefined);
   });
 
-  // Helper: seed the hook with a given roles snapshot and return the result
-  // handle. Pattern lifted from the other org hooks.
   const seedRoles = (rolesSeed: RoleRecord[]) => {
     mockOnSnapshot.mockImplementation(
       (
@@ -118,7 +116,6 @@ describe('useOrgRoles', () => {
       expect(result.current.roles).toHaveLength(2);
     });
 
-    // Working set: keep the system role, drop `coach`, add a new custom role.
     const newCustom = {
       id: 'specialist',
       name: 'Specialist',
@@ -132,7 +129,6 @@ describe('useOrgRoles', () => {
       await result.current.saveRoles([systemRole, newCustom]);
     });
 
-    // One call: upsert only the custom role (system:true is skipped), delete the removed one.
     expect(mockCall).toHaveBeenCalledTimes(1);
     const req = lastSave();
     expect(req.action).toBe('saveRoles');
@@ -200,7 +196,6 @@ describe('useOrgRoles', () => {
       await result.current.saveRoles([edited], { canEditSystemRoles: true });
     });
 
-    // System roles only ever send perms, never a full upsert.
     expect(lastSave().systemPerms).toEqual([
       { id: 'teacher', perms: { viewBoards: 'full' } },
     ]);
@@ -221,7 +216,6 @@ describe('useOrgRoles', () => {
       perms: { viewBoards: 'full' },
     } as unknown as RoleRecord;
 
-    // Default options (no canEditSystemRoles) — domain admins hit this path.
     await act(async () => {
       await result.current.saveRoles([edited]);
     });
@@ -231,7 +225,6 @@ describe('useOrgRoles', () => {
 
   it('saveRoles skips system role update when perms are unchanged (even with canEditSystemRoles)', async () => {
     mockUseAuth.mockReturnValue({ user: { uid: 'u' } });
-    // Seed with two keys in a known insertion order.
     const seeded = {
       ...systemRole,
       perms: { viewBoards: 'full', editBoards: 'building' },
@@ -243,9 +236,6 @@ describe('useOrgRoles', () => {
       expect(result.current.roles).toHaveLength(1);
     });
 
-    // Same content, opposite insertion order — permsEqual must treat these as
-    // equal so we don't issue a no-op Firestore write just because the keys
-    // came back in a different order from the snapshot.
     const sameContent = {
       ...systemRole,
       perms: { editBoards: 'building', viewBoards: 'full' },

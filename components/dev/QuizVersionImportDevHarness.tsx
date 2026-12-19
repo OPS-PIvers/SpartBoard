@@ -1,4 +1,3 @@
-// DEV-ONLY: the real import wizard and version review on fixture reads; `?print=1` renders the matching test as pages to save as PDF.
 import React, { useState } from 'react';
 import { ImportWizard } from '@/components/common/library/importer';
 import { createQuizImportAdapter } from '@/components/widgets/QuizWidget/adapters/quizImportAdapter';
@@ -33,7 +32,6 @@ const MapArt: React.FC<{ which: number }> = ({ which }) => (
   </svg>
 );
 
-/** Letter pages laid out to match the fixture's page numbers and map boxes. */
 const PrintableTest: React.FC = () => {
   const set = frqTestSet();
   const pages = Array.from({ length: 17 }, (_, i) => i + 1);
@@ -109,7 +107,6 @@ const PrintableTest: React.FC = () => {
   );
 };
 
-// Module scope rather than a ref: the adapter's getters run outside render.
 const harnessImages: { list: readonly ExtractedImage[] } = { list: [] };
 
 const harnessAdapter = (onSaved: (build: VersionImportBuild) => void) =>
@@ -136,7 +133,6 @@ const harnessAdapter = (onSaved: (build: VersionImportBuild) => void) =>
     },
   });
 
-/** The Quiz import wizard, open on its first step, for the Playground. */
 export const QuizImportScene: React.FC = () => (
   <ImportWizard
     isOpen

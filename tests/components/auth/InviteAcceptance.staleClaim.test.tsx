@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 
-// Regression: a slow claim for the previous user must not overwrite the new user's status.
 const mockClaim = vi.fn();
 let mockUser: { uid: string; email: string } | null = null;
 

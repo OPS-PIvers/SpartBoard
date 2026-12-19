@@ -38,7 +38,6 @@ const makeRecorder = () => ({
 
 const ink = () => screen.getByTestId('whiteboard-ink');
 
-// The ink canvas renders 800x600 on screen, so screen px = page px / 2.
 const stroke = (points: [number, number][], pointerId = 1) => {
   const [first, ...rest] = points;
   fireEvent.pointerDown(ink(), {

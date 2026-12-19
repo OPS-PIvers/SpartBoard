@@ -130,7 +130,6 @@ describe('TestAndKeyUploader', () => {
     expect(
       await screen.findByText(/This looks like an answer key/)
     ).toBeInTheDocument();
-    // Never moved silently.
     expect(
       within(screen.getByTestId('test-zone')).getByText('scoring guide.pdf')
     ).toBeInTheDocument();
@@ -164,7 +163,6 @@ describe('TestAndKeyUploader', () => {
     drop('test', [pdf('slow test.pdf')]);
     drop('key', [pdf('key.pdf')]);
     await within(screen.getByTestId('key-zone')).findByText('key.pdf');
-    // The key finishing must not free the test zone mid-check.
     drop('test', [pdf('other.pdf')]);
     release(true);
     await waitFor(() =>

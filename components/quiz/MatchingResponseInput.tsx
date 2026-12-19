@@ -1,15 +1,3 @@
-/**
- * Student-facing matching question input. Shows terms with drop zones on the
- * left and a shuffled word bank below. Students drag definitions into zones
- * (or tap-to-place on touch devices), then submit through the parent's
- * SUBMIT button. Builds the legacy `term:def|term:def` wire format on
- * every change so grading on the teacher side is unchanged.
- *
- * The bank includes both real definitions and any `matchingDistractors`,
- * shuffled together so the teacher's distractors are indistinguishable from
- * real answers.
- */
-
 import React from 'react';
 import {
   DndContext,
@@ -53,11 +41,8 @@ interface MatchingResponseInputProps {
   onChange: (answer: string) => void;
   disabled?: boolean;
   light?: boolean;
-  /** D8 speaker beside every term and definition; absent when read-aloud is off. */
   readAloud?: ReadAloudItemControls;
-  /** False keeps the word bank below the list, for narrow hosts like the review game. */
   sideBank?: boolean;
-  /** Per student and attempt, so each student's word bank order differs. */
   shuffleSeed?: string;
 }
 
@@ -70,15 +55,9 @@ interface DraggableChipProps {
   selected: boolean;
   disabled?: boolean;
   onTap: () => void;
-  /** Explicit accessible label so screen readers announce the chip's
-   *  relationship (e.g., "Paris, matched to France") instead of just the
-   *  visible text, which loses pairing context when the chip is placed.
-   */
   ariaLabel?: string;
   light?: boolean;
-  /** Placed in a match zone: a compact row with the picture beside the text. */
   placed?: boolean;
-  /** The answer is only a picture; `label` is its spoken name. */
   pictureOnly?: boolean;
 }
 
@@ -115,10 +94,10 @@ const DraggableChip: React.FC<DraggableChipProps> = ({
           : selected
             ? light
               ? 'bg-brand-blue-primary border-brand-blue-light text-white shadow-xs ring-2 ring-brand-blue-light/40'
-              : 'bg-violet-500 border-violet-400 text-white shadow-lg ring-2 ring-violet-300'
+              : 'bg-brand-blue-light border-brand-blue-lighter text-white shadow-lg ring-2 ring-brand-blue-lighter'
             : light
               ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-brand-blue-light/60'
-              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-violet-500/60'
+              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-brand-blue-lighter/60'
       } ${disabled ? 'cursor-default opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
       {...listeners}
       {...attributes}
@@ -165,9 +144,6 @@ interface DropZoneProps {
   onTap: () => void;
   onChipTap: () => void;
   disabled?: boolean;
-  /** Term this zone belongs to — used to build the empty-state aria-label
-   *  ("Drop zone for France") so screen readers can identify the target.
-   */
   termLabel?: string;
   light?: boolean;
 }
@@ -211,11 +187,11 @@ const DropZone: React.FC<DropZoneProps> = ({
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
-            : 'border-violet-400 bg-violet-500/20 text-white'
+            : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white'
           : filledLabel
             ? light
               ? 'border-brand-blue-primary/40 bg-brand-blue-lighter text-slate-900 border-solid'
-              : 'border-violet-500/40 bg-violet-500/10 text-white border-solid'
+              : 'border-brand-blue-lighter/40 bg-brand-blue-light/20 text-white border-solid'
             : light
               ? 'border-slate-300 bg-slate-50 text-slate-500'
               : 'border-slate-600 bg-slate-800/40 text-slate-500'
@@ -280,10 +256,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
   const optionName = (index: number) =>
     optionPicture(index) ?? allOptions[index];
 
-  // ─── Initial state ────────────────────────────────────────────────────────
-  // Map term -> placed option index (into allOptions). null = empty zone.
-  // Each option index appears in at most one zone OR in the bank — never
-  // both at once. Bank order is seeded by question id, so it stays put on remount.
   const [placements, bankOrder] = React.useMemo(() => {
     const initialPlacements: Record<string, number | null> = {};
     terms.forEach((t) => {
@@ -291,10 +263,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     });
 
     if (savedAnswer) {
-      // Hydrate placements from savedAnswer ("term:def|term:def"). Match
-      // each pair's right side against allOptions to find the option index.
-      // First-match wins (ties broken by lower index) so the same definition
-      // string appearing in multiple terms still hydrates deterministically.
       const used = new Set<number>();
       for (const pair of savedAnswer.split('|')) {
         const sep = pair.indexOf(':');
@@ -312,11 +280,9 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
       }
     }
 
-    // Bank starts as every option index NOT placed in a zone, shuffled.
     const placedIndices = new Set(
       Object.values(initialPlacements).filter((v): v is number => v !== null)
     );
-    // Shuffle the full list, then drop placed items, so the bank keeps its order.
     const remaining = seededBankOrder(
       allOptions.length,
       `${shuffleSeed}:${question.id}`,
@@ -352,7 +318,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     })
   );
 
-  // ─── Emit serialized answer on placement changes ─────────────────────────
   const emit = React.useCallback(
     (zones: Record<string, number | null>) => {
       const answer = terms
@@ -367,18 +332,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     [terms, allOptions, onChange]
   );
 
-  // ─── Move helpers ────────────────────────────────────────────────────────
-  /**
-   * Place an option (by index) into a zone. Source can be the bank or
-   * another zone. Anything currently in the target zone is bounced back
-   * to the bank — order preserved for the bank items already there, with
-   * the bounced item appended at the end (most recently freed).
-   *
-   * Computes both `next` placements and `nextBank` from current state in
-   * one synchronous pass, then issues the state setters and `emit()` —
-   * never inside a setState updater (React purity contract; updaters get
-   * invoked twice in StrictMode).
-   */
   const placeInZone = (
     optionIndex: number,
     targetTerm: string,
@@ -404,7 +357,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     emit(next);
   };
 
-  /** Return a placed option from a zone back to the bank. */
   const returnToBank = (term: string) => {
     const idx = zonePlacements[term];
     if (idx === null || idx === undefined) return;
@@ -441,7 +393,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     setUndo(null);
   };
 
-  // ─── Drag handlers ────────────────────────────────────────────────────────
   const handleDragEnd = (e: DragEndEvent) => {
     if (disabled) return;
     const { active, over } = e;
@@ -449,7 +400,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     const activeId = String(active.id);
     const overId = String(over.id);
 
-    // Active id encodes source: "bank-<idx>" or "zone-<term>"
     if (activeId.startsWith('bank-')) {
       const optionIndex = Number(activeId.slice('bank-'.length));
       if (overId.startsWith('zone-')) {
@@ -471,7 +421,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     }
   };
 
-  // ─── Tap-to-place handlers ────────────────────────────────────────────────
   const handleBankChipTap = (optionIndex: number) => {
     if (disabled) return;
     if (
@@ -500,10 +449,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     if (disabled) return;
     const optionIndex = zonePlacements[term];
     if (optionIndex === null || optionIndex === undefined) return;
-    // Toggle selection on the placed chip (long-press alternative would be
-    // a drag back to the bank — supported via dnd-kit too).
     if (selectedSource?.kind === 'zone' && selectedSource.term === term) {
-      // Already selected → tap again to send back to bank.
       returnToBank(term);
       return;
     }
@@ -679,7 +625,7 @@ const BankDropZone: React.FC<{
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter'
-            : 'border-violet-400 bg-violet-500/10'
+            : 'border-brand-blue-lighter bg-brand-blue-light/20'
           : light
             ? 'border-slate-300 bg-slate-50'
             : 'border-slate-700 bg-slate-900/40'

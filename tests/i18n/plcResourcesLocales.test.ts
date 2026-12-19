@@ -1,5 +1,3 @@
-// Regression: plcDashboard.resources was entirely absent from every locale (even en.json), so all PLC Resources t() calls silently rendered their defaultValue in every language — see PR description for full root cause / fix.
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -8,7 +6,6 @@ import fr from '@/locales/fr.json';
 
 type LocaleFile = typeof en;
 
-/** Dotted path walker — returns the leaf string or undefined. */
 function getLeaf(root: unknown, path: string): string | undefined {
   let node: unknown = root;
   for (const segment of path.split('.')) {
@@ -18,7 +15,6 @@ function getLeaf(root: unknown, path: string): string | undefined {
   return typeof node === 'string' ? node : undefined;
 }
 
-/** Recursively collect every leaf (string-valued) dotted key path. */
 function collectLeafPaths(root: unknown, prefix = ''): string[] {
   if (root == null || typeof root !== 'object') return [];
   const paths: string[] = [];
@@ -33,7 +29,6 @@ function collectLeafPaths(root: unknown, prefix = ''): string[] {
   return paths;
 }
 
-/** Extract {{var}} interpolation placeholders from a value. */
 function interpolationVars(value: string | undefined): Set<string> {
   if (!value) return new Set();
   return new Set(value.match(/\{\{[^}]+\}\}/g) ?? []);
@@ -41,24 +36,7 @@ function interpolationVars(value: string | undefined): Set<string> {
 
 const NAMESPACE = 'plcDashboard.resources';
 
-// Keys where the DE/ES/FR translation is *intentionally* identical to the EN
-// source — established cognates/loanwords already used elsewhere in these
-// locale files (e.g. plcDashboard.trash.type.quiz keeps "Quiz" untranslated
-// in DE and FR). Listed explicitly so a future accidental verbatim-EN
-// regression on a *different* key is still caught.
 const EXPECTED_COGNATE_MATCHES: Record<string, string[]> = {
-  // NOTE: an earlier version of this allowlist also carried
-  // 'targetSelectedBadge_one'/'_other' for de, on the theory that "PLC" is an
-  // intentional untranslated acronym there (citing admin.plc.recovery as
-  // precedent). That was wrong: the DE locale's own established term for PLC
-  // is "PLG" (see plcDashboard.subtitle: "PLG-Dashboard", plcDashboard.members.*,
-  // sidebar.plcs.*, plcDirectory.*), used 45+ times across plcDashboard. The
-  // admin.plc.recovery panel was also cited as precedent for keeping "PLC" as an
-  // admin-only acronym, but it had the exact same untranslated-drift bug and has
-  // since been fixed to "PLG"/"Comunidad" too (see adminLocales.test.ts) — it was
-  // never a valid precedent for anything. Fixed in
-  // deDashboardPlgTerminologyLocales.test.ts; do not re-add "PLC" here.
-  // ES's established term is "Comunidad" (same mistake as de above). Fixed in esDashboardComunidadTerminologyLocales.test.ts.
   de: ['kindBadge.quiz'],
   es: [],
   fr: ['kindBadge.quiz', 'kind.doc'],

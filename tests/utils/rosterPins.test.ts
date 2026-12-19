@@ -28,11 +28,6 @@ describe('assignPins', () => {
   });
 
   it('never hands out a fallback pin that collides with a manually-set pin later in the roster', () => {
-    // Student at index 4 (position 5) is blank; a manually-set pin "05"
-    // already exists later in the roster. The naive `String(i+1)` fallback
-    // used to assign "05" to the blank student too, producing a silent
-    // duplicate that breaks PIN-based student login (two students would
-    // resolve to the same pin_index entry).
     const students = [
       student('s1'),
       student('s2'),

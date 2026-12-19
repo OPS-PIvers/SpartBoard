@@ -1,4 +1,3 @@
-// Unit tests for Import's AI Conversions: request parsing, prompts, response parsing, gating and refunds.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -589,7 +588,6 @@ describe('importAiAccess', () => {
     expect(
       importAiAccess({ enabled: true, sources: rest }, 'board', 20).on
     ).toBe(true);
-    // Unchecking board leaves Flashcards on from the same imports.
     expect(
       importAiAccess({ enabled: true, sources: all }, 'flashcards', 20).on
     ).toBe(true);

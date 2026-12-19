@@ -1,5 +1,3 @@
-/** One run's grades (A2), kept off the group docs so an unreleased score is unreadable. */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   collection,
@@ -25,7 +23,6 @@ interface UseProjectGradesResult {
 const overridesCol = (runId: string, groupId: string) =>
   collection(db, RUNS_COLLECTION, runId, 'grades', groupId, 'overrides');
 
-/** Moves a legacy `overridesByUid` map into per-member docs, so members never read each other's. */
 async function migrateLegacyOverrides(
   runId: string,
   groupId: string,
@@ -130,7 +127,6 @@ export function useProjectGrades(
       const shared: ProjectGroupGrade = { ...grade };
       delete shared.overridesByUid;
       const batch = writeBatch(db);
-      // The shared doc holds no per-member fields; each member's override is its own doc.
       batch.set(
         doc(db, RUNS_COLLECTION, runId, 'grades', grade.groupId),
         shared

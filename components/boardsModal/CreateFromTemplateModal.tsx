@@ -45,8 +45,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
   useEffect(() => {
     if (!isOpen) return;
     if (isAuthBypass) {
-      // In auth-bypass / E2E mode, read from the in-memory mock store.
-      // Defensive filter matches production: only show enabled templates.
       const all = mockTemplateStore.getAll().filter((tpl) => tpl.enabled);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- mock-store path of the Firestore subscription
       setTemplates(all);
@@ -65,9 +63,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           ...(d.data() as AnyTemplate),
           id: d.id,
         }));
-        // Defensive: drop any docs that snuck through with enabled:false
-        // (rule changes, race conditions) so we never instantiate a
-        // disabled template.
         setTemplates(all.filter((tpl) => tpl.enabled));
         setLoading(false);
         setErrored(false);
@@ -90,10 +85,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
     async (tpl: DashboardTemplate) => {
       setBusyTemplateId(tpl.id);
       try {
-        // Board templates land at root with no collectionId. Spread the
-        // template's widgets/style/background into the new Dashboard.
-        // Merge Partial<GlobalStyle> with DEFAULT_GLOBAL_STYLE so the resulting
-        // Dashboard.globalStyle always satisfies the full GlobalStyle type.
         const dashboard = {
           id: crypto.randomUUID(),
           name: tpl.name,
@@ -130,12 +121,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           collectionInput.parentCollectionId
         );
 
-        // Fan out Board creation sequentially under the new Collection.
-        // Sequential (not parallel) so the order field translates 1:1 to
-        // sidebar position without ordering races between concurrent
-        // createNewDashboard calls. Track per-Board success so we can
-        // roll back if every Board creation fails (same rollback strategy
-        // used elsewhere in the codebase for multi-step collection writes).
         let succeeded = 0;
         for (const board of boardInputs) {
           try {
@@ -157,8 +142,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
         }
 
         if (succeeded === 0) {
-          // Every Board creation failed — remove the empty Collection shell
-          // rather than leaving a stale entry in the user's sidebar.
           try {
             await deleteCollection(newCollectionId, 'delete-all');
           } catch (cleanupErr) {

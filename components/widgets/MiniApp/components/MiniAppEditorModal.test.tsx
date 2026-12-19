@@ -1,5 +1,11 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -133,6 +139,62 @@ describe('MiniAppEditorModal Edit with AI', () => {
     await waitFor(() => expect(codeBox()).toHaveValue('<html>new</html>'));
     expect(generateMiniAppCode).toHaveBeenCalledWith('a spinner');
     expect(editMiniAppCode).not.toHaveBeenCalled();
+  });
+});
+
+describe('MiniAppEditorModal graded AI drafts', () => {
+  const graded = {
+    title: 'Fraction check',
+    html: '<html><button data-spart-submit>Submit</button><script>SpartBoard.submit({items:[]})</script></html>',
+    results: {
+      collectsResults: true,
+      manifest: {
+        questions: [
+          { id: 'q1', type: 'mc' as const, prompt: 'Pick half' },
+          { id: 'q2', type: 'other' as const, prompt: 'Explain' },
+        ],
+      },
+      answerKey: { questions: { q1: { correct: '1/2' } } },
+    },
+  };
+
+  const draft = () => {
+    fireEvent.click(screen.getByRole('button', { name: /Edit with AI/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Start over/ }));
+    fireEvent.change(screen.getByLabelText('Describe your mini-app'), {
+      target: { value: 'a fractions quiz' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Draft app/ }));
+  };
+
+  it('saves the questions on the app and the key apart from it', async () => {
+    const { setDoc } = await import('firebase/firestore');
+    vi.mocked(generateMiniAppCode).mockResolvedValue(graded);
+    const onSave = setup([...AI, 'mini-app-ai-graded'], true);
+    const { getDoc } = await import('firebase/firestore');
+    await waitFor(() => expect(getDoc).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+    draft();
+    await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 3000 });
+    expect(generateMiniAppCode).toHaveBeenCalledWith('a fractions quiz', true);
+    const saved = onSave.mock.calls.at(-1)?.[0];
+    expect(saved?.collectsResults).toBe(true);
+    expect(saved?.manifest?.questions.map((q) => q.id)).toEqual(['q1', 'q2']);
+    expect(saved?.html).not.toContain('1/2');
+    expect(setDoc).toHaveBeenCalledWith(undefined, {
+      questions: { q1: { correct: '1/2' } },
+    });
+  });
+
+  it('asks for the old protocol without the flag', async () => {
+    vi.mocked(generateMiniAppCode).mockResolvedValue({
+      title: 'Spinner',
+      html: '<html>new</html>',
+    });
+    setup(AI, true);
+    draft();
+    await waitFor(() => expect(codeBox()).toHaveValue('<html>new</html>'));
+    expect(generateMiniAppCode).toHaveBeenCalledWith('a fractions quiz');
   });
 });
 

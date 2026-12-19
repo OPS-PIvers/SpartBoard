@@ -76,7 +76,6 @@ const response = (sid: string, over: StubData = {}): [string, StubData] => [
 function seed(extra: [string, StubData][] = []): Record<string, StubData> {
   return Object.fromEntries([
     grant('s1'),
-    // Another staff member's student: no grant for the caller.
     grant('s2', { staffEmail: 'other@orono.k12.mn.us' }),
     [
       'quiz_sessions/q1',
@@ -281,7 +280,6 @@ describe('quiz run actions', () => {
       detail: { kind: 'quiz', sessionId: 'q1' },
       schoolYear: YEAR,
     });
-    // Nothing touched the other student or the session.
     expect(
       stub.get(`quiz_sessions/q1/responses/${uid('s2')}`)
     ).not.toHaveProperty('supportRun');
@@ -347,9 +345,7 @@ describe('quiz run actions', () => {
       completedAttempts: 0,
     });
     const session = stub.get('quiz_sessions/q1');
-    // A pass for this one student; the Class stays closed.
     expect(session?.studentAccess).toEqual({ [uid('s1')]: NOW + 30 * 60_000 });
-    // When the pass began, so the quiz's time limit runs through it.
     expect(session?.studentLetIn).toEqual({
       [uid('s1')]: { at: NOW, until: NOW + 30 * 60_000 },
     });
@@ -372,7 +368,6 @@ describe('quiz run actions', () => {
 describe('live view and paper copy', () => {
   const liveDeps = {
     ...deps(),
-    // 'b' is unanswered, so its key stays out until the student submits.
     quizQuestions: () =>
       Promise.resolve([
         { id: 'a', correctAnswer: '1' },
@@ -459,7 +454,6 @@ describe('live view and paper copy', () => {
     ]);
     expect(copy.override).toEqual({ questionIds: ['b'] });
     expect(copy.seat).toEqual(SEAT);
-    // Reading the copy changes nothing; the record entry comes with the save.
     expect(stub.writes).toEqual([]);
     await expect(
       handlePaperCopy(
@@ -747,7 +741,6 @@ describe('saving a staff paper copy', () => {
       });
       return stub;
     };
-    // Hidden choices cover every question, including one outside the subset.
     const override = {
       questionIds: ['c', 'b'],
       hiddenOptionIdsByQuestion: { a: ['3'], c: ['z'] },

@@ -26,11 +26,9 @@ export interface BoardCanvasProps {
   isActive: boolean;
   isMinimized: boolean;
   animationClass: string;
-  // Live-session bundle. `null` when no session is active on this Board.
   session: LiveSession | null;
   students: LiveStudent[];
   emptyStudents: LiveStudent[];
-  // Pass-through callbacks: same shape WidgetRenderer expects.
   updateSessionConfig: (config: WidgetConfig) => Promise<void>;
   updateSessionBackground: (background: string) => Promise<void>;
   startSession: (
@@ -54,12 +52,6 @@ export interface BoardCanvasProps {
   updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
 }
 
-/**
- * Group bounding-box overlay, isolated so selection/zoom changes re-render
- * only this layer (and the affected DraggableWindows via their own
- * selectors) — memo(BoardCanvas) bails entirely, skipping the widget
- * mapping loop and its 15 WidgetRenderer memo comparisons.
- */
 const GroupBoundingBoxLayer: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   const selectedWidgetId = useDashboardCanvasSelector(
     (s) => s.selectedWidgetId
@@ -114,16 +106,6 @@ const GroupBoundingBoxLayer: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   return <GroupBoundingBox groupWidgets={groupMembers} zoom={zoom} />;
 };
 
-/**
- * Renders a single Board's widget canvas. Visibility is controlled by the
- * `isActive` flag: inactive boards render with `display: none` so React
- * state (timer counts, drawings in flight, video positions) is preserved
- * across Board switches via the parent's MountedBoardsLayer LRU window.
- *
- * The callback signatures mirror WidgetRenderer's prop interface exactly so
- * values are forwarded verbatim — this component is a structural extraction,
- * not a place to enforce stricter callback types.
- */
 export const BoardCanvas: FC<BoardCanvasProps> = memo(
   ({
     dashboard,
@@ -147,11 +129,8 @@ export const BoardCanvas: FC<BoardCanvasProps> = memo(
     addToast,
     updateDashboardSettings,
   }) => {
-    // Each Board resolves its own globalStyle so hidden boards don't inherit
-    // the active Board's styling when widget memoization is evaluated.
     const globalStyle = dashboard.globalStyle ?? DEFAULT_GLOBAL_STYLE;
     const liveState = deriveLiveSessionState(session);
-    // Widgets reach a share only once its host is recorded, so a share re-created at an old id gets nothing.
     const linkedShareId =
       dashboard.linkedShareEnded || !dashboard.linkedShareHostUid
         ? null
@@ -165,8 +144,6 @@ export const BoardCanvas: FC<BoardCanvasProps> = memo(
           <div
             className={`absolute inset-0 ${animationClass} transition-opacity duration-500 ease-in-out`}
             style={{
-              // Note: transform and opacity transitions here create CSS stacking
-              // contexts. Spotlighted widgets escape this by portaling to document.body.
               display: isActive ? 'block' : 'none',
               transform:
                 isMinimized && isActive ? 'translateY(80vh)' : undefined,

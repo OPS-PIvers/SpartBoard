@@ -32,7 +32,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SidebarPlcsProps {
   isVisible: boolean;
-  /** PLC list + actions, lifted to `Sidebar` so the listener only mounts once. */
   plcs: Plc[];
   plcsLoading: boolean;
   createPlc: (
@@ -42,16 +41,13 @@ interface SidebarPlcsProps {
   ) => Promise<string>;
   leavePlc: (plcId: string) => Promise<void>;
   deletePlc: (plcId: string) => Promise<void>;
-  /** Pending invites, lifted alongside `plcs` for the same reason. */
   pendingInvites: PlcInvitation[];
-  /** Open the full PLC Dashboard for the selected PLC. */
   onOpenDashboard: (plcId: string) => void;
 }
 
 interface PlcRowProps {
   plc: Plc;
   isLead: boolean;
-  /** Gate the per-row unread listeners to while the sidebar drawer is open. */
   unreadEnabled: boolean;
   rowKey: string;
   onOpen: () => void;
@@ -60,18 +56,6 @@ interface PlcRowProps {
   onLeave: () => void;
 }
 
-/**
- * One PLC card in the sidebar list.
- *
- * Click-affordance design: the entire card is a single click target that
- * opens the PLC Dashboard. Secondary actions (edit/view, delete/leave)
- * collapse into a kebab popover. Implemented as an absolute-positioned
- * backdrop button element (the row click) with the visible content + kebab
- * layered above. `pointer-events-none` on the static visual content lets
- * clicks fall through to the backdrop; `pointer-events-auto` on the kebab
- * captures its own clicks. This avoids the invalid nested-button HTML
- * the previous split-row layout was working around.
- */
 const PlcRow: React.FC<PlcRowProps> = ({
   plc,
   isLead,
@@ -180,12 +164,6 @@ const PlcRow: React.FC<PlcRowProps> = ({
   );
 };
 
-/**
- * "My Teams" sidebar page.
- *
- * Mirrors `SidebarClasses` — flat list of the user's PLCs with a kebab
- * action menu and modals for create+edit + pending invites.
- */
 export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
   isVisible,
   plcs,
@@ -201,10 +179,6 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
   const { showConfirm } = useDialog();
   const loading = plcsLoading;
 
-  // `editingPlcId === null` while no modal is open. The modal is open whenever
-  // either `editingPlcId` is a plc id OR `isCreating` is true. Two pieces of
-  // state instead of overloading a `'new'` sentinel — the literal would be
-  // shadowed by the broader `string` type otherwise.
   const [editingPlcId, setEditingPlcId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [showInvites, setShowInvites] = useState(false);
@@ -330,9 +304,6 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
 
             {/* PLC list */}
             {loading ? (
-              // Render an inert placeholder during the initial snapshot so we
-              // don't briefly flash "No PLCs yet" for users who actually have
-              // some.
               <div className="py-12" aria-hidden />
             ) : plcs.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">

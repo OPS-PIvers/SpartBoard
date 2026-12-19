@@ -23,7 +23,6 @@ export interface CropBox {
   dh: number;
 }
 
-/** The step's region plus 20% context on each side, in frame px, scaled to at most 800px. */
 export function cropBox(placement: RecordedPlacement, frame: Size): CropBox {
   const w = (placement.region.wPct / 100) * frame.w;
   const h = (placement.region.hPct / 100) * frame.h;
@@ -74,13 +73,11 @@ async function cropFrame(frame: Blob, placement: RecordedPlacement) {
   return toBase64(blob);
 }
 
-/** The registry's description of a recorded anchor, for the model's context. */
 export const anchorLabelOf = (ref: string): string => {
   const { id } = parseTourAnchorRef(ref);
   return isTourAnchorId(id) ? TOUR_ANCHORS[id].label : '';
 };
 
-/** Drafts label and text for every recorded step, 20 at a time. */
 export async function draftRecordedStepText(
   recording: TourRecording,
   goal?: string

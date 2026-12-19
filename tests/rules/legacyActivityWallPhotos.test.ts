@@ -1,8 +1,3 @@
-// Storage rules: the pre-redesign `activity_wall_photos/` prefix is read-only; nothing writes it any more.
-// The Storage emulator does not resolve firestore.get(), so the shared-gallery allow branch is pinned by source.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -39,7 +34,6 @@ const hostPort = (envValue: string | undefined, fallbackPort: number) => {
 
 const google = { firebase: { sign_in_provider: 'google.com' as const } };
 
-// Unique object names: other Storage suites call clearStorage() in parallel.
 let seq = 0;
 const seedPhoto = async (): Promise<string> => {
   seq += 1;

@@ -1,16 +1,11 @@
-// Shared inline/block grammar for PLC note Markdown (renderer and rich editor).
-
 export type InlineToken =
   | { type: 'text'; value: string }
   | { type: 'bold'; children: InlineToken[] }
   | { type: 'italic'; children: InlineToken[] }
   | { type: 'code'; value: string };
 
-// Characters a backslash turns back into literal text.
 export const ESCAPABLE_CHARS = '\\`*_#>.-+[]';
 
-// Order matters: escapes first, then code (so `**` inside backticks stays
-// literal), then bold (`**`/`__`), then italic (`*`/`_`).
 const INLINE_RE =
   /(\\[\\`*_#>.\-+[\]])|(`[^`]+`)|(\*\*(?:\\.|[^*\\])+\*\*)|(__(?:\\.|[^_\\])+__)|(\*(?:\\.|[^*\\])+\*)|(_(?:\\.|[^_\\])+_)/g;
 

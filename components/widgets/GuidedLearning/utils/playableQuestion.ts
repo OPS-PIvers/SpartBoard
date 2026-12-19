@@ -3,11 +3,9 @@ import { shuffleArray } from '@/utils/randomHelpers';
 
 type PublicQuestion = NonNullable<GuidedLearningPublicStep['question']>;
 
-/** A step's question as the player receives it: the student mirror, or the author's copy with its key. */
 export type AnyStepQuestion = PublicQuestion &
   Pick<GuidedLearningQuestion, 'matchingPairs'>;
 
-/** Shuffles, but never hands back `avoid` itself when it has two or more items. */
 function shuffleAway(items: string[], avoid: string[]): string[] {
   const out = shuffleArray(items);
   const same =
@@ -17,7 +15,6 @@ function shuffleAway(items: string[], avoid: string[]): string[] {
   return same ? [...out.slice(1), out[0]] : out;
 }
 
-/** What the learner starts from, from either shape; sorting never opens solved. */
 export function playableQuestion(
   q: AnyStepQuestion,
   correctSortingItems?: string[]

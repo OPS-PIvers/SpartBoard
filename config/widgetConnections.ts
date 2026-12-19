@@ -1,4 +1,3 @@
-// What each widget can do inside a Connection (docs/adr/0002). A widget type absent here can't be connected.
 import type {
   ChecklistConfig,
   ConnectionBlock,
@@ -26,29 +25,22 @@ type Config = Record<string, unknown>;
 
 export interface ConnectionActionResult {
   patch: Config;
-  /** The Sequence stops after this step (e.g. the last name was crossed off). */
   ends?: boolean;
 }
 
 export interface ConnectionActionDef {
   id: string;
   label: string;
-  /** The change to make, or null when the widget has nothing to do (the Sequence stops). */
   apply: (
     config: Config,
     now: number,
     params?: Record<string, unknown>,
     block?: ConnectionBlock
   ) => ConnectionActionResult | null;
-  /** Present when the step waits for this widget: true once it has finished. */
   isFinished?: (config: Config, now: number, stepStartedAt: number) => boolean;
-  /** The step's own choice, prefilled from the widget when it's picked. */
   defaultParams?: (config: Config) => Record<string, unknown>;
-  /** The hand action, reported by the widget, that counts as doing this step. */
   hand?: ConnectionHandAction;
-  /** What the next step waits for, worded in the editor ("When Timer ends"). */
   waitsFor?: 'end' | 'next-block';
-  /** What runs out to end a looping Sequence ("until every name is used"), if anything. */
   runsOut?: (config: Config) => 'names' | 'items' | undefined;
 }
 
@@ -57,9 +49,7 @@ export type ConnectionHandAction = 'start' | 'next';
 export interface WidgetConnectionDef {
   actions: ConnectionActionDef[];
   defaultAction: string;
-  /** Widget types this one can Follow (it keeps matching the leader). */
   follows?: WidgetType[];
-  /** Leader types that get their own Follow slot; the rest share one, so a widget Follows one leader per slot. */
   followSlots?: Partial<Record<WidgetType, string>>;
 }
 
@@ -145,7 +135,6 @@ const secondsOfDay = (t: number) => {
   return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
 };
 
-// Done once a block that starts after the step began has started; a new day counts as done.
 const nextBlockStarted = (c: Config, now: number, startedAt: number) => {
   if (new Date(now).toDateString() !== new Date(startedAt).toDateString()) {
     return true;
@@ -160,7 +149,6 @@ const nextBlockStarted = (c: Config, now: number, startedAt: number) => {
   const from = secondsOfDay(startedAt);
   const d = new Date(now);
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  // Same rows the widget shows: a one-off block only counts on its own day.
   const items = active.schedule.items.filter(
     (i) => !i.oneOffDate || i.oneOffDate === today
   );
@@ -171,7 +159,6 @@ const nextBlockStarted = (c: Config, now: number, startedAt: number) => {
   return secondsOfDay(now) >= Math.min(...starts);
 };
 
-// Plays the sound and shows the banner for the block that started this Run; its widget's own settings say when.
 const blockWarn: ConnectionActionDef = {
   id: 'warn',
   label: 'Warn when a block is ending',
@@ -180,11 +167,9 @@ const blockWarn: ConnectionActionDef = {
       ? {
           patch: {
             warningAlert: {
-              // Same id from every open page, so a second page's copy of this warning is not shown again.
               id: `${block.endsAt}:${block.task}`,
               at: now,
               task: block.task,
-              // The time actually left, so a late warning doesn't say "5 min" beside a shorter Timer.
               minutes: Math.max(1, Math.ceil((block.endsAt - now) / 60000)),
               sound: block.sound,
             },
@@ -207,7 +192,6 @@ export const WIDGET_CONNECTIONS: Partial<
         id: 'start-to-block-end',
         label: 'Start until the block ends',
         apply: (_c, now, _params, block) => {
-          // Started by hand there is no block to count to, so the Run stops here instead of waiting on an idle Timer.
           if (!block) return null;
           const seconds = Math.max(1, Math.round((block.endsAt - now) / 1000));
           return { patch: { ...startFreshClock(seconds, now) } };
@@ -297,7 +281,6 @@ export const WIDGET_CONNECTIONS: Partial<
         id: 'show',
         label: 'Show',
         apply: (c, _now, params) => {
-          // Only materials the widget still offers, so a removed one can't come back.
           const offered = new Set(
             Array.isArray(c.selectedItems) ? (c.selectedItems as unknown[]) : []
           );
@@ -329,7 +312,6 @@ export const connectionDefFor = (
   type: WidgetType
 ): WidgetConnectionDef | undefined => WIDGET_CONNECTIONS[type];
 
-/** The Follow slot a `leaderType` leader takes on a `followerType` widget. */
 export const followSlotOf = (
   followerType: WidgetType,
   leaderType: WidgetType
@@ -338,12 +320,10 @@ export const followSlotOf = (
 export const isConnectable = (type: WidgetType): boolean =>
   !!WIDGET_CONNECTIONS[type];
 
-// Types that only connect while a preview flag is on for this teacher.
 const CONNECTION_FEATURE: Partial<Record<WidgetType, GlobalFeature>> = {
   'need-do-put-then': 'need-do-put-then-redesign',
 };
 
-/** `isConnectable`, minus types whose connection is still behind a flag this teacher lacks. */
 export const isConnectableFor = (
   type: WidgetType,
   canAccessFeature: (id: GlobalFeature) => boolean

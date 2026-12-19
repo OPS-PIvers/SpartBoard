@@ -21,7 +21,6 @@ export default defineSettings<SyntaxFramerConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: tokenizingEditor
         {
           key: 'tokens',
           type: 'custom',

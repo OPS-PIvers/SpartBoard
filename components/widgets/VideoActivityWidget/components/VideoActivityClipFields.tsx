@@ -1,4 +1,3 @@
-// Start and end times for the part of the video students watch (docs/plans/IMPORT.md D33).
 import React, { useState } from 'react';
 import type { VideoActivityClip } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
@@ -31,7 +30,6 @@ const TimeField: React.FC<{
     const parsed = mmSsToSeconds(text);
     if (isNaN(parsed)) return;
     onCommit(parsed);
-    // A value the clip rejects (an end before the start) shows as blank again.
     setDraft(shown);
   };
   return (

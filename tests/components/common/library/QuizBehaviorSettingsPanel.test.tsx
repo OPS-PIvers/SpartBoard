@@ -65,9 +65,6 @@ describe('QuizBehaviorSettingsPanel', () => {
     render(
       <QuizBehaviorSettingsPanel value={defaultValue} onChange={vi.fn()} />
     );
-    // ToggleRow forwards its visible label to the switch's aria-label, so the
-    // switch is discoverable by name instead of being announced as just
-    // "switch, off". Regression guard for the missing accessible name.
     expect(
       screen.getByRole('switch', { name: /Block Copy & Paste/i })
     ).toBeInTheDocument();
@@ -77,17 +74,12 @@ describe('QuizBehaviorSettingsPanel', () => {
   });
 
   it('forwards disabled to the switch so disabled rows are truly disabled (a11y)', () => {
-    // sessionMode 'teacher' makes "Shuffle Questions" unavailable,
-    // so ToggleRow renders it disabled. The switch must expose a real disabled
-    // state — not just a pointer-events-none wrapper — so keyboard and AT users
-    // cannot focus or activate it.
     render(
       <QuizBehaviorSettingsPanel
         value={{ ...defaultValue, sessionMode: 'teacher' }}
         onChange={vi.fn()}
       />
     );
-    // Expand the "Question Randomization" disclosure to reveal its rows.
     fireEvent.click(
       screen.getByRole('button', { name: /Question Randomization/i })
     );
@@ -110,7 +102,6 @@ describe('QuizBehaviorSettingsPanel', () => {
     const row = screen.getByText('Block Copy & Paste').closest('div');
     const switchEl = row?.querySelector('[role="switch"]');
     expect(switchEl).not.toBeNull();
-    // Not a dead control — the front-face reflects the stored value.
     expect(switchEl).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -159,8 +150,6 @@ describe('QuizBehaviorSettingsPanel', () => {
     };
     render(<QuizBehaviorSettingsPanel value={value} onChange={onChange} />);
 
-    // Focus mode toggle is on — toggle it off.
-    // The toggle renders as role="switch"
     const tabSwitchLabel = screen.getByText('Focus mode');
     const row = tabSwitchLabel.closest('div');
     const switchEl = row?.querySelector('[role="switch"]');

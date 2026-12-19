@@ -37,7 +37,6 @@ const NONE: ReadonlySet<string> = new Set();
 interface PendingStaff {
   email: string;
   state: 'loading' | 'ready';
-  /** False when ClassLink doesn't list them as staff. */
   classLink: boolean;
   students: CaseloadStudentHit[];
   picked: Set<string>;
@@ -85,7 +84,6 @@ const gradeLabel = (grade: string | null): string | null => {
   return Number.isFinite(n) ? `Grade ${n}` : `Grade ${grade}`;
 };
 
-/** One class per line, with its teacher; classes still waiting on or declined by the teacher say so. */
 const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
   if (!row.classList) {
     const counts = [
@@ -134,7 +132,6 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
   );
 };
 
-/** Grid layout: one row per class with Class | Teacher | Status cells on the parent's columns. */
 const ClassGridRows: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
   if (!row.classList) return <ClassCell row={row} />;
   if (row.classList.length === 0)
@@ -169,11 +166,9 @@ const ClassGridRows: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
   );
 };
 
-// The grid needs room for four columns; narrower windows list each class on a line.
 const STUDENT_COLS =
   'sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,14rem)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]';
 
-/** Admin Settings > Support staff: pick the staff member, then their students (S7-S10, S13). */
 export const SupportStaffAdminPanel: React.FC = () => {
   const { showConfirm } = useDialog();
   const auth = useContext(AuthContext);
@@ -185,6 +180,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
     null
   );
   const [district, setDistrict] = useState(false);
+  const [truncated, setTruncated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -192,7 +188,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<CaseloadStudentHit[] | null>(null);
   const [searching, setSearching] = useState(false);
-  // Staff waiting to be saved, each with their ClassLink caseload ticked.
   const [pending, setPending] = useState<PendingStaff[]>([]);
   const [openEmail, setOpenEmail] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -200,13 +195,10 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
-  // Staff rows opened to show their students; a student or class search opens its matches.
   const [openStaff, setOpenStaff] = useState<ReadonlySet<string>>(NONE);
-  // Edit mode shows a checkbox on each student; Remove acts on the ticked ones.
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(NONE);
 
-  // The org setting is a plain admin_settings doc; admins read it live.
   useEffect(
     () =>
       onSnapshot(
@@ -225,6 +217,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
         if (!live) return;
         setEntries(res.entries);
         setDistrict(res.district);
+        setTruncated(res.truncated);
         setLoadError(null);
       },
       (err: unknown) => {
@@ -236,7 +229,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     };
   }, [reload, loadDirectory]);
 
-  // Debounced ClassLink search; a stale answer never replaces a newer one.
   const trimmed = query.trim();
   useEffect(() => {
     if (trimmed.length < 2) return;
@@ -275,7 +267,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     }
   };
 
-  // Students each staff member already has from an admin; they show as Added.
   const already = useMemo(() => {
     const out = new Map<string, Set<string>>();
     for (const e of entries ?? [])
@@ -291,7 +282,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const patch = (email: string, fn: (p: PendingStaff) => PendingStaff) =>
     setPending((prev) => prev.map((p) => (p.email === email ? fn(p) : p)));
 
-  // Adds staff to the list and ticks every student in their own ClassLink classes.
   const addStaff = (raw: string[]) => {
     const emails = [...new Set(raw.map((e) => e.trim().toLowerCase()))];
     const fresh = emails.filter(
@@ -336,7 +326,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     }
   };
 
-  // A pasted list of emails adds every staff member in it at once.
   const onStaffPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const found = e.clipboardData
       .getData('text')
@@ -438,7 +427,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
           ? errorText(lastError)
           : `${failed} of ${jobs.length} students were not added. Select Save all to try again.`
       );
-    // Staff who saved cleanly leave the list; anyone with a failure stays to retry.
     setPending((prev) => prev.filter((p) => failedStaff.has(p.email)));
     setOpenEmail(null);
     setBusy(false);
@@ -493,7 +481,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     setReload((n) => n + 1);
   };
 
-  // The admin list, one group per staff member, students in last-name order.
   const groups = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const byStaff = new Map<string, SupportStaffCaseloadRow[]>();
@@ -538,7 +525,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const hint = NOTICE_OPTIONS.find((o) => o.value === notice)?.hint;
   const results = trimmed.length < 2 ? null : hits;
   const pendingEmails = new Set(pending.map((p) => p.email));
-  // Remove buttons are numbered down the whole list for tour row keys.
   const rowNumbers = new Map(
     groups.flatMap((g) => g.rows).map((row, i) => [row.id, i + 1])
   );
@@ -884,6 +870,11 @@ export const SupportStaffAdminPanel: React.FC = () => {
               ))}
           </div>
         </div>
+        {truncated && !loadError && (
+          <p role="status" className="text-sm text-amber-700 mb-2">
+            This list may be incomplete. Reload the page to try again.
+          </p>
+        )}
         {loadError ? (
           <p role="alert" className="text-sm text-brand-red-primary">
             {loadError}

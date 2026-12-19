@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-// Tabs from the drawer heading through every tabbable control and asserts focus never leaves the dialog.
 export const expectTabOrderStaysInDrawer = async (
   page: Page,
   drawer: Locator

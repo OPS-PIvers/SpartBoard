@@ -25,7 +25,6 @@ describe('rosterUtils', () => {
     it('handles multiple spaces (middle names)', () => {
       const input = 'John Jacob Jingleheimer Schmidt';
       const result = splitNames(input);
-      // Logic is to split on last space
       expect(result.firsts).toEqual(['John Jacob Jingleheimer']);
       expect(result.lasts).toEqual(['Schmidt']);
     });
@@ -154,14 +153,10 @@ describe('rosterUtils', () => {
     });
 
     it("keeps each student's identity attached to their own name when the list is reordered", () => {
-      // Regression for a bug where matching was done by raw array index:
-      // alphabetizing (or any reorder) of an existing roster silently
-      // swapped which ID/pin/ClassLink link attached to which student.
       const existing = [
         { id: 'a1', firstName: 'Bob', lastName: 'Baker', pin: '01' },
         { id: 'b2', firstName: 'Alice', lastName: 'Ackerman', pin: '02' },
       ];
-      // Same two students, now alphabetized (Alice first).
       const result = generateStudentsList(
         'Alice\nBob',
         'Ackerman\nBaker',
@@ -178,9 +173,6 @@ describe('rosterUtils', () => {
     });
 
     it("does not reattach an existing student's ID to a different student inserted above them", () => {
-      // Regression: inserting a new name above existing rows used to shift
-      // every subsequent existing[i] lookup by one, reassigning IDs/pins to
-      // the wrong students.
       const existing = [
         { id: 'a1', firstName: 'Alice', lastName: 'Ann', pin: '11' },
         { id: 'b2', firstName: 'Bob', lastName: 'Ben', pin: '22' },
@@ -217,7 +209,6 @@ describe('rosterUtils', () => {
         },
         { id: '2', firstName: 'Manual', lastName: 'Kid', pin: '02' },
       ];
-      // Simulates saving the editor after a manual rename (no pin changes).
       const result = generateStudentsList(
         'Ada Renamed\nManual',
         'Lovelace\nKid',

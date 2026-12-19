@@ -7,7 +7,6 @@ import { WidgetLayout } from '../WidgetLayout';
 import { ROTATABLE_TOOLS } from './constants';
 import { RotationHandle } from './RotationHandle';
 
-// Lazy load all tool components to keep the bundle lean
 const RulerTool = lazy(() =>
   import('@/components/widgets/math-tools/RulerTool').then((m) => ({
     default: m.RulerTool,
@@ -162,7 +161,6 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
     config.toolType === 'ruler-in' || config.toolType === 'ruler-cm';
   const rotation = config.rotation ?? 0;
 
-  // ---- Sticker mode: bare SVG piece, no header chrome ----
   if (config.stickerMode && config.stickerPiece) {
     return (
       <div
@@ -189,7 +187,6 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // ---- Sticker mode: whole tool (ruler / protractor) without header badge ----
   if (config.stickerMode) {
     return (
       <div
@@ -231,7 +228,6 @@ export const MathToolInstanceWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // ---- Normal (interactive) mode: content fills widget, no redundant header ----
   return (
     <WidgetLayout
       contentClassName="flex flex-col flex-1 min-h-0 overflow-visible relative group"

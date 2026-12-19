@@ -24,7 +24,6 @@ import {
 const TOPIC_IDS = MANDATORY_TOPICS.map((t) => t.id);
 const LEVEL_IDS = BUILDING_LEVELS.map((b) => b.id);
 
-/** The fields a module and a path share (L10, L11, L13). */
 export type SharedFields = Pick<
   LearningModule,
   | 'status'
@@ -60,13 +59,10 @@ interface Props {
   onChange: (patch: Partial<SharedFields>) => void;
   config: LearningConfig;
   anchors: FieldAnchors;
-  /** The lowest hours allowed; a path may carry none. */
   minHours: number;
-  /** A field shown after Hours in the Details row, such as a module's minimum time. */
   detailsExtra?: React.ReactNode;
 }
 
-/** Publishing, Details, Relicensure and Audience sections for a module or a path. */
 export const LearningFields: React.FC<Props> = ({
   value: m,
   onChange: set,

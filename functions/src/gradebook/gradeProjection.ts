@@ -1,4 +1,3 @@
-// Writes the student-readable projection `student_grades/{studentUid}/classes/{classId}` (docs/plans/shipped/GRADEBOOK.md D35-D37).
 import type * as admin from '../firebaseAdmin';
 import {
   DEFAULT_ATTEMPT_POLICY,
@@ -46,7 +45,6 @@ const asStrings = (v: unknown): string[] =>
 const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
-/** Tolerant read of a teacher-written mark; malformed fields drop to their empty value. */
 export function parseMark(raw: unknown): GradebookMark | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = asRecord(raw);
@@ -98,7 +96,6 @@ export function parseColumn(raw: unknown): GradebookColumnConfig | null {
   };
 }
 
-/** A settings configuration with every missing field filled from the defaults. */
 export function parseSettings(raw: unknown): GradebookSettingsBody {
   if (typeof raw !== 'object' || raw === null)
     return DEFAULT_GRADEBOOK_SETTINGS;
@@ -125,7 +122,6 @@ export function parseSettings(raw: unknown): GradebookSettingsBody {
 
 const isId = (v: string): boolean => v.length > 0 && !v.includes('/');
 
-/** The doc a class's `configRef` points at; null for the built-in defaults. */
 export function configPathFor(
   ownerUid: string,
   configRef: unknown
@@ -148,7 +144,6 @@ export interface ClassSettings {
   scale: ProficiencyScale;
 }
 
-/** The class's configuration and the proficiency scale it names (D16, D17). */
 export async function loadClassSettings(
   db: Firestore,
   ownerUid: string,
@@ -164,7 +159,6 @@ export async function loadClassSettings(
       const cfg = await db.doc(path).get();
       if (cfg.exists) settings = parseSettings(cfg.data());
     }
-    // ANALYSIS.md D12: the Course setting saved on the class wins, so levels match the teacher's view.
     settings = withCourseProficiency(
       settings,
       parseCourseProficiency(cls.data()?.proficiency)
@@ -207,7 +201,6 @@ async function loadRowInputs(db: Firestore, row: IndexRow): Promise<RowInputs> {
   ]);
   const mark = parseMark(markSnap.data());
   const column = parseColumn(columnSnap.data());
-  // Only the session's teacher's own mark and column count.
   return {
     row,
     mark: mark?.ownerUid === row.ownerUid ? mark : null,
@@ -215,7 +208,6 @@ async function loadRowInputs(db: Firestore, row: IndexRow): Promise<RowInputs> {
   };
 }
 
-/** Per-target proficiency from this student's published work in the class only. */
 export function studentStandards(
   inputs: RowInputs[],
   settings: GradebookSettingsBody,
@@ -237,11 +229,9 @@ interface ProjectionTarget {
 interface ProjectionExtra {
   standards: StudentStandardEntry[] | null;
   scale: ProficiencyScale;
-  /** Owners a roster no longer vouches for in this class; their unstamped entries and class-level fields go. */
   untrusted?: ReadonlySet<string>;
 }
 
-// Set on entries written while a roster vouched for the owner, so a later roster change keeps them.
 const isVouched = (e: unknown): boolean => asRecord(e).vouched === true;
 
 const cutoffsOf = (s: ProficiencyScale) => {
@@ -249,7 +239,6 @@ const cutoffsOf = (s: ProficiencyScale) => {
   return { proficient, approaching };
 };
 
-/** Sets or removes one entry; the doc is deleted when its last entry goes. */
 export async function writeProjectionEntry(
   db: Firestore,
   target: ProjectionTarget,
@@ -263,7 +252,6 @@ export async function writeProjectionEntry(
     const snap = await tx.get(ref);
     const data = snap.data() ?? {};
     const docOwner = asString(data.ownerUid);
-    // An entry with no ownerUid predates per-entry owners; any owner may claim it.
     const ownerOf = (e: unknown): string => asString(asRecord(e).ownerUid);
     const entries = { ...asRecord(data.entries) };
     let changed = false;
@@ -274,7 +262,6 @@ export async function writeProjectionEntry(
       changed = true;
     }
     const prev = entries[sessionId] as Doc | undefined;
-    // Another owner's entry under this session id is theirs to change.
     if (prev && ownerOf(prev) && ownerOf(prev) !== target.ownerUid)
       return changed ? commitEntries(tx, ref, entries, now) : false;
     if (entry === null) {
@@ -286,18 +273,15 @@ export async function writeProjectionEntry(
       const owned = { ...entry, ownerUid: target.ownerUid, vouched: true };
       const { updatedAt: _u, ...prevRest } = prev ?? {};
       void _u;
-      // An entry stored before per-entry owners existed is not a change.
       const prevBody = {
         ...prevRest,
         ownerUid: ownerOf(prev) || target.ownerUid,
         vouched: true,
       };
       if (!prev || stableStringify(prevBody) !== stableStringify(owned)) {
-        // `updatedAt` moves only when what the student sees changes, which drives the New badge (D36).
         entries[sessionId] = { ...owned, updatedAt: now };
         changed = true;
       } else if (prev && (!ownerOf(prev) || !isVouched(prev))) {
-        // Claim and stamp a legacy entry without moving what the student sees.
         entries[sessionId] = {
           ...prev,
           ownerUid: target.ownerUid,
@@ -306,7 +290,6 @@ export async function writeProjectionEntry(
         changed = true;
       }
     }
-    // The class-level standards and scale stay with the owner who set them while they still have entries.
     const keepOwner =
       snap.exists &&
       docOwner !== '' &&
@@ -349,7 +332,6 @@ export async function writeProjectionEntry(
   });
 }
 
-/** Writes only the entries map, leaving the class-level fields as they are; true when it wrote. */
 function commitEntries(
   tx: admin.firestore.Transaction,
   ref: admin.firestore.DocumentReference,
@@ -361,7 +343,6 @@ function commitEntries(
   return true;
 }
 
-/** Removes this owner's entry for one session without touching any class-level field. */
 export async function dropProjectionEntry(
   db: Firestore,
   target: ProjectionTarget,
@@ -382,7 +363,6 @@ export async function dropProjectionEntry(
   });
 }
 
-/** True when a server-trusted roster shows `ownerUid` teaches `classId` and `studentUid` is in it. */
 export type ClassEnrollmentCheck = (
   ownerUid: string,
   classId: string,
@@ -400,14 +380,12 @@ export function __resetClassEnrollmentCache(): void {
   enrollmentCache.clear();
 }
 
-/** Tests only: replaces the roster lookup every projection uses; null restores it. */
 export function __setClassEnrollmentCheck(
   check: ClassEnrollmentCheck | null
 ): void {
   enrollmentOverride = check;
 }
 
-/** Looks each owner and class up once per 90 s; a failed or degraded lookup is not cached. */
 export function defaultClassEnrollment(db: Firestore): ClassEnrollmentCheck {
   if (enrollmentOverride) return enrollmentOverride;
   return async (ownerUid, classId, studentUid) => {
@@ -429,13 +407,11 @@ export function defaultClassEnrollment(db: Firestore): ClassEnrollmentCheck {
     if (degraded && enrollmentCache.get(key) === entry)
       enrollmentCache.delete(key);
     if (uids.has(studentUid)) return true;
-    // ClassLink could not answer, so retry rather than drop a real grade.
     if (degraded) throw degraded;
     return false;
   };
 }
 
-/** Other owners on this student's class doc that the roster no longer vouches for. */
 async function untrustedOwners(
   db: Firestore,
   row: IndexRow & { classId: string },
@@ -453,7 +429,6 @@ async function untrustedOwners(
   owners.delete(row.ownerUid);
   const out = new Set<string>();
   for (const owner of owners) {
-    // A lookup that fails leaves what is there; it never adds anything.
     const ok = await enrolled(owner, row.classId, row.studentUid).catch(
       () => true
     );
@@ -462,7 +437,6 @@ async function untrustedOwners(
   return out;
 }
 
-/** This student's standards in one class, from every row but `skipSessionId` plus `own`. */
 async function classStandards(
   db: Firestore,
   row: IndexRow,
@@ -493,7 +467,6 @@ async function classStandards(
   );
 }
 
-/** A row that just got its first score drops the class's Remove when scored flags from its mark, logged in the mark's history. */
 export async function removeFlagsOnScore(
   db: Firestore,
   rowId: string,
@@ -529,11 +502,9 @@ export async function removeFlagsOnScore(
   });
 }
 
-/** Any failed roster lookup retries the event rather than dropping the update. */
 const retryable = (err: unknown): RosterUnavailableError =>
   err instanceof RosterUnavailableError ? err : new RosterUnavailableError(err);
 
-/** Re-projects one row (or clears it when the row is gone). */
 export async function projectRow(
   db: Firestore,
   after: IndexRow | null,
@@ -565,9 +536,7 @@ export async function projectRow(
   }
   if (!after?.classId) return;
   const row = { ...after, classId: after.classId };
-  // Session classIds and response fields are teacher-written, so only a roster vouches for the class and student.
   if (!(await enrolled(row.ownerUid, row.classId, row.studentUid))) {
-    // Refuse anything new but keep what was shown while the roster vouched (a sub swap or roster change).
     await dropProjectionEntry(db, targetOf(row), row.sessionId, now, true);
     return;
   }
@@ -594,7 +563,6 @@ export async function projectRow(
   );
 }
 
-/** Clears a vouched row's entry and recomputes the class standards without it. */
 async function removeEntry(
   db: Firestore,
   before: IndexRow & { classId: string },
@@ -624,7 +592,6 @@ async function removeEntry(
 
 const REPROJECT_CHUNK = 10;
 
-/** Re-projects every row a query returns, optionally narrowed in memory. */
 export async function reprojectRows(
   db: Firestore,
   query: admin.firestore.Query,
@@ -633,7 +600,6 @@ export async function reprojectRows(
 ): Promise<number> {
   const snap = await query.get();
   const rows = snap.docs.map((d) => d.data() as IndexRow).filter(keep);
-  // One student's rows share a projection doc, so they run in order; students run in parallel.
   const byStudent = new Map<string, IndexRow[]>();
   for (const r of rows) {
     byStudent.set(r.studentUid, [...(byStudent.get(r.studentUid) ?? []), r]);
@@ -656,7 +622,6 @@ export const rowsForSession = (
 ): admin.firestore.Query =>
   db.collection(GRADE_INDEX).where('sessionId', '==', sessionId);
 
-/** Uses the (ownerUid, rosterIds CONTAINS) index the teacher grid query also needs. */
 export const rowsForClass = (
   db: Firestore,
   ownerUid: string,
@@ -667,7 +632,6 @@ export const rowsForClass = (
     .where('ownerUid', '==', ownerUid)
     .where('rosterIds', 'array-contains', rosterId);
 
-/** The query above matches any row whose session targets the roster; keep this class's rows. */
 export const inRoster =
   (rosterId: string) =>
   (row: IndexRow): boolean =>

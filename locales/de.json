@@ -1627,7 +1627,9 @@
       "addPoints_one": "{{count}} Punkt hinzufügen",
       "addPoints_other": "{{count}} Punkte hinzufügen",
       "removePoints_one": "{{count}} Punkt abziehen",
-      "removePoints_other": "{{count}} Punkte abziehen"
+      "removePoints_other": "{{count}} Punkte abziehen",
+      "teamName": "Teamname",
+      "renameTeam": "Team umbenennen"
     }
   },
   "boardBreadcrumb": {

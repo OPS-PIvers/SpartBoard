@@ -1,4 +1,3 @@
-// Unit tests for PLC norming flags: anonymized copies, pointers and lifecycle cleanup.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

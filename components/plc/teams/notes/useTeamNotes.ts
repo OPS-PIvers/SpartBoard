@@ -1,5 +1,3 @@
-// Data hooks for team notes: the meeting-note template, block view-models and each member's "My items".
-
 import { plainPromptText } from '@/utils/promptMath';
 import { useCallback, useMemo, useState } from 'react';
 import type {
@@ -44,7 +42,6 @@ export interface TeamMeetingTemplate {
   loading: boolean;
 }
 
-/** The team's meeting-note template: its own, else `admin_settings/team_type_defaults`, else the built-in preset (T12). */
 export function useTeamMeetingTemplate(
   plc: Pick<Plc, 'groupType' | 'meetingNoteTemplate'>
 ): TeamMeetingTemplate {
@@ -70,7 +67,6 @@ export interface DataBlockModel {
   questions: ItemAnalysisQuestion[];
 }
 
-/** The three questions to talk about first, from the live aggregate (T13). */
 export function dataBlockModel(
   block: Pick<PlcNoteDataBlock, 'assessmentId'>,
   aggregates: readonly PlcAssessmentAggregate[],
@@ -110,7 +106,6 @@ export interface DecisionLinkModel {
   assessmentId: string | null;
 }
 
-/** "Q5 Complex fraction rate · Unit 3 Ratios CFA" plus its live result, or the target's code and label (T14). */
 export function decisionLinkModel(
   block: Pick<PlcNoteDecisionBlock, 'link'>,
   aggregates: readonly PlcAssessmentAggregate[],
@@ -164,11 +159,9 @@ export interface TeamMyItems {
   items: TeamActionItemView[];
   count: number;
   loading: boolean;
-  /** Marks one item done (or not) on its note or linked doc. */
   setDone: (view: TeamActionItemView, done: boolean) => Promise<void>;
 }
 
-/** The signed-in member's open action items in one team, for the shell's "My items" drawer (T10, T14). */
 export function useTeamMyItems(plc: Pick<Plc, 'id'>): TeamMyItems {
   const { user } = useAuth();
   const { notes, loading, updateNote } = usePlcNotes(plc.id);
@@ -218,7 +211,6 @@ export function useTeamMyItems(plc: Pick<Plc, 'id'>): TeamMyItems {
   };
 }
 
-/** Day-stable "now" for due and revisit labels. */
 export function useNow(): number {
   const [now] = useState(() => Date.now());
   return now;

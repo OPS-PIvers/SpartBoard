@@ -13,8 +13,6 @@ import {
 } from '@/utils/subShareNames';
 import type { ClassRoster, SubstituteShareRoster } from '@/types';
 
-// `locked`: drive.file can't read another user's file until the sub opens it in the Picker.
-// `partial`: some of the share's files loaded; the rest still need picking.
 export type SubRosterStatus =
   'none' | 'checking' | 'locked' | 'loading' | 'partial' | 'ready' | 'error';
 
@@ -22,7 +20,6 @@ export interface SubstituteRosterState {
   rosters: ClassRoster[];
   status: SubRosterStatus;
   loadRosters: () => Promise<void>;
-  /** Student names scrubbed out of the board snapshots, by board id. */
   names: SubShareNamesFile | null;
 }
 
@@ -74,11 +71,9 @@ async function downloadNames(
 interface ShareFiles {
   rosters: ClassRoster[];
   names: SubShareNamesFile | null;
-  /** Files the share expects that could not be read. */
   missing: number;
 }
 
-/** Whatever is readable right now; throws only when nothing is. */
 async function downloadShareFiles(
   drive: GoogleDriveService,
   shared: SubstituteShareRoster[],
@@ -110,7 +105,6 @@ async function downloadShareFiles(
   return { rosters, names, missing };
 }
 
-/** The grant can land a beat after the Picker closes, so an incomplete read is tried once more. */
 async function downloadAfterPick(
   drive: GoogleDriveService,
   shared: SubstituteShareRoster[],
@@ -135,7 +129,6 @@ type ServedFiles =
       missing: number;
     };
 
-/** The share's files read server-side from the teacher's Drive, or null when that path gave nothing. */
 async function loadFromServer(
   shareId: string,
   shared: SubstituteShareRoster[]
@@ -172,14 +165,9 @@ async function loadFromServer(
 const statusOf = (files: ShareFiles): 'ready' | 'partial' =>
   files.missing === 0 ? 'ready' : 'partial';
 
-/**
- * Loads a substitute share's roster files and its names file from the sub's
- * own Drive access, in one unlock (plan §3.4).
- */
 export function useSubstituteRosters(
   sharedRosters: SubstituteShareRoster[] | undefined,
   namesFileId?: string,
-  /** A collection share's id; lets the server read the files for a named sub. */
   shareId?: string
 ): SubstituteRosterState {
   const { googleAccessToken, refreshGoogleToken, ensureGoogleScope } =
@@ -190,14 +178,12 @@ export function useSubstituteRosters(
     ...incoming.map((r) => `${r.id}:${r.driveFileId}`),
     ...(namesFileId ? [`names:${namesFileId}`] : []),
   ].join(',');
-  // Share snapshots re-create the array; hold one reference per key so Drive isn't re-hit.
   const [stable, setStable] = useState({ key, shared: incoming });
   if (stable.key !== key) setStable({ key, shared: incoming });
   const shared = stable.key === key ? stable.shared : incoming;
   const [result, setResult] = useState<RosterResult | null>(null);
   const current = result?.key === key ? result : null;
 
-  // The server reads for a named sub; otherwise files picked on an earlier visit are tried silently.
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
@@ -222,7 +208,6 @@ export function useSubstituteRosters(
       if (shareId) {
         const served = await loadFromServer(shareId, shared).catch(
           (err: unknown) => {
-            // A sub the share does not name is refused every time; that is the Picker path, not an error.
             const code = (err as { code?: string } | null)?.code;
             if (code !== 'functions/permission-denied') {
               logError('useSubstituteRosters.loadFromServer', err, { shareId });
@@ -264,8 +249,6 @@ export function useSubstituteRosters(
       setResult({ key, status: 'error', rosters: EMPTY_ROSTERS, names: null });
       return;
     }
-    // The names file rides the same Picker as the class lists, so the sub
-    // unlocks the share once (plan §3.4).
     const pickerFileIds = [
       ...shared.map((r) => r.driveFileId),
       ...(namesFileId ? [namesFileId] : []),
@@ -280,7 +263,6 @@ export function useSubstituteRosters(
             : 'Select the class list to load',
       });
       if (!picked) {
-        // Dismissed, or the Picker closed without handing a file back.
         logError(
           'useSubstituteRosters.loadRosters',
           new Error('Picker returned no file'),
@@ -288,7 +270,6 @@ export function useSubstituteRosters(
         );
         return;
       }
-      // A second pass keeps what the first one loaded on screen.
       setResult((prev) => ({
         key,
         status: 'loading',

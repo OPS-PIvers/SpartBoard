@@ -1,5 +1,3 @@
-// Mini App runner keeps the newest app post that lands while an earlier one is still saving
-// (widget state audit MA-4): it saves next instead of being dropped.
 import '@testing-library/jest-dom';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +85,6 @@ async function mountFrame() {
   const postMessage = vi.fn();
   const frameWindow = { postMessage } as unknown as Window;
   Object.defineProperty(iframe, 'contentWindow', { value: frameWindow });
-  // Let the runner's message listener and summary check settle.
   await act(async () => {
     await new Promise((r) => setTimeout(r, 0));
   });

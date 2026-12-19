@@ -1,4 +1,3 @@
-// A district's own on/off lists for widgets and features, set by its district admins inside its package.
 import type * as admin from './firebaseAdmin';
 import {
   FEATURE_PACKAGES,
@@ -13,11 +12,9 @@ import {
 
 type Firestore = admin.firestore.Firestore;
 
-/** organizations/{orgId}/district_settings/{DISTRICT_SETTINGS_DOC}; mirrored in config/districtSettings.ts. */
 export const DISTRICT_SETTINGS_COLLECTION = 'district_settings';
 export const DISTRICT_SETTINGS_DOC = 'access';
 
-/** The flag that opens the district page; it can never turn itself off. */
 export const DISTRICT_SETTINGS_FEATURE = 'district-admins';
 
 export interface DistrictOffLists {
@@ -33,7 +30,6 @@ const NONE: DistrictOffLists = {
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
-/** The off lists from a stored doc; anything unreadable turns nothing off. */
 export function offListsFromDoc(data: unknown): DistrictOffLists {
   const d = (data ?? {}) as { widgetsOff?: unknown; featuresOff?: unknown };
   return {
@@ -44,14 +40,12 @@ export function offListsFromDoc(data: unknown): DistrictOffLists {
   };
 }
 
-/** Safeguards and the district's own admin tools, which a district can never switch off. */
 export const LOCKED_FEATURES: readonly string[] = [
   DISTRICT_SETTINGS_FEATURE,
   'share-content-safeguards',
   'org-admin-writes',
 ];
 
-/** Whether an id is one a district may switch off: known, not operator-only and not locked. */
 export function isDistrictSwitchable(
   kind: 'widget' | 'feature',
   id: string
@@ -64,7 +58,6 @@ export function isDistrictSwitchable(
   return slot !== undefined && slot !== 'operator';
 }
 
-/** The stored doc after one switch changes; refuses an id a district can't switch. */
 export function applyDistrictSwitch(
   existing: unknown,
   kind: 'widget' | 'feature',
@@ -88,12 +81,10 @@ const CACHE_MS = 60_000;
 const CACHE_MAX = 500;
 const cache = new Map<string, { lists: DistrictOffLists; at: number }>();
 
-/** Test hook: forget cached lists. */
 export function clearDistrictSettingsCache(): void {
   cache.clear();
 }
 
-/** A district's off lists; a read error turns nothing off, since the package stays the hard limit. */
 export async function loadDistrictOffLists(
   db: Firestore,
   orgId: string
@@ -107,7 +98,6 @@ export async function loadDistrictOffLists(
     )
     .get()
     .catch(() => null);
-  // Not cached on error: the next call tries again.
   if (snap === null) return NONE;
   const lists = snap.exists ? offListsFromDoc(snap.data()) : NONE;
   if (cache.size >= CACHE_MAX) cache.clear();
@@ -115,7 +105,6 @@ export async function loadDistrictOffLists(
   return lists;
 }
 
-/** False only when the caller's own district switched this widget or feature off; Orono never reads. */
 export async function districtSettingAllows(
   db: Firestore,
   caller: DistrictCaller,

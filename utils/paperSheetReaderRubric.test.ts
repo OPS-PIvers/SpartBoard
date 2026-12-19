@@ -63,7 +63,6 @@ const RUBRIC: Rubric = {
   updatedAt: 0,
 };
 
-/** Page 1 an MC page, page 2 the rubric page. */
 const maps = (): PaperPageMap[] => {
   const planned = planPaperPages({
     entries: [{ kind: 'mc', questionId: 'q1', label: '1' }],
@@ -176,12 +175,10 @@ describe('rubric pages (QUIZ_PAPER_RUBRIC_PAGES.md D2, D5)', () => {
   });
 
   it('maps landscape millimetres onto the page as delivered, so crops line up', () => {
-    // A wide raster: the reader turns it, then hands back positions on the raster it was given.
     const page = paint({ feed: 'wide' });
     const r = read(page);
     expect(page.width).toBeGreaterThan(page.height);
     const scale = 7.87;
-    // Landscape top-left lands top-left of an upright landscape raster.
     const p = applyAffine(r.mmToPx, { x: 20, y: 30 });
     expect(p.x).toBeCloseTo(20 * scale, -1);
     expect(p.y).toBeCloseTo(30 * scale, -1);

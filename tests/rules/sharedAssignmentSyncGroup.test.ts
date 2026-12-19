@@ -1,9 +1,3 @@
-// A share's syncGroupId is a join invite: only a participant of that group may
-// set it, and it can't be changed after creation.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

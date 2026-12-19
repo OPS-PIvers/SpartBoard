@@ -37,7 +37,6 @@ const ViewToggle: React.FC<{
       {...tourFieldAttr('talking-tool.view', widget.type, `toggle-${id}`)}
       aria-pressed={on}
       onClick={() => {
-        // At least one section always stays on.
         if (on && showStarters !== showSignals) return;
         const starters = id === 'starters' ? !on : showStarters;
         const signals = id === 'signals' ? !on : showSignals;
@@ -122,7 +121,6 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
   const fitKey = `${starters.map((s) => s.text).join('|')}#${reserveIcon}#${showSignals}`;
   const fontPx = useFitFont(box, list, fitKey);
 
-  // Side by side when wide, stacked when tall.
   const wide = size.w >= size.h * 0.9;
   const signalsDir: 'row' | 'column' = both
     ? wide
@@ -142,7 +140,6 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
         className="flex min-h-0 min-w-0 flex-1"
         style={{
           flexDirection: wide ? 'row' : 'column',
-          // Clear of the window's 16px inner drag strips.
           padding: 'max(2.5cqmin, 17px)',
           gap: '3cqmin',
         }}

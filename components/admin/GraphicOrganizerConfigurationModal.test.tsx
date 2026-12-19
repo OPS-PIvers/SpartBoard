@@ -4,10 +4,6 @@ import { GraphicOrganizerConfigurationModal } from './GraphicOrganizerConfigurat
 import type { Building } from '@/config/buildings';
 import type { FeaturePermission } from '@/types';
 
-// The panel reads its building list from useAdminBuildings(), which for a
-// real org can hand back a legacy long-form building doc id (e.g.
-// `orono-high-school`) when that org's building record predates the
-// short-id migration (see canonicalBuildingId in config/buildings.ts).
 const mockUseAdminBuildings = vi.fn<() => Building[]>();
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockUseAdminBuildings(),
@@ -33,8 +29,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
   });
 
   it('finds a buildingDefaults entry keyed by the canonical id when the org building record resolves to a legacy raw id', () => {
-    // Saved config is canonically keyed ('schumann'), but this org's
-    // building doc still resolves to the legacy long-form id.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'schumann-elementary',
@@ -58,8 +52,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
       />
     );
 
-    // If the lookup missed (raw-id bug), it would fall back to the
-    // default opacity of 1 (100%) instead of the saved 50%.
     expect(
       screen.getByText('Default Surface Opacity (50%)')
     ).toBeInTheDocument();
@@ -100,8 +92,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
   });
 
   it('finds a buildings (custom-templates) entry keyed by the canonical id when the org building record resolves to a legacy raw id', () => {
-    // getBuildingConfig/setBuildingConfig got the same canonicalization
-    // treatment as buildingDefaults but weren't pinned by a test.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'schumann-elementary',
@@ -135,8 +125,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
       />
     );
 
-    // If the lookup missed (raw-id bug), the empty state would render
-    // instead of the saved template.
     expect(screen.getByText('Existing Template')).toBeInTheDocument();
   });
 
@@ -173,11 +161,6 @@ describe('GraphicOrganizerConfigurationModal', () => {
   });
 
   it('resolves to the last-in-insertion-order value when both a canonical and legacy key exist for the same building', () => {
-    // canonicalizeBuildingKeyedRecord documents that when two raw keys
-    // collapse to the same canonical id, the later Object.entries() entry
-    // wins — not "canonical always wins". Placing the canonical key second
-    // mirrors the realistic case: a legacy-keyed doc later re-saved under
-    // the canonical key by this fix.
     mockUseAdminBuildings.mockReturnValue([
       {
         id: 'schumann-elementary',

@@ -495,7 +495,6 @@ describe('saveWritingFeedbackV1', () => {
       draftId: '1',
       pointsAwarded: 8,
     });
-    // A regrade of a copy already returned shows at once.
     await feedback('1', { pointsAwarded: 6 });
     expect(store.get(RESP).grade.pointsAwarded).toBe(6);
   });
@@ -632,7 +631,6 @@ describe('setWritingResultsV1', () => {
       expiresAt: null,
       grade: { draftId: '1', pointsAwarded: 8 },
     });
-    // The returned score, which the gradebook reads, stays untouched.
     expect(store.get(RESP).grade).toBeUndefined();
     await feedback('1', { pointsAwarded: 6 });
     expect(store.get(RESP).resultsOverride.grade.pointsAwarded).toBe(6);

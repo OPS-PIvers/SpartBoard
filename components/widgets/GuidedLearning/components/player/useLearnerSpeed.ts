@@ -16,7 +16,6 @@ export function readLearnerSpeed(): LearnerSpeed {
   }
 }
 
-/** Playback speed remembered per viewer on this device. */
 export function useLearnerSpeed(): [LearnerSpeed, (s: LearnerSpeed) => void] {
   const [speed, setSpeedState] = useState<LearnerSpeed>(readLearnerSpeed);
   const setSpeed = (next: LearnerSpeed) => {

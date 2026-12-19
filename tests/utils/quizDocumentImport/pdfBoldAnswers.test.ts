@@ -1,4 +1,3 @@
-/** A PDF that marks its answers in bold: the font's name is the only sign of it. */
 import { describe, it, expect } from 'vitest';
 import {
   isBoldFontName,

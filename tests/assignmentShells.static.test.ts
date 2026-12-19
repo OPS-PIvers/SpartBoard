@@ -4,7 +4,6 @@ import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname, basename } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when an assignment widget builds its own monitor, Live view, results or grader instead of reusing Quiz's.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const Q = 'components/widgets/QuizWidget/components';
 
@@ -14,7 +13,6 @@ const FIX = [
   "Read .claude/rules/assignment-shells.md. The allowlists below only shrink: an entry needs Paul's OK named in the PR.",
 ].join('\n');
 
-// Every AssignmentKind: its widget folder and the file-name prefixes its teacher code uses anywhere under components/.
 const ASSIGNMENT_WIDGETS: Record<string, { dir: string; prefixes: string[] }> =
   {
     quiz: { dir: 'components/widgets/QuizWidget', prefixes: [] },
@@ -38,7 +36,6 @@ const ASSIGNMENT_WIDGETS: Record<string, { dir: string; prefixes: string[] }> =
     },
   };
 
-// The shared pieces every assignment widget must import, and the extra ones for written answers or a Live view.
 const PIECES = {
   ClassPicker: `${Q}/monitor/PeriodBar`,
   StatusBuckets: `${Q}/monitor/StatusBuckets`,
@@ -61,7 +58,6 @@ const PIECE_IMPORT: Record<Piece, RegExp> = {
   FreeResponseGrader: /'[^']*QuizWidget\/components\/FreeResponseGrader'/,
   LiveViewPanel: /'[^']*QuizWidget\/components\/monitor\/LiveViewPanel'/,
 };
-// Once a widget has a file for a surface (by name), it must import that surface's shared pieces.
 const SURFACES: { files: RegExp; pieces: Piece[]; writtenOnly?: Piece[] }[] = [
   {
     files: /Monitor|Roster|Submission/,
@@ -74,19 +70,13 @@ const SURFACES: { files: RegExp; pieces: Piece[]; writtenOnly?: Piece[] }[] = [
   },
   { files: /LiveView/, pieces: ['LiveViewPanel'] },
 ];
-// Kinds whose students write answers a teacher marks by hand.
 const WRITTEN_ANSWERS = new Set(['video-activity', 'writing']);
-// Kinds with one piece of work and no questions, so no per-question view.
 const NO_ITEMS = new Set(['writing', 'activity-wall']);
 
-// Shared pieces a widget doesn't use yet. Only shrinks: delete the entry in the PR that adopts the piece.
 const NOT_YET_ADOPTED: Record<string, Piece[]> = {};
 
-// Grader files that don't render FreeResponseGrader today. Only shrinks.
 const OWN_GRADER_FILES: string[] = [];
 
-// Local components that copy a shared piece, and the piece to use instead.
-// wrapper/via: a thin wrapper named like the shell is fine when the file renders that shell itself.
 const CLONES: { name: RegExp; use: string; wrapper?: RegExp; via?: RegExp }[] =
   [
     {
@@ -129,22 +119,18 @@ const CLONES: { name: RegExp; use: string; wrapper?: RegExp; via?: RegExp }[] =
     },
   ];
 
-// Old sessionViews pieces the Quiz layout replaced; ScorePill, SessionBadge and LaunchedBySubTag are still shared.
 const LEGACY_IMPORT =
   /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'(?:@\/|(?:\.\.?\/)+)[\w/]*sessionViews(?:\/\w+)?'/g;
 const LEGACY_NAMES =
   /\b(SessionRow|SessionViewHeader|StatTile|SegmentedTabs|ActionButton|PeriodAccessControls)\b/g;
 
-// Copies that exist today, per file. Only shrinks: delete the entry in the PR that moves the file onto the shared piece.
 const KNOWN_COPIES: Record<string, string[]> = {};
 
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
 
-// Type-only imports don't render anything, so they don't count as using a shared piece.
 const valueImports = (text: string) =>
   text.replace(/import\s+type\s+[^;]*?from\s+'[^']+';?/g, '');
 
-// Tracked and new untracked files, so a fresh draft is caught before its first commit.
 const componentFiles = (): string[] =>
   execFileSync(
     'git',
@@ -168,7 +154,6 @@ const componentFiles = (): string[] =>
         existsSync(resolve(repoRoot, f))
     );
 
-// Student-side apps, whose files share the prefixes but are not teacher views.
 const STUDENT_DIRS =
   /^components\/(?:student|quiz|flashcards|miniApp|guidedLearning|videoActivity)\//;
 

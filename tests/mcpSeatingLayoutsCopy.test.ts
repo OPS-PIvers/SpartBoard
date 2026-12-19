@@ -41,8 +41,7 @@ const LOCAL = `interface FurnitureItem {
 
 const generated = () => {
   const text = readFileSync(resolve(process.cwd(), SOURCE), 'utf8');
-  // The only import is FurnitureItem, which the copy declares itself.
-  if (text.split('\nimport ').length !== 2 || !text.includes(FROM))
+  if (('\n' + text).split('\nimport ').length !== 2 || !text.includes(FROM))
     throw new Error(`${SOURCE} may only import the FurnitureItem type`);
   return [
     `// Generated from ${SOURCE} by tests/mcpSeatingLayoutsCopy.test.ts; rerun it with UPDATE_SEATING_LAYOUTS_COPY=1.`,

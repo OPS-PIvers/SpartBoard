@@ -1,16 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-// Regression: InviteAcceptance's default-branch error message is built from a
-// plain JS string literal containing the raw HTML entity `&rsquo;`
-// ("We couldn&rsquo;t accept this invitation..."). Unlike JSX text children
-// (which the JSX transform decodes as HTML), a plain string interpolated via
-// `{message}` is inserted into the DOM verbatim — so users hit with any
-// unrecognized claim-error code see the literal characters "&rsquo;" instead
-// of an apostrophe. Reproduce by forcing the claim callable to reject with a
-// code outside the four explicitly-handled cases (falls through to the
-// "Something went wrong" default branch).
-
 const mockClaim = vi.fn();
 
 vi.mock('@/config/firebase', () => ({

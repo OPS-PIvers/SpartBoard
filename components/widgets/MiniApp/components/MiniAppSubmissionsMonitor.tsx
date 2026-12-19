@@ -1,4 +1,3 @@
-// Older Mini App submissions laid out like the Quiz monitor.
 import { Spinner } from '@/components/common/Spinner';
 import React, { useState } from 'react';
 import { BarChart3, Inbox } from 'lucide-react';
@@ -49,7 +48,6 @@ export interface MonitorSubmission {
   id: string;
   submittedAt: number;
   payload: unknown;
-  /** Best graded attempt's per-question marks, on scored apps. */
   best?: MiniAppBestAttempt | null;
 }
 
@@ -64,7 +62,6 @@ const ICON = {
   height: 'min(14px, 4.5cqmin)',
 } as const;
 
-// LMS sections carry no ClassLink roster, so no names resolve for them.
 const resolvable = (key: string): boolean =>
   !!key &&
   !key.startsWith('roster:') &&
@@ -87,25 +84,19 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   submissions: MonitorSubmission[];
   loading: boolean;
   error: string | null;
-  /** Every targeted student, keyed by their submission id. */
   names: Map<string, StudentName>;
   namesLoading: boolean;
   namesError: boolean;
-  /** Per-period sessions only: Start, Pause and More time for each class. */
   periodActions?: PeriodAccessActions;
   orgId: string | null | undefined;
   onClose: () => void;
-  /** The assignment page's Students / Results switch, under the header. */
   pageViews?: React.ReactNode;
-  /** A submission id's student sign-in uid; null when unknown. */
   uidOf?: (id: string) => string | null;
-  /** Pause or Resume one student, by their sign-in uid. */
   onPause?: (
     studentUid: string,
     paused: boolean,
     classId: string | null
   ) => void;
-  /** Reopen or Let in now for one student whose class is shut. */
   onLetIn?: (studentUid: string) => void;
 }> = ({
   session,
@@ -125,7 +116,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   onLetIn,
 }) => {
   const now = useServerNow(onLetIn ? 30_000 : null);
-  // doorResume: a shut class shows Resume, which lets this one student back in.
   const pauseButton = (
     id: string,
     name: string,
@@ -155,7 +145,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
       />
     ) : null;
   };
-  // Reopen or Let in now for a not-started student whose shown class is shut.
   const actionMenu = (id: string, name: string, field: string) => {
     const uid = uidOf(id);
     const action =
@@ -206,7 +195,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   const [selected, setSelected] = useState('');
   const [openBucket, setOpenBucket] = useState<BucketKey | null>('done');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  // A number is one question's results.
   const [screen, setScreen] = useState<'home' | 'questions' | number>('home');
   const questions =
     session.resultsVersion === 2 ? (session.manifest?.questions ?? []) : [];
@@ -228,11 +216,9 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         .sort((a, b) =>
           a.label.localeCompare(b.label, undefined, { numeric: true })
         );
-  // Drop a picked class that is no longer listed.
   if (selected && !classes.some((c) => c.key === selected)) setSelected('');
 
   const classFilter = resolvable(selected) ? selected : '';
-  // The one class a row belongs to: the picked class, or the only class.
   const periodKeys = periodAccess ? Object.keys(periodAccess) : [];
   const shownClassId =
     selected || (periodKeys.length === 1 ? periodKeys[0] : null);
@@ -243,10 +229,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   );
   const members = classFilter ? classNames.byAssignmentPseudonym : names;
   const membersLoading = classFilter ? classNames.loading : namesLoading;
-  // A picked class whose students can't be looked up can't be filtered, so its counts stay hidden.
   const cantFilter = !!selected && (!classFilter || !!classNames.error);
-  // Per-student assignments target part of a class, so the class roster can't say who hasn't started.
-  // On All classes, a section the lookup can't reach (LMS, PIN roster) would be missing from Not started.
   const everyClassKnown = (
     periodAccess
       ? Object.keys(periodAccess)
@@ -264,7 +247,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
     !session.individualTargeting &&
     members.size > 0;
 
-  // Shared-link launches carry no name; number them by id so a resubmit doesn't renumber them.
   const unnamed = new Map(
     submissions
       .filter((s) => !formatStudentName(names.get(s.id)))
@@ -282,7 +264,6 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         .filter(([id]) => !submitted.has(id))
         .sort(([, a], [, b]) => compareLastFirst(a, b))
     : [];
-  // Per question: students whose best attempt has a mark on it, and how many got it right.
   const questionStats = questions
     .map((q, n) => {
       const marks = done

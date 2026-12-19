@@ -2,8 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 
-// Hook-stub set mirrors the other QuizResults tests — only the surface the
-// Results panel touches during render + the Push-grades header action.
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -14,7 +12,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -28,12 +25,9 @@ vi.mock('@/context/useAuth', () => ({
     googleAccessToken: null,
     user: { uid: 'teacher-1', email: 'teacher@orono.k12.mn.us' },
     orgId: null,
-    // The grade-push button is additionally gated on the admin-managed
-    // `google-classroom` feature doc; default-allow in this suite.
     canAccessFeature: (id: string) => id !== 'gradebook',
   }),
 }));
-// Auto-confirm the "Push grades?" dialog so the handler proceeds.
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn().mockResolvedValue(true) }),
 }));
@@ -63,7 +57,6 @@ vi.mock('@/utils/quizDriveService', async (importOriginal) => {
   return { ...actual, QuizDriveService: MockQuizDriveService };
 });
 
-// The two seams under test: the GIS token popup and the CF callable wrapper.
 const mockToken = vi.fn();
 vi.mock('@/components/classroomAddon/gisOAuth', () => ({
   requestClassroomTeacherToken: (...args: unknown[]): Promise<string> =>
@@ -118,8 +111,6 @@ function makeConfig(): QuizConfig {
   return { view: 'results', teacherName: 'Teacher A' } as unknown as QuizConfig;
 }
 
-// A session attached to a Classroom coursework item — this is what makes the
-// "PUSH GRADES" header action render.
 function makeSession(): QuizSession {
   return {
     id: 'session-1',
@@ -161,11 +152,9 @@ describe('QuizResults — Push grades to Google Classroom (live add-on token)', 
 
     fireEvent.click(screen.getByRole('button', { name: /push grades/i }));
 
-    // The token popup is invoked with the teacher's email as the login hint.
     await waitFor(() => expect(mockToken).toHaveBeenCalledTimes(1));
     expect(mockToken).toHaveBeenCalledWith('teacher@orono.k12.mn.us');
 
-    // The CF receives the freshly minted token and asks the server for final scores.
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
     const args = mockPush.mock.calls[0][1] as {
       courseId: string;

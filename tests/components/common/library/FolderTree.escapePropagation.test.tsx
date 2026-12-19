@@ -1,22 +1,3 @@
-/**
- * Regression test: FolderRow's overflow-menu Escape handler (FolderTree.tsx)
- * already called onOpenMenu(null) to dismiss the menu, but never called
- * stopPropagation(). FolderSidebar/FolderTree is rendered inside the Quiz /
- * Video Activity / Mini App / Guided Learning library managers, which live
- * inside a `.widget` DraggableWindow. Because the handler didn't stop
- * propagation, the unhandled keydown continued bubbling up to
- * DashboardView's global `window`-level Escape handler, which — finding no
- * typing field focused — dispatches a `widget-keyboard-action` targeting the
- * focused/topmost widget, and DraggableWindow's handler for that event
- * minimizes the widget. Net effect: dismissing a folder's actions menu with
- * Escape could also silently minimize the whole widget on the live board.
- *
- * FIX: the handler now calls event.stopPropagation() before invoking
- * onOpenMenu(null), matching the same fix already applied to ToolDockItem,
- * RemoteControlMenu, ClassRosterMenu, OverflowMenu, ActiveClassChip, and
- * FolderPickerPopover for this exact bug class.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   render,
@@ -76,10 +57,6 @@ describe('FolderTree — overflow menu Escape does not leak to window-level hand
       expect(
         screen.queryByRole('menuitem', { name: 'Rename' })
       ).not.toBeInTheDocument();
-      // This is the crux of the regression: DashboardView's global Escape
-      // handler is a window-level `keydown` listener. If FolderRow's own
-      // handler doesn't stopPropagation, the event still reaches window
-      // and DashboardView falls back to minimizing the focused widget.
       expect(windowKeydownSpy).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener('keydown', windowKeydownSpy);

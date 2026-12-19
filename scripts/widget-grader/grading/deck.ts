@@ -1,5 +1,3 @@
-// Builds the grading deck (one card per criterion per widget) from measurer, static scan and judge output.
-
 import type {
   ApplicabilityKind,
   Criterion,
@@ -26,7 +24,6 @@ import type {
 export interface WidgetInput {
   type: string;
   name: string;
-  /** Measurer and static scanner output for this widget. */
   measurements: Measurement[];
   hasSettings: boolean;
   scorecard?: Scorecard;
@@ -37,15 +34,12 @@ export interface DeckOptions {
   rubric: Rubric;
   mode: GradingMode;
   widgets: WidgetInput[];
-  /** Criterion mode: the one criterion to grade across widgets. */
   criterion?: CriterionId;
-  /** Exemplar widget per criterion and level, from docs/widget-rubric/calibration/exemplars.json. */
   exemplars?: Partial<Record<CriterionId, Partial<Record<`${Level}`, string>>>>;
   deckId: string;
   runId: string;
   createdAt: string;
   harnessOrigin?: string;
-  /** Spot check (R33): only these widget/criterion pairs, as "type:criterion". */
   only?: string[];
 }
 
@@ -53,7 +47,6 @@ const MAX_SHOTS = 6;
 const EXEMPLAR_CRITERIA: CriterionId[] = ['V1', 'V2', 'V3'];
 const FEEL_TEST: CriterionId[] = ['I1', 'I3', 'C6'];
 
-// The measurement whose boolean `applicable` value answers each applicability rule.
 const FACT_SOURCE: Partial<Record<ApplicabilityKind, CriterionId>> = {
   scrollableContent: 'S6',
   hasControls: 'I2',
@@ -80,7 +73,6 @@ export function applicabilityFacts(w: WidgetInput): ApplicabilityFacts {
   return facts;
 }
 
-/** N/A only when the rule's fact is known to be false (R15); an unmeasured fact keeps the criterion graded. */
 export const isNotApplicable = (
   c: Criterion,
   facts: ApplicabilityFacts
@@ -125,7 +117,6 @@ const humanize = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** One plain-words line per measured value, e.g. "Smallest tap target: 28 px". */
 export function plainWords(values: Measurement['values']): string[] {
   const lines: string[] = [];
   for (const [key, raw] of Object.entries(values)) {
@@ -236,7 +227,6 @@ export function shotsFor(
   const index = shotIndex(ms);
   let records: ShotRecord[];
   if (id === 'S6') {
-    // The renders that actually scroll.
     records = ms
       .filter((m) => m.criterionId === 'S6' && m.size && m.values.screenshot)
       .map((m) => index.find((r) => r.path === m.values.screenshot))

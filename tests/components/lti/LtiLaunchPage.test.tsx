@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-// Instructor launches must land on the in-iframe teacher review, not a diagnostic card.
-
 const exchange = vi.fn();
 
 vi.mock('@/config/firebase', () => ({ auth: {}, functions: {} }));

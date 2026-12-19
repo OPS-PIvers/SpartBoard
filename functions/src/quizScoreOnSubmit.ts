@@ -1,4 +1,3 @@
-// Scores a student's submitted quiz attempt so they see it at once (quiz-score-on-submit).
 import {
   servedLevelOf,
   type ServedModificationLevel,
@@ -45,24 +44,17 @@ export interface ScoreOnSubmitAnswer {
 }
 
 export interface KeyQuestion extends GroupQuestion {
-  /** Needs a teacher grade; the whole attempt then waits for the teacher. */
   manual: boolean;
 }
 
 export interface ScoreContext {
   questions: KeyQuestion[];
   sections: ReturnType<typeof parseChooseSections>;
-  /** Pointer override subset, used when the response has no snapshot. */
   overrideQuestionIds?: string[];
-  /** Accepted FIB answers by question id for the locale this student was served. */
   fibAnswersByQuestion: Record<string, FibExtras>;
-  /** The Modified version the student gets; a typed-number answer on the key grades them. */
   modificationLevel?: ServedModificationLevel;
-  /** Hybrid paper quiz: written questions wait for the teacher. */
   paperWrittenQuestionIds?: string[];
-  /** Session opted into per-question points and choose-all marks. */
   answerPoints?: boolean;
-  /** The session uses the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
 }
 
@@ -82,7 +74,6 @@ const asStringList = (value: unknown): string[] =>
     ? value.filter((v): v is string => typeof v === 'string')
     : [];
 
-/** Parses the teacher-written key doc; first entry wins on a duplicate id. */
 export function parseKeyQuestions(raw: unknown): KeyQuestion[] {
   const byId = new Map<string, KeyQuestion>();
   for (const entry of Array.isArray(raw) ? raw : []) {
@@ -97,7 +88,6 @@ export function parseKeyQuestions(raw: unknown): KeyQuestion[] {
   return [...byId.values()];
 }
 
-/** Mirrors utils/answerTakeOrdering.ts: highest takeIndex, then earliest answeredAt. */
 export function representativeAnswers<
   T extends { questionId: string; takeIndex?: number; answeredAt?: number },
 >(answers: T[]): Map<string, T> {
@@ -112,18 +102,15 @@ export function representativeAnswers<
   return out;
 }
 
-/** The answers without per-question verdicts, for a student who may not see right/wrong. */
 export function withoutVerdicts(
   answers: ScoreOnSubmitAnswer[]
 ): ScoreOnSubmitAnswer[] {
   return answers.map((a) => withoutAnswerVerdict(a) as ScoreOnSubmitAnswer);
 }
 
-/** Server twin of gradeResponseForPublish; null when any served question needs a teacher grade. */
 export function scoreAttempt(
   response: Record<string, unknown>,
   ctx: ScoreContext,
-  /** The response doc id; fixes the student's random numbers. */
   responseKey?: string
 ): {
   score: number;
@@ -138,7 +125,6 @@ export function scoreAttempt(
       a !== null &&
       typeof (a as ScoreOnSubmitAnswer).questionId === 'string'
   );
-  // The shared total reads plain answers; this maps each back to the student's entry.
   const raw = answers.map((a): RawAnswer => ({
     ...a,
     answer: typeof a.answer === 'string' ? a.answer : '',
@@ -159,7 +145,6 @@ export function scoreAttempt(
     calcKey: responseKey ? calcAttemptKey(responseKey, response) : undefined,
     modificationLevel: ctx.modificationLevel ?? 0,
   });
-  // A served question missing from the key (stale key) can't be vouched for.
   if (total.unknownServed.length > 0 || total.noKey || total.awaiting)
     return null;
   const manual = new Set(
@@ -168,7 +153,6 @@ export function scoreAttempt(
   if (total.questions.some((t) => t.counted && manual.has(t.question.id)))
     return null;
 
-  // Only the graded answer per served question gets a verdict, so extra entries can't probe the key.
   const verdicts = new Map<number, AnswerVerdictFields>();
   for (const t of total.questions) {
     const i = t.answer ? entryOf.get(t.answer) : undefined;
@@ -205,7 +189,6 @@ export function scoreAttempt(
   };
 }
 
-/** Accepted translated FIB answers for the locale the teacher served this student, plus teacher-accepted ones. */
 export function servedFibAnswers(
   assignment: Record<string, unknown>,
   studentUid: string
@@ -256,7 +239,6 @@ export async function handleScoreQuizOnSubmit(
   const responseRef = responseSnap.docs[0].ref;
   const first = responseSnap.docs[0].data();
   if (typeof first.score === 'number') return { score: first.score };
-  // One sign-in holding several seats can't say which one it means, so none is graded.
   if (responseSnap.docs.length > 1) return { score: null };
   if (session.showScoreOnSubmit !== true || first.status !== 'completed')
     return { score: null };
@@ -299,7 +281,6 @@ export async function handleScoreQuizOnSubmit(
     ),
     answerPoints: session.answerPoints === true,
     extraPickScoring: session.extraPickScoring === true,
-    // Only a student-paced session shows the modified prompt.
     modificationLevel: 0,
   };
   return db.runTransaction(async (tx) => {
@@ -307,13 +288,11 @@ export async function handleScoreQuizOnSubmit(
     const data = snap.data() ?? {};
     if (typeof data.score === 'number') return { score: data.score };
     if (data.status !== 'completed') return { score: null };
-    // One score per attempt: a cleared score with edited answers must not re-grade.
     const attempt =
       typeof data.completedAttempts === 'number' ? data.completedAttempts : 0;
     const stamped: unknown = data.scoredOnSubmitAttempt;
     if (typeof stamped === 'number' && attempt <= stamped)
       return { score: null };
-    // The level saved when the student started wins over a later override edit.
     const level =
       session.sessionMode === 'student'
         ? servedLevelOf(
@@ -327,7 +306,6 @@ export async function handleScoreQuizOnSubmit(
       snap.id
     );
     if (!result) return { score: null };
-    // Right/wrong stays off the student-readable doc unless their results show responses.
     const { visibility } = resolveServerResultsVisibility(
       session,
       { ...data, score: result.score, answers: result.answers },

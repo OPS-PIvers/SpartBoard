@@ -1,4 +1,3 @@
-// The side panel's help center (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H5, H9).
 import React, { useEffect, useState } from 'react';
 import { Play, Search, Settings2, X } from 'lucide-react';
 import {
@@ -24,7 +23,6 @@ const send = <T,>(msg: object): Promise<T> => chrome.runtime.sendMessage(msg);
 
 const disabledLook = 'disabled:cursor-not-allowed disabled:opacity-50';
 
-/** The active tab in this panel's window, kept current as the person moves between tabs and pages. */
 export function useActiveTab(): chrome.tabs.Tab | null {
   const [tab, setTab] = useState<chrome.tabs.Tab | null>(null);
   useEffect(() => {
@@ -89,7 +87,6 @@ const TourRow: React.FC<{
   );
 };
 
-/** Opens SpartBoard's Web tours page; shown only once the server says this account is an admin (H10). */
 export const ManageToursButton: React.FC<{ reply: TourListReply | null }> = ({
   reply,
 }) =>
@@ -107,7 +104,6 @@ export const ManageToursButton: React.FC<{ reply: TourListReply | null }> = ({
 export const ToursTab: React.FC<{
   reply: TourListReply | null;
   onRetry: () => void;
-  /** The tour whose steps are open; kept by the shell so it survives tab changes. */
   viewing: string | null;
   onView: (setId: string | null) => void;
 }> = ({ reply, onRetry, viewing, onView }) => {

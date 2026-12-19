@@ -7,21 +7,17 @@ import type {
   StageStep,
 } from '../types/stage';
 
-/** The slice of StageGeometry the region maths needs. */
 export type RegionGeometryInput = Pick<
   StageGeometry,
   'containerSize' | 'imgOffset' | 'renderedTransform' | 'imagePctToContainerPx'
 >;
 
-/** Smallest region edge, in image-%. */
 export const MIN_REGION_PCT = 1.5;
 
-/** Pin button size in unzoomed container px: `min(32px, 8cqmin)`. */
 export function pinSizePx(containerSize: { w: number; h: number }): number {
   return Math.min(32, 0.08 * Math.min(containerSize.w, containerSize.h));
 }
 
-/** A step's hit / spotlight / keep-out area in container px, after pan-zoom. */
 export function effectiveRegion(
   step: StageStep,
   geometry: RegionGeometryInput
@@ -60,7 +56,6 @@ export function effectiveRegion(
   return out;
 }
 
-/** Bounding box of an effective region in container px. */
 export function regionRect(region: EffectiveRegion): PxRect {
   return {
     x: region.cx - region.w / 2,
@@ -88,7 +83,6 @@ function pointInPolygon(
   return inside;
 }
 
-/** Hit test in container px; 'pin' and 'ellipse' test the inscribed ellipse. */
 export function pointInRegion(
   pt: { x: number; y: number },
   region: EffectiveRegion
@@ -119,7 +113,6 @@ export function pointInRegion(
 
 const fmt = (n: number): string => String(Math.round(n * 100) / 100);
 
-/** SVG path for a region, used by the spotlight mask and outlines. */
 export function regionPath(region: EffectiveRegion): string {
   const { cx, cy } = region;
   const rx = region.w / 2;
@@ -159,7 +152,6 @@ export function regionPath(region: EffectiveRegion): string {
   ].join(' ');
 }
 
-/** Bounding box of image-% points as a centre plus size. */
 export function polygonBBox(points: { x: number; y: number }[]): {
   xPct: number;
   yPct: number;
@@ -188,7 +180,6 @@ export function polygonBBox(points: { x: number; y: number }[]): {
 const clamp = (n: number, lo: number, hi: number): number =>
   Math.min(Math.max(n, lo), hi);
 
-/** Keeps an image-% region (and its centre) inside 0–100 with a 1.5% minimum edge. */
 export function clampRegion(
   centre: PctPoint,
   region: GuidedLearningRegion

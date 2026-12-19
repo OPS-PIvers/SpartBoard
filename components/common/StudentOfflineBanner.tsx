@@ -3,7 +3,6 @@ import { WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 
-/** The one offline notice every student app shows while the device has no connection. */
 export const StudentOfflineBanner: React.FC<{ hidden?: boolean }> = ({
   hidden = false,
 }) => {

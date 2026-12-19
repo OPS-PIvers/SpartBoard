@@ -11,10 +11,8 @@ import {
 export const GOOGLE_TASKS_PULL_INTERVAL_MS = 2 * 60 * 1000;
 
 const throttleKey = (uid: string) => `spart_gtasks_pull_${uid}`;
-// Fallback when localStorage is unavailable (private mode, blocked storage).
 const memoryStamps = new Map<string, number>();
 
-/** Claims the pull slot for this user; false when one ran within the interval. */
 export function claimGoogleTasksPull(uid: string, now: number): boolean {
   let last = memoryStamps.get(uid) ?? 0;
   try {
@@ -33,7 +31,6 @@ export function claimGoogleTasksPull(uid: string, now: number): boolean {
   return true;
 }
 
-/** Pulls Google Tasks completions for the caller and applies them to action items. */
 export function useGoogleTasksPull(
   plcId: string | null,
   enabled: boolean
@@ -52,7 +49,6 @@ export function useGoogleTasksPull(
       try {
         const result = await pull(plcId ? { plcId } : {});
         const changes = result.data?.changes ?? [];
-        // Unmount does not cancel: a dropped result would wait out the throttle.
         if (auth.currentUser?.uid !== uid || changes.length === 0) return;
         await applyActionItemDoneChanges(changes, uid);
       } catch (err) {

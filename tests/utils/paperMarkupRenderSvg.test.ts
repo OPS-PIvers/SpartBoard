@@ -24,7 +24,6 @@ const parse = (svg: string) => {
 const num = (el: Element | null, attr: string) =>
   parseFloat(el?.getAttribute(attr) ?? 'NaN');
 
-/** Rec. 601 luma of a hex colour, 0..255: what a black-and-white printer's gray conversion uses. */
 const luma = (hex: string): number => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return 0.299 * r + 0.587 * g + 0.114 * b;
@@ -241,7 +240,6 @@ describe('numbers on the work', () => {
       'circle'
     );
     const disc = out[1];
-    // The rect's top right corner is (90, 110); the badge is 4.2 mm across.
     expect(num(disc, 'r')).toBeCloseTo(2.1, 3);
     expect(num(disc, 'cx')).toBeGreaterThan(88);
     expect(num(disc, 'cx')).toBeLessThan(93);
@@ -407,7 +405,6 @@ describe('comment text and stored data are never trusted', () => {
     expect(svg).not.toContain('<script');
     expect(svg).not.toContain('<b>');
     const root = parse(svg);
-    // The unknown colour falls back to the kind's default; the unknown stamp is not drawn.
     expect(root.querySelector('rect')?.getAttribute('fill')).toBe(
       PAPER_MARKUP_STYLE.palette.yellow.wash
     );
@@ -435,13 +432,11 @@ describe('comment text and stored data are never trusted', () => {
     const out = renderPaperMarkup(items, view);
     const rects = parse(out.svg).querySelectorAll('rect');
     expect(rects).toHaveLength(2);
-    // A box drawn right to left still draws, from its far corner.
     expect(num(rects[1], 'x')).toBe(60);
     expect(num(rects[1], 'width')).toBe(10);
     expect(num(rects[1], 'y')).toBe(95);
     expect(out.svg).not.toContain('NaN');
     expect(out.svg).not.toContain('Infinity');
-    // The pin with a bad point is still listed, so its comment is never lost.
     expect(out.comments.map((c) => c.itemId)).toEqual(['str']);
   });
 
@@ -478,7 +473,6 @@ describe('black-and-white printing', () => {
     const o = PAPER_MARKUP_STYLE.highlight.opacity;
     for (const color of COLORS) {
       const wash = PAPER_MARKUP_STYLE.palette[color].wash;
-      // Multiply at 35% over white, then over pencil.
       const overWhite = channels(wash).map((c) => 255 - o * (255 - c));
       const gray =
         0.299 * overWhite[0] + 0.587 * overWhite[1] + 0.114 * overWhite[2];

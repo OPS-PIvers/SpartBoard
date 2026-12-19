@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useServerNow } from '@/hooks/useServerNow';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
 
-/** Student-side countdown for the overall quiz time limit. */
 export const QuizTimeLimitClock: React.FC<{
   deadline: number;
   light: boolean;

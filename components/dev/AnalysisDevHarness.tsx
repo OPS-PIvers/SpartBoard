@@ -1,5 +1,3 @@
-// Analysis page on fixture data at /analysis-dev (auth-bypass builds only), for layout checks.
-
 import React, { useMemo, useState } from 'react';
 import type { ClassRoster, Student } from '@/types';
 import {
@@ -152,7 +150,6 @@ const ASSIGN: {
   },
 ];
 
-// ?weak puts most of the class at Beginning on L.4, so Needs attention lists a Reteach group.
 const WEAK = new URLSearchParams(window.location.search).has('weak');
 
 function seeded(i: number, j: number): number {

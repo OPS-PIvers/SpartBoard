@@ -1,5 +1,3 @@
-// Pins each tool's Enabled toggle to an accessible name.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
@@ -50,13 +48,9 @@ describe('FeaturePermissionsManager — label associations', () => {
     ).toBeInTheDocument();
   });
 
-  // Toggle renders visible "ON"/"OFF" text inside the button, so a bare
-  // toHaveAccessibleName() would pass via that text-content fallback even
-  // with no aria-label at all — assert the attribute itself instead.
   it('leaves no switch without an aria-label ', async () => {
     render(<FeaturePermissionsManager />);
 
-    // Wait for the tool list to settle, then check every rendered switch.
     const switches = await screen.findAllByRole('switch');
     expect(switches.length).toBeGreaterThan(0);
     for (const el of switches) {

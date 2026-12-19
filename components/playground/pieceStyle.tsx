@@ -1,4 +1,3 @@
-// Token classes for a Piece's style (D19), and lucide icons by name.
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import type {
@@ -13,7 +12,6 @@ import { pieceStyleProps } from '@/utils/pieceStyle';
 export const join = (...parts: (string | false | undefined)[]) =>
   parts.filter(Boolean).join(' ');
 
-/** The classes a style resolves to; a border colour alone also turns the border on. */
 export function styleClasses(style: PieceStyle | undefined): string {
   if (!style) return '';
   const border = style.border
@@ -49,7 +47,6 @@ export function styleClasses(style: PieceStyle | undefined): string {
   );
 }
 
-/** A Piece's className plus inline colours, with a lone border colour turning the border on. */
 export function pieceLook(style: PieceStyle | undefined): {
   className: string;
   style: React.CSSProperties;
@@ -57,7 +54,6 @@ export function pieceLook(style: PieceStyle | undefined): {
   return pieceStyleProps(style && { bg: styleClasses(style) });
 }
 
-/** A text Piece's words, with each run in its own look while the runs still spell the text. */
 export function textContent(piece: TextPiece): React.ReactNode {
   const runs = piece.runs;
   if (!runs?.length || runs.map((r) => r.text).join('') !== piece.text)
@@ -84,7 +80,6 @@ export const SHAPE_LABEL: Record<ShapeKind, string> = {
 export const lucideIcon = (name: string): LucideIcon | undefined =>
   (icons as Record<string, LucideIcon>)[name];
 
-/** A Piece's name for the Replace header: its own name, else what it is, never its words. */
 export const replaceLabel = (p: SketchPiece): string =>
   p.name ??
   (p.kind === 'text' ? 'Text' : p.kind === 'icon' ? 'Icon' : pieceLabel(p));

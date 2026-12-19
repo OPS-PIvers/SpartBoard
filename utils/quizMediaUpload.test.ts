@@ -1,5 +1,3 @@
-// Unit tests for the student-side quiz media upload/archive queue (Brief 3.3).
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('firebase/storage', () => ({
@@ -405,7 +403,6 @@ describe('createTurnInUploadGate', () => {
     await turnIn;
     await flush();
     expect(complete).toHaveBeenCalledTimes(1);
-    // The failure stays pending through the turn-in, so it can show as lost.
     expect(a.write).not.toHaveBeenCalled();
     expect(a.handOff).toHaveBeenCalledWith(job());
   });

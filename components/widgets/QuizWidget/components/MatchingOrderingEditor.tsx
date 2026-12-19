@@ -1,12 +1,3 @@
-/**
- * Structured row editors for Matching and Ordering quiz answer keys.
- *
- * Replaces the legacy single-text-input that asked teachers to type
- * `term:def|term:def` or `item|item|item` strings. Both editors serialize
- * back to the same wire format so old quizzes continue to grade and new
- * quizzes stay on the same Drive schema.
- */
-
 import React from 'react';
 import { AlertCircle, GripVertical, Plus, Trash2 } from 'lucide-react';
 import {
@@ -52,9 +43,6 @@ import {
 } from './useAnswerImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-/** `label` is the generated name a picture-only cell saves under; `alt` describes its picture. */
 interface Cell {
   text: string;
   image?: string;
@@ -79,13 +67,11 @@ interface OrderRow extends Cell {
 const cellImageOnly = (c: Cell): boolean =>
   !c.text.trim() && !!c.image && !!c.label;
 
-/** The text a cell saves under: its generated label when it is only a picture. */
 const savedText = (c: Cell): string =>
   cellImageOnly(c) ? (c.label ?? '') : c.text;
 
 const blankCell = (): Cell => ({ text: '' });
 
-/** A cell read back from saved text, unpacking a picture-only label. */
 function readCell(
   text: string,
   images: readonly QuizAnswerImage[] | undefined,
@@ -98,7 +84,6 @@ function readCell(
     : { text, image };
 }
 
-/** Gives every cell with a picture a label, unique across `cells`, so clearing its text never drops it. */
 function labelCells<T extends Cell>(cells: T[], taken: string[]): T[] {
   if (cells.every((c) => !c.image || c.label)) return cells;
   return cells.map((c) => {
@@ -112,7 +97,6 @@ function labelCells<T extends Cell>(cells: T[], taken: string[]): T[] {
 const cellTaken = (cells: readonly Cell[]): string[] =>
   cells.flatMap((c) => [c.text, c.label ?? '']);
 
-/** The screen reader description box under a picture-only cell. */
 const CellDescription: React.FC<{
   cell: Cell;
   name: string;
@@ -142,12 +126,6 @@ const newId = () =>
     ? crypto.randomUUID()
     : `row-${Math.random().toString(36).slice(2)}`;
 
-/**
- * Strip wire-format delimiters from a teacher-typed field. The
- * `correctAnswer` schema is `term:def|term:def`, so any literal `|` or
- * (in a term) `:` would split a single field into two and corrupt grading.
- * Replaced silently with the closest unicode lookalike on each keystroke.
- */
 const sanitizeTerm = (value: string): string =>
   value.replace(/\|/g, '｜').replace(/:/g, '：');
 const sanitizeDefinition = (value: string): string =>
@@ -155,11 +133,6 @@ const sanitizeDefinition = (value: string): string =>
 const sanitizeOrderingItem = (value: string): string =>
   value.replace(/\|/g, '｜');
 
-/**
- * Parse a matching `correctAnswer` string (`term1:def1|term2:def2`) into
- * editable rows. Empty / malformed input falls back to two blank rows so
- * the editor always has something to render.
- */
 const blankPair = (): PairRow => ({
   id: newId(),
   term: blankCell(),
@@ -197,7 +170,6 @@ const toDistractorRows = (
     ...readCell(text, answerImages, imageOnly),
   }));
 
-/** Labels every pictured cell across pairs and extras together, so no two labels collide. */
 function labelMatching(
   rows: PairRow[],
   distractors: DistractorRow[]
@@ -230,18 +202,15 @@ function serializePairs(rows: PairRow[]): string {
     .join('|');
 }
 
-// Guards against gradeAnswer's Map keying on term text (equivalent normalization for the term portion): a duplicate term silently overwrites the first row, so flag it here at entry time.
 function findDuplicateTermRowIds(rows: PairRow[]): Set<string> {
   const seen = new Map<string, string[]>();
   for (const row of rows) {
     const term = savedText(row.term);
     const definition = savedText(row.definition);
-    // Derive the key exactly as gradeAnswer does: normalize the whole `term:definition` pair, then slice at the first ':' WITHOUT re-trimming, so a trailing space in the term doesn't false-positive against the grader.
     const normalizedPair = normalizeAnswer(`${term}:${definition}`);
     const colonIdx = normalizedPair.indexOf(':');
     const key =
       colonIdx === -1 ? normalizedPair : normalizedPair.slice(0, colonIdx);
-    // Blank term + a definition still serializes (`:def`) and collides on the grader's '' key; skip only fully-empty rows.
     if (!key && !definition.trim()) continue;
     const ids = seen.get(key);
     if (ids) ids.push(row.id);
@@ -287,7 +256,6 @@ function serializeOrderItems(rows: OrderRow[]): string {
   return keptOrderRows(rows).map(savedText).join('|');
 }
 
-/** Images aligned with the serialized items, or undefined when none is set. */
 function serializeOrderImages(rows: OrderRow[]): string[] | undefined {
   const images = keptOrderRows(rows).map((r) => r.image ?? '');
   return images.some(Boolean) ? images : undefined;
@@ -309,8 +277,6 @@ const sameImages = (
   (a ?? []).length === (b ?? []).length &&
   (a ?? []).every((v, i) => v === (b ?? [])[i]);
 
-// ─── Sortable row primitive ─────────────────────────────────────────────────
-
 interface SortableRowProps {
   id: string;
   children: (handle: {
@@ -319,7 +285,6 @@ interface SortableRowProps {
   }) => React.ReactNode;
 }
 
-/** Skip dnd-kit's reorder animation when the user has requested reduced motion. */
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = React.useState(false);
   React.useEffect(() => {
@@ -355,16 +320,11 @@ const SortableRow: React.FC<SortableRowProps> = ({ id, children }) => {
   );
 };
 
-// ─── Matching editor ────────────────────────────────────────────────────────
-
 export interface MatchingAnswerEditorProps {
   correctAnswer: string;
   matchingDistractors: string[];
-  /** Pictures on matches and extras; keep the reference stable. */
   answerImages?: QuizAnswerImage[];
-  /** Pictures on terms; keep the reference stable. */
   termImages?: QuizAnswerImage[];
-  /** Answers that are only a picture; keep the reference stable. */
   imageOnlyAnswers?: QuizImageOnlyAnswer[];
   onChange: (next: {
     correctAnswer: string;
@@ -373,11 +333,9 @@ export interface MatchingAnswerEditorProps {
     matchingTermImages: QuizAnswerImage[] | undefined;
     imageOnlyAnswers: QuizImageOnlyAnswer[] | undefined;
   }) => void;
-  /** Uploads one picture and resolves to its URL; absent leaves only removing a saved one. */
   onUploadImage?: UploadAnswerImage;
 }
 
-/** The saved fields for the editor's rows. */
 function matchingFields(rows: PairRow[], distractors: DistractorRow[]) {
   const asSaved = (c: Cell) => ({ text: savedText(c), image: c.image });
   return {
@@ -397,13 +355,6 @@ function matchingFields(rows: PairRow[], distractors: DistractorRow[]) {
   };
 }
 
-/**
- * Memo comparator: distractors are compared by value (the parent may hand
- * back a fresh array of identical strings) so typing in the question prompt
- * — which replaces the question object but not the answer key — skips a
- * full re-render of every pair/distractor row. Requires a referentially
- * stable `onChange` from the parent for the memo to hold.
- */
 const matchingPropsEqual = (
   prev: MatchingAnswerEditorProps,
   next: MatchingAnswerEditorProps
@@ -429,11 +380,7 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
   onChange,
   onUploadImage,
 }: MatchingAnswerEditorProps) {
-  // Unique per instance so multiple editors in one DOM don't collide on the warning id.
   const warningId = React.useId();
-  // Local row state owns ids/blank rows; the canonical wire form lives in
-  // the parent's `correctAnswer`. We re-parse only when the parent value
-  // changes from the outside (e.g., AI-generated questions, quiz reload).
   const readProps = () =>
     labelMatching(
       parsePairs(correctAnswer, answerImages, termImages, imageOnlyAnswers),
@@ -466,7 +413,6 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
       setDistractors(next.distractors);
     }
   });
-  // Latest rows for an upload that resolves after later edits.
   const latest = React.useRef({ rows, distractors });
   React.useLayoutEffect(() => {
     latest.current = { rows, distractors };
@@ -484,7 +430,6 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
     [rows]
   );
 
-  // Sets both lists, labelling any new picture, and saves unless `save` is false.
   const apply = (
     nextRows: PairRow[],
     nextDistractors: DistractorRow[],
@@ -497,7 +442,6 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
     if (save) onChange(matchingFields(labelled.rows, labelled.distractors));
   };
 
-  // Keys read `<row id>:term`, `<row id>:match` or `<row id>:extra`.
   const setImage = (key: string, image: string) => {
     const sep = key.lastIndexOf(':');
     const id = key.slice(0, sep);
@@ -576,7 +520,6 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
       distractors.map((d, i) => (i === index ? { ...d, ...patch } : d))
     );
 
-  // An empty extra saves nothing, so adding one waits for its text.
   const addDistractor = () =>
     apply(rows, [...distractors, { id: newId(), text: '' }], false);
 
@@ -867,27 +810,20 @@ export const MatchingAnswerEditor = React.memo(function MatchingAnswerEditor({
   );
 }, matchingPropsEqual);
 
-// ─── Ordering editor ────────────────────────────────────────────────────────
-
 export interface OrderingAnswerEditorProps {
   correctAnswer: string;
-  /** Index-aligned with the items in `correctAnswer`; keep the reference stable. */
   orderingImages?: string[];
-  /** Items that are only a picture; keep the reference stable. */
   imageOnlyAnswers?: QuizImageOnlyAnswer[];
   onChange: (
     correctAnswer: string,
     orderingImages: string[] | undefined,
     imageOnlyAnswers: QuizImageOnlyAnswer[] | undefined
   ) => void;
-  /** Uploads one image and resolves to its URL; absent leaves only removing a saved one. */
   onUploadImage?: UploadAnswerImage;
 }
 
 const NO_IMAGES: string[] = [];
 
-// Plain React.memo: props are strings, a stable array and parent-stable
-// callbacks, so shallow comparison already skips re-renders on prompt keystrokes.
 export const OrderingAnswerEditor = React.memo(function OrderingAnswerEditor({
   correctAnswer,
   orderingImages = NO_IMAGES,
@@ -912,7 +848,6 @@ export const OrderingAnswerEditor = React.memo(function OrderingAnswerEditor({
       setRows(parseOrderItems(correctAnswer, orderingImages, imageOnlyAnswers));
     }
   });
-  // Latest rows for the async upload callback, which resolves after later edits.
   const rowsRef = React.useRef(rows);
   React.useLayoutEffect(() => {
     rowsRef.current = rows;
@@ -925,7 +860,6 @@ export const OrderingAnswerEditor = React.memo(function OrderingAnswerEditor({
     })
   );
 
-  // Sets the rows, labelling any new picture, and saves them.
   const apply = (edited: OrderRow[]) => {
     const next = labelOrderRows(edited);
     rowsRef.current = next;

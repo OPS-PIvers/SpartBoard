@@ -1,4 +1,3 @@
-// Modification groups: students who share one set of rules, expanded into per-student overrides at assign time.
 import type {
   ClassRoster,
   QuizQuestion,
@@ -24,23 +23,17 @@ export type TimeRule = 'standard' | 1.5 | 2 | 'unlimited';
 
 export interface ModificationGroup {
   id: string;
-  /** `studentTargetRefKey` of each student in the group. */
   studentKeys: string[];
   answerChoices: AnswerChoicesRule;
   time: TimeRule;
   readAloud: boolean;
   speechToText: boolean;
-  /** BCP-47 code; absent = each student's own. */
   language?: string;
   supports?: QuizSupport[];
   modifiedQuestions?: boolean;
-  /** With `modifiedQuestions`: these students get Level 2. */
   modificationLevel?: 2;
-  /** Quiz question ids these students answer; absent = every question. */
   questionIds?: string[];
-  /** Prints this group's version on paper at assign; scans join the same results. */
   printed?: boolean;
-  /** Class focus rules the step has no row for, kept from the class's standing settings. */
   carried?: CarriedRules;
 }
 
@@ -67,7 +60,6 @@ const TIME_FROM_STANDING: Record<string, TimeRule> = {
   unlimited: 'unlimited',
 };
 
-/** A class's standing settings as a group, so the step shows what the class presets apply. */
 export function groupFromStanding(
   standing: StudentOverride,
   studentKeys: string[]
@@ -112,7 +104,6 @@ const sortedJson = (value: unknown): string =>
       : v
   );
 
-/** One group per distinct standing setting among rows not seeded yet, in row order. */
 export function standingGroupsFor(
   rows: ClassStudentRow[],
   seeded: ReadonlySet<string>
@@ -133,7 +124,6 @@ export function standingGroupsFor(
   );
 }
 
-/** True for the step's starting group: nobody in it and nothing set. */
 export const isBlankGroup = (g: ModificationGroup): boolean =>
   g.studentKeys.length === 0 &&
   g.answerChoices === 'all' &&
@@ -147,7 +137,6 @@ export const isBlankGroup = (g: ModificationGroup): boolean =>
   !g.printed &&
   !g.carried;
 
-/** Adds the class presets of newly reached students as groups; a blank starting group gives way. */
 export function withStandingGroups(
   groups: ModificationGroup[],
   rows: ClassStudentRow[],
@@ -158,7 +147,6 @@ export function withStandingGroups(
   return [...groups.filter((g) => !isBlankGroup(g)), ...added];
 }
 
-/** Drive file ids of class preset supports, which the step must never delete. */
 export const standingDriveFileIds = (rows: ClassStudentRow[]): Set<string> =>
   new Set(
     rows.flatMap((row) =>
@@ -168,7 +156,6 @@ export const standingDriveFileIds = (rows: ClassStudentRow[]): Set<string> =>
     )
   );
 
-/** Rows the Classes step sends the assignment to, so a group can't pick a student who won't get it. */
 export function rowsInClasses(
   rows: ClassStudentRow[],
   classes: AssignClassesValue,
@@ -190,7 +177,6 @@ export function rowsInClasses(
   return rows.filter((row) => sent.has(row.key));
 }
 
-// Stable per-question pick so every student in a group sees the same choices.
 const hashIndex = (seed: string, size: number): number => {
   let h = 0;
   for (let i = 0; i < seed.length; i += 1)
@@ -198,7 +184,6 @@ const hashIndex = (seed: string, size: number): number => {
   return Math.abs(h) % size;
 };
 
-/** `count` question ids drawn at random, kept in quiz order. */
 export function randomQuestionPick(
   questions: readonly { id: string }[],
   count: number,
@@ -213,7 +198,6 @@ export function randomQuestionPick(
   return questions.filter((q) => keep.has(q.id)).map((q) => q.id);
 }
 
-/** Structured option ids to hide for an answer-choices rule; never the correct option. */
 export function hiddenOptionIdsForRule(
   questions: OverrideEditorQuestion[],
   rule: AnswerChoicesRule
@@ -222,7 +206,6 @@ export function hiddenOptionIdsForRule(
   const out: Record<string, string[]> = {};
   for (const q of questions) {
     const wrong = (q.options ?? []).filter((o) => !o.isCorrect);
-    // One wrong answer must always stay, so a question with one has nothing to drop.
     if (wrong.length < 2) continue;
     const pick = hashIndex(q.id, wrong.length);
     out[q.id] =
@@ -233,7 +216,6 @@ export function hiddenOptionIdsForRule(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** A class's standing answer choices (stored as Flashcards' 3 or 2) as a quiz rule. */
 export const standingAnswerChoicesRule = (
   standing: StudentOverride | undefined
 ): AnswerChoicesRule =>
@@ -243,7 +225,6 @@ export const standingAnswerChoicesRule = (
       ? 'two'
       : 'all';
 
-/** Overrides whose answer choices (3 or 2) become this quiz's hidden option texts. */
 export function withQuizAnswerChoices(
   overridesByKey: Record<string, StudentOverride>,
   questions: QuizQuestion[]
@@ -275,24 +256,20 @@ const CHOICE_RANK: Record<AnswerChoicesRule, number> = {
 
 const TIME_RANK = { 1.5: 1, 2: 2, unlimited: 3 } as const;
 
-// A group never shortens a standing accommodation's extra time.
 const moreTime = (
   standing: StudentOverride['timeMultiplier'],
   rule: Exclude<TimeRule, 'standard'>
 ): Exclude<TimeRule, 'standard'> =>
   standing && TIME_RANK[standing] > TIME_RANK[rule] ? standing : rule;
 
-/** One group's rules on top of a student's standing accommodation. */
 export function overrideForGroup(
   group: ModificationGroup,
   standing: StudentOverride | undefined,
-  /** Omit to leave the answer-choice rule for assign to apply to the served questions. */
   questions?: OverrideEditorQuestion[]
 ): StudentOverride {
   const next: StudentOverride = { ...(standing ?? {}) };
   if (group.time !== 'standard')
     next.timeMultiplier = moreTime(standing?.timeMultiplier, group.time);
-  // A group never loosens a standing answer-choice rule.
   const standingRule = standingAnswerChoicesRule(standing);
   const rule =
     CHOICE_RANK[group.answerChoices] >= CHOICE_RANK[standingRule]
@@ -302,14 +279,12 @@ export function overrideForGroup(
     const hidden = hiddenOptionIdsForRule(questions, rule);
     if (hidden) next.hiddenOptionIdsByQuestion = hidden;
   } else if (rule !== 'all') {
-    // Assign turns this into hidden options over every served question, bank draws included.
     next.answerChoices = rule === 'drop-one' ? 3 : 2;
   }
   if (group.readAloud) next.readAloud = true;
   if (group.speechToText) next.speechToText = true;
   if (group.language) next.language = group.language;
   if (group.supports?.length) {
-    // Group supports join the student's own, never replace them.
     const merged = [...(standing?.supports ?? [])];
     for (const s of group.supports)
       if (!merged.some((m) => JSON.stringify(m) === JSON.stringify(s)))
@@ -323,11 +298,9 @@ export function overrideForGroup(
   return next;
 }
 
-/** Per-student overrides: the step shows every class preset as a group, so its groups are the whole truth. */
 export function overridesFromGroups(
   groups: ModificationGroup[],
   rows: ClassStudentRow[],
-  /** Preset students the step has shown; only they can be taken out of their preset. */
   seeded: ReadonlySet<string>
 ): Record<string, StudentOverride> {
   const rowByKey = new Map(rows.map((row) => [row.key, row] as const));
@@ -338,30 +311,22 @@ export function overridesFromGroups(
       out[key] = overrideForGroup(group, undefined);
     }
   }
-  // A preset student the teacher took out of every group gets nothing this time.
   for (const row of rows)
     if (row.defaultOverride && seeded.has(row.key) && !(row.key in out))
       out[row.key] = {};
   return out;
 }
 
-/** A printed group and its students' roster rows, in group order. */
 export interface PrintedGroupPick {
   group: ModificationGroup;
-  /** 1-based position among the step's groups, for "Group 2". */
   number: number;
   students: { rosterId: string; studentId: string }[];
-  /** One student's copy from the monitor; labeled as a student copy, never "Group N". */
   single?: true;
-  /** Copies with no student on them; the print dialog asks how many. */
   blank?: true;
-  /** Option text left off per question id, for a student copy's own hidden choices. */
   hiddenChoices?: Record<string, string[]>;
-  /** The questions a student copy prints, when the student was given only some. */
   questionIds?: string[];
 }
 
-/** Printed groups with at least one student the assignment reaches. */
 export function printedGroupPicks(
   groups: ModificationGroup[],
   rows: ClassStudentRow[]
@@ -377,7 +342,6 @@ export function printedGroupPicks(
   });
 }
 
-/** Puts the students in this group only, taking them out of any other group. */
 export function withGroupStudents(
   groups: ModificationGroup[],
   groupId: string,
@@ -391,7 +355,6 @@ export function withGroupStudents(
   );
 }
 
-/** Rule labels for a closed group or the step summary, e.g. "1.5x time, 2 answer choices". */
 export function groupRuleLabels(
   group: ModificationGroup,
   languageLabel?: (code: string) => string
@@ -422,7 +385,6 @@ export function groupRuleLabels(
 
 const studentsLabel = (n: number) => (n === 1 ? '1 student' : `${n} students`);
 
-/** Closed-step value: "None", "3 students: 1.5x time", "4 students in 2 groups". */
 export function formatModificationGroupsValue(
   groups: ModificationGroup[],
   inScopeKeys: Set<string>,
@@ -444,7 +406,6 @@ export function formatModificationGroupsValue(
     : studentsLabel(total);
 }
 
-// Per-student fields the groups never set, so an edit keeps them.
 const KEPT_ON_EDIT = [
   'rubricOverrideByQuestion',
   'spellingHelp',
@@ -454,7 +415,6 @@ const KEPT_ON_EDIT = [
   'onPaper',
 ] as const satisfies readonly (keyof StudentOverride)[];
 
-/** A saved override as the groups see it: only the rules a group sets. */
 export function groupRulesOf(
   saved: StudentOverride | undefined
 ): StudentOverride | undefined {
@@ -465,12 +425,9 @@ export function groupRulesOf(
   return Object.keys(rules).length > 0 ? rules : undefined;
 }
 
-/** Overrides after editing a live assignment: a student whose rules didn't change keeps their saved override exactly. */
 export function editedOverrides(
   saved: Record<string, StudentOverride>,
-  /** `overridesFromGroups` for the groups the step opened with. */
   baseline: Record<string, StudentOverride>,
-  /** `overridesFromGroups` for the groups now. */
   next: Record<string, StudentOverride>
 ): Record<string, StudentOverride> {
   const out: Record<string, StudentOverride> = { ...saved };
@@ -482,7 +439,6 @@ export function editedOverrides(
     for (const field of KEPT_ON_EDIT)
       if (before?.[field] !== undefined)
         Object.assign(merged, { [field]: before[field] });
-    // Hand-picked hidden options stay unless the group now sets an answer-choice rule.
     if (
       before?.hiddenOptionIdsByQuestion &&
       !before.answerChoices &&
@@ -498,7 +454,6 @@ export function editedOverrides(
 
 export type ModificationLevelChoice = 'off' | '1' | '2';
 
-/** The Modified questions row's choices once a quiz has Level 2. */
 export const MODIFICATION_LEVEL_OPTIONS: {
   value: ModificationLevelChoice;
   label: string;

@@ -10,7 +10,6 @@ interface NoticeProps {
   onSignOut: () => void;
 }
 
-/** The one not-licensed screen, for the teacher app, the Substitute Portal and student sign-in. */
 export const UnlicensedNotice: React.FC<NoticeProps> = ({
   email,
   onSignOut,
@@ -47,7 +46,6 @@ export const UnlicensedNotice: React.FC<NoticeProps> = ({
   </AuthShell>
 );
 
-/** Shown instead of the app when the sign-in list is on and this account's district holds no license. */
 export const UnlicensedScreen: React.FC = () => {
   const { signOut, user } = useAuth();
   return (

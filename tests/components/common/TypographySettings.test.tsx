@@ -1,39 +1,10 @@
-/**
- * Regression tests for TypographySettings.
- *
- * BUG: Clicking the "Inherit" (global) font button called
- *   updateConfig({ fontFamily: 'global' })
- * which wrote the literal sentinel string 'global' into the widget config.
- * Several config types (CountdownConfig, BreathingConfig, ActivityWallConfig,
- * etc.) type fontFamily as `GlobalFontFamily`, a union that does NOT include
- * 'global'. Persisting 'global' to Firestore therefore violates the declared
- * type contract. Additionally, a dead-code condition
- *   (!fontFamily && f.id === 'global')
- * on the selected-button check was unreachable because the fontFamily
- * destructuring default ('global') prevents fontFamily from ever being falsy.
- *
- * FIX: The onClick handler now writes `undefined` (clearing the override)
- * when the user selects the "Inherit" (global) button, consistent with how
- * other reset actions work (e.g. UniversalStyleSettings' font reset).
- * The dead-code branch was removed from the selected-state condition.
- */
-
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { TypographySettings } from '@/components/common/TypographySettings';
 import { FONTS } from '@/config/fonts';
 import { TEXT_COLOR_SWATCHES } from '@/config/widgetAppearance';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** Minimal config that satisfies TypographySettings' generic constraint. */
 type TestConfig = { fontFamily?: string; fontColor?: string };
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('TypographySettings', () => {
   it('highlights the Inherit button when fontFamily is undefined (no override set)', () => {
@@ -42,14 +13,11 @@ describe('TypographySettings', () => {
 
     render(<TypographySettings config={config} updateConfig={updateConfig} />);
 
-    // The "Inherit" button should be visually selected
     const inheritButton = screen.getByRole('radio', { name: /inherit/i });
     expect(inheritButton.className).toContain('border-brand-blue-primary');
   });
 
   it('highlights the Inherit button when fontFamily is explicitly "global"', () => {
-    // Legacy configs may have 'global' persisted; the button must still show as
-    // selected (fontFamily = 'global' default in destructuring handles this).
     const config: TestConfig = { fontFamily: 'global' };
     const updateConfig = vi.fn();
 
@@ -68,23 +36,10 @@ describe('TypographySettings', () => {
     const monoButton = screen.getByRole('radio', { name: /digital/i });
     expect(monoButton.className).toContain('border-brand-blue-primary');
 
-    // Inherit button must NOT be selected when a specific font is active
     const inheritButton = screen.getByRole('radio', { name: /inherit/i });
     expect(inheritButton.className).not.toContain('border-brand-blue-primary');
   });
 
-  /**
-   * Core regression: clicking "Inherit" must write `undefined` to the config,
-   * NOT the literal string `'global'`.
-   *
-   * Before the fix: updateConfig was called with { fontFamily: 'global' },
-   * violating the GlobalFontFamily type contract and polluting Firestore with
-   * an invalid sentinel value.
-   *
-   * After the fix: updateConfig is called with { fontFamily: undefined },
-   * which properly clears any font override so the widget inherits the
-   * dashboard global font.
-   */
   it('writes undefined (not "global") when the Inherit button is clicked', () => {
     const config: TestConfig = { fontFamily: 'font-sans' };
     const updateConfig = vi.fn();
@@ -96,12 +51,8 @@ describe('TypographySettings', () => {
     expect(updateConfig).toHaveBeenCalledOnce();
     const [calledWith] = updateConfig.mock.calls[0] as [Partial<TestConfig>];
 
-    // Must NOT write the 'global' sentinel — that string is not a valid
-    // GlobalFontFamily value and must not be persisted to Firestore.
     expect(calledWith.fontFamily).not.toBe('global');
 
-    // Must write undefined to clear the override so the widget inherits the
-    // dashboard's global font via its own destructuring default.
     expect(calledWith.fontFamily).toBeUndefined();
   });
 
@@ -111,7 +62,6 @@ describe('TypographySettings', () => {
 
     render(<TypographySettings config={config} updateConfig={updateConfig} />);
 
-    // "Digital" is the label for font-mono
     fireEvent.click(screen.getByRole('radio', { name: /digital/i }));
 
     expect(updateConfig).toHaveBeenCalledOnce();
@@ -120,26 +70,10 @@ describe('TypographySettings', () => {
   });
 });
 
-/**
- * Regression (#2423 review): each font option renders a decorative sample
- * glyph (`✏️`, `☺`, `𝒞`, `★`, `◯`, `▦`, `✍` …) beside its label. The glyph
- * span had no `aria-hidden`, so it was folded into the button's accessible
- * name and options announced as e.g. "✏️ School, radio" instead of "School,
- * radio". CLAUDE.md's accessibility baseline calls for `aria-hidden` on
- * purely decorative icons.
- *
- * These assert on the COMPUTED ACCESSIBLE NAME (which honours aria-hidden),
- * not textContent (which does not) — testing textContent here would fail
- * even with the fix in place.
- */
 describe('TypographySettings — decorative glyphs excluded from accessible names', () => {
   it('names each font option by its label alone, with no glyph', () => {
     render(<TypographySettings config={{}} updateConfig={vi.fn()} />);
 
-    // Exact-string role queries match against the accessible name, so these
-    // only resolve when the glyph is excluded from it. 'School' carries the
-    // '✏️' emoji and 'Cursive' the '𝒞' mathematical script capital — the two
-    // most disruptive to announce character-by-character.
     for (const label of ['School', 'Cursive', 'Comic', 'Fun', 'Marker']) {
       expect(screen.getByRole('radio', { name: label })).toHaveAccessibleName(
         label
@@ -150,9 +84,6 @@ describe('TypographySettings — decorative glyphs excluded from accessible name
   it('marks the glyph span aria-hidden on every font option', () => {
     render(<TypographySettings config={{}} updateConfig={vi.fn()} />);
 
-    // Every font option must carry exactly one aria-hidden descendant (the
-    // glyph). Scoped per-button so a stray aria-hidden elsewhere in the tree
-    // cannot satisfy this.
     const fontOptions = FONTS.map((f) =>
       screen.getByRole('radio', { name: f.label })
     );
@@ -164,14 +95,6 @@ describe('TypographySettings — decorative glyphs excluded from accessible name
   });
 });
 
-/**
- * Regression: both `role="radiogroup"` pickers (Typography font family, Text
- * Color) render `role="radio"` options with no WAI-ARIA radiogroup keyboard
- * contract — no roving tabIndex, no arrow-key navigation. Same bug class
- * already fixed for `SegmentedControl.tsx` (#2564); this file was never
- * audited for it despite being the higher-traffic sibling (used in nearly
- * every widget's style tab per CLAUDE.md).
- */
 describe('TypographySettings — radiogroup keyboard contract', () => {
   type Cfg = { fontFamily?: string; fontColor?: string };
 
@@ -191,7 +114,7 @@ describe('TypographySettings — radiogroup keyboard contract', () => {
 
   it('moves focus AND updates config on ArrowRight/ArrowLeft/Home/End in the font family radiogroup', () => {
     const updateConfig = vi.fn();
-    const config: Cfg = { fontFamily: undefined }; // selected = 'global' (Inherit, index 0)
+    const config: Cfg = { fontFamily: undefined };
     render(<TypographySettings config={config} updateConfig={updateConfig} />);
 
     const inherit = screen.getByRole('radio', { name: 'Inherit' });
@@ -264,7 +187,6 @@ describe('TypographySettings — radiogroup keyboard contract', () => {
     const tabbable = screen
       .getAllByRole('radio')
       .filter((el) => el.getAttribute('tabindex') === '0');
-    // One font radio + one color radio are tabbable.
     expect(tabbable).toHaveLength(2);
   });
 

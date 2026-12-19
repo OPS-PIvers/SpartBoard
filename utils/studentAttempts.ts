@@ -1,7 +1,6 @@
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { TurnInCheck } from '@/hooks/useStudentTurnIns';
 
-/** Attempts the student has left after a submission: a count, 'unlimited', or null when none or retakes don't apply. */
 export type AttemptsLeft = number | 'unlimited' | null;
 
 export function attemptsLeft(
@@ -14,7 +13,6 @@ export function attemptsLeft(
   return remainingAttempts(a.attemptLimit, check.attemptsUsed ?? 1);
 }
 
-/** Attempts left under a cap (null = unlimited) once `used` are submitted. */
 export function remainingAttempts(
   limit: number | null,
   used: number
@@ -24,7 +22,6 @@ export function remainingAttempts(
   return left > 0 ? left : null;
 }
 
-/** "2 attempts left", or "Unlimited attempts". */
 export function attemptsLeftLabel(left: number | 'unlimited'): string {
   if (left === 'unlimited') return 'Unlimited attempts';
   return left === 1 ? '1 attempt left' : `${left} attempts left`;
@@ -42,7 +39,6 @@ interface QuizAttemptResponse {
   discardedAttempts?: number;
 }
 
-/** A self-paced quiz's attempts left after this submission, counted as the quiz join counts them. */
 export function quizAttemptsLeft(
   session: QuizAttemptSession,
   response: QuizAttemptResponse,

@@ -1,16 +1,3 @@
-// Firestore security-rules tests for the quiz join-code lookup collection.
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-//
-// `quiz_join_codes/{code}/sessions/{sessionId}` lets the PIN join resolve a code
-// without listing `quiz_sessions` by `code` (a query a list rule can never prove
-// was filtered). `quiz_join_codes/{code}` is the code's owner record: one owner per
-// code, so no other account can register a session under a code someone holds.
-//
-// The caller these tests care about most is the ANONYMOUS student: K-2 students
-// have no account, so the whole PIN path runs on an anonymous token carrying no
-// claims at all. Every read they need is asserted end to end, and every write is
-// asserted denied.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
@@ -57,8 +44,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// A real production anonymous token carries no studentRole/classIds/email claim,
-// so this context deliberately declares none.
 const asAnonStudent = () =>
   testEnv
     .authenticatedContext(ANON_UID, {
@@ -87,11 +72,8 @@ const google = (uid: string, email: string) => () =>
     })
     .firestore();
 
-// Staff = an active, non-student Orono member doc (seeded below).
 const asTeacher = google(TEACHER_UID, 'teacher@school.edu');
 const asOtherTeacher = google(OTHER_TEACHER_UID, 'other@school.edu');
-// Students share the district domain, so a student signing in with Google looks
-// like a teacher by token; only the member doc tells them apart.
 const asGoogleStudent = google('google-student-uid', 'kid@school.edu');
 const asNoMemberDoc = google('stranger-uid', 'stranger@school.edu');
 const asInactiveTeacher = google('inactive-uid', 'gone@school.edu');
@@ -153,7 +135,6 @@ beforeAll(async () => {
       teacherUid: OTHER_TEACHER_UID,
       createdAt: 3,
     });
-    // The session the pointer resolves to, so the join can be walked end to end.
     await setDoc(doc(db, 'quiz_sessions', SESSION_ID), {
       teacherUid: TEACHER_UID,
       code: CODE,
@@ -223,7 +204,6 @@ describe('the lookup does not become a new enumeration hole', () => {
     await assertFails(getDocs(collection(asAnonStudent(), COLLECTION)));
   });
 
-  // The owner record is what join filters by, so anyone holding the code reads it.
   it("lets an anonymous student read a code's owner record", async () => {
     const snap = await assertSucceeds(
       getDoc(doc(asAnonStudent(), COLLECTION, CODE))
@@ -231,9 +211,6 @@ describe('the lookup does not become a new enumeration hole', () => {
     expect(snap.data()?.teacherUid).toBe(TEACHER_UID);
   });
 
-  // Nothing grants `sessions` under a recursive wildcard, so this is denied by
-  // omission — asserted so a later `match /{path=**}/sessions/{id}` can't
-  // silently turn every code into one query.
   it('denies a collectionGroup query across every code', async () => {
     await assertFails(getDocs(collectionGroup(asAnonStudent(), POINTERS)));
   });
@@ -243,7 +220,6 @@ describe('the lookup does not become a new enumeration hole', () => {
   });
 });
 
-// Claim a fresh code and register a session under it, as createAssignment does.
 const claimBatch = (
   db: ReturnType<typeof asTeacher>,
   uid: string,
@@ -548,8 +524,6 @@ describe('writes are the owning teacher only', () => {
     );
   });
 
-  // The one thing this collection must never allow: re-aiming a live code at a
-  // different session, which would silently redirect a class mid-join.
   it('denies updating a pointer, including by its owner', async () => {
     await assertFails(
       updateDoc(pointerRef(asTeacher(), CODE, SESSION_ID), {
@@ -584,11 +558,6 @@ describe('writes are the owning teacher only', () => {
     );
   });
 
-  // deleteAssignment batches the pointer delete atomically with the session and
-  // assignment deletes. Every session that predates this collection has no
-  // pointer, and a delete rule that dereferences a null `resource` throws, which
-  // Firestore reports as a denial — that would fail the whole batch and break
-  // deleting a quiz until the backfill has run.
   it('allows deleting a pointer that was never written', async () => {
     await assertSucceeds(
       deleteDoc(pointerRef(asTeacher(), CODE, 'session-with-no-pointer'))

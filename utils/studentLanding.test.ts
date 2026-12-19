@@ -5,6 +5,10 @@ import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 import {
   classListLine,
   completedItems,
+  completedWithRetakes,
+  hasResultsReady,
+  recentResults,
+  resultsHref,
   gradebookItems,
   landingRowState,
   partitionLanding,
@@ -90,7 +94,6 @@ describe('landingRowState', () => {
     expect(landingRowState(closed, checked(closed, 'turned-in'), NOW)).toBe(
       'turned-in'
     );
-    // A device attempt left unsubmitted still shows as closed.
     expect(landingRowState(closed, checked(closed, 'in-progress'), NOW)).toBe(
       'closed'
     );
@@ -664,5 +667,113 @@ describe('attempts left (retake rows)', () => {
     expect(
       upNextRows(p.work, NOW).shown.map((r) => r.assignment.sessionId)
     ).toEqual(['o', 'r']);
+  });
+});
+
+describe('published results shortcuts', () => {
+  const retake = a({
+    sessionId: 'r',
+    gradingState: 'graded',
+    attemptLimit: null,
+    dueAt: NOW + 2 * DAY,
+  });
+  const done = a({
+    sessionId: 'd',
+    gradingState: 'graded',
+    channel: 'ended',
+    endedAt: NOW - DAY,
+    resultsAt: NOW - DAY,
+  });
+  const old = a({
+    sessionId: 'o',
+    gradingState: 'graded',
+    channel: 'ended',
+    endedAt: NOW - 30 * DAY,
+    resultsAt: NOW - 20 * DAY,
+  });
+  const hidden = a({ sessionId: 'h', channel: 'ended', endedAt: NOW - DAY });
+  const checks: TurnInMap = {
+    ...checked(retake, 'turned-in'),
+    ...checked(done, 'turned-in'),
+    ...checked(old, 'turned-in'),
+    ...checked(hidden, 'turned-in'),
+  };
+  const p = partitionLanding([retake, done, old, hidden], checks, NOW);
+
+  it('lists recent published results, newest first, with work that has attempts left', () => {
+    expect(p.work.map((r) => r.state)).toEqual(['retake']);
+    expect(
+      recentResults(p, checks, NOW).map((r) => r.assignment.sessionId)
+    ).toEqual(['r', 'd']);
+    expect(
+      recentResults(p, checks, NOW, false).map((r) => r.assignment.sessionId)
+    ).toEqual(['d']);
+  });
+
+  it('never offers results the student is locked out of, or Writing not yet returned', () => {
+    const locked: TurnInMap = {
+      ...checks,
+      [done.compositeId]: { ...checks[done.compositeId], lockedOut: true },
+    };
+    const doneRow = p.done.find((r) => r.assignment.sessionId === 'd');
+    if (!doneRow) throw new Error('missing done row');
+    expect(hasResultsReady(doneRow, checks, NOW)).toBe(true);
+    expect(hasResultsReady(doneRow, locked, NOW)).toBe(false);
+    const writing = {
+      assignment: a({ kind: 'writing', compositeId: 'writing:w' }),
+      state: 'turned-in' as const,
+    };
+    const wChecks: TurnInMap = {
+      'writing:w': {
+        turnIn: 'turned-in',
+        lockedOut: false,
+        resultsOverride: null,
+      },
+    };
+    expect(hasResultsReady(writing, wChecks, NOW)).toBe(false);
+    wChecks['writing:w'] = { ...wChecks['writing:w'], returned: true };
+    expect(hasResultsReady(writing, wChecks, NOW)).toBe(true);
+  });
+
+  it('puts work with attempts left on the Completed tab', () => {
+    expect(
+      completedWithRetakes(p).map((r) => r.assignment.sessionId)
+    ).toContain('r');
+  });
+
+  it('opens a quiz with attempts left in results-only mode, and never offers results that would start a new attempt', () => {
+    const quiz = {
+      assignment: a({ openHref: '/quiz?code=AB12' }),
+      state: 'retake' as const,
+    };
+    expect(resultsHref(quiz)).toBe('/quiz?code=AB12&results=1');
+    const app = {
+      assignment: a({ kind: 'mini-app', openHref: '/miniapp/x' }),
+      state: 'retake' as const,
+    };
+    expect(resultsHref(app)).toBeNull();
+    expect(
+      hasResultsReady(
+        { ...app, assignment: { ...app.assignment, gradingState: 'graded' } },
+        {},
+        NOW
+      )
+    ).toBe(false);
+  });
+
+  it('hides a returned Writing copy whose results the teacher hid for this student', () => {
+    const writing = {
+      assignment: a({ kind: 'writing', compositeId: 'writing:w2' }),
+      state: 'turned-in' as const,
+    };
+    const hiddenChecks: TurnInMap = {
+      'writing:w2': {
+        turnIn: 'turned-in',
+        returned: true,
+        lockedOut: false,
+        resultsOverride: { mode: 'hidden' } as never,
+      },
+    };
+    expect(hasResultsReady(writing, hiddenChecks, NOW)).toBe(false);
   });
 });

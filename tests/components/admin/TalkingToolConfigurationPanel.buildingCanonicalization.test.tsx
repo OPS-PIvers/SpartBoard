@@ -1,10 +1,3 @@
-// Regression test: useAdminBuildings() can hand back a legacy long-form
-// building doc id (e.g. `schumann-elementary`) when an org's building
-// record predates the short-id migration — see config/buildings.ts's
-// BUILDING_ID_ALIASES. Building-defaults reads/writes must key off the
-// canonical id or a saved default becomes invisible on read and a new
-// save silently writes under the wrong key.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { TalkingToolGlobalConfig } from '@/types';
@@ -40,8 +33,6 @@ describe('TalkingToolConfigurationPanel — legacy building id canonicalization'
       <TalkingToolConfigurationPanel config={config} onChange={vi.fn()} />
     );
 
-    // If the lookup missed (raw-id bug), the colour field would show the
-    // fallback ('#ffffff') instead of the saved value.
     expect(
       screen.getByLabelText('Pick default Student Discourse surface colour')
     ).toHaveValue('#abcdef');

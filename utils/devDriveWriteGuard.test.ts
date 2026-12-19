@@ -10,7 +10,6 @@ const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 const AUTH = { headers: { Authorization: 'Bearer t' } };
 
-// Drive tree: prodFile in SpartBoard/Quizzes, devFile in SpartBoard Dev/Quizzes.
 const TREE: Record<
   string,
   {

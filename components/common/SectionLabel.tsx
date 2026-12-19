@@ -34,7 +34,6 @@ export type SectionLabelTone =
   | 'danger';
 export type SectionLabelSpace = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
-// Full class strings so Tailwind sees every one.
 const SIZE: Record<SectionLabelSize, string> = {
   inherit: '',
   micro: 'text-[10px]',
@@ -93,7 +92,6 @@ export interface SectionLabelProps extends Omit<
   'className' | 'children'
 > {
   children: ReactNode;
-  /** 'label' for a form control, 'span' for a group of controls, 'h3'/'h4' for a section heading. */
   as?:
     | 'label'
     | 'span'
@@ -113,16 +111,12 @@ export interface SectionLabelProps extends Omit<
   tone?: SectionLabelTone;
   icon?: LucideIcon | React.ElementType;
   iconClassName?: string;
-  /** Own line with space below (default). `false` keeps it inline with no margin. */
   block?: boolean;
-  /** Space below when block. */
   space?: SectionLabelSpace;
-  /** Layout only: flex-1, ml-1, shrink-0. Never colour or size. */
   className?: string;
   anchor?: TourAnchorAttrs;
 }
 
-/** The small uppercase label above a field, group or section. */
 export const SectionLabel: React.FC<SectionLabelProps> = ({
   children,
   as = 'label',

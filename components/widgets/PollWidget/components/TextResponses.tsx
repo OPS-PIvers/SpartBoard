@@ -10,11 +10,8 @@ interface TextResponsesProps {
   questionId: string;
   responses: PollResponse[];
   hiddenKeys: readonly string[];
-  /** This question's hidden word cloud words, as cloudKeys. */
   hiddenWords: readonly string[];
-  /** Hidden words haven't loaded yet, so the cloud waits rather than flash them. */
   hiddenWordsLoading?: boolean;
-  /** The board owner can hide answers and bring them back. */
   canModerate: boolean;
   onHide: (key: string) => void;
   onHideWord: (word: string) => void;
@@ -24,7 +21,6 @@ interface TextResponsesProps {
   widgetType: WidgetType;
 }
 
-// Brand blue and red plus calm neutrals; no purple.
 const WORD_COLORS = [
   'text-brand-blue-primary',
   'text-brand-red-primary',
@@ -62,7 +58,6 @@ const buildAnswerCloud = (
 
 const iconStyle = { width: 'min(14px, 4cqmin)', height: 'min(14px, 4cqmin)' };
 
-/** Word cloud and open response answers on the board, with per-answer hiding. */
 export const TextResponses: React.FC<TextResponsesProps> = ({
   kind,
   questionId,

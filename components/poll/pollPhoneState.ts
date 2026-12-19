@@ -10,7 +10,6 @@ export type PollPhoneState =
   | {
       phase: 'ready';
       sessionId: string;
-      /** Keys this device's votes, so other devices can't tie a vote to its account. */
       voterId: string;
       session: PollSessionDoc;
       votes: PollVoteEntry[];
@@ -72,7 +71,6 @@ export const pollPhoneReducer = (
 
   switch (event.type) {
     case 'sessionSnapshot':
-      // A live session means any earlier rejected vote no longer applies.
       return {
         ...state,
         session: event.session,
@@ -108,11 +106,8 @@ export interface PollBallot {
   total: number;
   votedIndex: number | null;
   submitting: boolean;
-  /** Tallies are held back until the teacher reveals this question. */
   resultsHidden: boolean;
-  /** The teacher revealed this question's results to everyone, voted or not. */
   resultsRevealed: boolean;
-  /** Correct option indexes once the teacher shows the answer; null until then. */
   correctIndexes: number[] | null;
 }
 
@@ -143,7 +138,6 @@ export const derivePollPhoneView = (state: PollPhoneState): PollPhoneView => {
 
   const options = question.options ?? [];
   const revealed = (session.revealedQuestions ?? []).includes(questionIndex);
-  // Matched by id, so an edit after the session snapshot can't move a tick.
   const shown = new Set(session.shownAnswers ?? []);
   const shownCorrect = options.flatMap((o, i) =>
     shown.has(`${question.id}:${o.id}`) ? [i] : []

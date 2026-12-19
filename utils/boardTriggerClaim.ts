@@ -7,7 +7,6 @@ export type TriggerClaims = Record<string, number>;
 
 const CLAIM_TIMEOUT_MS = 2500;
 
-// The claims map to write when `widgetId` wins `value`, or null when another device already took it; drops claims for widgets no longer on the board.
 export const nextTriggerClaims = (
   claims: TriggerClaims | undefined,
   widgetIds: ReadonlySet<string>,
@@ -24,7 +23,6 @@ export const nextTriggerClaims = (
   return next;
 };
 
-// True when this device should act on a widget's trigger `value`: one device wins each value, and any failure answers true as before.
 export const claimBoardTrigger = async (
   boardId: string | undefined,
   widgetId: string,

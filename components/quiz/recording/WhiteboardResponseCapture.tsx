@@ -71,18 +71,13 @@ export interface WhiteboardResponseCaptureProps {
   takesCommitted: number;
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
-  /** False when an admin turned the recording notice off. */
   noticeRequired?: boolean;
-  /** Resolves once the take is written; rejects to surface the failed state. */
   onCommit: (take: WhiteboardTake) => Promise<void>;
   onRetryUpload?: () => Promise<void>;
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
-  /** Every artifact of the latest committed take; the worst upload state shows. */
   latestArtifacts?: ResponseArtifact[];
   slotClosed?: boolean;
-  /** Local crash-recovery mirror (D17), keyed per question. */
   recovery?: { store: TakeRecoveryStore; key: string };
-  /** Injected by tests and the DEV harness only. */
   recorderDeps?: WhiteboardRecordingDeps;
   commitStateOverride?: CommitState;
 }
@@ -94,7 +89,6 @@ const REPLAY_WIDTH: React.CSSProperties = {
   maxWidth: '100%',
 };
 
-/** How often the drawing log is re-mirrored while a take runs. */
 const LOG_MIRROR_MS = 2_000;
 
 const btn =
@@ -128,7 +122,6 @@ export const WhiteboardResponseCapture: React.FC<
     (): WhiteboardLogRecorder =>
       createWhiteboardLogRecorder({
         startingPageId: startingPageId(startingPage),
-        // One clock for ink and audio: the hook stamps t0 with the same now().
         now: recorderDeps?.now ?? (() => performance.now()),
       }),
     [recorderDeps, startingPage]
@@ -143,11 +136,9 @@ export const WhiteboardResponseCapture: React.FC<
     retry: retryStartingPage,
   } = useStartingPageImages(startingPage);
   const acknowledged = !noticeRequired || noticeAckedAt !== null;
-  // Every recording is an attempt; a redo throws the last one away (Paul 2026-10-14).
   const [redos, addRedo] = useRedoCount(recovery?.key, takesCommitted);
   const attemptsUsed = takesCommitted + redos;
   const remaining = takesRemaining(config, attemptsUsed);
-  // Nothing turned in yet always leaves one recording, so redos alone never lock the student out.
   const takeBudgetReached =
     remaining !== null && remaining <= 0 && takesCommitted > 0;
   const canRedoInReview = remaining === null || remaining > 1;
@@ -204,7 +195,6 @@ export const WhiteboardResponseCapture: React.FC<
     reviewOnRef.current = reviewOn;
   });
 
-  // Recovery writes run in order, so a late chunk never lands after a wipe.
   const recoveryWritesRef = useRef<Promise<void>>(Promise.resolve());
   const queueRecovery = useCallback(
     (op: (store: TakeRecoveryStore, key: string) => Promise<void>) => {
@@ -244,14 +234,12 @@ export const WhiteboardResponseCapture: React.FC<
         startingPage,
         startingImages
       );
-      // A take discarded mid-render must not leave its picture for the next one.
       if (gen === boardGenRef.current) setPicture(blob);
       return blob;
     },
     [setPicture, startingImages, startingPage]
   );
 
-  // Commits the take in hand; nothing reaches the network before this.
   const inFlightRef = useRef<Promise<void> | null>(null);
   const commitTake = useCallback(
     (captured: WhiteboardCapturedTake): Promise<void> => {
@@ -260,7 +248,6 @@ export const WhiteboardResponseCapture: React.FC<
       const run = (async () => {
         try {
           const picture = await renderPicture(captured);
-          // The local copy outlives the render, so a crash before hand-off can recover it.
           wipeRecovery();
           await onCommitRef.current({
             audio: captured.audio,
@@ -278,7 +265,6 @@ export const WhiteboardResponseCapture: React.FC<
         }
       })().then(() => {
         inFlightRef.current = null;
-        // Like spoken takes, a failed send re-arms; the banner offers the retry.
         finishTakeRef.current();
       });
       inFlightRef.current = run;
@@ -291,7 +277,6 @@ export const WhiteboardResponseCapture: React.FC<
     (captured: WhiteboardCapturedTake) => {
       saveLog(captured.log);
       if (!reviewOnRef.current) {
-        // D5: with review off, the take commits the moment it ends.
         void commitTake(captured);
         return;
       }
@@ -300,7 +285,6 @@ export const WhiteboardResponseCapture: React.FC<
     [commitTake, renderPicture, saveLog]
   );
 
-  // A fresh page and a fresh log for every take (D13).
   const resetBoard = useCallback(() => {
     boardGenRef.current += 1;
     setPicture(null);
@@ -342,7 +326,6 @@ export const WhiteboardResponseCapture: React.FC<
     await recorder.start();
   }, [recorder]);
 
-  // Mirror the log while the take runs; audio chunks stream on their own (D17).
   useEffect(() => {
     if (phase !== 'recording' || !recovery) return;
     const id = window.setInterval(
@@ -352,7 +335,6 @@ export const WhiteboardResponseCapture: React.FC<
     return () => clearInterval(id);
   }, [logRecorder, phase, recovery, saveLog]);
 
-  // A take left behind by a crash or reload opens in review, or commits (D17).
   const applyRecovered = useEffectEvent((found: RecoveredTake | null) => {
     if (!found || !hasRecoverableContent(found)) return;
     const recovered = toCapturedTake(found);
@@ -370,7 +352,6 @@ export const WhiteboardResponseCapture: React.FC<
     void r.store.load(r.key, Date.now()).then(applyRecovered);
   }, [acknowledged, hasRecovery]);
 
-  // D16: a tab-away or time-limit cutoff commits the take as captured first.
   const liveTake =
     phase === 'recording' || phase === 'stopping' || phase === 'reviewing';
   const stopRef = useRef(recorder.stop);
@@ -480,7 +461,6 @@ export const WhiteboardResponseCapture: React.FC<
   const recording = phase === 'recording';
   const reviewing = phase === 'reviewing' && recorder.take !== null;
   const canDraw = recording;
-  // After turning in, the board shows what was sent until a redo starts.
   const showSubmitted = takesCommitted > 0 && phase === 'armed';
   const micOff =
     recorder.narrated &&
@@ -674,7 +654,6 @@ export const WhiteboardResponseCapture: React.FC<
         <div className="relative min-h-64 w-full flex-1 @container-size">
           <div className="absolute inset-0">
             {reviewing && reviewOn && recorder.take ? (
-              // Width leaves room under the 4:3 picture for the replay controls.
               <div className="mx-auto" style={REPLAY_WIDTH}>
                 <WhiteboardReplayView
                   log={recorder.take.log}

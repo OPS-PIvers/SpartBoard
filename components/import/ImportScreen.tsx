@@ -32,25 +32,16 @@ import { IconButton } from '@/components/common/IconButton';
 interface ImportScreenProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Something dropped on the board; listed above any sent pages. */
   initialSource?: PendingSource;
-  /** The server's read of a dropped link, while and after it runs. */
   droppedPage?: DroppedPage | null;
-  /** Pages the extension sent (S1 inbox), newest first. */
   inboxItems: readonly ImportInboxItem[];
   onRemoveInboxItem: (id: string) => void;
-  /** Targets this teacher may use for this Source (widget access and import gates). */
   allowed: (target: ImportTarget, source: PendingSource) => boolean;
-  /** AI Conversions are on for this teacher (switch, flags and view-as), for every widget or per widget. */
   aiOn?: ImportAiOn;
-  /** A dropped Source with only one widget to become skips the list. */
   straightToBoard?: boolean;
   onContinue: (source: PendingSource, target: ImportTarget) => void;
-  /** Places what the Embed check built (an Embed, or a Link when the page refuses framing). */
   onPlaceReference: (widget: ReferenceWidget, source: PendingSource) => void;
-  /** False hides the Embed check's "Add as a link" when Links is off for this teacher. */
   canAddLink?: boolean;
-  /** Opens the whole-course checklist for a Schoology course export; absent when it isn't offered. */
   onCourse?: (file: File) => void;
 }
 
@@ -100,7 +91,6 @@ interface Row {
   key: string;
   source: PendingSource;
   removeId?: string;
-  /** Replaces the row's detail line, e.g. while its page is read. */
   detail?: string;
   note?: string;
 }
@@ -126,10 +116,8 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
   onCourse,
   straightToBoard = false,
 }) => {
-  // The page being checked for Embed, and rows whose page refused it.
   const [embedding, setEmbedding] = useState<Row | null>(null);
   const [noEmbed, setNoEmbed] = useState<ReadonlySet<string>>(new Set());
-  // Convert is offered only when the row has a target besides Embed and Link.
   const canConvert = (row: Row): boolean =>
     targetChoices(row.source, allowed, aiOn).targets.some(
       (t) => t !== 'embed' && t !== 'links'
@@ -143,7 +131,6 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
               droppedPage?.status === 'read'
                 ? {
                     ...sourceFromInboxItem(droppedPage.item),
-                    // Embed and Link keep the exact link dropped, not the server's final address.
                     url: initialSource.url,
                     sourceUrl: initialSource.url,
                     readFromLink: true,
@@ -165,19 +152,16 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
     })),
   ];
 
-  // One widget for a dropped Source: picked for the teacher, except AI (it costs a use) and Forms (consent needs a click).
   const dropped = rows.find((r) => r.key === 'dropped');
   const single =
     straightToBoard && dropped && droppedPage?.status !== 'reading'
       ? onlyChoice(dropped.source, allowed, aiOn, onCourse)
       : null;
-  // Decided once per window: an Embed opens its check here, anything else is placed by the effect below.
   const [autoPick, setAutoPick] = useState<ImportTarget | null>(null);
   if (single && !autoPick && dropped) {
     setAutoPick(single);
     if (single === 'embed' && dropped.source.url) setEmbedding(dropped);
   }
-  // StrictMode runs mount effects twice; this keeps the placement to one.
   const placed = useRef(false);
   const placeSingle = useEffectEvent((target: ImportTarget) => {
     if (placed.current || !dropped) return;
@@ -222,7 +206,6 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           title={embedding.source.title}
           onPlace={(widget) => onPlaceReference(widget, embedding.source)}
           onConvert={
-            // The live row, so a dropped page read after Embed was picked still counts.
             canConvert(rows.find((r) => r.key === embedding.key) ?? embedding)
               ? () => {
                   setNoEmbed((prev) => new Set(prev).add(embedding.key));
@@ -269,7 +252,6 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
   );
 };
 
-/** The one widget a Source can become without AI or a consent click; null when the teacher should pick. */
 function onlyChoice(
   source: PendingSource,
   allowed: ImportScreenProps['allowed'],

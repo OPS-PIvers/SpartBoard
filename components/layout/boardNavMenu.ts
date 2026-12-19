@@ -8,20 +8,15 @@ export const MENU_PANEL_POSITION =
 export const MENU_HEADER_CLASS =
   'px-3 py-1.5 text-xxs font-bold uppercase tracking-wider text-white/40';
 
-// Row actions stay hidden until hover/focus, except on touch screens with no hover.
 export const ROW_ACTIONS_CLASS =
   'flex shrink-0 items-center gap-0.5 pr-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 
-/** One flattened row: the Collection, its nesting depth, and the parent id a
- * consumer should group it under (differs from `c.parentCollectionId` only
- * for a surfaced orphan root, whose real parent no longer exists). */
 export interface FlatCollection {
   c: Collection;
   depth: number;
   effectiveParentId: string | null;
 }
 
-/** Tree-ordered flat list of Collections with their nesting depth. */
 export const flattenCollections = (
   collections: Collection[]
 ): FlatCollection[] =>
@@ -33,7 +28,6 @@ export const flattenCollections = (
     })
   );
 
-/** ArrowLeft/ArrowRight between a row's menuitem and its action buttons. */
 export const moveFocusWithinRow = (
   e: ReactKeyboardEvent<HTMLElement>,
   dir: 1 | -1
@@ -49,7 +43,6 @@ export const moveFocusWithinRow = (
   return true;
 };
 
-/** Refocus a menu element after an inline edit, unless focus already moved elsewhere. */
 export const refocusIfLost = (
   root: HTMLElement | null,
   selector: string

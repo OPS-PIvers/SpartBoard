@@ -62,23 +62,18 @@ import {
 } from './studio/stepClipboard';
 import { settleAiDraft } from './studio/aiDraftReview';
 
-/** Deletes the files the editor removed, each only if nothing else still uses it. */
 export type MediaRelease = (files: {
   storagePaths: string[];
   driveFileIds: string[];
 }) => Promise<void>;
 
-/** Live progress for the slide-upload pipeline (null when idle). */
 export interface SlideUploadProgress {
-  /** 1-based index of the file currently uploading. */
   current: number;
   total: number;
   fileName: string;
-  /** 0–100 within the current file; null when the backend can't report. */
   percent: number | null;
 }
 
-/** A slide that couldn't be added, as data the Studio translates into a toast. */
 export type SlideUploadIssue =
   | { code: 'unsupported'; fileName: string }
   | {
@@ -91,7 +86,6 @@ export type SlideUploadIssue =
   | { code: 'noClipboardImage' }
   | { code: 'clipboardBlocked' };
 
-/** Canvas container size + per-slide-URL natural dims, written by the canvas as slides render. */
 export interface GuidedLearningCanvasMeasurements {
   containerWidth: number;
   containerHeight: number;
@@ -104,21 +98,17 @@ interface UseGuidedLearningEditorStateProps {
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** Studio: new steps go after the slide's last step, and the canvas follows the selected step. */
   setWideTimeline?: boolean;
-  /** Called with each batch of slides that couldn't be added. */
   onUploadIssues?: (issues: SlideUploadIssue[]) => void;
 }
 
 export interface GuidedLearningEditorController extends EditorHistoryApi {
-  // Form fields
   title: string;
   setTitle: (next: string) => void;
   description: string;
   setDescription: (next: string) => void;
   mode: GuidedLearningMode;
   setMode: (next: GuidedLearningMode) => void;
-  // Display settings
   hotspotPulse: 'consistent' | 'reminder' | 'off';
   setHotspotPulse: (next: 'consistent' | 'reminder' | 'off') => void;
   imageTransition: 'none' | 'slide' | 'fade';
@@ -127,136 +117,94 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   setWelcomeEnabled: (next: boolean) => void;
   welcomeMessage: string;
   setWelcomeMessage: (next: string) => void;
-  /** '' when the welcome screen has no image. */
   welcomeImageUrl: string;
   welcomeImageAlt: string;
   setWelcomeImageAlt: (next: string) => void;
-  /** Uploads the welcome image; a replaced one is queued for deletion on close. */
   setWelcomeImageFromFile: (file: File) => Promise<boolean>;
   removeWelcomeImage: () => void;
   welcomeImageUploading: boolean;
-  /** Watch-mode pacing; undefined = standard. */
   watchPace: GuidedLearningWatchPace | undefined;
   setWatchPace: (next: GuidedLearningWatchPace | undefined) => void;
-  /** Live tours: widget types the tour adds; each change is one undo entry. */
   tourSetupWidgets: WidgetType[];
   setTourSetupWidgets: (next: WidgetType[]) => void;
-  /** Live tours: recorded widget layouts; replaced whole, one undo entry. */
   tourSetupLayouts: TourWidgetLayout[];
   setTourSetupLayouts: (next: TourWidgetLayout[]) => void;
   tourUseTeacherBoard: boolean;
   setTourUseTeacherBoard: (next: boolean) => void;
-  /** Swaps in a re-recorded click as one undo entry; a slide other steps share is kept. */
   recaptureStep: (capture: StepRecapture) => boolean;
-  // Slides (images, GIFs, and uploaded/recorded videos)
   imageUrls: string[];
   imageKinds: GuidedLearningMediaKind[];
   videoTrims: (GuidedLearningVideoTrim | null)[];
-  /** Slide URL → 400px thumbnail URL, for slides uploaded to Storage. */
   slideThumbnails: Record<string, string>;
-  /** Set/clear the playback-range trim for a video slide. */
   setVideoTrim: (index: number, trim: GuidedLearningVideoTrim | null) => void;
   currentImageIndex: number;
   setCurrentImageIndex: (next: number) => void;
   uploading: boolean;
   uploadProgress: SlideUploadProgress | null;
   uploadFromFiles: (files: File[]) => Promise<void>;
-  /** The author closed mid-upload: stop, and delete whatever finishes uploading. */
   abandonUploads: () => void;
   uploadFromClipboard: () => Promise<void>;
-  /** Add an editor-captured blob (screen snap / recording) as a new slide. */
   addCapturedMedia: (
     blob: Blob,
     kind: GuidedLearningMediaKind,
     baseName: string
   ) => Promise<void>;
-  /** `tag` marks the edit so `undoIfLatest` can target it. */
   deleteImage: (index: number, tag?: object) => void;
-  /** Uploads a redacted copy over a slide and queues the old image for deletion on close. */
   replaceSlideImage: (index: number, blob: Blob | File) => Promise<boolean>;
-  /** Swaps a slide's image for an uploaded one; steps keep their positions. */
   replaceSlideFromFile: (index: number, file: File) => Promise<boolean>;
   moveImage: (fromIndex: number, direction: -1 | 1) => void;
-  /** Reorder slides; `order[i]` is the old index of the slide now at `i`. `moveStepsOf` (an old index) takes that slide's steps along in play order. */
   reorderImages: (order: number[], moveStepsOf?: number) => void;
-  /** Whether taking slide `moved` (an old index) along in `order` would change play order. */
   slideMoveReordersSteps: (order: number[], moved: number) => boolean;
   imageError: string;
-  // Steps
   steps: GuidedLearningStep[];
   setSteps: React.Dispatch<React.SetStateAction<GuidedLearningStep[]>>;
   selectedStepId: string | null;
   setSelectedStepId: (id: string | null) => void;
   addingStep: boolean;
   setAddingStep: (next: boolean) => void;
-  /** Adds a step at a point, or with a drawn region centred there, and selects it. */
   addStepAt: (
     xPct: number,
     yPct: number,
     region?: GuidedLearningRegion
   ) => void;
-  /** Typing coalesces per step (or per `field`); `field: false` makes the edit its own undo entry. */
   updateStep: (updated: GuidedLearningStep, field?: string | false) => void;
   deleteStep: (id: string, tag?: object) => void;
-  /** Undoes the tagged edit only if nothing was edited or undone since; returns whether it did. */
   undoIfLatest: (tag: object) => boolean;
-  /** Copies the step, with a new id, to just after it and selects the copy; one undo entry. */
   duplicateStep: (id: string) => void;
-  /** Copies the slide and its steps to just after it, sharing the media file; one undo entry. */
   duplicateSlide: (index: number) => void;
-  /** Inserts a drafted set's slides and steps after the current slide; one undo entry. Returns slides added. */
   appendDraftedSet: (drafted: GuidedLearningSet, tag?: object) => number;
-  /** Where this set's new slide files go: Storage for building and Help Center sets, Drive for personal. */
   mediaHome: GuidedLearningMediaHome;
-  /** Puts these steps, in play order, on the clipboard shared by every set in this browser session. */
   copySteps: (ids: string[]) => number;
-  /** Pastes clipboard steps, with new ids, onto `slide` (default: the current slide); one undo entry. */
   pasteSteps: (slide?: number) => number;
-  /** Steps waiting on the clipboard. */
   clipboardStepCount: number;
-  /** Apply a new ordering of the entire steps array (e.g. from drag-reorder). */
   reorderSteps: (next: GuidedLearningStep[]) => void;
-  /** Uploads a recorded narration take for this editing session. */
   uploadNarrationTake: (
     blob: Blob,
     mimeType: string
   ) => Promise<{ url: string; storagePath: string }>;
-  /** Sets or clears a step's narration; a take recorded this session is queued for deletion when replaced. */
   setStepNarration: (
     stepId: string,
     next: GuidedLearningNarration | undefined
   ) => void;
-  // Folder picker
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  // Derived data
   selectedStep: GuidedLearningStep | null;
   currentImageSteps: GuidedLearningStep[];
-  /** Written by the canvas on measure; read at load for legacy radius migration. */
   canvasMeasurementsRef: React.MutableRefObject<GuidedLearningCanvasMeasurements | null>;
-  /** Bumped by the canvas after each measurement write so the modal can retry conversion. */
   canvasMeasuredTick: number;
   notifyCanvasMeasured: () => void;
-  /** True once in-editor spotlight radii use v2 image-relative semantics. */
   spotlightRadiiV2: boolean;
   markSpotlightRadiiV2: (
     convert: (steps: GuidedLearningStep[]) => GuidedLearningStep[] | null
   ) => void;
-  /** Releases every queued file whose edit is still in effect and the set no longer uses; call after a closing save. */
   flushMediaDeletions: (release: MediaRelease) => Promise<void>;
-  /** A drag or other gesture is open between beginGesture and endGesture. */
   gestureOpen?: boolean;
 }
 
-// A set with no spotlight has no radius to convert, so it needs no load-time measuring.
 const startsOnV2Radii = (set: GuidedLearningSet | null) =>
   !set || isGuidedLearningSetV2(set) || !set.steps.some(stepUsesSpotlight);
 
-/**
- * Owns all state for the Guided Learning editor. Returned as a controller
- * object that the modal hands to the context + detail pane components.
- */
 export function useGuidedLearningEditorState({
   existingSet,
   folders,
@@ -388,7 +336,6 @@ export function useGuidedLearningEditorState({
   const rawImageIndexRef = useRef(rawImageIndex);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   rawImageIndexRef.current = rawImageIndex;
-  // Undo can remove the slide being shown, so clamp on read.
   const currentImageIndex = Math.max(
     0,
     Math.min(rawImageIndex, imageUrls.length - 1)
@@ -402,7 +349,6 @@ export function useGuidedLearningEditorState({
   const [spotlightRadiiV2, setSpotlightRadiiV2] = useState<boolean>(() =>
     startsOnV2Radii(existingSet)
   );
-  // Outside undo history: an undone slide keeps its entry, and saves drop entries for absent slides.
   const [slideThumbnails, setSlideThumbnails] = useState<
     Record<string, string>
   >(() => existingSet?.slideThumbnails ?? {});
@@ -412,9 +358,6 @@ export function useGuidedLearningEditorState({
   const mediaHome: GuidedLearningMediaHome =
     existingSet?.isBuilding || existingSet?.helpCenter ? 'storage' : 'drive';
 
-  // Reset all draft state when the underlying set identity changes (parent
-  // swapped to a different set). Uses the "adjust state while rendering"
-  // pattern so the next render uses fresh values without an extra effect.
   const flushedMediaRef = useRef<Set<MediaDeletionRef>>(new Set());
   const currentSetId = existingSet?.id ?? null;
   const [prevSetId, setPrevSetId] = useState<string | null>(currentSetId);
@@ -432,9 +375,6 @@ export function useGuidedLearningEditorState({
     setSlideThumbnails(existingSet?.slideThumbnails ?? {});
   }
 
-  // Render-synced mirror of imageUrls.length so the sequential upload loop
-  // (which awaits between appends, letting renders flush) can compute the
-  // new last index without putting a side effect inside a state updater.
   const slideCountRef = useRef(imageUrls.length);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   slideCountRef.current = imageUrls.length;
@@ -448,8 +388,6 @@ export function useGuidedLearningEditorState({
         imageKinds: [...doc.imageKinds, ...kinds],
         videoTrims: [...doc.videoTrims, ...urls.map(() => null)],
       }));
-      // Jump the canvas to the last newly added slide so the teacher can
-      // immediately start placing hotspots on it.
       setCurrentImageIndex(slideCountRef.current + urls.length - 1);
     },
     [applyDoc]
@@ -459,7 +397,6 @@ export function useGuidedLearningEditorState({
   const abandonUploads = useCallback(() => {
     abandonedRef.current = true;
   }, []);
-  // True when the upload landed after the author closed; its file is deleted.
   const discardIfAbandoned = useCallback(
     (url: string): boolean => {
       if (!abandonedRef.current) return false;
@@ -475,7 +412,6 @@ export function useGuidedLearningEditorState({
     [deleteStorageFile, deleteDriveSlide]
   );
 
-  // Prepared (WebP, 2560 cap) and sent to this set's media home; null when it landed after close.
   const uploadSlideImage = useCallback(
     async (uid: string, file: File): Promise<string | null> => {
       const prepared = await prepareImageForUpload(file);
@@ -496,12 +432,6 @@ export function useGuidedLearningEditorState({
     [uploadGuidedLearningImage, mediaHome, discardIfAbandoned]
   );
 
-  /**
-   * Validate, compress, and upload a batch of slide files (images, GIFs,
-   * MP4/WebM videos). Files upload sequentially so the progress indicator
-   * reads "2 of 5" instead of racing five spinners; each successful file is
-   * appended immediately so one bad file doesn't discard the others.
-   */
   const uploadFromFiles = useCallback(
     async (files: File[]) => {
       if (!user || files.length === 0) return;
@@ -610,7 +540,6 @@ export function useGuidedLearningEditorState({
 
   const setVideoTrim = useCallback(
     (index: number, trim: GuidedLearningVideoTrim | null) => {
-      // A handle drag is one undo entry.
       applyDoc(
         (doc) => ({
           ...doc,
@@ -649,7 +578,6 @@ export function useGuidedLearningEditorState({
         undefined,
         tag
       );
-      // Queued on the delete's history entry, so undo keeps the file until save-and-close.
       for (const url of removedUrl
         ? [removedUrl, slideThumbnails[removedUrl]]
         : []) {
@@ -680,10 +608,8 @@ export function useGuidedLearningEditorState({
             })
       );
       if (!url) return false;
-      // Slides may have moved during the upload, so find the old image again.
       if (!historyRef.current.present.imageUrls.includes(oldUrl)) return false;
       applyDoc((doc) => {
-        // A duplicate sharing the old image keeps it.
         const at =
           doc.imageUrls[index] === oldUrl
             ? index
@@ -769,7 +695,6 @@ export function useGuidedLearningEditorState({
           prepared.name.replace(/[^\w.-]+/g, '_'),
           mediaHome
         );
-        // The welcome card shows the full image, so its thumbnail is never used.
         if (thumb) {
           const ref = slideMediaRef(thumb);
           if (ref && 'storagePath' in ref)
@@ -810,7 +735,6 @@ export function useGuidedLearningEditorState({
       const doc = historyRef.current.present;
       const step = doc.steps.find((s) => s.id === capture.stepId);
       if (!step) return false;
-      // Tour steps keep their picture on the binding; no slide is added.
       if (doc.mode === 'tour') {
         applyDoc((d) => ({
           ...d,
@@ -909,7 +833,6 @@ export function useGuidedLearningEditorState({
 
   const reorderImages = useCallback(
     (order: number[], moveStepsOf?: number) => {
-      // Read live: a confirmed reorder can land after more slides were added.
       if (order.length !== historyRef.current.present.imageUrls.length) return;
       const newIndexOf = new Map(order.map((oldIndex, i) => [oldIndex, i]));
       const followed =
@@ -1037,7 +960,6 @@ export function useGuidedLearningEditorState({
         value,
         ...list.slice(at),
       ];
-      // Ids are minted outside the reducer so it stays pure.
       const newIds = new Map(
         historyRef.current.present.steps
           .filter((s) => s.imageIndex === index)
@@ -1051,7 +973,6 @@ export function useGuidedLearningEditorState({
           const id = s.imageIndex === index ? newIds.get(s.id) : undefined;
           return id ? [{ ...structuredClone(s), id, imageIndex: at }] : [];
         });
-        // The copies play right after the original slide's last step.
         let after = -1;
         shifted.forEach((s, i) => {
           if (s.imageIndex === index) after = i;
@@ -1086,7 +1007,6 @@ export function useGuidedLearningEditorState({
       );
       const at = empty ? 0 : current + 1;
       const draftedDoc = documentFromSet(drafted);
-      // Fresh ids outside the reducer: AI ids like "step-1" can collide with the set's.
       const added = drafted.steps.map((s) => ({
         ...s,
         id: crypto.randomUUID(),
@@ -1132,7 +1052,6 @@ export function useGuidedLearningEditorState({
     [applyDoc]
   );
 
-  // Takes from earlier sessions may be shared by copies or live assignments, so only this session's are ever deleted.
   const sessionTakesRef = useRef<Set<string>>(new Set());
 
   const copySteps = useCallback((ids: string[]) => {
@@ -1141,7 +1060,6 @@ export function useGuidedLearningEditorState({
       wanted.has(s.id)
     );
     if (picked.length === 0) return 0;
-    // A copied take may now live in another set, so this session never deletes it.
     for (const s of picked) {
       if (s.narration) sessionTakesRef.current.delete(s.narration.storagePath);
     }
@@ -1236,7 +1154,6 @@ export function useGuidedLearningEditorState({
     []
   );
 
-  // The load-time radius conversion rewrites history too, so undo never restores legacy radii under v2 semantics.
   const markSpotlightRadiiV2 = useCallback(
     (convert: (steps: GuidedLearningStep[]) => GuidedLearningStep[] | null) => {
       setSpotlightRadiiV2(true);
@@ -1268,7 +1185,6 @@ export function useGuidedLearningEditorState({
     []
   );
   const flushMediaDeletions = useCallback(async (release: MediaRelease) => {
-    // A file the set still shows (a duplicated slide, a re-added image) is never released.
     const present = historyRef.current.present;
     const inUse = fileRefsIn([
       present.imageUrls,
@@ -1301,7 +1217,6 @@ export function useGuidedLearningEditorState({
     [steps, selectedStepId]
   );
 
-  // The canvas follows a newly selected step, or one moved to another slide; slide reorders don't count.
   const [followed, setFollowed] = useState<{
     id: string | null;
     imageIndex: number;

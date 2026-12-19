@@ -1,6 +1,3 @@
-// The costliest real Activity Wall posts land with a margin under Firestore's 1,000-expression limit.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -21,7 +18,6 @@ const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
 
-// About 50 expressions spare (see expressionMargin.ts).
 const MARGIN_TERMS = 10;
 
 let env: RulesTestEnvironment;
@@ -56,7 +52,6 @@ const participant = (role: 'collaborator' | 'viewer') => ({
   joinedAt: 1,
 });
 
-// A capped, moderated, names-hidden timeline wall with every media type on.
 const seedWall = () =>
   env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
@@ -94,7 +89,6 @@ const seedWall = () =>
       classId: classIds[0],
       updatedAt: 1,
     });
-    // The co-teacher's board is the third listed: the first refuses at the role check, the second as View-Only.
     const shares = {
       'share-1': { mode: 'synced', role: 'viewer' },
       'share-2': { mode: 'view-only', role: 'collaborator' },
@@ -121,7 +115,6 @@ const teacherDb = (uid: string) =>
       firebase: { sign_in_provider: 'google.com' },
     })
     .firestore();
-// Enrolled in the last of ten classes, so the class gate scans every one.
 const studentDb = () =>
   env
     .authenticatedContext(STUDENT, {
@@ -131,7 +124,6 @@ const studentDb = () =>
     })
     .firestore();
 
-// What submitPost.ts writes on a timeline wall.
 const timeline = {
   activityId: ACTIVITY,
   isGuest: false,

@@ -1,11 +1,8 @@
 import type { ActorRole } from '@/types/organization';
 
-// Scoping flags a section can carry. Extracted from OrganizationPanel so the
-// rule is unit-testable without mounting the panel.
 export interface SectionScope {
   superOnly?: boolean;
   domainAdminOnly?: boolean;
-  /** Hidden from a non-super admin of any district other than the operator's. */
   operatorOnly?: boolean;
 }
 

@@ -1,5 +1,3 @@
-// Whole-course import from a Schoology export: a checklist that mirrors the course's folders (IMPORT.md D19–D24).
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -143,10 +141,8 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   );
   const [aiParse, setAiParse] = useState<AiParse>({ kind: 'reading' });
   const savedNow = useRef(new Set<string>());
-  // The row under review; late AI results and a second close for another row are ignored.
   const reviewing = useRef<string | null>(null);
 
-  // Reading the zip is async work outside React, so it runs in an effect.
   useEffect(() => {
     let cancelled = false;
     readCourseExport(file)
@@ -171,7 +167,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   }, [file]);
 
   const courseName = name.trim();
-  // The host's access rules decide each row's choices; duplicates start on Skip.
   const planned = useMemo<CourseRow[]>(
     () =>
       read.kind === 'ready'
@@ -231,7 +226,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
     void runSave(parser);
   };
 
-  // AI rows convert one at a time, each landing in its own review.
   const convert = async (row: CourseRow): Promise<void> => {
     reviewing.current = row.id;
     setAiParse({ kind: 'reading' });
@@ -261,7 +255,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
     void convert(batch[0]);
   };
 
-  // Closing a review pauses the batch; the pages after it stay queued for the next Review pages.
   const nextReview = (
     rowId: string,
     outcome: 'saved' | 'skipped' | 'closed'

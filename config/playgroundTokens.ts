@@ -1,9 +1,6 @@
-// Playground style tokens (UI_PLAYGROUND.md D19): every choice is one real Tailwind class, written out so Tailwind generates it.
-
 export interface TokenOption {
   value: string;
   label: string;
-  /** Swatch colour for colour tokens. */
   hex?: string;
 }
 
@@ -35,7 +32,6 @@ const COLOR_NAMES = [
   ['orange-600', 'Orange 600', '#ea580c'],
 ] as const;
 
-// Literal class lists so Tailwind's scanner sees every class.
 const BG = [
   'bg-white',
   'bg-slate-50',
@@ -134,7 +130,6 @@ const HEX_BY_NAME = new Map<string, string>(
 );
 const ARBITRARY = /^\[(.+)\]$/;
 
-/** The colour a `bg-`, `text-` or `border-` colour class paints, as CSS; undefined when it isn't one. */
 export function tokenColor(cls: string | undefined): string | undefined {
   const value = cls
     ?.split(/\s+/)
@@ -145,7 +140,6 @@ export function tokenColor(cls: string | undefined): string | undefined {
   return arbitrary ? arbitrary[1].replace(/_/g, ' ') : HEX_BY_NAME.get(value);
 }
 
-/** The hex a `bg-` token paints, for surfaces that only take a hex (a widget window). */
 export function tokenHex(cls: string | undefined): string | undefined {
   const color = tokenColor(cls);
   return color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
@@ -188,7 +182,6 @@ export const GAP_TOKENS: TokenOption[] = [
   { value: 'gap-8', label: '32' },
 ];
 
-/** Gap class to pixels, for laying out children on the canvas. */
 export const GAP_PX: Record<string, number> = {
   'gap-0': 0,
   'gap-1': 4,

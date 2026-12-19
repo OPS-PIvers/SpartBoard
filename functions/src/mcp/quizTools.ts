@@ -1,4 +1,3 @@
-// Quiz and question bank tools (plan: "Tools", PR 2). Content lives in the teacher's Drive; metadata in Firestore.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -62,7 +61,6 @@ import {
   type Rubric,
 } from './rubricShape';
 
-/** Revisions above this size keep only a pointer; Drive's own version history still has the file. */
 const MAX_REVISION_BYTES = 800_000;
 
 const questionSchema = z.object({
@@ -228,7 +226,6 @@ const questionSchema = z.object({
   ...targetInputFields,
 });
 
-/** add_picture refs that aren't on their question yet; a re-sent ref is skipped. */
 function wantedPictures(
   inputs: FriendlyQuestion[],
   questions: StoredQuestion[],
@@ -255,7 +252,6 @@ function wantedPictures(
   });
 }
 
-/** Adds each add_picture as an image the question shows, as the editor's Add media does; null when there are none. */
 async function attachPictures(
   ctx: ToolContext,
   token: string,
@@ -301,7 +297,6 @@ async function attachPictures(
   };
 }
 
-/** Checks add_picture refs before a daily write is spent. */
 async function checkPictureRefs(
   ctx: ToolContext,
   inputs: FriendlyQuestion[] | undefined
@@ -356,7 +351,6 @@ function assertNotSynced(kind: QuizKind, meta: Record<string, unknown>): void {
   }
 }
 
-/** Server twin of the editor's canAccessFeature('quiz-keep-option-order'): without it the lock fields are dropped. */
 async function withOrderLockGate(
   ctx: ToolContext,
   inputs: FriendlyQuestion[],
@@ -382,7 +376,6 @@ async function withOrderLockGate(
   );
   return inputs.map((q) => {
     const rest = { ...q };
-    // A question already locked keeps its order edits; nothing newly locks or unlocks.
     if (!(q.id && locked.has(q.id))) delete rest.choices_in_order;
     if (!(q.id && locked.has(q.id) && q.keep_choice_order === true))
       delete rest.keep_choice_order;
@@ -390,7 +383,6 @@ async function withOrderLockGate(
   });
 }
 
-/** Server twin of the editor's canAccessFeature('modification-levels'): without it Level 2 wording is dropped. */
 async function withLevelsGate(
   ctx: ToolContext,
   inputs: FriendlyQuestion[]
@@ -445,7 +437,6 @@ async function buildQuestions(
   return built;
 }
 
-/** Mirrors QuizEditor's handleAttachRubric / handleDetachRubric: the question keeps a frozen copy and the rubric total is its points. */
 async function attachRubrics(
   ctx: ToolContext,
   inputs: FriendlyQuestion[],
@@ -481,7 +472,6 @@ async function attachRubrics(
     if (q.type === 'free-response' && Array.isArray(snapshot?.criteria)) {
       q.points = rubricTotalPoints(snapshot);
     }
-    // The modified rubric must total the same points, as the editor requires.
     const modified = q.modifiedRubricSnapshot as Rubric | undefined;
     if (
       q.modifiedRubricSnapshot &&
@@ -529,7 +519,6 @@ async function loadContent(
   return { meta, content, token };
 }
 
-/** Drive write first (as the client does), then metadata, revision and activity log in one batch. */
 async function saveContent(
   ctx: ToolContext,
   kind: QuizKind,
@@ -539,7 +528,6 @@ async function saveContent(
     meta: Record<string, unknown> | null;
     previous: QuizContent | null;
     action: 'create' | 'update' | 'restore';
-    /** Runs when the Drive write fails, so nothing points at new picture copies. */
     onDriveFailure?: () => Promise<void>;
   }
 ) {
@@ -605,7 +593,6 @@ async function saveContent(
   };
 }
 
-/** restore_revision for quizzes and banks; called from tools.ts. */
 export async function restoreQuizRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot

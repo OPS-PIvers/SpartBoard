@@ -1,11 +1,3 @@
-// Firestore security rules regression coverage for `plcs/{plcId}/activity`.
-// Pins the Wave-2 activity-log invariants (Decision 2.2, §3.4):
-//   - Any current PLC member can read the activity feed.
-//   - Clients may NEVER create, update or delete an event (server-only: plcTeamItemsV1 writes, GC deletes).
-//   - Non-members cannot read.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -99,10 +91,6 @@ const validEvent = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/activity — read', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -125,10 +113,6 @@ describe('plcs/{plcId}/activity — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Create
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/activity — create refused (plcTeamItemsV1 writes events)', () => {
   it('a member can no longer create an event for their own action', async () => {
@@ -155,10 +139,6 @@ describe('plcs/{plcId}/activity — create refused (plcTeamItemsV1 writes events
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Update / delete — never allowed for clients (server-only GC)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/activity — immutable (no client update/delete)', () => {
   beforeEach(async () => {

@@ -1,5 +1,3 @@
-// Self-paced Review game on a student device (docs/plans/shipped/QUIZ_REVIEW_SPLIT.md D22-D25).
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   act,

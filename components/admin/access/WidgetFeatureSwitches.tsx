@@ -148,7 +148,6 @@ const SwitchRow: React.FC<{
   );
 };
 
-/** A widget's graduated switches, grouped, for its admin config modal. */
 export const WidgetFeatureSwitches: React.FC<{
   featureIds: readonly GlobalFeature[];
   editor: GlobalPermissionsEditor;

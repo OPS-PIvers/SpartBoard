@@ -41,7 +41,6 @@ const fakeDb = () =>
               const size = h.pages[key].shift() ?? 0;
               const docs = Array.from({ length: size }, (_, i) => ({
                 ref: `${key}/${i}`,
-                // The first requested item has a step, so the sweep keeps it.
                 get: () => (i === 0 ? [{ setId: 's', stepId: 'a' }] : []),
               }));
               return Promise.resolve({ empty: size === 0, size, docs });

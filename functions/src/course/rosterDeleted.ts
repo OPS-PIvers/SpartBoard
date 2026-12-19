@@ -1,4 +1,3 @@
-// Takes a deleted class out of its Course, so its students' Class page copy and an emptied Course's family page go too.
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -12,7 +11,6 @@ async function teacherOrgId(uid: string): Promise<string> {
       ?.orgId;
     return typeof orgId === 'string' ? orgId : '';
   } catch (err) {
-    // A gone account has no district; any other lookup error throws so the retry still removes the copies.
     if ((err as { code?: string }).code === 'auth/user-not-found') return '';
     const clean = safeErr(err);
     const code = (err as { code?: unknown }).code;

@@ -1,10 +1,3 @@
-// /grade-widget steps. Run from the repo root:
-//   node scripts/widget-grader/grading/cli.ts judge-prompt --run <runId> --type clock,poll [--exclude a,b] [--criteria V1,V2]
-//   node scripts/widget-grader/grading/cli.ts judge-check  --run <runId> --type clock --answer <file> [--out <file>]
-//   node scripts/widget-grader/grading/cli.ts deck   --run <runId> --mode widget|criterion|disagreements [--criterion V2] [--type a,b] [--cards clock:S1,poll:V2]
-//   node scripts/widget-grader/grading/cli.ts apply  --run <runId> --deck <deckId> --rows <rows folder or file>
-//   node scripts/widget-grader/grading/cli.ts record --run <runId> --deck <deckId>
-
 import {
   copyFileSync,
   existsSync,
@@ -41,7 +34,6 @@ const writeJson = (p: string, v: unknown) => {
   writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`);
 };
 
-/** Widget display names from config/tools.ts, read as text so no app code loads here. */
 export function toolLabels(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const m of text.matchAll(
@@ -88,7 +80,6 @@ function loadWidgets(runId: string, types: string[]): WidgetInput[] {
   });
 }
 
-/** A JSON file, or a folder of one JSON file per row (ArtifactData list with out_dir). */
 function readRows(path: string): unknown {
   if (!statSync(path).isDirectory()) return readJson<unknown>(path);
   return readdirSync(path, { recursive: true })

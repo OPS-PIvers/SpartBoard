@@ -1,4 +1,3 @@
-// The sketch canvas's end of the Playground top bar in a Claude chat: message Claude, leave full screen, open in SpartBoard.
 import React from 'react';
 import { ExternalLink, Minimize2 } from 'lucide-react';
 import { MessageBox } from './MessageBox';

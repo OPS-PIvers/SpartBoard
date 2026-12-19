@@ -32,7 +32,6 @@ const h = vi.hoisted(() => {
     addToast: vi.fn(),
     loadBuildingSet: vi.fn(),
     helpItems: [] as HelpResourceItem[],
-    // Fake building_guided_learning_tours collection, keyed by doc id.
     tours: new Map<string, unknown>(),
     watchers: new Map<string, Set<(snap: unknown) => void>>(),
   };
@@ -43,7 +42,6 @@ const snapOf = (id: string) => ({
   data: () => h.tours.get(id),
 });
 
-// Publishes (or removes) a tour doc and tells its live listeners.
 const writeTour = (id: string, data: unknown) => {
   if (data === undefined) h.tours.delete(id);
   else h.tours.set(id, data);
@@ -192,7 +190,6 @@ describe('live tour lookup', () => {
     h.tours.clear();
     await expect(checkLiveTour('live')).resolves.toBe(true);
     await expect(checkLiveTour('plain')).resolves.toBe(false);
-    // A stamp without tour steps has nothing the runner could run.
     await expect(checkLiveTour('stamped')).resolves.toBe(false);
     expect(h.loadBuildingSet).toHaveBeenCalledTimes(3);
   });
@@ -281,7 +278,6 @@ describe('useHasLiveTour', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    // The saved set has a tour, but nothing is published.
     expect(screen.getByText('no tour')).toBeInTheDocument();
     expect(h.loadBuildingSet).not.toHaveBeenCalled();
     act(() => writeTour('stamped', published(tourSet('stamped', true))));
@@ -311,7 +307,6 @@ describe('useHasLiveTour', () => {
     });
     expect(screen.getByText('no tour')).toBeInTheDocument();
     unmount();
-    // Admins pass every widget gate, so they still see it.
     render(withAuth(<Probe setId="gated" />));
     expect(await screen.findByText('tour')).toBeInTheDocument();
     await expect(checkLiveTour('gated', noPoll)).resolves.toBe(false);

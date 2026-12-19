@@ -1,6 +1,3 @@
-// Port of toPublicStep and dedupeStepsById (hooks/useGuidedLearningSession.ts);
-// guidedLearningPublicStep.cases.json pins both sides.
-
 export interface GlKeyQuestion {
   type: string;
   text?: string;
@@ -17,11 +14,6 @@ export interface GlKeyStep {
   [key: string]: unknown;
 }
 
-/**
- * Everything a student's player renders. What is not named here does not reach
- * a student: the question's own key above all, and with it the teacher's live
- * tour binding and the author's uid.
- */
 const PRESENTATION_FIELDS = [
   'id',
   'xPct',
@@ -62,11 +54,6 @@ function shuffled<T>(items: T[]): T[] {
   return out;
 }
 
-/**
- * The client assigns every field and leans on `ignoreUndefinedProperties`,
- * which the Admin SDK does not set: here an absent field is omitted instead,
- * or the write throws.
- */
 function defined(
   source: Record<string, unknown>,
   fields: readonly string[]
@@ -105,7 +92,6 @@ export function toGlPublicStep(step: GlKeyStep): Record<string, unknown> {
   return out;
 }
 
-/** Mirrors `dedupeStepsById`: a repeated id must not inflate the step count. */
 export function dedupeGlStepsById(steps: GlKeyStep[]): GlKeyStep[] {
   const seen = new Set<string>();
   return steps.filter((s) => {

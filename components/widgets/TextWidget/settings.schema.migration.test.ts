@@ -4,7 +4,6 @@ import { mergeWidgetConfig } from '@/utils/widgetConfigPersistence';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { TextConfig, WidgetData } from '@/types';
 
-// Pre-migration fixture from docs/plans/shipped/widget-settings-inventory.md ("## text").
 const PRE_MIGRATION_CONFIG: TextConfig = {
   content: '<p>Hello class!</p>',
   bgColor: '#fef9c3',
@@ -42,7 +41,6 @@ describe('text widget config migration', () => {
   });
 
   it('round-trips through mergeWidgetConfig + migrateWidget without losing a key the front face reads', () => {
-    // Saved carries the styleKeys; boardOverride carries the per-board keys.
     const saved: Partial<TextConfig> = {
       fontFamily: PRE_MIGRATION_CONFIG.fontFamily,
       fontColor: PRE_MIGRATION_CONFIG.fontColor,

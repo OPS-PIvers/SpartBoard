@@ -1,6 +1,5 @@
 import type { GuidedLearningStep } from '@/types';
 
-/** Where a new step on `slide` goes: after that slide's last step in play order. */
 export function playOrderInsertIndex(
   steps: GuidedLearningStep[],
   slide: number
@@ -8,14 +7,12 @@ export function playOrderInsertIndex(
   for (let i = steps.length - 1; i >= 0; i--) {
     if (steps[i].imageIndex === slide) return i + 1;
   }
-  // No step on this slide yet: after the last step on an earlier slide.
   for (let i = steps.length - 1; i >= 0; i--) {
     if (steps[i].imageIndex < slide) return i + 1;
   }
   return 0;
 }
 
-/** Renumbers steps for a slide reorder; `order[i]` is the old index of the slide now at `i`. */
 export function remapStepSlides(
   steps: GuidedLearningStep[],
   order: number[]
@@ -29,7 +26,6 @@ export function remapStepSlides(
   });
 }
 
-/** Moves every step on `slide` to just before the first step on a later slide. */
 export function stepsFollowSlide(
   steps: GuidedLearningStep[],
   slide: number
@@ -43,7 +39,6 @@ export function stepsFollowSlide(
   return next.every((s, i) => s === steps[i]) ? steps : next;
 }
 
-/** Steps in the order of `ids`; any step the list missed keeps its place at the end. */
 export function stepsInIdOrder(
   steps: GuidedLearningStep[],
   ids: string[]

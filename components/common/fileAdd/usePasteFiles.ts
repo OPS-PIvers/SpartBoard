@@ -1,4 +1,3 @@
-// Ctrl+V of a copied image or file, shared by every place that adds a file.
 import type React from 'react';
 import { useEffect } from 'react';
 
@@ -10,7 +9,6 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
     target.tagName === 'INPUT' ||
     target.tagName === 'TEXTAREA');
 
-/** Ctrl+V of a copied file; a scope limits it to the scope's dialog, or to the scope itself with 'element'. */
 export function usePasteFiles(
   onFiles: (files: File[]) => void,
   disabled: boolean,
@@ -22,7 +20,6 @@ export function usePasteFiles(
     if (disabled) return;
     const onPaste = (e: ClipboardEvent) => {
       const data = e.clipboardData;
-      // An answer box already took this paste for its own picture.
       if (!data || e.defaultPrevented) return;
       if (scopeRef) {
         const pane = scopeRef.current;
@@ -36,7 +33,6 @@ export function usePasteFiles(
       }
       const files = Array.from(data.files).filter((f) => !accept || accept(f));
       if (files.length === 0) return;
-      // Pasting copied text into a field keeps working as normal.
       if (isEditableTarget(e.target) && data.types.includes('text/plain')) {
         return;
       }

@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 
 interface RedoRecord {
   redos: number;
-  /** Turned-in takes when the count was written; fewer now means a teacher reset. */
   takes: number;
 }
 
@@ -23,10 +22,8 @@ const read = (key: string | undefined): RedoRecord => {
   }
 };
 
-/** Redos used on this question, kept in localStorage so leaving and returning can't refill attempts. */
 export const useRedoCount = (key: string | undefined, takesCommitted = 0) => {
   const [record, setRecord] = useState(() => read(key));
-  // Checked each render, so a count read before saved takes load isn't lost.
   const redos = takesCommitted < record.takes ? 0 : record.redos;
   const addRedo = useCallback(() => {
     const next = { redos: redos + 1, takes: takesCommitted };

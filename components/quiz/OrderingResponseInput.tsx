@@ -1,13 +1,3 @@
-/**
- * Student-facing ordering question input. Numbered drop zones (1, 2, 3, …)
- * stack vertically; below them a word bank holds unplaced items in a
- * per-attempt unique shuffle. Students drag (or tap-to-place) items into
- * the slots, rearrange between zones, or send items back to the bank.
- *
- * Builds the legacy pipe-joined wire format on every change so the
- * teacher's `gradeAnswer()` continues to work.
- */
-
 import React from 'react';
 import {
   DndContext,
@@ -50,11 +40,8 @@ interface OrderingResponseInputProps {
   onChange: (answer: string) => void;
   disabled?: boolean;
   light?: boolean;
-  /** D8 speaker beside every item; absent when read-aloud is off. */
   readAloud?: ReadAloudItemControls;
-  /** False keeps the word bank below the list, for narrow hosts like the review game. */
   sideBank?: boolean;
-  /** Per student and attempt, so each student's word bank order differs. */
   shuffleSeed?: string;
 }
 
@@ -69,7 +56,6 @@ const DraggableChip: React.FC<{
   onTap: () => void;
   ariaLabel?: string;
   light?: boolean;
-  /** The item is only a picture; `label` is its spoken name. */
   pictureOnly?: boolean;
 }> = ({
   id,
@@ -102,10 +88,10 @@ const DraggableChip: React.FC<{
           : selected
             ? light
               ? 'bg-brand-blue-primary border-brand-blue-light text-white shadow-xs ring-2 ring-brand-blue-light/40'
-              : 'bg-violet-500 border-violet-400 text-white shadow-lg ring-2 ring-violet-300'
+              : 'bg-brand-blue-light border-brand-blue-lighter text-white shadow-lg ring-2 ring-brand-blue-lighter'
             : light
               ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-brand-blue-light/60'
-              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-violet-500/60'
+              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-brand-blue-lighter/60'
       } ${disabled ? 'cursor-default opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
       {...listeners}
       {...attributes}
@@ -141,7 +127,6 @@ const Slot: React.FC<{
   index: number;
   filledLabel: string | null;
   filledImage?: string;
-  /** The placed item is only a picture; `filledLabel` is its spoken name. */
   filledPictureOnly?: boolean;
   selectedHere: boolean;
   onTapEmpty: () => void;
@@ -192,7 +177,7 @@ const Slot: React.FC<{
       className={`flex items-center gap-2 rounded-xl ${highlighted ? READ_ALOUD_HIGHLIGHT_CLASS : ''}`}
     >
       <span
-        className={`font-black text-sm w-6 shrink-0 text-center ${light ? 'text-brand-blue-primary' : 'text-violet-400'}`}
+        className={`font-black text-sm w-6 shrink-0 text-center ${light ? 'text-brand-blue-primary' : 'text-brand-blue-lighter'}`}
       >
         {index + 1}.
       </span>
@@ -212,10 +197,10 @@ const Slot: React.FC<{
               : selectedHere
                 ? light
                   ? 'bg-brand-blue-primary border-brand-blue-light text-white shadow-xs ring-2 ring-brand-blue-light/40'
-                  : 'bg-violet-500 border-violet-400 text-white shadow-lg ring-2 ring-violet-300'
+                  : 'bg-brand-blue-light border-brand-blue-lighter text-white shadow-lg ring-2 ring-brand-blue-lighter'
                 : light
                   ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-brand-blue-light/60'
-                  : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-violet-500/60'
+                  : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-brand-blue-lighter/60'
           } ${disabled ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'}`}
           {...listeners}
           {...attributes}
@@ -244,7 +229,7 @@ const Slot: React.FC<{
             isOver
               ? light
                 ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
-                : 'border-violet-400 bg-violet-500/20 text-white'
+                : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white'
               : light
                 ? 'border-slate-300 bg-slate-50 text-slate-500'
                 : 'border-slate-600 bg-slate-800/40 text-slate-500'
@@ -325,8 +310,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
   const pictureName = (index: number) =>
     pictureOnlyName(t, question, items[index], images?.[index], index + 1);
 
-  // Slot state: each slot holds either an item index (into `items`) or null.
-  // Bank holds the rest, in shuffled order. Seeded by question id, so it stays put on remount.
   const [initialSlots, initialBank] = React.useMemo(() => {
     const slots: (number | null)[] = items.map(() => null);
     const used = new Set<number>();
@@ -342,7 +325,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
         }
       }
     }
-    // Shuffle the full list, then drop placed items, so the bank keeps its order.
     const bank = seededBankOrder(
       items.length,
       `${shuffleSeed}:${question.id}`,
@@ -388,10 +370,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     [items, onChange]
   );
 
-  // ─── Mutation helpers ─────────────────────────────────────────────────────
-  /** Place an item into a slot. Source = bank or another slot. */
-  // Compute next state outside the setState updater (React purity) so
-  // emit/onChange isn't invoked twice in StrictMode.
   const placeInSlot = (
     itemIndex: number,
     targetSlot: number,
@@ -460,7 +438,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     setUndo(null);
   };
 
-  // ─── Drag handlers ────────────────────────────────────────────────────────
   const handleDragEnd = (e: DragEndEvent) => {
     if (disabled) return;
     const { active, over } = e;
@@ -472,9 +449,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
       const itemIndex = Number(activeId.slice('bank-'.length));
       if (overId.startsWith('slot-')) {
         const target = Number(overId.slice('slot-'.length));
-        // Only allow drop on an empty target — slots that are full route
-        // through their chip handle and are handled by the slot-drag branch.
-        // If the target is full, swap the items: bank in, displaced to bank.
         placeInSlot(itemIndex, target, 'bank');
       }
     } else if (activeId.startsWith('slot-')) {
@@ -491,7 +465,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     }
   };
 
-  // ─── Tap-to-place handlers ────────────────────────────────────────────────
   const handleBankChipTap = (itemIndex: number) => {
     if (disabled) return;
     if (
@@ -524,7 +497,6 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
       selectedSource?.kind === 'slot' &&
       selectedSource.slotIndex === slotIndex
     ) {
-      // Tap a selected slot chip again → return to bank.
       returnToBank(slotIndex);
       return;
     }
@@ -657,7 +629,7 @@ const BankDropZone: React.FC<{
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter'
-            : 'border-violet-400 bg-violet-500/10'
+            : 'border-brand-blue-lighter bg-brand-blue-light/20'
           : light
             ? 'border-slate-300 bg-slate-50'
             : 'border-slate-700 bg-slate-900/40'

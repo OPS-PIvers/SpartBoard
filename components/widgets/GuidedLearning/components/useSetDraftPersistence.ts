@@ -76,14 +76,12 @@ function questionsEqual(
   return true;
 }
 
-// Studio fields are small nested objects, so a JSON compare is enough.
 function studioFieldsEqual(a: GuidedLearningStep, b: GuidedLearningStep) {
   return STUDIO_STEP_FIELDS.every(
     (key) => JSON.stringify(a[key]) === JSON.stringify(b[key])
   );
 }
 
-// Step fields only the Studio edits; drives dirty checks and the classic editor's notice.
 export const STUDIO_STEP_FIELDS = [
   'region',
   'calloutPin',
@@ -137,7 +135,6 @@ function stepsEqual(a: GuidedLearningStep[], b: GuidedLearningStep[]): boolean {
   return true;
 }
 
-/** Load an image URL's natural dimensions; null on failure or 10s timeout. */
 function loadNaturalImageSize(
   url: string
 ): Promise<{ width: number; height: number } | null> {
@@ -170,12 +167,10 @@ interface UseSetDraftPersistenceArgs {
     guard?: GuidedLearningSaveGuard
   ) => Promise<void>;
   driveFileId?: string;
-  /** Stored revision the editor opened on; personal sets pass the metadata doc's. */
   loadedUpdatedAt?: number;
   onClose: () => void;
 }
 
-/** Thrown by a save of a set a newer client wrote. */
 export class GuidedLearningReadOnlyError extends Error {
   constructor() {
     super('This set was saved by a newer version. Refresh to edit it.');
@@ -183,36 +178,24 @@ export class GuidedLearningReadOnlyError extends Error {
   }
 }
 
-/** True when a newer client wrote the set, so this one must not save it. */
 export const isNewerSchema = (set: GuidedLearningSet | null): boolean =>
   (set?.schemaVersion ?? 1) > GL_SET_SCHEMA_VERSION;
 
 export interface SetDraftPersistence {
   saving: boolean;
   isDirty: boolean;
-  /** New identity on every draft edit; the autosave quiet period restarts on it. */
   draftToken: unknown[];
-  /** A nudge, not a gate: autosave writes regardless. */
   incompleteNotice: string | null;
-  /** Persist only; the shell owns closing. */
   persistDraft: () => Promise<void>;
-  /** The set a save would write right now; null with no set loaded. */
   buildSavedSet: () => GuidedLearningSet | null;
-  /** Close, deleting queued media when the latest draft is saved. */
   closeEditor: () => void;
-  /** Set when a save found someone else's newer save; autosave should pause. */
   conflict: GuidedLearningSaveConflictError | null;
-  /** Makes the next save skip the revision check. */
   armOverwrite: () => void;
-  /** A newer client wrote this set, so every save is refused. */
   readOnly: boolean;
-  /** True for the loaded revision or one this editor wrote. */
   isOwnRevision: (updatedAt: number) => boolean;
-  /** The current draft token, read after an await. */
   readDraftToken: () => unknown[];
 }
 
-/** Dirty tracking, legacy radius conversion, save payload and close flush for a GL editor. */
 export function useSetDraftPersistence({
   isOpen,
   set,
@@ -226,16 +209,13 @@ export function useSetDraftPersistence({
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] =
     useState<GuidedLearningSaveConflictError | null>(null);
-  // Stored revision the next save must find; advances with each save that lands.
   const revisionRef = useRef<number | undefined>(
     loadedUpdatedAt ?? set?.updatedAt
   );
   const overwriteRef = useRef(false);
-  // Every revision this editor started writing, so its own saves never read as someone else's.
   const writtenRef = useRef(new Set<number>());
   const readOnly = isNewerSchema(set);
 
-  // Snapshot originals when `set` identity changes
   const originalTitle = set?.title ?? '';
   const originalDescription = set?.description ?? '';
   const originalMode: GuidedLearningMode = set?.mode ?? 'structured';
@@ -251,21 +231,15 @@ export function useSetDraftPersistence({
     () => (set ? [...set.imageUrls] : []),
     [set]
   );
-  // Normalized per-slide kinds (missing entries = 'image') so dirty
-  // comparison is stable for legacy sets without the field.
   const originalImageKinds = useMemo(
     () =>
       set ? set.imageUrls.map((_, i) => set.imageKinds?.[i] ?? 'image') : [],
     [set]
   );
-  // Normalized per-slide trims (missing entries = null) for stable dirty
-  // comparison on legacy sets without the field.
   const originalVideoTrims = useMemo(
     () => (set ? set.imageUrls.map((_, i) => set.videoTrims?.[i] ?? null) : []),
     [set]
   );
-  // State (not memo): the legacy radius conversion rebases it so an
-  // untouched-but-converted set still reads as clean.
   const [originalSteps, setOriginalSteps] = useState<GuidedLearningStep[]>(
     () => (set ? structuredClone(set.steps) : [])
   );
@@ -290,13 +264,11 @@ export function useSetDraftPersistence({
     overwriteRef.current = false;
   }
 
-  // Mid-drag, dirty tracking and the autosave token hold the pre-gesture draft until endGesture.
   const trackedRef = useRef(editorState);
   // eslint-disable-next-line react-hooks/refs -- mid-gesture snapshot held in a ref until endGesture
   if (!editorState.gestureOpen) trackedRef.current = editorState;
   const tracked = trackedRef.current;
 
-  // Without a slide the editor cannot save at all, so that comes first.
   const incompleteNotice = useMemo(() => {
     if (editorState.imageUrls.length === 0) return 'Add at least one slide';
     if (!editorState.title.trim()) return 'Set title is required';
@@ -377,11 +349,6 @@ export function useSetDraftPersistence({
     originalUseTeacherBoard,
   ]);
 
-  // One-time v1→v2 radius conversion at editor load: convert every spotlight
-  // radius to image-relative as soon as measurements exist (retried on each
-  // canvas measurement), then flip spotlightRadiiV2 so the preview and save
-  // both use v2 semantics. Until then the preview renders legacy semantics,
-  // and an unmeasurable set stays legacy on save.
   const {
     steps: draftSteps,
     imageUrls,
@@ -394,7 +361,6 @@ export function useSetDraftPersistence({
   useEffect(() => {
     if (!isOpen || !set || spotlightRadiiV2) return;
     let cancelled = false;
-    // Per-slide footprints; null when any spotlight step's slide is unmeasured.
     const gather = async (): Promise<Map<number, SlideMeasurement> | null> => {
       const measurements = new Map<number, SlideMeasurement>();
       const needed = new Set(
@@ -465,7 +431,6 @@ export function useSetDraftPersistence({
     markSpotlightRadiiV2,
   ]);
 
-  // New identity on every draft edit — the autosave quiet period restarts on it.
   const draftToken = useMemo(
     () => [
       // eslint-disable-next-line react-hooks/refs -- mid-gesture snapshot held in a ref until endGesture
@@ -527,23 +492,16 @@ export function useSetDraftPersistence({
   const draftTokenRef = useRef(draftToken);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   draftTokenRef.current = draftToken;
-  // Token of the last draft that saved; queued deletions run only if nothing changed since.
   const savedTokenRef = useRef<unknown[] | null>(null);
 
-  // The payload a save writes now; the Studio also hands it to the classic editor.
   const buildSavedSet = (): GuidedLearningSet | null => {
     if (!set) return null;
-    // Radii were already converted (if possible) at editor load, so saving
-    // only stamps v2 when in-editor semantics are v2 (or no step reads a
-    // radius); otherwise the set stays legacy — matching the preview.
     const steps = editorState.steps;
     const required = requiredSchemaVersion({ steps });
-    // Unconverted legacy radii keep the legacy stamp even with callout styling, or spotlights resize.
     const schemaVersion =
       editorState.spotlightRadiiV2 || !steps.some(stepUsesSpotlight)
         ? required
         : set.schemaVersion;
-    // Editor-owned optional fields are dropped here and re-added below only when set.
     const {
       schemaVersion: _schemaVersion,
       description: _description,
@@ -573,7 +531,6 @@ export function useSetDraftPersistence({
       )
     );
     return {
-      // Carries imagePaths, helpCenter and fields a newer client added.
       ...carried,
       id: set.id,
       ...(schemaVersion !== undefined ? { schemaVersion } : {}),
@@ -581,37 +538,25 @@ export function useSetDraftPersistence({
       description: editorState.description.trim() || undefined,
       imageUrls: editorState.imageUrls,
       ...(Object.keys(slideThumbnails).length > 0 ? { slideThumbnails } : {}),
-      // Only persist kinds when at least one slide is a video — keeps
-      // image-only (and legacy) sets free of the new field.
       ...(editorState.imageKinds.some((k) => k === 'video')
         ? { imageKinds: editorState.imageKinds }
         : {}),
-      // Only persist trims when at least one slide actually has one —
-      // keeps untrimmed (and legacy) sets free of the new field.
       ...(editorState.videoTrims.some(Boolean)
         ? { videoTrims: editorState.videoTrims }
         : {}),
       steps,
       mode: editorState.mode,
-      // The loaded revision; persistDraft stamps the next one.
       updatedAt: revisionRef.current ?? set.updatedAt,
-      // Only persist a hotspotPulse value when it differs from the default
-      // ('consistent') — keeps untouched legacy sets clean of new fields.
       ...(editorState.hotspotPulse !== 'consistent'
         ? { hotspotPulse: editorState.hotspotPulse }
         : {}),
       ...(editorState.imageTransition !== 'none'
         ? { imageTransition: editorState.imageTransition }
         : {}),
-      // Welcome screen — only persist when actually enabled WITH content.
-      // Toggle-on-but-empty falls back to default behavior at render time
-      // anyway, so don't write the field; this also avoids cluttering
-      // legacy sets that have never touched welcome settings.
       ...(editorState.welcomeEnabled &&
       (editorState.welcomeMessage.trim() || editorState.welcomeImageUrl)
         ? { welcomeEnabled: true }
         : {}),
-      // Message and image are kept while the welcome is off, so switching it back on restores them.
       ...(editorState.welcomeMessage.trim()
         ? { welcomeMessage: editorState.welcomeMessage }
         : {}),
@@ -641,7 +586,6 @@ export function useSetDraftPersistence({
             },
           }
         : {}),
-      // Launch points read this instead of loading every step.
       ...(set.isBuilding
         ? { hasLiveTour: isLiveTourSet({ mode: editorState.mode }) }
         : {}),
@@ -654,7 +598,6 @@ export function useSetDraftPersistence({
     if (!builtSet) return;
     const token = draftTokenRef.current;
     const base = revisionRef.current;
-    // Strictly newer than the base, so a same-millisecond save still moves the revision.
     const updatedAt = Math.max(Date.now(), (base ?? 0) + 1);
     const guard: GuidedLearningSaveGuard = {
       expectedUpdatedAt: overwriteRef.current ? undefined : base,

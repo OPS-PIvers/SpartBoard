@@ -1,12 +1,3 @@
-/**
- * The Format row (Typed/Spoken) inside the real editor: the fail-closed
- * gate, the advisory banner's separation from the save-error path, the
- * disabled `timeLimit`, dirty tracking for the new block, and the
- * Placeholder/Word limit fields hiding (not clearing) under Spoken.
- *
- * Mocking strategy mirrors QuizEditorModal.isDirty.test.tsx.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -167,7 +158,6 @@ describe('QuizEditorModal Format row', () => {
       name: 'Time Limit',
     });
     expect(timeLimit.disabled).toBe(false);
-    // The teacher's clock comes back, so nothing is left to save.
     expect(timeLimit.value).toBe('30');
     expect(dirtyAttr()).toBe('false');
   });

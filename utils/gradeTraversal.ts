@@ -8,7 +8,6 @@ export interface TraversalSlot {
 }
 
 export interface TraversalRow {
-  /** Stable identity for the student across questions (response key). */
   studentKey: string;
   slots: TraversalSlot[];
 }
@@ -26,7 +25,6 @@ export interface TraversalTarget {
   isGraded: boolean;
 }
 
-/** Students in first-seen order across every question. */
 export function collectStudents(questions: TraversalQuestion[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -40,7 +38,6 @@ export function collectStudents(questions: TraversalQuestion[]): string[] {
   return out;
 }
 
-/** Flat grading order: question-major or student-major. */
 export function buildTraversal(
   mode: GraderMode,
   questions: TraversalQuestion[]
@@ -92,7 +89,6 @@ export function findPosition(
   );
 }
 
-/** Next ungraded target after `from` in `dir`, wrapping; null when none remain. */
 export function nextUngraded(
   list: TraversalTarget[],
   from: number,

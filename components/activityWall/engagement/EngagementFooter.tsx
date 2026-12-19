@@ -18,12 +18,10 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 export interface EngagementFooterProps {
   submission: ActivityWallSubmission;
   viewerUid: string | null;
-  /** Anonymous viewers see counts and threads but get no like button or composer. */
   canWrite: boolean;
   flags: EngagementFlags;
   identificationMode: ActivityWallIdentificationMode;
   participantLabel?: string;
-  /** When false the wall hides names, so commenter labels are masked too. */
   showNames: boolean;
   likeInfo: LikeInfo;
   comments: ActivityWallComment[];
@@ -58,7 +56,6 @@ export const EngagementFooter: React.FC<EngagementFooterProps> = ({
   }, [comments]);
 
   const [likeBusy, setLikeBusy] = useState(false);
-  // A pending post's engagement writes are rejected server-side (firestore.rules' awEngagementSubmissionOk) — disable rather than show a dead control.
   const writable =
     canWrite &&
     viewerUid !== null &&

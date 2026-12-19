@@ -18,13 +18,11 @@ export interface TimedNotesListProps {
   onChange: (next: WrittenAnswerAnnotation[]) => void;
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
-  /** Moves the player to a note's moment, in ms. */
   onSeek: (ms: number) => void;
   disabled?: boolean;
   rubric?: Rubric;
 }
 
-/** Time-stamped grading notes under a take player, shared by audio and whiteboard. */
 export const TimedNotesList: React.FC<TimedNotesListProps> = ({
   annotations,
   onChange,
@@ -54,7 +52,7 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
           key={a.id}
           className={`rounded-lg border p-2 transition-colors ${
             a.id === activeId
-              ? 'border-violet-400 bg-violet-50'
+              ? 'border-brand-blue-primary bg-brand-blue-lighter'
               : 'border-slate-200 bg-slate-50'
           }`}
         >

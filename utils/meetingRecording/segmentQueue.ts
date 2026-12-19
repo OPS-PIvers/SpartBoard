@@ -1,10 +1,7 @@
-// Meeting audio segments that failed to upload, kept in IndexedDB so a reload can still send them (MR-D7).
-
 const DB_NAME = 'spartboard-meeting-audio';
 const STORE = 'segments';
 
 export interface QueuedSegment {
-  /** The Storage path, which is also the queue key. */
   path: string;
   blob: Blob;
   queuedAt: number;
@@ -41,7 +38,6 @@ function run<T>(
   );
 }
 
-/** Drops anything malformed so a foreign or old record never reaches an upload. */
 export function parseQueuedSegment(raw: unknown): QueuedSegment | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -68,7 +64,6 @@ export const indexedDbSegmentQueue: SegmentQueue = {
     run('readwrite', (s) => s.delete(path)).then(() => undefined),
 };
 
-/** For tests and browsers without IndexedDB; lost on reload. */
 export const memorySegmentQueue = (): SegmentQueue => {
   const byPath = new Map<string, QueuedSegment>();
   return {

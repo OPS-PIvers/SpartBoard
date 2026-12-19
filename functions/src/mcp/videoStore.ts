@@ -1,4 +1,3 @@
-// Server mirror of the video activity save path (hooks/useVideoActivity.ts saveActivity).
 import { ToolError } from './activity';
 import {
   toFriendlyQuestion,
@@ -10,7 +9,6 @@ import {
 } from './quizStore';
 
 export const MAX_VIDEO_QUESTIONS = 100;
-/** Editor default for a new question (useVideoActivityEditorState.ts). */
 const DEFAULT_TIME_LIMIT = 30;
 
 export type VideoFriendlyType =
@@ -32,14 +30,12 @@ export interface VideoFriendlyQuestion {
   learning_targets?: string[];
 }
 
-/** 'SA' is the video short answer: no key, marked by the teacher. */
 export interface VideoQuestion extends StoredQuestionFields {
   type: StoredQuestionType | 'SA';
   timestamp: number;
   acceptableVariants?: string[];
 }
 
-/** VideoActivityData in types.ts, as stored on Drive. */
 export interface VideoContent {
   id: string;
   title: string;
@@ -50,7 +46,6 @@ export interface VideoContent {
   [extra: string]: unknown;
 }
 
-/** Mirrors extractYouTubeId in utils/youtube.ts. */
 export const extractYouTubeId = (url: string): string | null => {
   const m = url.match(
     /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([A-Za-z0-9_-]{11})/
@@ -71,7 +66,6 @@ export function assertYouTubeUrl(url: string): string {
 const asQuizType = (t: VideoQuestion['type']): StoredQuestionType =>
   t === 'SA' ? 'free-response' : t;
 
-/** Tool input → stored video question; FIB alternates live in acceptableVariants here, not alternateAnswers. */
 export function toStoredVideoQuestion(
   input: VideoFriendlyQuestion,
   n: number,
@@ -113,7 +107,6 @@ export function toStoredVideoQuestion(
   return out;
 }
 
-/** Sorted by timestamp with duplicates nudged +1s, as VideoActivityEditorModal does on save. */
 export function orderByTimestamp(questions: VideoQuestion[]): VideoQuestion[] {
   const sorted = [...questions].sort((a, b) => a.timestamp - b.timestamp);
   let last = -1;
@@ -137,7 +130,6 @@ export function toFriendlyVideoQuestion(q: VideoQuestion) {
     : { ...base, timestamp_seconds: q.timestamp };
 }
 
-/** Mirrors normalizeVideoActivity in utils/videoActivityNormalize.ts. */
 export function normalizeVideoContent(raw: unknown, id: string): VideoContent {
   const data = (raw && typeof raw === 'object' ? raw : {}) as Record<
     string,
@@ -167,7 +159,6 @@ export function normalizeVideoContent(raw: unknown, id: string): VideoContent {
   };
 }
 
-/** Mirrors the metadata object saveActivity writes, keeping folder, sync, behavior and order. */
 export function buildVideoMetadata(
   content: VideoContent,
   driveFileId: string,
@@ -201,6 +192,5 @@ export function buildVideoMetadata(
   };
 }
 
-/** Mirrors isVideoActivityComplete in utils/activityCompleteness.ts. */
 export const videoQuestionNeedsKey = (q: VideoQuestion): boolean =>
   q.type !== 'SA' && !q.correctAnswer?.trim();

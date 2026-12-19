@@ -5,7 +5,6 @@ import type {
   WidgetData,
 } from '@/types';
 
-/** A copy gets its own Next Up queue, never the original's Drive file. */
 export function duplicatedWidgetConfig(
   target: WidgetData
 ): WidgetData['config'] {
@@ -22,7 +21,6 @@ export function duplicatedWidgetConfig(
   };
 }
 
-/** A copied board's Next Up widgets get new ids (so their own session) and a fresh queue; Connections follow the new ids. */
 export function withOwnNextUpSessions<
   T extends Pick<Dashboard, 'widgets' | 'connections' | 'settings'>,
 >(board: T): T {

@@ -4,14 +4,8 @@ import { APP_NAME } from '@/config/constants';
 import { StudentBrandBackdrop } from './StudentBrandBackdrop';
 import { tourAttr } from '@/config/tourAnchors';
 
-/**
- * The chrome every GIS-authenticated student page wears: brand header, page
- * background, centred column, footer. Shared so `/my-assignments` and the
- * project page cannot drift into two different-looking student surfaces.
- */
 interface PageShellProps {
   onDone: () => void;
-  /** `signOut` on `/my-assignments`; `back` on pages opened from it, so Done keeps the student signed in. */
   doneAction?: 'signOut' | 'back';
   children: React.ReactNode;
 }

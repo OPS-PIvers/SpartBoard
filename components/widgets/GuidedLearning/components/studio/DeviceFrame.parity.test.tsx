@@ -47,7 +47,6 @@ const makeSet = (mode: GuidedLearningMode): GuidedLearningSet => ({
   updatedAt: 1,
 });
 
-/** Everything that sizes the stage: each box from the stage up to the frame. */
 function stageChain(root: HTMLElement) {
   const stage = root.querySelector('[data-gl-stage]');
   if (!stage) throw new Error('no stage');
@@ -122,7 +121,6 @@ describe('Studio frame matches the student player', () => {
     expect(Boolean(studio.querySelector('[data-gl-footer]'))).toBe(
       mode !== 'explore'
     );
-    // The chrome's text sizes resolve against the same container box.
     expect(
       studio.querySelector('[data-testid="gl-mode-chip"]')?.outerHTML
     ).toEqual(player.querySelector('[data-testid="gl-mode-chip"]')?.outerHTML);

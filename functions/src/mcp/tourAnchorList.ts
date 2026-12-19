@@ -4481,6 +4481,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.assignments.see-all-results",
+    "label": "See all results link on the Overview",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-assignments.page",
+        "kind": "page",
+        "url": "/my-assignments",
+        "path": [],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "student.assignments.live-join",
     "label": "Join button on a live assignment banner",
     "scope": "field",
@@ -4521,6 +4537,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "row_wildcard": true,
     "row_list": "student-resources",
+    "routes": [
+      {
+        "surface": "student-assignments.page",
+        "kind": "page",
+        "url": "/my-assignments",
+        "path": [],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student.assignments.view-results",
+    "label": "View results button on a row with attempts left",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "student-work",
+    "routes": [
+      {
+        "surface": "student-assignments.page",
+        "kind": "page",
+        "url": "/my-assignments",
+        "path": [],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student.assignments.new-attempt",
+    "label": "New attempt button on a row that also shows View results",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "student-work",
     "routes": [
       {
         "surface": "student-assignments.page",
@@ -9821,6 +9873,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "assign-results-protection.threshold",
     "label": "Warnings before lockout box in the Publish scores window",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.publish-scores",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-results-protection.fullscreen",
+    "label": "Require fullscreen checkbox in the Publish scores window",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -26331,6 +26396,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "scoreboard.remove-point",
     "label": "Remove a point for a team in Scoreboard",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.face",
+        "kind": "widget",
+        "widget_type": "scoreboard",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scoreboard.team-name",
+    "label": "Team name in Scoreboard, renames the team",
     "scope": "field",
     "routes": [
       {
@@ -51548,20 +51629,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.module-back",
-    "label": "Modules button that leaves the module editor on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.module-save",
     "label": "Save button in the module editor on Professional Learning",
     "scope": "board",
@@ -52156,20 +52223,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.event-codes-back",
-    "label": "Back button on the Event codes screen on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.event-codes-part",
     "label": "Event select on the Event codes screen, for a module with more than one Event Part",
     "scope": "board",
@@ -52227,20 +52280,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.report-back",
-    "label": "Back button (Modules or Paths) that leaves a module or path report on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.report-export",
     "label": "Export to Sheets button on a module or path report on Professional Learning",
     "scope": "board",
@@ -52285,20 +52324,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "learning.report-open",
     "label": "Open sheet link on a module or path report on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.assign-back",
-    "label": "Modules button that leaves the Assign view on Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -52474,20 +52499,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "destructive": true,
     "persists": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.path-back",
-    "label": "Paths button that leaves the path editor on Professional Learning",
-    "scope": "board",
-    "panel": true,
     "routes": [
       {
         "surface": "board.professional-learning",
@@ -53314,37 +53325,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.module-close",
-    "label": "Back button that leaves an open module on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.path-open",
     "label": "A path in a Required, Catalog or Completed list on Professional Learning",
     "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.path-close",
-    "label": "Back button that leaves an open path on Professional Learning",
-    "scope": "board",
     "panel": true,
     "routes": [
       {
@@ -53472,11 +53455,98 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.part-open-activity",
-    "label": "An activity Part's Open activity button in an open module on Professional Learning",
+    "id": "learning.part-activity",
+    "label": "An activity Part playing inside the module page on Professional Learning",
     "scope": "field",
     "panel": true,
     "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-requirement-line",
+    "label": "The line under a Part's title saying what finishes it, in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-select",
+    "label": "A Part in the list beside an open module on Professional Learning (0 is the Overview)",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-next",
+    "label": "Next part button on a finished Part in an open module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-start",
+    "label": "Start or Continue button on an open module's Overview on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-finish-select",
+    "label": "Finish item at the end of the Parts list in an open module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-finish-continue",
+    "label": "Continue button on the finish screen of a completed module on Professional Learning",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "board.professional-learning",

@@ -11,7 +11,6 @@ export default defineSettings<ConceptWebConfig>({
   groups: [
     {
       id: 'content',
-      // The size sliders stay beside the live preview that shows what they do.
       fields: [
         {
           key: 'defaultNodeWidth',
@@ -31,7 +30,6 @@ export default defineSettings<ConceptWebConfig>({
           step: 1,
           readValue: (ctx) => ctx.config.defaultNodeHeight ?? 15,
         },
-        // schema-gap: board-face-node-editor
         {
           key: 'nodes',
           type: 'custom',

@@ -1,4 +1,3 @@
-// The monitor header shared by every assignment widget: Back, title and the Live, Paused or Ended pill.
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -8,7 +7,6 @@ export type MonitorHeaderStatus = 'live' | 'paused' | 'ended';
 
 const PILL: Record<MonitorHeaderStatus, { label: string; cls: string }> = {
   live: { label: 'Live', cls: 'bg-white text-brand-blue-primary' },
-  // Black wash keeps white text above 4.5:1 on every widget color; a white wash dropped to 3.5:1.
   paused: { label: 'Paused', cls: 'bg-black/20 text-white' },
   ended: { label: 'Ended', cls: 'bg-black/20 text-white' },
 };
@@ -16,20 +14,13 @@ const PILL: Record<MonitorHeaderStatus, { label: string; cls: string }> = {
 export const MonitorHeader: React.FC<{
   title: string;
   status: MonitorHeaderStatus;
-  /** The picked class's status; replaces `status` in the pill when given. */
   classStatus?: MonitorClassStatus;
-  /** Replaces the pill's word, e.g. "Not started"; `status` still sets its color. */
   label?: string;
-  /** Omitted hides Back. */
   onBack?: () => void;
   backAnchor: TourAnchorAttrs;
-  /** The widget's header color from LIBRARY_HEADER_ACCENTS; omitted falls back to brand blue. */
   accent?: string;
-  /** Room on the right, e.g. for a connected Review's corner tab. */
   paddingRight?: number | string;
-  /** The assignment page shows no word for a class not opened yet (ASSIGNED_LIST_AND_PAGE V2). */
   hidePill?: boolean;
-  /** Controls before the pill, e.g. a live session's End. */
   actions?: React.ReactNode;
 }> = ({
   title,

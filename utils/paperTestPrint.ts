@@ -1,10 +1,4 @@
 import { plainMathText, promptPrintHtml } from './promptMath';
-/**
- * Prints the test paper that goes with a batch of answer sheets: every
- * bubbled question, numbered to match the sheet, with its choices lettered in
- * the order the batch recorded. That recorded order is what lets the import
- * turn a bubbled letter back into the option a student chose.
- */
 
 import {
   escapeHtml,
@@ -29,49 +23,33 @@ import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
 import type { PaperRowGroup } from '@/types';
 
 export interface PaperTestQuestion {
-  /** Number printed on the answer sheet: the row, or the quiz position on a sheet with written boxes (D11). */
   row: number | string;
   text: string;
-  /** Option text in printed letter order. */
   choices: readonly string[];
-  /** A picture per choice, null where none; a picture-only choice prints without its label. */
   choicePictures?: readonly (ChoicePicture | null)[];
-  /** Answered in a written box on the answer sheet, not bubbled (D18). */
   written?: boolean;
-  /** Matching, ordering or choose all: `choices` are its lettered options or items. */
   group?: PaperRowGroup;
-  /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows; a fill in the blank's blanks. */
   terms?: readonly string[];
-  /** Matching: a picture per term, null where none. */
   termPictures?: readonly (ChoicePicture | null)[];
-  /** Drop-down blanks: each blank's choice count, its choices in `choices` one blank after another. */
   partChoices?: readonly number[];
-  /** A section heading printed above this question, the first of its section (E15). */
   section?: { title: string; directions?: string; chooseLine?: string };
-  /** Stimuli printed in the question, between its text and its choices. */
   stimuli?: readonly PaperTestStimulus[];
-  /** Letters of the resource pages this question uses. */
   resources?: readonly string[];
 }
 
 export interface PaperTestJob {
   quizTitle: string;
   questions: readonly PaperTestQuestion[];
-  /** One copy per version, each on fresh pages under its label; replaces `questions` (QUIZ_IMPORT_VERSIONS.md V24). */
   versions?: readonly {
     label: string;
     questions: readonly PaperTestQuestion[];
     resources?: readonly PaperTestResource[];
   }[];
-  /** Stimuli shared by several questions, printed after the questions. */
   resources?: readonly PaperTestResource[];
-  /** A printed group's supports, on a page after the questions (after each version's copy). */
   supports?: readonly { title: string; body: string }[];
-  /** The copy's language, for the words printed around stimuli; absent = English. */
   language?: string;
 }
 
-/** The test paper's print styles; a quiz export prints with the same look. */
 export const PAPER_TEST_STYLES = `
   @page { size: 215.9mm 279.4mm; }
   * { box-sizing: border-box; }
@@ -133,10 +111,8 @@ export function choiceHtml(
   return picture.only ? img : `${img}${escapeHtml(plainMathText(text))}`;
 }
 
-/** Tallest a file page prints, so it fits one sheet under its heading. */
 const PAGE_MAX_H_MM = 215;
 
-/** A file page prints at its original size, narrowed only to fit the sheet's height; CSS caps it at the column width. */
 function pageWidthMm(pg: PaperTestPage): number {
   if (pg.heightMm <= PAGE_MAX_H_MM) return pg.widthMm;
   return (pg.widthMm * PAGE_MAX_H_MM) / pg.heightMm;
@@ -186,7 +162,6 @@ export function resourcesHtml(
     .join('')}</div>`;
 }
 
-/** A question whose stimuli could fill most of a page may split, so it doesn't leave a blank page behind. */
 function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
   if (!stimuli?.length) return false;
   const images = stimuli.filter((x) => x.kind === 'image').length;
@@ -212,7 +187,6 @@ const letteredHtml = (
     )
     .join('')}</ol>`;
 
-/** Instruction and lettered lists for matching, ordering, choose all and choice blanks. */
 function groupHtml(
   q: PaperTestQuestion,
   group: PaperRowGroup,
@@ -230,7 +204,6 @@ function groupHtml(
   )}</p>`;
   if (group !== 'match' && group !== 'blank')
     return `${inst}${letteredHtml(q.choices, q.choicePictures)}`;
-  // Drop-down blanks: each blank with its own lettered choices.
   if (group === 'blank' && q.partChoices) {
     const partChoices = q.partChoices;
     return `${inst}${terms
@@ -250,7 +223,6 @@ function groupHtml(
 }
 
 function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {
-  // A stub's options are just the bubble letters, which say nothing to a student.
   const choices = q.group
     ? groupHtml(q, q.group, words)
     : q.written
@@ -301,7 +273,6 @@ function supportsHtml(supports: PaperTestJob['supports']): string {
     .join('')}</div>`;
 }
 
-/** The document `printPaperTest` would write. Exported for tests. */
 export function buildPaperTestHtml(job: PaperTestJob): string {
   const words = paperPrintWords(job.language);
   if (job.versions?.length) {
@@ -319,7 +290,6 @@ export function buildPaperTestHtml(job: PaperTestJob): string {
   );
 }
 
-/** Test paper styles scoped under `.tp`, so a copy can sit beside the response sheets in one document. */
 function scopedStyles(css: string): string {
   return css
     .split('\n')
@@ -343,7 +313,6 @@ export const TEST_MARGINS = { vertical: 18, horizontal: 20 };
 const testFooter = (): string =>
   `<div class="brand">${spartronLogoSvg(4.2)}<span class="brand-tag">${escapeHtml(SPARTRON_TAGLINE)}</span></div>`;
 
-/** Styles for test paper copies printed inside the response sheet document. */
 export const PAPER_TEST_PACKET_STYLES = `${scopedStyles(PAPER_TEST_STYLES)}${scopedStyles(
   marginStyles(TEST_MARGINS)
 )}
@@ -351,7 +320,6 @@ export const PAPER_TEST_PACKET_STYLES = `${scopedStyles(PAPER_TEST_STYLES)}${sco
   .tp .num { position: static; font-size: inherit; text-align: left; line-height: inherit; }
 `;
 
-/** One test paper copy per version (or one for the whole quiz), to print at the front of each student's packet. */
 export function paperTestPacketCopies(job: PaperTestJob): string[] {
   const words = paperPrintWords(job.language);
   const copy = (body: string): string =>
@@ -382,10 +350,8 @@ export function printPaperTest(
       title: `${job.quizTitle} — test`,
       styles: PAPER_TEST_STYLES,
       body,
-      // Stimulus pictures and pages are large; an undecoded one prints as a blank box.
       awaitImages: body.includes('<img'),
       marginMm: TEST_MARGINS,
-      // Same mark, size and place as the bubble sheet's footer.
       footer: testFooter(),
     },
     openWindow

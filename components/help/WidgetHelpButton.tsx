@@ -17,7 +17,6 @@ interface WidgetHelpButtonProps {
   className?: string;
 }
 
-/** The settings header's `?`: opens guides, or offers a live tour first when the widget has one. */
 export const WidgetHelpButton: React.FC<WidgetHelpButtonProps> = ({
   widget,
   helpItems,

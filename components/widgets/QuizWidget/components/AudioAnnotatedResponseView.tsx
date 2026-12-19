@@ -1,13 +1,3 @@
-/**
- * AudioAnnotatedResponseView — the audio counterpart to
- * `AnnotatedResponseView`. Same annotation type, different anchor: `from`/`to`
- * are milliseconds into the graded take rather than plaintext offsets, so the
- * timeline (not a text run) carries the markers.
- *
- * Playback chrome mirrors the student recorder's `TakeReviewPlayer` — a hidden
- * `<audio>` element driving styled controls, never the browser's own.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,11 +24,9 @@ import { TimedNotesList } from './TimedNotesList';
 const SKIP_LEAD_MS = 150;
 
 export interface AudioAnnotatedResponseViewProps {
-  /** Object URL for the take; null while resolving or when unplayable. */
   src: string | null;
   durationMs: number;
   loading: boolean;
-  /** Load failure message, or a lifecycle reason the take cannot play. */
   error: string | null;
   unplayableReason: TakeUnplayableReason | null;
   onRetryLoad?: () => void;
@@ -48,14 +36,8 @@ export interface AudioAnnotatedResponseViewProps {
   activeId: string | null;
   onActiveIdChange: (id: string | null) => void;
   disabled?: boolean;
-  /**
-   * Effective rubric for this response; the strand chip row on each note is
-   * hidden without one.
-   */
   rubric?: Rubric;
-  /** Target of a parent-requested seek, in ms into the take. */
   seekToMs?: number;
-  /** Bumped by the parent to (re-)request the seek above. */
   seekNonce?: number;
 }
 
@@ -106,20 +88,13 @@ export const AudioAnnotatedResponseView: React.FC<
     if (el) el.currentTime = ms / 1000;
   };
 
-  // Only a fresh nonce is a seek request; the ref makes `seekToMs` an honest
-  // dependency without re-seeking when the parent merely re-renders.
   const handledSeekNonceRef = useRef(0);
 
-  // The media element is external; the rubric panel's jump must reach it.
-  // `src` is a dependency because a jump requested while the take is still
-  // resolving has no element yet, and must land once one exists — so the
-  // nonce is marked handled only after the seek actually happens.
   useEffect(() => {
     if (!seekNonce || handledSeekNonceRef.current === seekNonce) return;
     const el = audioRef.current;
     if (!el) return;
     handledSeekNonceRef.current = seekNonce;
-    // `onTimeUpdate` carries the new position back into state.
     el.currentTime = Math.max(0, seekToMs) / 1000;
   }, [seekNonce, seekToMs, src]);
 
@@ -296,7 +271,9 @@ export const AudioAnnotatedResponseView: React.FC<
                   <span
                     key={a.id}
                     className={`absolute top-0 h-2 w-1 rounded-full ${
-                      a.id === activeId ? 'bg-violet-600' : 'bg-amber-500'
+                      a.id === activeId
+                        ? 'bg-brand-blue-primary'
+                        : 'bg-amber-500'
                     }`}
                     style={{
                       left: `${Math.min(100, (a.from / totalMs) * 100)}%`,

@@ -1,5 +1,3 @@
-// shared_quizzes / shared_rubrics: originalAuthor (the import dialog's trust signal) is immutable.
-// Requires the Firestore emulator: pnpm run test:rules
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

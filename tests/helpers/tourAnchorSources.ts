@@ -10,7 +10,6 @@ const SCAN_ROOTS = ['components', 'context', 'App.tsx'];
 const SOURCE_EXT = /\.(ts|tsx)$/;
 const TEST_FILE = /\.test\.(ts|tsx)$/;
 
-// Every anchor use in source: tourAttr('id'…, tourTypeAttr('id'…, tourFieldAttr('id'…, or a data-tour="id" literal.
 export const ANCHOR_USE =
   /(?:\btourAttr\(\s*|\btourTypeAttr\(\s*|\btourFieldAttr\(\s*|\bdata-tour=\{?\s*|\b\w*[tT]ourId\s*=\s*\{?\s*)(['"`])([^'"`]+)\1/g;
 
@@ -29,7 +28,6 @@ const eachSource = (visit: (path: string, text: string) => void) => {
   for (const root of SCAN_ROOTS) walk(join(repoRoot, root));
 };
 
-/** Anchor id to the repo-relative files (forward slashes) that render it. */
 export function anchorRenderFiles(): Map<string, string[]> {
   const used = new Map<string, Set<string>>();
   eachSource((path, text) => {
@@ -42,7 +40,6 @@ export function anchorRenderFiles(): Map<string, string[]> {
   return new Map([...used].map(([id, files]) => [id, [...files].sort()]));
 }
 
-/** The call's remaining arguments after the anchor id, split at top-level commas. */
 const restArgs = (text: string, from: number): string[] => {
   const args: string[] = [];
   let depth = 0;
@@ -60,7 +57,6 @@ const restArgs = (text: string, from: number): string[] => {
     } else current += ch;
   }
   args.push(current);
-  // The text before the first comma is the rest of the id argument.
   return args
     .slice(1)
     .map((a) => a.trim())
@@ -72,7 +68,6 @@ const literal = (arg: string | undefined): string | null => {
   return m ? m[2] : null;
 };
 
-/** Anchor id to the `type` or `type#field` keys and the types its tags use; `complete` is false when any tag computes one. */
 export function anchorKeys(): Map<
   string,
   { keys: string[]; complete: boolean; types: string[]; typesComplete: boolean }

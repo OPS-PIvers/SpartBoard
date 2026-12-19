@@ -1,7 +1,3 @@
-// Rules for Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L7, L17, L18): roles, positions and modules.
-//
-// Requires the Firestore emulator. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -85,7 +81,6 @@ beforeEach(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { addedAt: 1 });
-    // A synced building admin is an admin but not a site admin.
     await setDoc(doc(db, `admins/${BUILDING_ADMIN_EMAIL}`), {
       source: 'organizationMembersSync',
       orgId: 'orono',

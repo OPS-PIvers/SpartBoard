@@ -1,5 +1,3 @@
-// The one way to show or export a student's rich-text answer as plain text; string-only, no DOM.
-
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',
@@ -63,11 +61,9 @@ const NAMED_ENTITIES: Record<string, string> = {
   ocirc: 'ô',
 };
 
-// Characters that read as a plain space in a cell, and ones that print nothing.
 const SPACE_LIKE = /[\u00a0\u2002\u2003\u2009\u202f]/g;
 const INVISIBLE = /[\u200b\u00ad\ufeff]/g;
 
-/** Decodes HTML entities in one pass, so `&amp;lt;` becomes `&lt;`, never `<`. */
 export function decodeHtmlEntities(value: string): string {
   return value.replace(
     /&(?:([a-z][a-z0-9]*)|#x([0-9a-f]+)|#(\d+));/gi,
@@ -90,7 +86,6 @@ export function decodeHtmlEntities(value: string): string {
   );
 }
 
-// Only real HTML element names count as tags, so a typed "x <y and z> w" stays as written.
 const KNOWN_TAGS = new Set([
   'a',
   'abbr',
@@ -190,20 +185,17 @@ const BLOCK_TAGS = new Set([
   'tr',
 ]);
 
-// Content inside these never reads as answer text.
 const DROP_CONTENT_TAGS = new Set(['head', 'script', 'style', 'title']);
 
 const TAG_RE =
   /<(\/?)([a-z][a-z0-9]*(?::[a-z]+)?)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^<>"'])*>/iy;
 
-/** True when the text holds a tag or an entity that `richTextToPlainText` would change. */
 export function looksLikeRichText(text: string): boolean {
   return /<\/?[a-z][a-z0-9]*[\s/>]|&(?:[a-z][a-z0-9]*|#x?[0-9a-f]+);/i.test(
     text
   );
 }
 
-/** Rich text as plain text: tags out, entities decoded, blocks and `<br>` as line breaks, list items as "• " or "1. ". */
 export function richTextToPlainText(html: string): string {
   if (!html) return '';
   let out = '';

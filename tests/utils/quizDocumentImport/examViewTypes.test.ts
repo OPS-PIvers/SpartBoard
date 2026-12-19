@@ -1,9 +1,3 @@
-/**
- * Every ExamView question type, keys, points and metadata
- * (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E5–E10, E17). The fixture copies
- * ExamView's RTF layout: answer blanks and option letters in their own
- * table cells, and the Answer Section at the back.
- */
 import { describe, it, expect } from 'vitest';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import { mergeAnswerKey } from '@/utils/quizDocumentImport/mergeKey';
@@ -307,7 +301,6 @@ describe('key forms', () => {
       ),
       'file'
     );
-    // Items after a split or a combined set keep their printed numbers.
     expect(keyed.questions.map((q) => q.sourceLabel ?? q.ref?.item)).toEqual([
       1,
       2,

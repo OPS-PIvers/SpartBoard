@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-// Only the routing is under test here, so every screen is a marker.
 vi.mock('./SubsAuthGate', () => ({
   SubsAuthGate: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -79,8 +78,6 @@ describe('SubsApp routing', () => {
     expect(screen.getByText('share-link:share-7:board-3')).toBeInTheDocument();
   });
 
-  // The teacher sent this sub somewhere specific; wherever they were last is
-  // not where they should land.
   it('lets a link win over the remembered building', () => {
     window.localStorage.setItem(
       KEY,

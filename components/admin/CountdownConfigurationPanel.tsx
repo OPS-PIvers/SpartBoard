@@ -23,9 +23,6 @@ export const CountdownConfigurationPanel: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `orono-high-school`) when an org's building doc predates the short-id
-  // migration, so buildingDefaults reads/writes must key off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -71,7 +68,6 @@ export const CountdownConfigurationPanel: React.FC<
     return date;
   };
 
-  // Convert stored date values to YYYY-MM-DD for date inputs using local time
   const formatDateForInput = (storedValue?: string) => {
     if (!storedValue) return '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(storedValue)) return storedValue;

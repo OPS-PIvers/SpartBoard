@@ -20,16 +20,12 @@ import {
 import type { IntakeStatus } from './intake';
 import type { Rect, Size } from './geometry';
 
-/** The side panel's port to the worker; recording stops when it closes. */
 export const PANEL_PORT = 'recorder-panel';
 
-/** A click as the worker hands it to the side panel: full screenshot plus where to crop. */
 export interface RawCapture {
   id: string;
   at: number;
-  /** Null when the tab wasn't showing, so its screen couldn't be captured. */
   screenshot: string | null;
-  /** Target in top-viewport CSS px, or null when a frame couldn't be placed. */
   target: Rect | null;
   viewport: Size;
   urlPattern: string;
@@ -42,23 +38,16 @@ export interface RecorderTour {
   title: string;
 }
 
-/** What the Page bar says while a step is fixed on the site; set on the frame before its recorder script. */
 export interface FixBarConfig {
-  /** The step's number in its tour. */
   n: number;
   title: string;
   retake: boolean;
-  /** Pick the control was pressed, so the next click on the page is the pick. */
   armed: boolean;
-  /** Recording new steps after step `n` (0 for the start) instead of fixing one; every click is a step until Done. */
   record?: boolean;
-  /** Steps this recording has added so far. */
   count?: number;
-  /** The tour was played up to here, so the bar offers Start over for a site that isn't where it should be. */
   restart?: true;
 }
 
-/** A step SpartBoard asked to fix: the next click replaces its target and picture. */
 export interface RecorderPick {
   setId: string;
   stepId: string;
@@ -69,14 +58,11 @@ export interface RecorderStatus {
   recordingTabId: number | null;
   tours: RecorderTour[];
   pick: (RecorderPick & { title: string }) | null;
-  /** Steps sent to a tour that hasn't saved them yet. */
   unsaved: number;
   intake: IntakeStatus;
-  /** Click to blur is on: clicks on the page pick elements to blur instead of making steps. */
   blurPicking: boolean;
 }
 
-/** A child frame of the top frame, as the top frame can find its element. */
 export interface FrameRef {
   url: string;
   index: number;
@@ -94,10 +80,8 @@ type InternalSpec = {
   'rec/stop': Record<string, never>;
   'rec/send': { setId: string; steps: RecordedWebStep[] };
   'rec/sendFix': RecorderPick & { step: RecordedWebStep };
-  /** Blurs this frame (and hides the pill in the top frame) before a picture. */
   'rec/shoot': { blur: BlurSettings; picks: string[] };
   'rec/shot': Record<string, never>;
-  /** Blurs whole child frames from the top frame when they couldn't blur themselves. */
   'rec/cover': { frames: FrameRef[] };
   'rec/blurMode': { on: boolean; picks: string[] };
   'rec/setBlurPicking': { on: boolean };
@@ -107,22 +91,16 @@ type InternalSpec = {
     target: IntakeTarget;
     title: string;
     steps: RecordedWebStep[];
-    /** Adds to the job an earlier batch of the same Send started. */
     jobId?: string;
   };
   'rec/intakeRetry': Record<string, never>;
   'rec/intakeIdle': Record<string, never>;
   'rec/cancelPick': Record<string, never>;
-  /** The Page bar's Pick the control press, from the top frame. */
   'rec/barPick': Record<string, never>;
   'rec/barCancel': Record<string, never>;
-  /** The Page bar's Start over press: play the tour again from its start page. */
   'rec/barRestart': Record<string, never>;
-  /** The Page bar's Done press, ending a recording. */
   'rec/barDone': Record<string, never>;
-  /** Tells the top frame how many steps the recording has added. */
   'rec/barCount': { count: number };
-  /** Tells every frame the next click is the pick. */
   'rec/arm': Record<string, never>;
   'rec/captured': { capture: RawCapture };
   'rec/changed': Record<string, never>;
@@ -208,7 +186,6 @@ const CHECKS: {
   'rec/changed': () => true,
 };
 
-/** Whether `msg` is the recorder's own message of this type, with valid fields. */
 export function isRecorderInternal<K extends keyof InternalSpec>(
   msg: unknown,
   type: K

@@ -1,6 +1,3 @@
-// Firestore security-rules regression for the gradebook data model (docs/plans/shipped/GRADEBOOK.md).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -36,7 +33,6 @@ const ADMIN = 'admin-uid';
 const PLC = 'plc-gradebook';
 const SESSION = 'quiz-session-1';
 const OTHER_SESSION = 'quiz-session-2';
-// Mirrors GRADEBOOK_MARK_BATCH in utils/gradebook/gradebookModel.ts.
 const GRADEBOOK_MARK_BATCH = 8;
 const MARK_ID = `${SESSION}__${STUDENT}`;
 
@@ -584,7 +580,6 @@ describe('personal settings and class state', () => {
       setDoc(doc(teacherDb(), classPath), { ...classState, rosterId: 'x' })
     );
 
-    // ANALYSIS.md D11: the Course proficiency setting rides on the class doc.
     const proficiency = {
       scale: { source: 'district' },
       method: 'decaying',

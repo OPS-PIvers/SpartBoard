@@ -1,4 +1,3 @@
-// DEV-only: Guided Learning sets for /library-page-dev?section=guided-learning.
 import { useMemo, useState } from 'react';
 import type {
   GuidedLearningAssignment,
@@ -112,7 +111,6 @@ const metaOf = (set: GuidedLearningSet): GuidedLearningSetMetadata => ({
   folderId: null,
 });
 
-// One open assignment, so deleting "Parts of a Plant Cell" warns first.
 const ASSIGNMENTS: GuidedLearningAssignment[] = [
   {
     id: 'gla-fixture-0',
@@ -208,7 +206,6 @@ export const useFixtureGuidedLearning = (
   return {
     library,
     archive,
-    // A sandbox id, so assigning skips the per-student targets call.
     createSession: () =>
       Promise.resolve(
         `${window.location.origin}/guided-learning/tour-sandbox-${crypto.randomUUID()}`

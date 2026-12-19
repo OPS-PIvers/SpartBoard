@@ -1,4 +1,3 @@
-// History state that marks a Library visit opened from the sidebar menu.
 export const LIBRARY_FROM_SIDEBAR = { libraryFrom: 'sidebar' } as const;
 
 export const openedFromSidebar = (state: unknown): boolean =>

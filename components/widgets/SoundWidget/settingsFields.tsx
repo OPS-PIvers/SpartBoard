@@ -78,7 +78,6 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const { activeDashboard } = useDashboard();
   const connectionsOn = useConnectionsEnabled();
   const widgets = activeDashboard?.widgets ?? [];
-  // A connected Scoreboard is the only one offered; otherwise every Scoreboard on the board.
   const connected = connectionsOn
     ? connectedScoreboardIds(
         activeDashboard?.connections,
@@ -95,7 +94,6 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
       Array.isArray(config.teams)
     );
   });
-  // One option per team per Scoreboard, numbered when there is more than one.
   const options = scoreboards.flatMap((w, index) =>
     ((w.config as ScoreboardConfig).teams ?? []).map((team) => ({
       value: `${w.id}|${team.id}`,
@@ -110,7 +108,6 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
     !!config.quietGoalScoreboardId &&
     connected.length > 0 &&
     !connected.includes(config.quietGoalScoreboardId);
-  // Older picks saved only the team, and picks on a no-longer-connected Scoreboard, show on the first Scoreboard that has the team.
   const value =
     options.find((o) => o.value === stored)?.value ??
     (config.quietGoalTeamId && (!config.quietGoalScoreboardId || stalePick)

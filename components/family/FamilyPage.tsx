@@ -1,4 +1,3 @@
-// `/family/{shareId}`: a Course's public family page (docs/plans/COURSE_AND_AGENDA.md D13, D15), signed out, no app providers.
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Link2 } from 'lucide-react';
@@ -27,7 +26,6 @@ type Load =
   | { kind: 'unavailable' }
   | { kind: 'ready'; page: FamilyPageData };
 
-/** D15: keeps the page out of search engines and keeps its address out of the sites it links to. */
 function useFamilyPageHead(title: string | null): void {
   useEffect(() => {
     const added: HTMLMetaElement[] = [];
@@ -64,7 +62,6 @@ export const FamilyPageUnavailable: React.FC = () => {
   );
 };
 
-/** The page itself, for a loaded copy; the dev harness renders it on fixtures. */
 export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
   page,
 }) => {
@@ -159,7 +156,6 @@ export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
   );
 };
 
-/** Reads the one family page by its share id; a switched-off link has no document, so it reads as unavailable. */
 export const FamilyPage: React.FC = () => {
   const { t } = useTranslation();
   const shareId = parseFamilyPath(window.location.pathname);

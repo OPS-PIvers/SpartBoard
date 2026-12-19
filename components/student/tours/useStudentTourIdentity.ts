@@ -7,7 +7,6 @@ export interface StudentTourIdentity {
   orgId: string | null;
 }
 
-/** The signed-in student, from the token's studentRole and orgId claims; null for anyone else. */
 export function useStudentTourIdentity(): StudentTourIdentity | null {
   const [identity, setIdentity] = useState<StudentTourIdentity | null>(null);
   useEffect(() => {

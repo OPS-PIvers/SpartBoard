@@ -9,7 +9,6 @@ import {
 const licensureRef = (uid: string) =>
   doc(db, 'users', uid, 'userProfile', LICENSURE_DOC_ID);
 
-/** The signed-in person's private licensure profile (L19), or null when they haven't added one. */
 export function watchMyLicensure(
   uid: string,
   onChange: (profile: LicensureProfile | null) => void,
@@ -22,7 +21,6 @@ export function watchMyLicensure(
   );
 }
 
-/** Saves the profile; the email and marker let the district report count topics without names. */
 export async function saveMyLicensure(
   uid: string,
   email: string,

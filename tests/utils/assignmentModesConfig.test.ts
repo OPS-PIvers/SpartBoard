@@ -18,8 +18,6 @@ describe('parseAssignmentModesConfig', () => {
 
   beforeEach(() => {
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    // Module-level drift-warn dedupe set persists across tests in the same
-    // process; reset it so each test sees a fresh "first warn" surface.
     _resetAssignmentModesWarnings();
   });
 
@@ -54,9 +52,7 @@ describe('parseAssignmentModesConfig', () => {
   it('drops unknown widget keys silently', () => {
     const result = parseAssignmentModesConfig({
       quiz: 'view-only',
-      // Typo'd key — should be silently dropped without warning.
       quizz: 'view-only',
-      // Stale legacy key — same.
       activityWall: 'submissions',
     });
     expect(result).toEqual({ quiz: 'view-only' });
@@ -72,8 +68,6 @@ describe('parseAssignmentModesConfig', () => {
     });
     expect(result).toEqual({ miniApp: 'view-only' });
     expect(warnSpy).toHaveBeenCalledTimes(3);
-    // Each warning should reference the offending widget key + value so a
-    // future operator can grep the logs to find the drift source.
     const calls: string[] = (warnSpy.mock.calls as readonly unknown[][]).map(
       (args) => String(args[0])
     );
@@ -91,8 +85,6 @@ describe('parseAssignmentModesConfig', () => {
       somethingElse: 'view-only',
     });
     expect(result).toEqual({ quiz: 'submissions' });
-    // Only the known-key-with-bad-value triggers a warn; the unknown key is
-    // silent since the schema may legitimately gain keys we don't yet know.
     expect(warnSpy).toHaveBeenCalledTimes(1);
   });
 });

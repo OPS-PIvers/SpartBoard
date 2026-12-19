@@ -26,7 +26,6 @@ interface PlcAdminMembersEditorProps {
 
 const ROLES: AdminMemberRole[] = ['coLead', 'member', 'viewer'];
 
-/** Admin-only member list for one PLC: add an org teacher, change a role, or remove. */
 export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
   plc,
   orgId,
@@ -42,7 +41,6 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
   const plcMembers = useMemo(() => getPlcMembers(plc), [plc]);
   const nonLead = plcMembers.filter((m) => m.uid !== plc.leadUid);
 
-  // Only teachers who have signed in (uid linked) and aren't already members.
   const addable = useMemo(() => {
     const activeUids = new Set(plcMembers.map((m) => m.uid));
     return orgMembers

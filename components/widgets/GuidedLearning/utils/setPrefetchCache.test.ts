@@ -84,7 +84,6 @@ describe('SetPrefetchCache', () => {
       reject = rej;
     });
     const first = cache.fetch('s1', () => pending, 100);
-    // Newer version replaces the entry while the old promise is still pending.
     const second = cache.fetch('s1', vi.fn().mockResolvedValue('fresh'), 200);
     reject(new Error('boom'));
     await expect(first).rejects.toThrow('boom');
@@ -99,7 +98,6 @@ describe('SetPrefetchCache', () => {
       reject = rej;
     });
     void cache.fetch('s1', () => pending).catch(() => undefined);
-    // Second caller awaits the same pending entry.
     const fallback = vi.fn().mockResolvedValue('replacement');
     const second = cache.fetch('s1', fallback);
     reject(new Error('boom'));

@@ -1,5 +1,3 @@
-// Mini App results v2 at assign (docs/plans/shipped/MINI_APP_RESULTS.md D18): only the preview flag plus
-// Mini App submissions on in Organization settings creates a v2 session; otherwise nothing changes.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -115,7 +113,6 @@ function setup(mode: AssignmentMode) {
     loaded: true,
   });
   const viewOnly = mode === 'view-only';
-  // View-only hides the bar's Assign, so the share starts from the library card.
   const widget = {
     id: 'widget-1',
     type: 'miniApp',

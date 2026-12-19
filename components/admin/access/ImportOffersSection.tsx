@@ -131,7 +131,6 @@ const SOURCES: Record<
   },
 };
 
-/** A lone widget is placed for the teacher only when it reads without AI and needs no sign-in click. */
 const addsStraight = (kind: ImportSourceKind, target: ImportTarget): boolean =>
   kind !== 'form' &&
   kind !== 'schoology' &&
@@ -142,7 +141,6 @@ const addsStraight = (kind: ImportSourceKind, target: ImportTarget): boolean =>
 const labelOf = (target: ImportTarget): string =>
   importRoute(target)?.label ?? target;
 
-// Into the editor first so a second click before the write lands builds on the first.
 const saveNow = (
   editor: Editor,
   featureId: GlobalFeature,
@@ -152,7 +150,6 @@ const saveNow = (
   void editor.savePermission(featureId);
 };
 
-/** Admin, Beta or Public for one preview flag, saved on click, with Retire once it is open to everyone. */
 const PreviewAccess: React.FC<{
   featureId: GlobalFeature;
   editor: Editor;
@@ -160,7 +157,6 @@ const PreviewAccess: React.FC<{
 }> = ({ featureId, editor, where }) => {
   const permission: GlobalFeaturePermission = editor.getPermission(featureId);
   const label = FEATURE_DEFAULTS[featureId].label;
-  // The quiz document gate also needs its district switch.
   const quizDocs = useQuizDocumentImportSettings(
     featureId === 'quiz-document-import'
   );
@@ -196,7 +192,6 @@ const PreviewAccess: React.FC<{
   );
 };
 
-/** The tester list for a flag at Beta and its excluded users, saved as they change. */
 const PreviewTesters: React.FC<{
   featureId: GlobalFeature;
   editor: Editor;
@@ -237,7 +232,6 @@ const LimitField: React.FC<{
   anchorKey: string;
   onSave: (limit: number) => void;
 }> = ({ target, value, disabled, anchorKey, onSave }) => {
-  // Raw text while editing so the field can be emptied; null shows the saved value.
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft === null) return;
@@ -288,12 +282,10 @@ const WidgetRow: React.FC<{
   const checked = !off.includes(target);
   const label = labelOf(target);
   const key = `${kind}:${target}`;
-  // A CSV is read as rows, never by AI.
   const ai = kind !== 'spreadsheet' && isImportAiTarget(target) ? target : null;
   const aiChecked = !!ai && importAiOn(settings, ai);
   const setAi = (patch: { enabled?: boolean; dailyLimit?: number }) => {
     if (!ai) return;
-    // Widgets still on the old switch get their own value first, so the mirrored switch can't turn them on.
     const pinned = Object.fromEntries(
       IMPORT_AI_TARGETS.map((t) => [
         t,
@@ -311,7 +303,6 @@ const WidgetRow: React.FC<{
         IMPORT_AI_TARGETS.map((t) => [t, { ...settings.ai[t], ...pinned[t] }])
       ) as ImportConversionSettings['ai'],
     };
-    // An empty map in a merge would replace that widget's saved settings.
     const written = Object.fromEntries(
       Object.entries(pinned).filter(([, v]) => Object.keys(v).length > 0)
     );
@@ -405,7 +396,6 @@ const SourceRow: React.FC<{
 }> = ({ kind, settings, editor, legacyLimit, saving, save }) => {
   const flag = sourceFeature(kind);
   const { query } = useAccessSearch();
-  // A search that matches one of this source's widgets opens it until the admin toggles it.
   const [toggled, setOpen] = useState<boolean | null>(null);
   const open =
     toggled ??
@@ -492,7 +482,6 @@ const SourceRow: React.FC<{
   );
 };
 
-/** What each kind of import offers, with AI per widget (Previews > Import anything). */
 export const ImportOffersSection: React.FC<{
   editor: Editor;
 }> = ({ editor }) => {

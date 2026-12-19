@@ -15,7 +15,6 @@ export default defineSettings<StarterPackSettingsSchemaConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: external-starter-pack-save-actions
         {
           key: 'packName',
           type: 'custom',

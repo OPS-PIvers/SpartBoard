@@ -22,7 +22,6 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   shape?: ButtonShape;
-  /** `sentence` drops the all-caps label for dialog footers and forms. */
   textCase?: ButtonTextCase;
   fullWidth?: boolean;
   isLoading?: boolean;

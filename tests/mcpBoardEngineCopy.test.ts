@@ -7,7 +7,6 @@ import { BOARD_TEMPLATES } from '@/config/boardTemplates';
 import { applyTemplate, analyze, tidy } from '@/utils/boardLayout';
 import * as copy from '@/functions/src/mcp/boardEngine.gen';
 
-// Order matters: each file only uses names from the files before it.
 const SOURCES = [
   'config/snapZones.ts',
   'config/boardTemplates.ts',
@@ -27,7 +26,6 @@ const generated = () =>
       readFileSync(resolve(process.cwd(), path), 'utf8').replace(
         /^import[\s\S]*?;\n/gm,
         (chunk) => {
-          // Only whole static imports may be stripped; anything else would silently eat code.
           if (!/^import [^;]* from '[^']+';\n$/.test(chunk))
             throw new Error(`Unexpected import in ${path}: ${chunk}`);
           return '';

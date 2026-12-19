@@ -1,5 +1,3 @@
-// Writing sessions, a class's pieces, frozen drafts and a Writing record, so the Playground's working Writing widget reaches every view.
-
 import React from 'react';
 import type {
   ClassRoster,
@@ -121,7 +119,6 @@ interface SampleRun {
   status: 'active' | 'ended';
   classes: { id: string; name: string; students: MockStudent[] }[];
   texts: string[][];
-  /** Each student's state, by place in the class list; missing means not opened yet. */
   states: (WritingResponseStatus | null)[];
   startedDaysAgo: number;
   dueInDays: number;
@@ -214,7 +211,6 @@ const RUNS: SampleRun[] = [
   },
 ];
 
-// Peer review partners in the argument essay: each student reads the next one's writing.
 const PEER_GROUPS = [
   { members: ['stu-01', 'stu-02', 'stu-03'] },
   { members: ['stu-04', 'stu-05', 'stu-06'] },
@@ -350,7 +346,6 @@ const liveWriting = (): {
       const paras = run.texts[n % run.texts.length];
       const base = `writing_assignment_sessions/${run.id}/responses/${s.uid}`;
       const minutes = status === 'draft' ? n % 4 : 30 + n * 7;
-      // The first student's piece carries a full Writing record, two drafts deep.
       const recorded = run.id === 'ws-1' && n === 0;
       const sum = recorded
         ? record.summary
@@ -476,7 +471,6 @@ const liveWriting = (): {
     });
   });
   const value = { counts, grading };
-  // The Assigned tab counts pieces with server count queries, which can't run offline.
   const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <WritingAssignedFixture value={value}>{children}</WritingAssignedFixture>
   );
@@ -507,5 +501,4 @@ const ROSTERS = [
   roster(PERIOD_3, PERIOD_3_STUDENTS),
 ];
 
-/** The Writing widget's sample runs: a class mid-draft, an argument essay to grade with a rubric, and a finished book review. */
 export const writingLiveData = liveWriting;

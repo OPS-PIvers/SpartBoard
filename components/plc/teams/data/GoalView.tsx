@@ -1,4 +1,3 @@
-// Goals card and goal hero (T21), with the lead's goal coach check (T22): it refines and never writes.
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,19 +17,14 @@ import { Spinner } from '@/components/common/Spinner';
 
 export interface GoalViewProps {
   goal: PlcGoal | null;
-  /** Practice wording, routine names resolved. */
   practices: string[];
   isLead: boolean;
   hero?: boolean;
-  /** Shows the pinned label; set on a pinned goal hero. */
   pinned?: boolean;
-  /** Name of whoever pinned this hero. */
   pinnedBy?: string;
   onEdit?: (goal: PlcGoal) => void;
   onAdd?: () => void;
-  /** Present only when the lead can use the goal coach. */
   coach?: (draft: GoalCoachDraft) => Promise<GoalCoachResult>;
-  /** Fixture result for the dev harness. */
   initialResult?: GoalCoachResult | null;
 }
 
@@ -74,7 +68,6 @@ export const GoalView: React.FC<GoalViewProps> = ({
   const [result, setResult] = useState<GoalCoachResult | null>(initialResult);
   const [failed, setFailed] = useState(false);
   const [checkedFor, setCheckedFor] = useState(goal?.updatedAt ?? 0);
-  // A saved edit makes an earlier check stale.
   if ((goal?.updatedAt ?? 0) !== checkedFor) {
     setCheckedFor(goal?.updatedAt ?? 0);
     setResult(null);

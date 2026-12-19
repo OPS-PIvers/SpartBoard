@@ -1,4 +1,3 @@
-// Connector v2 for live tours: the tour-only step schema and the tour's setup (LIVE_TOUR_ONE_SHOT.md D5, D8).
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ToolError, type ToolContext } from './activity';
@@ -47,7 +46,6 @@ export const tourBinding = binding.extend({
   ),
 });
 
-// A live tour step is a binding plus words: no slides, overlays, questions or media.
 export const liveTourStep = stepInput
   .pick({
     id: true,
@@ -83,7 +81,6 @@ export const liveTourStep = stepInput
   .strict();
 export type LiveTourStep = z.infer<typeof liveTourStep>;
 
-/** A connector step as the shared step validator takes it; tour steps keep the stored interaction type or "tooltip". */
 export function toStepInput(
   step: Omit<LiveTourStep, 'has_narration'>,
   prior?: Step
@@ -149,7 +146,6 @@ export const tourMaterialInput = z
   .strict();
 export type TourMaterialInput = z.infer<typeof tourMaterialInput>;
 
-// Mirrors MATERIAL_COLLECTIONS in components/tours/tourMaterialSeed.ts.
 const COLLECTIONS: Record<MaterialKind, string> = {
   quiz: 'quizzes',
   'video-activity': 'video_activities',
@@ -162,7 +158,6 @@ const DRIVE_KINDS = new Set<MaterialKind>([
   'video-activity',
   'guided-learning',
 ]);
-// Mirrors authorFreeSnapshot: the author's Drive, account and sync ids stay out of a sample all staff can read.
 const AUTHOR_KEYS = ['driveFileId', 'driveFileIds', 'authorUid', 'sync'];
 const authorFree = (value: object): Record<string, unknown> => {
   const copy = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
@@ -183,7 +178,6 @@ export interface StoredMaterial {
   };
 }
 
-/** The tour's materials, copying each sample from the author's library; a material kept by id keeps its stored copy. */
 export async function buildMaterials(
   ctx: ToolContext,
   input: readonly TourMaterialInput[],
@@ -268,7 +262,6 @@ export interface StoredTourSetup {
   showWhen?: string[];
 }
 
-/** The stored tourSetup: passed fields replace, the rest stay as stored. */
 export function buildTourSetup(
   input: TourSetupInput,
   materials: StoredMaterial[] | undefined,
@@ -297,7 +290,6 @@ export function buildTourSetup(
     input.use_teacher_board ?? prior.useTeacherBoard === true;
   const autopilot = input.autopilot ?? prior.autopilot === true;
   const kept = materials ?? prior.materials;
-  // An empty list clears the conditions.
   const showWhen = input.show_when ?? prior.showWhen;
   return {
     widgets,
@@ -309,7 +301,6 @@ export function buildTourSetup(
   };
 }
 
-/** A material as get_live_tour shows it: no copied content. */
 export const publicMaterial = (m: StoredMaterial) => ({
   id: m.id,
   kind: m.kind,

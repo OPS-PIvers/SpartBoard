@@ -1,4 +1,3 @@
-// Which ClassLink classes the LTI link callables may act on: server-held sources only, never roster docs.
 import type * as admin from '../firebaseAdmin';
 import { VERIFIED_CLASSES_COLLECTION } from '../verifiedClassList';
 import { safeErr } from '../safeLog';
@@ -10,13 +9,10 @@ export interface TaughtClassLinkCreds {
 }
 
 export interface TaughtClasses {
-  /** The candidates the caller teaches in ClassLink. */
   taught: Set<string>;
-  /** True when ClassLink could not answer for a candidate the stored list lacks. */
   uncertain: boolean;
 }
 
-/** The `candidates` the caller teaches: their server-written verified list first, then a ClassLink staff lookup by verified email. */
 export async function taughtClassLinkClassIds(
   db: admin.firestore.Firestore,
   uid: string,

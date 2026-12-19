@@ -31,7 +31,6 @@ const SIZES = [
   { label: '2XL', value: '2xl' },
 ];
 
-// Frame tint for the widget window; shown on every Style tab, even when a widget has custom appearance settings.
 export const WidgetBackgroundSettings: React.FC<
   UniversalStyleSettingsProps
 > = ({ widget, updateWidget }) => {
@@ -56,7 +55,6 @@ export const WidgetBackgroundSettings: React.FC<
   );
 };
 
-// Window font and text size, without the background box the Style tab renders separately.
 export const WidgetTypographySettings: React.FC<
   UniversalStyleSettingsProps
 > = ({ widget, updateWidget }) => {

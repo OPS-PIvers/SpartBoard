@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { redactImage, redactPixels, type PixelBuffer } from './redactImage';
 
-// A noisy image so a blur visibly changes every pixel it touches.
 function noise(width: number, height: number): PixelBuffer {
   const data = new Uint8ClampedArray(width * height * 4);
   let seed = 7;
@@ -17,7 +16,6 @@ const pixel = (buf: PixelBuffer, x: number, y: number) =>
     buf.data.slice((y * buf.width + x) * 4, (y * buf.width + x) * 4 + 4)
   );
 
-// Rect covering x 20..60, y 25..75 of a 100×80 image.
 const RECT = { xPct: 20, yPct: 31.25, wPct: 40, hPct: 62.5 };
 
 describe('redactPixels', () => {

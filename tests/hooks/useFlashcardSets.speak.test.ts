@@ -82,7 +82,6 @@ const wrapper = (canSpeak: boolean) =>
     );
   };
 
-// These are open Study sessions; the Check query finds none.
 const openSessions = (docs: Array<Record<string, unknown>>) =>
   (getDocs as Mock).mockImplementation(
     (clauses: Array<{ field: string; value: unknown }> | undefined) => {

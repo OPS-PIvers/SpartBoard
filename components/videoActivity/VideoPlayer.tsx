@@ -1,16 +1,3 @@
-/**
- * VideoPlayer — YouTube IFrame player with anti-skip enforcement.
- *
- * Anti-skip mechanism:
- *  - A requestAnimationFrame loop polls getCurrentTime() every ~250 ms.
- *  - `maxAllowedTime` is the furthest point the student is allowed to seek to.
- *    It advances only when a question at that timestamp is answered.
- *  - If the player's current time exceeds maxAllowedTime by more than a small
- *    tolerance, it is seeked back to maxAllowedTime.
- *  - When the playhead reaches a question trigger point, `onQuestionTrigger` is
- *    called and the video is paused.
- */
-
 import { tourAttr } from '@/config/tourAnchors';
 import React, {
   useEffect,
@@ -33,40 +20,24 @@ const PLAYER_READY_TIMEOUT_MS = 15000;
 interface VideoPlayerProps {
   youtubeUrl: string;
   questions: VideoActivityPublicQuestion[];
-  /** IDs of already-answered questions — used for anti-skip enforcement. */
   answeredQuestionIds: Set<string>;
-  /** Fired when the playhead first reaches a question's timestamp. */
   onQuestionTrigger: (question: VideoActivityPublicQuestion) => void;
-  /** Fired when the video ends (after all questions answered). */
   onVideoEnd: () => void;
-  /** Whether the overlay is visible (prevents time-tracking while paused for Q). */
   questionVisible: boolean;
-  /** Session setting: allow students to scrub ahead. */
   allowSkipping: boolean;
-  /** Session setting: start playback automatically on ready. */
   autoPlay: boolean;
-  /** Optional seek request issued by parent (e.g., rewind on incorrect answer). */
   seekRequest?: { time: number; nonce: number } | null;
-  /** Receives the playhead (seconds) on every poll, for the tab-away log. */
   playheadRef?: React.MutableRefObject<number>;
-  /** Holds playback (e.g. the class period paused); playback resumes when cleared. */
   paused?: boolean;
-  /** Teacher board mode: no seek lock and no built-in question triggers; the parent paces via onTick. */
   teacherMode?: boolean;
-  /** Every poll: playhead, duration and whether the video is playing. */
   onTick?: (seconds: number, durationSeconds: number, playing: boolean) => void;
-  /** Where playback starts, in whole seconds. */
   startSeconds?: number;
-  /** The teacher's clip range in seconds: playback starts at `start` and ends at `end`. */
   clip?: { start?: number; end?: number };
-  /** Note stops: the video pauses on each one once per viewing. */
   notes?: VideoActivityNote[];
-  /** Fired when the playhead first reaches a note; pass `questionVisible` while it shows. */
   onNoteTrigger?: (note: VideoActivityNote) => void;
 }
 
 const SEEK_TOLERANCE_SECONDS = 0.75;
-/** Poll the player state every 250 ms instead of every frame to avoid unnecessary work. */
 const POLL_INTERVAL_MS = 250;
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -92,17 +63,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [failed, setFailed] = useState(false);
   const playerRef = useRef<YTPlayer | null>(null);
   const rafRef = useRef<number | null>(null);
-  // Poll on the window that shows the video, which stays visible while presenting.
   const rafWinRef = useRef<Window>(window);
   const lastPollRef = useRef<number>(0);
   const triggeredRef = useRef<Set<string>>(new Set());
   const lastSeekNonceRef = useRef<number | null>(seekRequest?.nonce ?? null);
-  // Bumped every time polling is stopped so that any in-flight RAF callback from
-  // a previous loop (e.g. after a rapid unmount/remount) detects it is orphaned
-  // and stops rescheduling instead of running forever.
   const pollGenerationRef = useRef(0);
 
-  // Derive the max time the student may seek to
   const maxAllowedTime = React.useMemo(() => {
     const sortedUnanswered = questions
       .filter((q) => !answeredQuestionIds.has(q.id))
@@ -111,7 +77,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (nextUnanswered) {
       return nextUnanswered.timestamp + SEEK_TOLERANCE_SECONDS;
     }
-    // All questions answered (or no questions at all)
     if (questions.length === 0) return Infinity;
     const maxAnswered = Math.max(
       ...questions
@@ -121,8 +86,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return maxAnswered + SEEK_TOLERANCE_SECONDS;
   }, [answeredQuestionIds, questions]);
 
-  // Refs used inside RAF/callbacks — synced via useLayoutEffect so they are
-  // always up-to-date before the next paint without triggering extra renders.
   const unansweredRef = useRef<VideoActivityPublicQuestion[]>([]);
   const maxAllowedRef = useRef(maxAllowedTime);
   const questionVisibleRef = useRef(questionVisible || paused);
@@ -179,21 +142,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   ]);
 
   const startPolling = useCallback(() => {
-    // Supersede any loop already running: if startPolling is called again
-    // without an intervening stopPolling (rapid re-trigger / re-effect), bump
-    // the generation so a previously-queued tick bails and cancel its pending
-    // frame, so two RAF loops can't run concurrently. (Mirrors stopPolling.)
     pollGenerationRef.current += 1;
     if (rafRef.current !== null) {
       rafWinRef.current.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    // Capture the generation this loop belongs to. If polling is stopped (and the
-    // generation bumped) while a tick is queued, the stale callback bails out.
     const generation = pollGenerationRef.current;
 
     const tick = (timestamp: number) => {
-      // Orphaned callback from a superseded loop — stop without rescheduling.
       if (generation !== pollGenerationRef.current) return;
 
       const player = playerRef.current;
@@ -202,7 +158,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         return;
       }
 
-      // Throttle to ~POLL_INTERVAL_MS to avoid unnecessary 60fps work
       if (timestamp - lastPollRef.current < POLL_INTERVAL_MS) {
         rafRef.current = rafWinRef.current.requestAnimationFrame(tick);
         return;
@@ -213,7 +168,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       const isPlaying = state === YT_PLAYER_STATE.PLAYING;
       if (playheadRef) playheadRef.current = player.getCurrentTime();
 
-      // Clip range: keep the playhead inside it and end the video at its end.
       const clipStart = clipRef.current?.start;
       const clipEnd = clipRef.current?.end;
       if (isPlaying && clipStart && player.getCurrentTime() < clipStart - 1) {
@@ -252,14 +206,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       if (isPlaying && !questionVisibleRef.current) {
         const currentTime = player.getCurrentTime();
 
-        // Anti-skip: if student seeked past allowed time, seek back
         if (!allowSkippingRef.current && currentTime > maxAllowedRef.current) {
           player.seekTo(maxAllowedRef.current, true);
           rafRef.current = rafWinRef.current.requestAnimationFrame(tick);
           return;
         }
 
-        // Question trigger detection
         let triggered = false;
         for (const q of unansweredRef.current) {
           if (
@@ -274,7 +226,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           }
         }
 
-        // Note stops: only ones the playhead has just reached, so a resume skips earlier notes.
         const noteHandler = onNoteTriggerRef.current;
         if (!triggered && noteHandler) {
           for (const n of notesRef.current ?? []) {
@@ -298,8 +249,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }, [playheadRef]);
 
   const stopPolling = useCallback(() => {
-    // Bump the generation so any tick already queued for this loop bails out
-    // instead of rescheduling itself after cancellation.
     pollGenerationRef.current += 1;
     if (rafRef.current !== null) {
       try {
@@ -321,7 +270,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       if (!destroyed) setFailed(true);
     }, PLAYER_READY_TIMEOUT_MS);
 
-    // Inside a Present popup the API must run in that window, or the player never hears back.
     const hostWin = containerRef.current.ownerDocument.defaultView ?? window;
     const inPopup = hostWin !== window;
     rafWinRef.current = hostWin;
@@ -342,7 +290,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       const YT = hostWin.YT;
       if (!YT?.Player) return;
-      // Methods like pauseVideo only exist once onReady fires, so playerRef is set there.
       let readyBeforeCreated = false;
       const onReady = () => {
         if (destroyed || !pendingPlayer) return;
@@ -371,7 +318,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           fs: 0, // disable fullscreen to prevent skip bypass
           disablekb: 1,
           playsinline: 1,
-          // A blank popup has no origin of its own to hand the embed.
           ...(inPopup ? { origin: window.location.origin } : {}),
           ...(startSecondsRef.current
             ? { start: Math.floor(startSecondsRef.current) }
@@ -388,9 +334,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           },
           onStateChange: (event: { data: number }) => {
             if (event.data === YT_PLAYER_STATE.ENDED) {
-              // The teacher can seek back after the end, so keep polling.
               if (!teacherModeRef.current) stopPolling();
-              // A clip end at the real end already reported it.
               const clipEnd = clipRef.current?.end;
               const duration = playerRef.current?.getDuration() ?? 0;
               const reported =
@@ -423,7 +367,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [youtubeUrl, startPolling, stopPolling]);
 
-  // Resume polling state when question is dismissed
   useEffect(() => {
     if (paused) {
       playerRef.current?.pauseVideo();
@@ -431,7 +374,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
     if (!questionVisible && playerRef.current) {
       const state = playerRef.current.getPlayerState();
-      // Teacher mode also starts from unstarted/cued/ended, since Play is explicit there.
       if (
         state === YT_PLAYER_STATE.PAUSED ||
         (teacherMode &&
@@ -451,7 +393,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     triggeredRef.current.clear();
     playerRef.current.seekTo(Math.max(0, seekRequest.time), true);
 
-    // Only auto-resume if a question overlay is not currently visible.
     if (!questionVisibleRef.current) {
       playerRef.current.playVideo();
     }

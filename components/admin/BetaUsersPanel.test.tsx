@@ -24,12 +24,6 @@ describe('BetaUsersPanel', () => {
     cleanup();
   });
 
-  // Every other "add beta user" call site in the app (GlobalPermissionsManager,
-  // BackgroundManager) lowercases the email before persisting it, because
-  // downstream consumers (Firestore array-contains queries in
-  // CustomWidgetsContext/useBackgrounds, case-sensitive `.includes()` checks in
-  // Cloud Functions) rely on betaUsers arrays being stored lowercase. This
-  // panel was the one outlier that stored whatever case the admin typed.
   it('stores beta user emails lowercased, matching the rest of the app', () => {
     const onChange = vi.fn();
     render(
@@ -91,7 +85,6 @@ describe('BetaUsersPanel', () => {
     fireEvent.change(input, { target: { value: 'rach' } });
 
     const options = await screen.findAllByRole('option');
-    // Someone already on the list is not suggested again.
     expect(options.map((o) => o.textContent)).toEqual([
       'Rachel Gustafsonrachel.gustafson@orono.k12.mn.us',
     ]);

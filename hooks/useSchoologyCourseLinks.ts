@@ -8,7 +8,6 @@ export interface SchoologyCourseLink {
   rosterId: string | null;
 }
 
-/** The signed-in teacher's own Schoology section links; `[]` until loaded or on error. */
 export function useSchoologyCourseLinks(
   teacherUid: string | null | undefined,
   enabled = true
@@ -30,7 +29,6 @@ export function useSchoologyCourseLinks(
         const links = snap.docs.map((d): SchoologyCourseLink => {
           const data = d.data() as Record<string, unknown>;
           return {
-            // A co-teacher's link doc id is `{contextId}~{uid}`.
             contextId:
               typeof data.contextId === 'string' && data.contextId
                 ? data.contextId

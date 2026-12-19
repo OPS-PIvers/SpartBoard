@@ -9,7 +9,6 @@ export interface VisibilityOption {
   Icon: React.ComponentType<{ className?: string }>;
 }
 
-/** Published-results levels, shared by the class publish modal and per-student publishing. */
 export const PUBLISH_LEVEL_OPTIONS: VisibilityOption[] = [
   {
     id: 'score-only',
@@ -28,7 +27,6 @@ export const PUBLISH_LEVEL_OPTIONS: VisibilityOption[] = [
   },
 ];
 
-/** Quiz-only choice for how handwritten paper answers return to students (D37). */
 export const WRITTEN_RETURN_OPTIONS: ReadonlyArray<{
   id: WrittenReturnMode;
   title: string;

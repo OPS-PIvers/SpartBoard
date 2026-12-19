@@ -151,7 +151,6 @@ describe('FreeResponseGrader — By-Student mode', () => {
       responseFor('b', { q1: done }),
     ]);
     fireEvent.click(screen.getByRole('button', { name: /^Next ungraded/i }));
-    // Grace's q1 is graded, so Next lands on Ada's q2.
     expect(screen.getByText('Question 2 of 2')).toBeTruthy();
     expect(
       screen.getByText('Ada', { selector: '[aria-current="true"] span' })

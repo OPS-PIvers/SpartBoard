@@ -1,4 +1,3 @@
-// Values and summaries for the Writing assign stepper's own steps.
 export interface WritingRulesValue {
   allowPaste: boolean;
   recordingNotice: boolean;

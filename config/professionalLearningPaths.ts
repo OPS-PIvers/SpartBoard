@@ -1,5 +1,3 @@
-// Professional Learning paths (docs/plans/PROFESSIONAL_LEARNING.md L20, L21, B17): a map of modules with routes.
-// walkPath decides whether a learner has finished a path.
 import type { BuildingType } from '@/types/organization';
 import {
   BUILDING_LEVELS,
@@ -8,15 +6,14 @@ import {
 } from '@/config/professionalLearningModules';
 import type {
   LearnerState,
+  LearningAssignment,
   LearningProgress,
 } from '@/config/professionalLearningDelivery';
 
-/** Paths share pl_modules with modules, marked by this type (B17). */
 export const PATH_TYPE = 'path';
 export const MAX_PATH_MODULES = 20;
 export const MAX_BRANCHES = 6;
 
-/** Another module in the path by its node id, or '' to finish the path. */
 export type PathTarget = string;
 export const FINISH: PathTarget = '';
 
@@ -53,7 +50,6 @@ export interface PathNode {
   next: PathNext;
 }
 
-/** A path keeps a module's catalog and relicensure fields; its nodes replace Parts. */
 export type LearningPath = Omit<
   LearningModule,
   'parts' | 'minMinutes' | 'staffLink'
@@ -130,7 +126,6 @@ function parseNext(raw: unknown): PathNext {
   return { kind: 'go', to: str(r.to, 40) };
 }
 
-/** A stored path, with anything malformed dropped or reset. */
 export function parsePath(id: string, data: unknown): LearningPath {
   const d = rec(data);
   const {
@@ -161,7 +156,6 @@ export function parsePath(id: string, data: unknown): LearningPath {
   };
 }
 
-/** A blank path for its author. */
 export function newPath(
   id: string,
   ownerEmail: string,
@@ -191,7 +185,6 @@ export function newPath(
   };
 }
 
-/** The stored doc: the path without its id, plus its module ids for the server's lookup (B17). */
 export function pathDoc(path: LearningPath): Record<string, unknown> {
   const { id: _id, ...data } = path;
   return {
@@ -200,7 +193,6 @@ export function pathDoc(path: LearningPath): Record<string, unknown> {
   };
 }
 
-/** Every target a node's next step can lead to. */
 export function nextTargets(next: PathNext): PathTarget[] {
   switch (next.kind) {
     case 'go':
@@ -213,16 +205,13 @@ export function nextTargets(next: PathNext): PathTarget[] {
   }
 }
 
-/** One outgoing route of a node: `to` for Continue, `pass` and `otherwise` for a score, a branch's index. */
 export type Outlet = 'to' | 'pass' | 'otherwise' | number;
 
-/** A line on the map: from Start (null) or a node, through one of its routes. */
 export interface PathLine {
   from: string | null;
   outlet: Outlet;
 }
 
-/** Where a line leads now. */
 export function lineTarget(
   nodes: readonly PathNode[],
   line: PathLine
@@ -233,7 +222,6 @@ export function lineTarget(
   return outletsOf(next).find((o) => o.outlet === line.outlet)?.to ?? FINISH;
 }
 
-/** Each route of a node with its outlet, in map order. */
 export function outletsOf(
   next: PathNext
 ): { outlet: Outlet; to: PathTarget }[] {
@@ -254,7 +242,6 @@ export function outletsOf(
   }
 }
 
-/** The same routes with one outlet pointed somewhere else. */
 export function setOutlet(
   next: PathNext,
   outlet: Outlet,
@@ -285,7 +272,6 @@ export function setOutlet(
   }
 }
 
-/** Every route that led to `from` leads to `to` instead. */
 function redirect(next: PathNext, from: string, to: PathTarget): PathNext {
   return outletsOf(next).reduce(
     (acc, o) => (o.to === from ? setOutlet(acc, o.outlet, to) : acc),
@@ -293,7 +279,6 @@ function redirect(next: PathNext, from: string, to: PathTarget): PathNext {
   );
 }
 
-/** Puts a module on a line: the line leads to it and it continues where the line went. */
 export function insertOnLine(
   nodes: readonly PathNode[],
   line: PathLine,
@@ -316,12 +301,10 @@ export function insertOnLine(
   ];
 }
 
-/** The distinct places a node's routes lead, in map order. */
 export function healTargets(node: PathNode): PathTarget[] {
   return [...new Set(nextTargets(node.next))];
 }
 
-/** Takes a module out and joins the routes into it to `keep`, one of its own targets. */
 export function removeHealing(
   nodes: readonly PathNode[],
   id: string,
@@ -333,12 +316,10 @@ export function removeHealing(
     .filter((n) => n.id !== id)
     .map((n) => ({ ...n, next: redirect(n.next, id, to) }));
   if (nodes[0]?.id !== id) return rest;
-  // The module it led to starts the path now.
   const start = rest.find((n) => n.id === to);
   return start ? [start, ...rest.filter((n) => n !== start)] : [];
 }
 
-/** A node's routes as another kind, each new route joining where an old one led. */
 export function changeKind(
   next: PathNext,
   kind: PathNextKind,
@@ -374,7 +355,6 @@ export function changeKind(
   }
 }
 
-/** Node ids that lead to `id` through any route. */
 function ancestors(nodes: readonly PathNode[], id: string): Set<string> {
   const out = new Set<string>();
   const queue = [id];
@@ -390,7 +370,6 @@ function ancestors(nodes: readonly PathNode[], id: string): Set<string> {
   return out;
 }
 
-/** Where a node's routes may lead without looping back: Finish, then the modules that don't lead to it. */
 export function routeTargets(
   nodes: readonly PathNode[],
   id: string
@@ -402,7 +381,6 @@ export function routeTargets(
   ];
 }
 
-/** Nodes in route order: the start first, each module after every module that leads to it, routes left to right. */
 export function orderNodes(nodes: readonly PathNode[]): PathNode[] {
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const outs = nodes.map((n, i) =>
@@ -410,7 +388,6 @@ export function orderNodes(nodes: readonly PathNode[]): PathNode[] {
       .map((t) => index.get(t))
       .filter((j): j is number => j !== undefined && j !== i && j !== 0)
   );
-  // Ties go to the module met first walking out from the start, route by route.
   const rank = nodes.map(() => Infinity);
   const queue = nodes.length > 0 ? [0] : [];
   let seen = 0;
@@ -446,7 +423,6 @@ export function orderNodes(nodes: readonly PathNode[]): PathNode[] {
   return order.map((i) => nodes[i]);
 }
 
-/** Drops the modules no route reaches any more and puts the rest in route order. */
 export function tidyPath(nodes: readonly PathNode[]): {
   nodes: PathNode[];
   dropped: PathNode[];
@@ -458,7 +434,6 @@ export function tidyPath(nodes: readonly PathNode[]): {
   };
 }
 
-/** Parts whose score a route can read: Quiz or Video Activity Parts that need a submission or score. */
 export function scoredParts(m: LearningModule | undefined) {
   return (m?.parts ?? []).filter(
     (p) =>
@@ -467,7 +442,6 @@ export function scoredParts(m: LearningModule | undefined) {
   );
 }
 
-/** Node ids reached from the first node through any route. */
 export function reachable(nodes: readonly PathNode[]): Set<string> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const out = new Set<string>();
@@ -482,7 +456,6 @@ export function reachable(nodes: readonly PathNode[]): Set<string> {
   return out;
 }
 
-/** What still stops a path from being saved, in the order the editor shows it. */
 export function pathProblems(
   path: LearningPath,
   modules: ReadonlyMap<string, LearningModule>
@@ -535,26 +508,21 @@ export function pathProblems(
   return out;
 }
 
-/** What a learner's own work and record show for one module on the path. */
 export interface WalkModuleFacts {
   completed: boolean;
-  /** Part id to the percent the learner got. */
   scores: Record<string, number>;
 }
 
-/** Position and building levels from the learner's member record (L18). */
 export interface WalkLearnerFacts {
   positionId: string;
   buildingLevels: readonly BuildingType[];
 }
 
 export interface PathWalk {
-  /** The nodes on the learner's route so far, in order; the last is open unless the path is finished. */
   route: { nodeId: string; moduleId: string; done: boolean }[];
   finished: boolean;
 }
 
-/** Where one node's route sends a learner who finished its module (L21); a missing score takes Otherwise. */
 export function nextTarget(
   next: PathNext,
   scores: Record<string, number>,
@@ -583,7 +551,6 @@ export function nextTarget(
   }
 }
 
-/** Follows the path from its first module through each finished one; routes never fail anyone (L21). */
 export function walkPath(
   nodes: readonly PathNode[],
   facts: (moduleId: string) => WalkModuleFacts | undefined,
@@ -607,7 +574,6 @@ export function walkPath(
   return { route, finished: false };
 }
 
-/** What one module's progress tells the walk. */
 export function moduleFacts(p: LearningProgress | undefined): WalkModuleFacts {
   const scores: Record<string, number> = {};
   for (const [partId, done] of Object.entries(p?.parts ?? {})) {
@@ -616,7 +582,6 @@ export function moduleFacts(p: LearningProgress | undefined): WalkModuleFacts {
   return { completed: p?.state === 'completed', scores };
 }
 
-/** How the learner map draws each node: their route, what can still come, and what their route passed by. */
 export type PathNodeState = 'done' | 'current' | 'ahead' | 'off-route';
 
 export function pathNodeStates(
@@ -628,7 +593,6 @@ export function pathNodeStates(
   for (const r of walk.route) out.set(r.nodeId, r.done ? 'done' : 'current');
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const open = walk.finished ? undefined : walk.route.at(-1);
-  // Position and level routes are already decided; only a score can still go either way.
   const queue = open ? [open.nodeId] : [];
   const seen = new Set<string>();
   while (queue.length > 0) {
@@ -646,7 +610,6 @@ export function pathNodeStates(
   return out;
 }
 
-/** A path's state for the learner (L13): completed only once its record is written. */
 export function pathState(
   path: LearningPath,
   progress: ReadonlyMap<string, LearningProgress>,
@@ -662,10 +625,8 @@ export function pathState(
   return started ? 'in-progress' : 'not-started';
 }
 
-/** One outgoing route of a node as the map shows it; an empty label is the only way on. */
 export interface RouteLine {
   label: string;
-  /** The label with the scored Part named, for a tooltip. */
   full: string;
   to: PathTarget;
   outlet: Outlet;
@@ -674,13 +635,11 @@ export interface RouteLine {
 const levelName = (id: string) =>
   BUILDING_LEVELS.find((b) => b.id === id)?.label ?? id;
 
-/** "A", "A or B", "A, B or C". */
 const orList = (names: readonly string[]) =>
   names.length < 2
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 
-/** The routes leaving a node, labelled in plain words for the map (L21). */
 export function routeLines(
   node: PathNode,
   modules: ReadonlyMap<string, LearningModule>,
@@ -736,11 +695,9 @@ export function routeLines(
   }
 }
 
-/** The size of a module's card on the map, in pixels. */
 export const MAP_CARD_W = 196;
 export const MAP_CARD_H = 96;
 
-/** Each node's row on the map: one below every node that leads to it, in path order. */
 export function mapRows(nodes: readonly PathNode[]): PathNode[][] {
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const row = nodes.map(() => 0);
@@ -758,7 +715,6 @@ export function mapRows(nodes: readonly PathNode[]): PathNode[][] {
   return rows.filter((r) => r.length > 0);
 }
 
-/** The fewest and most hours a route through the path takes. */
 export function routeHours(
   nodes: readonly PathNode[],
   hoursOf: (moduleId: string) => number
@@ -787,4 +743,23 @@ export function routeHours(
   return nodes.length > 0
     ? from(nodes[0], new Set([nodes[0].id]))
     : { min: 0, max: 0 };
+}
+
+export function moduleReachesLearner(
+  module: Pick<LearningModule, 'id' | 'catalog'>,
+  mine: readonly Pick<LearningAssignment, 'moduleId'>[],
+  paths: Iterable<Pick<LearningPath, 'id' | 'catalog' | 'nodes'>>
+): boolean {
+  if (module.catalog || module.id.startsWith('staff-')) return true;
+  const assigned = new Set(mine.map((a) => a.moduleId));
+  if (assigned.has(module.id)) return true;
+  for (const p of paths) {
+    if (
+      (p.catalog || assigned.has(p.id)) &&
+      p.nodes.some((n) => n.moduleId === module.id)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }

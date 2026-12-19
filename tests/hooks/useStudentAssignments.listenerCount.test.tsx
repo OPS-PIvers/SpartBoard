@@ -3,36 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
 
-/**
- * Guards the bounded per-status listener plan (optimization item F8 + its
- * code-review fix). A multi-value status filter (quiz's active channel =
- * `['waiting', 'active']`) fans out into one `onSnapshot` per status value so
- * each query can filter `status` SERVER-SIDE (`where('status','==',v)`). This
- * keeps Firestore reads bounded: the alternative — a single status-less query —
- * would stream the class's entire session history (incl. the unbounded pile of
- * `ended` sessions that accumulate over a term) and discard the non-matching
- * statuses in memory, a read-cost regression on a school-district budget.
- *
- * Listener counts for the current `KIND_CONFIG`:
- *   quiz            active 3 statuses×2 shapes + ended 1×2 shapes = 8
- *   video-activity  active 2 statuses×2 shapes + ended 1×2 shapes = 6
- *   guided-learning active 1×2 shapes (no ended channel)          = 2
- *   mini-app        active 1×1 shape  + ended 1×1 shape           = 2
- *   activity-wall   active 1×2 shapes (no ended channel)          = 2
- *   flashcards      active 1×1 shape  + ended 1×1 shape           = 2
- *   projects        active 1×1 shape  (no ended channel)          = 1
- *   writing         active 1×1 shape  + ended 1×1 shape           = 2
- *                                                           total = 25
- */
-
-/**
- * This mock RESPECTS the `where('status','==',…)` constraint a query records,
- * so each per-status active listener (and the Ended channel's `== 'ended'`)
- * only receives docs matching its status — exactly the server-side bound the
- * fan-out relies on. `where` records its (field, op, value); `query` threads
- * the collected constraints + collection name onto the returned ref;
- * `onSnapshot` then applies any status equality before delivering docs.
- */
 interface WhereConstraint {
   __where: { field: string; op: string; value: unknown };
 }
@@ -80,7 +50,6 @@ interface FakeSnapshot {
 }
 type SnapshotCallback = (snap: FakeSnapshot) => void;
 
-/** Pull the `status == value` from a query ref's recorded constraints, if any. */
 function statusEqualityOf(ref: QueryRef): string | null {
   for (const c of ref.__constraints ?? []) {
     const w = (c as Partial<WhereConstraint>).__where;
@@ -91,12 +60,6 @@ function statusEqualityOf(ref: QueryRef): string | null {
   return null;
 }
 
-/**
- * Deliver a fixed doc list per collection synchronously, honoring the
- * server-side `status == value` constraint on each query. Every active/ended
- * listener carries a single-value status `==`, so a doc only reaches the
- * listener whose status it matches.
- */
 function deliverDocsByCollection(
   byCollection: Record<string, FakeDoc[]>
 ): void {
@@ -134,8 +97,6 @@ describe('useStudentAssignments — bounded per-status listener plan (F8)', () =
       expect(result.current.loadState).toBe('ready');
     });
 
-    // Quiz's active channel fans waiting+active+paused into 3 server-side-filtered
-    // listeners per shape, so the plan totals 25 (see the table above).
     expect(vi.mocked(firestore.onSnapshot)).toHaveBeenCalledTimes(25);
   });
 
@@ -160,15 +121,10 @@ describe('useStudentAssignments — bounded per-status listener plan (F8)', () =
     const opened = vi.mocked(firestore.onSnapshot).mock.calls.length;
     expect(opened).toBe(25);
     unmount();
-    // Exactly one cleanup per opened listener — no leaks, no double-frees.
     expect(unsubscribe).toHaveBeenCalledTimes(opened);
   });
 
   it('surfaces both multi-value quiz active statuses via their per-status listeners', async () => {
-    // Each active status has its own server-side `== status` query, so the
-    // waiting and active quizzes are delivered by separate listeners and both
-    // surface as active. The Ended channel's `status == 'ended'` matches
-    // neither, so neither leaks into the ended bucket.
     deliverDocsByCollection({
       quiz_sessions: [
         {
@@ -204,7 +160,6 @@ describe('useStudentAssignments — bounded per-status listener plan (F8)', () =
       (a) => a.kind === 'quiz' && a.channel === 'active'
     );
     const activeIds = active.map((a) => a.sessionId).sort();
-    // Both multi-value active statuses surface through their own listeners.
     expect(activeIds).toEqual(['q-active', 'q-waiting']);
   });
 
@@ -254,14 +209,10 @@ describe('useStudentAssignments — bounded per-status listener plan (F8)', () =
     );
     expect(unstarted?.channel).toBe('active');
     expect(unstarted?.held).toBe('not-open');
-    // A paused teacher-paced quiz is not live, so it lists as work with "Paused".
     expect(row?.live).toBeUndefined();
   });
 
   it('never reads a doc whose status no active/ended listener filters for', async () => {
-    // An 'archived' quiz matches neither active listener (`== waiting` /
-    // `== active`) nor the Ended channel (`== ended`), so the server-side
-    // status filter keeps it out of every bucket — it is never even read.
     deliverDocsByCollection({
       quiz_sessions: [
         {
@@ -297,7 +248,6 @@ describe('useStudentAssignments — bounded per-status listener plan (F8)', () =
       .filter((a) => a.kind === 'quiz' && a.channel === 'active')
       .map((a) => a.sessionId);
     expect(activeIds).toContain('q-active');
-    // 'archived' matches no listener's status filter, so it appears nowhere.
     expect(activeIds).not.toContain('q-archived');
     const allIds = result.current.assignments.map((a) => a.sessionId);
     expect(allIds).not.toContain('q-archived');

@@ -39,7 +39,6 @@ const learner = (
   status,
 });
 
-// subUid(sub) = 'su-' + schoology uid, so tests can name keys plainly.
 const subUidOf = (sub: string) => `su-${sub.split('::')[0]}`;
 
 class MemoryStore implements ColumnStore {
@@ -212,13 +211,11 @@ describe('pushSection: creating the column', () => {
     );
     expect(store.records.get(CTX)?.categoryId).toBe('222');
     expect(store.prefs.get(CTX)).toBe('222');
-    // Direct sub match and bridge match get exact points through the gradebook API, clamped to the total.
     expect(graded()).toEqual([
       { columnId: '8604205395', enrollmentId: 'e1', grade: 8 },
       { columnId: '8604205395', enrollmentId: 'e2', grade: 10 },
     ]);
     expect(posted()).toEqual([]);
-    // Email match gets the real Missing flag through REST.
     expect(deps.rest?.setExceptions).toHaveBeenCalledWith(CTX, [
       { columnId: '8604205395', enrollmentId: 'e3', exception: 3 },
     ]);
@@ -690,7 +687,6 @@ describe('pushSection: an existing column', () => {
       ...store.records.get(CTX)!,
       lastPushed: { 'su-1': 's:30', 'su-2': 's:30', 'su-3': 's:30' },
     });
-    // Schoology may report the rounded points, the exact points or the percent.
     deps.rest = makeRest({
       listColumnGrades: vi.fn(async () => [
         { enrollmentId: 'e1', grade: 30.1, exception: 0, comment: '' },
@@ -814,7 +810,6 @@ describe('pushSection: an existing column', () => {
     const out = await pushSection(deps, input());
     expect(deps.createLineItem).toHaveBeenCalledTimes(1);
     expect(out.columnCreated).toBe(true);
-    // A new column starts with no history, so every cell is written.
     expect(graded()).toHaveLength(2);
   });
 
@@ -970,7 +965,6 @@ describe('pushSection: matching', () => {
       SKIP.NOT_IN_SECTION,
       SKIP.NOT_IN_SECTION,
       'ok',
-      // A second response for the same student, by uid or by email, is not posted again.
       SKIP.DUPLICATE,
       SKIP.DUPLICATE,
     ]);

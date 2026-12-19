@@ -1,4 +1,3 @@
-// Format row controls for the selected Pieces or Instruction (D13, D14, D19 to D22).
 import React, { useState } from 'react';
 import {
   AlignCenterHorizontal,
@@ -86,9 +85,7 @@ interface Props {
   commit: (fn: (s: Sketch) => Sketch) => void;
   onDelete: () => void;
   onDuplicate: () => void;
-  /** Keeps the selected layers in My components under this name. */
   onSaveComponent: (name: string) => Promise<SaveComponentResult>;
-  /** Swaps a component Piece for the Pieces it draws, so each one can be edited. */
   onEditPieces: (id: string) => void;
   onAlign: (edge: AlignEdge) => void;
   onDistribute: (axis: 'x' | 'y') => void;
@@ -112,7 +109,6 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({
   </section>
 );
 
-/** A number that applies on Enter or blur. */
 const NumberField: React.FC<{
   label: string;
   value: number;
@@ -207,7 +203,6 @@ const styleFieldsFor = (piece: SketchPiece): (keyof PieceStyle)[] =>
       ? ['border']
       : STYLE_FIELDS[piece.kind];
 
-/** A line or arrow's only colour is its stroke, so it reads as its colour. */
 const styleLabelFor = (piece: SketchPiece, field: keyof PieceStyle) =>
   piece.kind === 'shape' && isStrokeShape(piece.shape) && field === 'border'
     ? 'Color'
@@ -348,7 +343,6 @@ const LINK_OPEN_OPTIONS: { value: PieceLinkOpen; label: string }[] = [
   { value: 'dialog', label: 'Dialog' },
 ];
 
-/** Prototype link: clicking the Piece in a Packed Frame opens another Frame. */
 const LinkFields: React.FC<{
   sketch: Sketch;
   piece: SketchPiece;
@@ -432,7 +426,6 @@ const Divider = () => (
   <span className="h-6 w-px shrink-0 bg-slate-200" aria-hidden />
 );
 
-/** A style choice in the row with no label: when unset it shows its own name. */
 const RowTokenSelect: React.FC<{
   label: string;
   field: keyof PieceStyle;
@@ -460,7 +453,6 @@ const RowTokenSelect: React.FC<{
   </select>
 );
 
-/** A number in the row that applies on Enter or blur. */
 const RowNumber: React.FC<{
   label: string;
   value: number;
@@ -928,7 +920,6 @@ const LayoutFields: React.FC<{
   </div>
 );
 
-/** What the format row shows for selected layers or a note: every setting the right panel used to hold. */
 export const PieceFormatControls: React.FC<Props> = (props) => {
   const { sketch, selection, commit, onDelete, onAlign, onDistribute } = props;
   if (!selection || selection.kind === 'frame') return null;

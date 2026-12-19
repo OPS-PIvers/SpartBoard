@@ -1,4 +1,3 @@
-// Brand blue top bar of the Playground page (exit, title, save state, undo, frames, Tell Claude), plus the canvas aids for the format row.
 import React from 'react';
 import {
   ArrowLeft,
@@ -31,7 +30,6 @@ interface Props {
   sketch: Sketch;
   onTellClaude: (kind: 'note' | 'arrow') => void;
   onFrameAdded: (id: string) => void;
-  /** The canvas area on screen, so a new Frame lands in view. */
   frameArea: () => FrameArea | null;
 }
 
@@ -51,7 +49,6 @@ const SAVE_LABEL = {
     "This sketch can't be saved. Reload the page to get the newest version.",
 } as const;
 
-/** Saves, then closes this tab to reveal Admin Settings behind it, or opens it here when the tab can't close. */
 const leaveToAdminSettings = async (editor: SketchEditor) => {
   if (!(await editor.saveNow())) return;
   window.close();
@@ -236,10 +233,8 @@ export interface CanvasAidsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onZoomTo: (zoom: number) => void;
-  /** Missing when nothing is selected. */
   onZoomToSelection?: () => void;
   onFit: () => void;
-  /** Phone width: the four switches fold into one View menu. */
   compact?: boolean;
 }
 
@@ -260,7 +255,6 @@ type ViewSwitchesProps = Pick<
   | 'onToggleSnap'
 >;
 
-/** Smart guides, grid, rulers and connectors as four switches. */
 const ViewSwitches: React.FC<ViewSwitchesProps> = ({
   showGrid,
   showRulers,
@@ -319,7 +313,6 @@ const ViewSwitches: React.FC<ViewSwitchesProps> = ({
   </>
 );
 
-/** Smart guides, grid, rulers, connectors and zoom, at the end of the white format row. */
 export const CanvasAids: React.FC<CanvasAidsProps> = ({
   zoom,
   showGrid,

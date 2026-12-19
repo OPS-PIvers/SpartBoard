@@ -9,7 +9,6 @@ import {
   StudentScreenTitle,
 } from '@/components/student/StudentScreenShell';
 
-/** Shown once the session's close time has passed and this student hasn't submitted. */
 export const GuidedLearningClosedScreen: React.FC<{
   session: GuidedLearningSession;
 }> = ({ session }) => {

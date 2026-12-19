@@ -1,13 +1,9 @@
-// Fill-in-the-blank matching for students served a translation; mirrored in functions/src/quizFibMatch.ts.
 import { flashcardEditDistance } from './flashcardMatch';
 
-/** Extra accepted FIB answers; the object form turns on lenient matching of `answers` for that locale. */
 export type FibExtras =
   | readonly string[]
   | {
-      /** The translated key for the served locale. */
       answers: readonly string[];
-      /** Teacher-accepted answers; always matched exactly. */
       exact?: readonly string[];
       lenientLocale?: string;
     };
@@ -63,14 +59,12 @@ const dropArticle = (value: string, locale: string): string => {
   return value;
 };
 
-// A backwards scan, not /[.,;:!?]+$/ (quadratic on a long run of punctuation).
 const trimEndPunctuation = (value: string): string => {
   let end = value.length;
   while (end > 0 && '.,;:!?'.includes(value[end - 1])) end--;
   return value.slice(0, end);
 };
 
-/** Case, spacing, accents, end punctuation and one leading article never count. */
 export function relaxFibAnswer(value: string, locale: string): string {
   const base = value
     .normalize('NFD')
@@ -85,14 +79,11 @@ export function relaxFibAnswer(value: string, locale: string): string {
 
 const NUMBER = /[-−+]?\d+(?:[.,/]\d+)?/gu;
 
-// "31,4" and "31.4" (and U+2212 minus vs "-") are the same number; neither ever costs a typo.
 const canonicalNumbers = (value: string): string =>
   value.replace(NUMBER, (n) => n.replace(',', '.').replace('−', '-'));
 
-/** One wrong letter from 4 letters up; two would let near neighbours like mitosis and meiosis through. */
 const typoAllowance = (length: number): number => (length <= 3 ? 0 : 1);
 
-/** True when `given` equals `key` once case, accents, end punctuation and one leading article are set aside. */
 export function fibRelaxedEqual(
   given: string,
   key: string,
@@ -102,7 +93,6 @@ export function fibRelaxedEqual(
   return g !== '' && g === canonicalNumbers(relaxFibAnswer(key, locale));
 }
 
-/** True when `given` matches the translated `key` for a student served `locale`, small typos allowed. */
 export function fibLenientMatch(
   given: string,
   key: string,
@@ -112,19 +102,16 @@ export function fibLenientMatch(
   const k = canonicalNumbers(relaxFibAnswer(key, locale));
   if (g === '' || k === '') return false;
   if (g === k) return true;
-  // Numbers must be exact; only the letters around them may have a typo.
   const kn = k.match(NUMBER) ?? [];
   const gn = g.match(NUMBER) ?? [];
   if (kn.length !== gn.length || kn.some((n, i) => n !== gn[i])) return false;
   const letters = Array.from(k.replace(NUMBER, '')).length;
   const allowance = typoAllowance(letters);
-  // The edit distance is never below the length gap, so skip the full matrix for a far-off length.
   if (Math.abs(Array.from(g).length - Array.from(k).length) > allowance)
     return false;
   return flashcardEditDistance(g, k) <= allowance;
 }
 
-/** Lenient grading for one blank: relaxed on the quiz key, typo-tolerant on the translation, exact on accepted answers. */
 export function fibLenientAccepts(
   given: string,
   keys: readonly string[],
@@ -135,7 +122,6 @@ export function fibLenientAccepts(
   if (!locale) return false;
   const t = normalize(given);
   if (t === '') return false;
-  // Anything the exact path accepts stays accepted, including punctuation-only keys.
   if (
     [...keys, ...extras.answers, ...extras.exact].some(
       (k) => normalize(k) === t

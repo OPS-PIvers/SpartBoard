@@ -98,7 +98,6 @@ describe('NotesTab', () => {
     expect(screen.getAllByText('Manager, Casey').length).toBeGreaterThan(1);
     expect(screen.getByText('1 new')).toBeInTheDocument();
     expect(screen.getByText(/To Lee, Jordan; Okafor, Sam/)).toBeInTheDocument();
-    // The thread with nothing unread starts closed and opens on a tap.
     expect(screen.queryByText('Read the passage aloud first.')).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { expanded: false })[0]);
     expect(

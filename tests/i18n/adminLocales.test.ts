@@ -1,32 +1,9 @@
-/**
- * Regression test for the missing admin namespace in DE/ES/FR locales.
- *
- * The `admin` namespace (admin.stickers.*) was added to the EN locale for the
- * Global Sticker Library admin feature but was never propagated to DE, ES, or
- * FR. The keys are used in `components/admin/StickerLibraryModal.tsx` via
- * direct t() calls WITHOUT `defaultValue` fallbacks:
- *
- *   - t('admin.stickers.title')
- *   - t('admin.stickers.saveChanges')
- *   - t('admin.stickers.description')
- *   - t('admin.stickers.supportedFiles')
- *   - t('admin.stickers.confirmDiscardChanges')
- *
- * Because i18next has no defaultValue to fall back on, non-English users see
- * the raw key path (e.g., "admin.stickers.title") rendered directly in the UI
- * instead of any translated or even English text.
- *
- * This test loads each locale JSON directly so the assertion fires even before
- * the i18next runtime resolves the missing fallback.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-/** Keys within admin.stickers that components call t() on without defaultValue. */
 const REQUIRED_ADMIN_STICKER_KEYS = [
   'title',
   'saveChanges',
@@ -50,12 +27,6 @@ const REQUIRED_ADMIN_STICKER_KEYS = [
   'stickerAdded',
 ] as const;
 
-/**
- * Keys within admin.plc.recovery that the PLC recovery panel (W4-T11,
- * Decision 3.4) renders. The panel passes `defaultValue` on every t() call, but
- * DE/ES/FR must still carry real translations (no raw-key leak for non-English
- * admins) — enforced below.
- */
 const REQUIRED_ADMIN_PLC_RECOVERY_KEYS = [
   'title',
   'subtitle',
@@ -77,8 +48,6 @@ const REQUIRED_ADMIN_PLC_RECOVERY_KEYS = [
   'cancel',
   'confirm',
 ] as const;
-
-// ─── EN baseline ─────────────────────────────────────────────────────────────
 
 describe('EN locale — admin namespace baseline', () => {
   it('has an admin section', () => {
@@ -112,11 +81,6 @@ describe('EN locale — admin namespace baseline', () => {
   });
 });
 
-// ─── DE / ES / FR parity ─────────────────────────────────────────────────────
-
-// Vitest's `toHaveProperty` accepts a deep key-path array and safely handles
-// undefined parents, so we can assert the nested shape without casting the
-// other locales to `typeof en` or extracting nested `Record<string, unknown>`s.
 describe.each([
   { code: 'de', locale: de },
   { code: 'es', locale: es },
@@ -160,34 +124,6 @@ describe.each([
   });
 });
 
-// ─── admin.plc.recovery terminology (DE/ES PLC->PLG/Comunidad drift) ────────
-
-/**
- * DE and ES left the literal English acronym "PLC" untranslated across every
- * string in `admin.plc.recovery` (title/subtitle/empty/dissolve/
- * confirmDissolve), while FR correctly used its established term ("CAP") for
- * the same namespace. Two prior PRs (#2162, #2214) explicitly left DE/ES
- * alone here on the theory that `admin.plc.recovery` "intentionally keeps
- * PLC" as an admin-only acronym distinct from the teacher-facing PLC UI.
- *
- * That theory doesn't hold up: `PlcRecoveryPanel.tsx` — the very component
- * that renders this namespace — also renders `plcDashboard.resources.*`
- * strings on the same screen (its loading/error states), and those already
- * use the real DE/ES terms ("PLGs werden geladen…" / "Cargando
- * Comunidades…"). So the "admin-only acronym" distinction isn't just
- * unproven, it's directly contradicted by the same screen mixing "PLG"/
- * "Comunidad" and untranslated "PLC" for the identical concept. DE's
- * established term is "PLG" (used 700+ times elsewhere, e.g.
- * plcDashboard.subtitle, sidebar.plcs.*, plc.errors.*); ES's is "Comunidad"
- * (same pattern). This is the DE/ES sibling of the FR "CAP" translation
- * already present in this namespace — fixed by using the same real terms,
- * not by inventing a new admin-only convention.
- *
- * Scoped strictly to `admin.plc.recovery` (not a whole-locale-file scan) so
- * it doesn't false-positive on legitimately different/untranslated "PLC"
- * uses elsewhere (there are none left, but the scope keeps this test's
- * intent narrow and its failure message precise).
- */
 describe('admin.plc.recovery terminology — DE uses "PLG", ES uses "Comunidad", not raw "PLC"', () => {
   it('DE: no admin.plc.recovery value contains the untranslated acronym "PLC"', () => {
     const recovery = de.admin.plc.recovery as Record<string, string>;

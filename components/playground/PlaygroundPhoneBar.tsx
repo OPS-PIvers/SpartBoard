@@ -1,4 +1,3 @@
-// Phone layout: no side rail; a bottom bar opens Add and Layers sheets, and a selection's settings take its place.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import {
@@ -36,10 +35,8 @@ interface Props {
   components: ComponentList;
   onAddComponent: (c: SavedComponent) => void;
   onRemoveComponent: (id: string) => Promise<void>;
-  /** Shows My components in the Add drawer each time it changes, e.g. after a save. */
   mineSignal: number;
   canvasAids: CanvasAidsProps;
-  /** The selection's settings, shown in the Format sheet. */
   settings: React.ReactNode;
   selectMore: boolean;
   onSelectMore: () => void;
@@ -54,7 +51,6 @@ type Sheet = 'add' | 'layers' | 'format' | null;
 
 const SHEET_TITLE = { add: 'Add', layers: 'Layers', format: 'Format' } as const;
 
-/** An icon over a short word, one tap, sized for a finger. */
 const ActionBtn: React.FC<{
   anchor: ReturnType<typeof tourAttr>;
   label: string;

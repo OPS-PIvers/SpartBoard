@@ -13,7 +13,6 @@ import { viewAsDirectSave } from '@/utils/viewAsAudit';
 
 export const GROUP_EMAIL_ALERTS = 'group_email_alerts';
 
-/** Server-readable copy of a group's emailed alerts; groups themselves live in Drive. */
 export interface GroupEmailAlertDoc {
   rosterId: string;
   groupId: string;
@@ -30,7 +29,6 @@ export interface GroupEmailAlertDoc {
 export const groupEmailAlertId = (rosterId: string, groupId: string) =>
   `${rosterId}_${groupId}`;
 
-/** Docs for every group with an enabled reminder that also emails; never carries students. */
 export function buildGroupEmailAlertDocs(
   rosterId: string,
   groups: RosterGroup[],
@@ -57,7 +55,6 @@ export function buildGroupEmailAlertDocs(
   });
 }
 
-/** Rewrites this roster's email alert docs to match its groups; best effort. */
 export async function syncGroupEmailAlerts(
   uid: string,
   rosterId: string,

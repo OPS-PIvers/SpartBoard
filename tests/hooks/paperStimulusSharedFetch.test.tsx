@@ -1,4 +1,3 @@
-// A figure used by both the sheet hook and the test-paper hook is read from Drive once.
 import React from 'react';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

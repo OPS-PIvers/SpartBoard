@@ -82,7 +82,6 @@ describe('wrapUpThresholdSeconds', () => {
   it('opens the wrap-up stretch before the limit, never after it', () => {
     expect(wrapUpThresholdSeconds(60)).toBe(6);
     expect(wrapUpThresholdSeconds(300)).toBe(30);
-    // Short takes still get a warning rather than a silent cut-off.
     expect(wrapUpThresholdSeconds(10)).toBe(5);
   });
 });

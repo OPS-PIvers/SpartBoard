@@ -33,11 +33,9 @@ export function useImageUpload(options?: {
             reader.readAsDataURL(file);
           });
 
-          // Remove background and trim whitespace
           const noBg = await removeBackground(dataUrl);
           const trimmed = await trimImageWhitespace(noBg);
 
-          // Convert back to Blob for upload
           const response = await fetch(trimmed);
           const blob = await response.blob();
           processedFile = new File(

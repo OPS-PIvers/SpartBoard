@@ -1,20 +1,15 @@
-/** Team updates and calendar helpers (docs/plans/shipped/TEAMS_REDESIGN.md T26–T28). */
-
 import type { Plc, PlcMember, PlcUpdate, PlcUpdateAck } from '@/types';
 import { getPlcMembers, tsToMillis } from '@/utils/plc';
 
 export const UPDATE_TITLE_MAX = 200;
 export const UPDATE_BODY_MAX = 5000;
-/** Mirrors the rules' attachment.name limit. */
 export const ATTACHMENT_NAME_MAX = 200;
 export const LATEST_UPDATES_COUNT = 4;
-/** Upper bound on per-update ack listeners one view opens. */
 export const MAX_ACK_LISTENERS = 25;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// Mirrors plcCalendarFieldOk in firestore.rules.
 const CALENDAR_EMBED_RE =
   /^https:\/\/calendar\.google\.com\/calendar\/(u\/[0-9]+\/)?embed\?.+$/;
 const ATTACHMENT_RE = /^https:\/\/(drive|docs)\.google\.com\/.+$/;
@@ -27,12 +22,10 @@ const matchesUrl = (re: RegExp, v: unknown): v is string =>
 export const isCalendarEmbedUrl = (v: unknown): v is string =>
   matchesUrl(CALENDAR_EMBED_RE, v);
 
-/** Agenda view unless the lead's link already picks a mode. */
 export function calendarAgendaUrl(url: string): string {
   return /[?&]mode=/.test(url) ? url : `${url}&mode=AGENDA`;
 }
 
-/** Accepts the embed URL or Google's whole `<iframe src="…">` snippet; null when neither is a calendar embed. */
 export function normalizeCalendarEmbedInput(raw: string): string | null {
   const trimmed = raw.trim();
   const src = /src\s*=\s*["']([^"']+)["']/i.exec(trimmed)?.[1] ?? trimmed;
@@ -92,25 +85,21 @@ export function parsePlcUpdateAck(
   };
 }
 
-/** Newest first; a pending serverTimestamp (0) sorts as newest. */
 export function sortUpdates(updates: PlcUpdate[]): PlcUpdate[] {
   const key = (u: PlcUpdate) => (u.createdAt === 0 ? Infinity : u.createdAt);
   return [...updates].sort((a, b) => key(b) - key(a));
 }
 
-/** The hero's default for Building (T6): the newest pinned update, else the newest update. */
 export function pickHeroUpdate(
   updates: PlcUpdate[],
   pinnedId?: string
 ): PlcUpdate | null {
   const pinned = pinnedId ? updates.find((u) => u.id === pinnedId) : undefined;
   if (pinned) return pinned;
-  // A deleted pin falls back to the type default.
   const sorted = sortUpdates(updates);
   return sorted.find((u) => u.pinned) ?? sorted[0] ?? null;
 }
 
-/** Updates whose acks a view listens to: ack-required ones among the first `visible`, capped. */
 export function ackWatchIds(
   updates: PlcUpdate[],
   visible: number = updates.length
@@ -122,7 +111,6 @@ export function ackWatchIds(
     .map((u) => u.id);
 }
 
-/** Drops entries for ids no longer watched. */
 export function pickWatched<T>(
   map: Record<string, T>,
   ids: string[]
@@ -143,7 +131,6 @@ export function filterUpdates(
   return updates;
 }
 
-/** First line is the title, the rest is the body (the compose box is a single field). */
 export function splitComposeText(text: string): {
   title: string;
   body: string;
@@ -169,7 +156,6 @@ export interface AckRoster {
 
 const memberName = (m: PlcMember) => m.displayName || m.email || m.uid;
 
-/** Everyone on the team except the author is expected to acknowledge. */
 export function buildAckRoster(
   plc: Plc,
   update: PlcUpdate,

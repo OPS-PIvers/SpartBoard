@@ -1,9 +1,3 @@
-// Rules for one Activity Wall shared by two teachers' classes: a Synced colleague adds their
-// class through saveSharedActivityWallV1 (Admin SDK), never by writing the owner's docs.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -64,7 +58,6 @@ const participant = (role: 'collaborator' | 'viewer') => ({
   joinedAt: 1_000_000,
 });
 
-// Both teachers' classes, as the callable leaves the session after the colleague adds theirs.
 const sharedSession = {
   id: SESSION_ID,
   activityId: ACTIVITY_ID,

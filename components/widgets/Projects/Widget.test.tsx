@@ -38,7 +38,6 @@ vi.mock('@/hooks/useAssignmentPseudonyms', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useAssignmentPseudonyms')>()),
   useAssignmentPseudonymsMulti: vi.fn(),
 }));
-// The manager owns its own Firestore listeners; routing is what's under test.
 vi.mock('./components/ProjectsManager', () => ({
   ProjectsManager: () => <div data-testid="projects-manager" />,
 }));
@@ -198,7 +197,6 @@ describe('ProjectsWidget', () => {
   });
 
   it('keeps the tracker for a widget placed before the library landed', () => {
-    // No `view` but a `projectId` is the pre-R1 shape; it must not jump to the library.
     render(<ProjectsWidget widget={widget()} />);
     expect(screen.queryByTestId('projects-manager')).not.toBeInTheDocument();
     expect(screen.getByText('Ecosystem poster')).toBeInTheDocument();
@@ -693,8 +691,6 @@ describe('ProjectsWidget', () => {
     };
 
     const renderShared = (config: Partial<ProjectsConfig> = {}) => {
-      // Empty: a substitute can read neither the project nor its run, so
-      // anything on screen has to have come from the bundle.
       mockRun({ run: null, groups: [] });
       return render(<ProjectsWidget widget={widget(config)} />, {
         wrapper: inShare(() => Promise.resolve(bundled)),
@@ -706,7 +702,6 @@ describe('ProjectsWidget', () => {
       expect(await screen.findByText('Ecosystem poster')).toBeInTheDocument();
       expect(screen.getByText('Group 1')).toBeInTheDocument();
       expect(screen.queryByTestId('projects-manager')).not.toBeInTheDocument();
-      // No listener against a run whose rule wants its own teacher.
       expect(useProjectRun).toHaveBeenCalledWith(
         'teacher-1',
         undefined,
@@ -724,8 +719,6 @@ describe('ProjectsWidget', () => {
       ).not.toBeInTheDocument();
     });
 
-    // Each of these writes the teacher's board or their run, which a
-    // substitute cannot do, and the library behind it is not theirs to see.
     it('hides the library, the collapse toggle and the project actions', async () => {
       renderShared();
       await screen.findByText('Ecosystem poster');
@@ -740,8 +733,6 @@ describe('ProjectsWidget', () => {
       ).not.toBeInTheDocument();
     });
 
-    // The teacher may have left the widget on its library face; in a share
-    // that face is the substitute's own account, and empty.
     it('opens on the tracker even when the teacher left it on the library', async () => {
       renderShared({ view: 'manager' });
       expect(await screen.findByText('Ecosystem poster')).toBeInTheDocument();

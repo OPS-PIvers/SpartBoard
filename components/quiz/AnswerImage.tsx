@@ -16,7 +16,6 @@ import {
   StimulusErrorCard,
 } from './QuizStimulusView';
 
-/** Tile: picture across the top of a word-bank chip. Row: beside an answer row. Compact: smaller row for placed items and terms. */
 export type AnswerImageLayout = 'tile' | 'row' | 'compact';
 
 const SIZE: Record<AnswerImageLayout, string> = {
@@ -32,10 +31,8 @@ interface ReloadState {
 
 const AnswerImageReloadContext = createContext<ReloadState | null>(null);
 
-/** Wraps a question's answers and shows one Reload card when any answer picture fails. */
 export const AnswerImageReloadArea: React.FC<{
   light: boolean;
-  /** A new value (the question id) clears the card without remounting the answers. */
   resetKey?: string;
   children: React.ReactNode;
 }> = ({ light, resetKey, children }) => {
@@ -76,7 +73,6 @@ export const AnswerImageReloadArea: React.FC<{
   );
 };
 
-/** Picture on an answer; the text names it, and chips must not start a native image drag. */
 export const AnswerImage: React.FC<{
   src: string;
   layout?: AnswerImageLayout;
@@ -130,7 +126,6 @@ export const AnswerImage: React.FC<{
   );
 };
 
-/** An answer's text, with its picture when it has one; `pictureOnly` shows the picture and speaks the label. */
 export const AnswerLabel: React.FC<{
   label: React.ReactNode;
   image?: string;
@@ -166,10 +161,8 @@ export const AnswerLabel: React.FC<{
     </span>
   );
 
-/** Word-bank chip width when its answer has a picture. */
 export const ANSWER_TILE_WIDTH = 'w-36 sm:w-52';
 
-/** Opens an answer's picture full screen; sits beside or over the answer, never inside its button. */
 export const AnswerImageZoomButton: React.FC<{
   src: string;
   label: string;
@@ -206,7 +199,6 @@ export const AnswerImageZoomButton: React.FC<{
   );
 };
 
-/** A picture that is not part of a button (a Matching term): tapping it enlarges it. */
 export const ZoomableAnswerImage: React.FC<{
   src: string;
   label: string;

@@ -1,8 +1,3 @@
-/**
- * View and state option lists for SessionViewsDevHarness, kept in their own
- * module so the harness file only exports its component (react-refresh).
- */
-
 import {
   AUDIO_CAPTURE_STATES,
   AUDIO_CAPTURE_DARK_STATES,
@@ -105,8 +100,6 @@ export interface StateOption {
   label: string;
 }
 
-// Families share state values ('archiving', 'deleted' and 'provisional' are in
-// both the grading and playback lists), so `id` qualifies the key by family.
 const qualify = (
   family: ViewKey | 'session',
   states: readonly StateKey[],
@@ -114,10 +107,6 @@ const qualify = (
 ): StateOption[] =>
   states.map((key) => ({ id: `${family}:${key}`, key, label: label(key) }));
 
-// State keys are partitioned by view family: monitors use the lifecycle
-// states (waiting/live/paused/ended), results use populated/empty. Offering
-// an irrelevant state for a view (e.g. "paused" on a results view) is a
-// harmless no-op — the mapper coerces to a sensible session status.
 const SESSION_STATE_LABELS: Record<string, string> = {
   waiting: 'Waiting (no responses)',
   live: 'Live',

@@ -4,21 +4,14 @@ import { PresentScreen, PresentData } from './PresentScreen';
 import { PresentControls } from './PresentControls';
 
 interface PresentSessionProps extends PresentData {
-  /** True when the live question carries audio or video stimuli. */
   hasMedia: boolean;
   onSavePauseMessage: (message: string) => void;
   onBlocked: () => void;
   onExit: () => void;
-  /** Review game: the monitor owns the names toggle so the widget board matches. */
   showNames?: boolean;
   onToggleNames?: () => void;
 }
 
-/**
- * Owns everything that lives only for the duration of one presentation.
- * Mounting it fresh is what makes the names toggle reset to off each time —
- * a review game must never leave names on for the assessment that follows.
- */
 export const PresentSession: React.FC<PresentSessionProps> = ({
   hasMedia,
   onSavePauseMessage,

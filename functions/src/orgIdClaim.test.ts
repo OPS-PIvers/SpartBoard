@@ -159,7 +159,6 @@ describe('syncOrgIdClaim', () => {
     const auth = fakeAuth(undefined, 'a@orono.k12.mn.us');
     await syncOrgIdClaim(auth, fakeDb(), 'uid-1', {}, 'orono');
     expect(auth.state.claims).toEqual({ orgId: 'orono', deactivated: true });
-    // The deactivation trigger ends sessions; this path only restores the claim.
     expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
   });
 

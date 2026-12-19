@@ -33,8 +33,6 @@ import {
 } from '../assignStepper/VideoRuleStepValues';
 import type { SettingItem } from './AssignmentSettingsCard';
 
-// The header card's rows: what the teacher chose when assigning, in the assign wizard's own words.
-
 const day = (ms: number) =>
   new Date(ms).toLocaleDateString(undefined, {
     weekday: 'short',
@@ -50,7 +48,6 @@ const dayTime = (ms: number) =>
     minute: '2-digit',
   });
 
-/** Assigned date, due date and join code, which every kind shares. */
 export function commonSettings(a: {
   createdAt: number;
   dueAt?: number | null;
@@ -71,7 +68,6 @@ export function commonSettings(a: {
   return items;
 }
 
-/** A quiz assignment's settings card rows. */
 export function quizSettings(
   a: QuizAssignment,
   gates: QuizRuleGates
@@ -108,7 +104,6 @@ const paceOf = (mode: string | undefined): SettingItem => ({
   value: mode === 'teacher' ? 'Teacher-paced' : 'Self-paced',
 });
 
-/** A video activity assignment's settings card rows. */
 export function videoSettings(
   a: VideoActivityAssignment,
   pageProtectionsOn: boolean
@@ -141,7 +136,6 @@ export function videoSettings(
   ];
 }
 
-/** A writing assignment's settings card rows; its rules come from the session once read. */
 export function writingSettings(
   r: WritingAssignmentRecord,
   session?: Pick<
@@ -205,7 +199,6 @@ const cardsOf = (sel: FlashcardCardSelection | undefined): string => {
   return 'All cards';
 };
 
-/** A Flashcards assignment's rows; a Check adds its cards, mode and rule steps. */
 export function flashcardSettings(
   a: FlashcardAssignment,
   gates: QuizRuleGates

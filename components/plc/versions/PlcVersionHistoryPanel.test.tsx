@@ -1,29 +1,8 @@
-/**
- * PlcVersionHistoryPanel tests (Wave-4 T3 — PRD §5.1 / §3.10, Decision 5.1).
- *
- * Covers the version-history + restore surface for synced quiz / video-activity
- * library cards:
- *
- *   - renders the snapshot list (version #, savedBy display name, savedAt)
- *   - a "Restore this version" click calls the matching restore function
- *   - a `SyncedQuizVersionConflictError` on restore surfaces the conflict toast
- *     and reloads the list (no close)
- *
- * The two synced-group hook modules are mocked so the component never touches
- * Firestore. `useAuth` / `useDashboard` are mocked to a fixed user + a toast
- * spy. The Modal primitive is passed through as a plain wrapper so we can assert
- * on the rendered list.
- */
-
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import type { Plc, SyncedQuizVersionSnapshot } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -53,8 +32,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast }),
 }));
 
-// Pass the Modal through as a transparent wrapper that renders the custom
-// header + children, so list assertions work without booting the real Modal.
 vi.mock('@/components/common/Modal', () => ({
   Modal: ({
     children,
@@ -113,10 +90,6 @@ vi.mock('@/hooks/useSyncedVideoActivityGroups', () => {
 import { PlcVersionHistoryPanel } from './PlcVersionHistoryPanel';
 import { SyncedQuizVersionConflictError } from '@/hooks/useSyncedQuizGroups';
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const fakePlc: Plc = {
   id: 'plc-1',
   name: '5th Grade Math',
@@ -163,10 +136,6 @@ const snapshots: SyncedQuizVersionSnapshot[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('PlcVersionHistoryPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -189,7 +158,6 @@ describe('PlcVersionHistoryPanel', () => {
       expect(screen.getByText('Version 2')).toBeInTheDocument();
     });
     expect(screen.getByText('Version 1')).toBeInTheDocument();
-    // savedBy uid resolves to the PLC member display name.
     expect(screen.getByText(/Saved by Bob Teacher/)).toBeInTheDocument();
     expect(screen.getByText(/Saved by Alice Teacher/)).toBeInTheDocument();
     expect(listSyncedVersions).toHaveBeenCalledWith('grp-1');
@@ -256,7 +224,6 @@ describe('PlcVersionHistoryPanel', () => {
       );
     });
     expect(onClose).not.toHaveBeenCalled();
-    // Reload: list fetched once on mount + once after the conflict.
     expect(listSyncedVersions).toHaveBeenCalledTimes(2);
   });
 

@@ -443,7 +443,6 @@ describe('runFreshservice', () => {
       title: 'Add a timer',
     });
     expect(saved.articleId).toBe(7);
-    // A web send of the same id finds no published web tour.
     await expect(runFreshservice(send, 'u', token, d)).rejects.toThrow(
       'Publish the tour'
     );

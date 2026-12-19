@@ -14,11 +14,9 @@ import { incrementHelpOpenCount } from '@/hooks/useHelpResources';
 import { dismissWelcome } from '@/utils/gettingStartedProgress';
 import { spaNavigate } from '@/utils/plcPath';
 
-/** A brand-new teacher's Sparty welcome on the board: Start runs the first Essentials tour, Later puts it away for good (D1, D5, D6). */
 export const GettingStartedWelcome: React.FC = () => {
   const { user } = useAuth();
   const { welcomePending } = useFirstRun();
-  // At phone width it waits for the first sign-in on a bigger screen (D6).
   const canRun = useCanRunLiveTour();
   const tourRunning = useTourRunning();
   const [answered, setAnswered] = useState(false);
@@ -34,7 +32,6 @@ const WelcomeCard: React.FC<{ uid: string; onAnswer: () => void }> = ({
   const { t } = useTranslation();
   const showSparty = useShowSparty();
   const { loading, nextEssential } = useGettingStarted();
-  // Waits for the list so Start knows which tour comes first.
   if (loading) return null;
 
   const start = () => {

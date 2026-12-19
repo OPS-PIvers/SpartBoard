@@ -43,7 +43,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 interface CatalystConfigurationModalProps {
@@ -147,7 +147,6 @@ export const CatalystConfigurationModal: React.FC<
     }
   }, [isOpen, permission?.config]);
 
-  // Fetch / Migrate sets
   useEffect(() => {
     if (!isOpen) return;
     if (isAuthBypass) {
@@ -172,13 +171,10 @@ export const CatalystConfigurationModal: React.FC<
           snap.forEach((d) =>
             items.push({ ...d.data(), id: d.id } as CatalystSet)
           );
-          // Ensure we always have exactly 4 sets by padding or truncating if necessary,
-          // though we assume the admin only ever sees 4.
           items.sort((a, b) => a.id.localeCompare(b.id));
           setSets(items);
           setLoading(false);
         } else {
-          // Attempt migration
           const initialSets: CatalystSet[] = [
             {
               id: 'set-1',
@@ -283,7 +279,6 @@ export const CatalystConfigurationModal: React.FC<
     return preview;
   };
 
-  // A picked file or link waits as a preview until Save.
   const pickedImage = (url: string, isRoutine: boolean) => {
     if (url === imagePreviewUrlRef.current) return;
     revokePreview();
@@ -352,8 +347,6 @@ export const CatalystConfigurationModal: React.FC<
       return;
     }
     setSaving(true);
-    // Since routines are nested in a set, we don't immediately upload images to Storage here.
-    // Instead we upload to storage, and then update the Set in Firestore.
     const runSave = async () => {
       try {
         let finalImageUrl = routineEditor.imageUrl;
@@ -381,7 +374,6 @@ export const CatalystConfigurationModal: React.FC<
             : Date.now(),
         };
 
-        // Update the set editor state
         setSetEditor((prev) => {
           if (!prev) return null;
           const exists = prev.routines.some((r) => r.id === newRoutine.id);
@@ -437,7 +429,6 @@ export const CatalystConfigurationModal: React.FC<
 
   const openNewSetEditor = () => {
     revokePreview();
-    // Find the first missing slot from set-1 through set-4
     const existingIds = new Set(sets.map((s) => s.id));
     let newId = '';
     for (let i = 1; i <= 4; i++) {

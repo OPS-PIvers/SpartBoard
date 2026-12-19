@@ -1,40 +1,16 @@
 import { NotebookObjectLink, NotebookSection } from '@/types';
 
-/**
- * Pure page-list + lesson-section operations for the SMART Notebook widget
- * (add / delete / reorder pages). Kept separate from Firestore/Storage so the
- * tricky parts — keeping the contiguous lesson sections correct AND rewriting
- * objectLinks' page indices as pages move — are fully unit-testable. The
- * Widget applies the result, then persists.
- */
-
 export interface PageListState {
   pageUrls: string[];
   pagePaths: string[];
   sections?: NotebookSection[];
-  /**
-   * Object→page hyperlinks. Stored on PageListState (rather than passed in
-   * separately) so the three structural operations can keep the link
-   * sourcePage/targetPage indices coherent in a single pass alongside
-   * pageUrls and sections.
-   */
   objectLinks?: NotebookObjectLink[];
-  /**
-   * 0-based indices of pages hidden from presenting (teacher answer keys, or
-   * pages carrying myViewBoard's `is-hidden` flag). Sorted, deduped and in
-   * range; absent/empty means nothing is hidden.
-   */
   hiddenPages?: number[];
 }
 
 const cloneSections = (sections?: NotebookSection[]): NotebookSection[] =>
   (sections ?? []).map((s) => ({ ...s }));
 
-/**
- * Apply a per-page-index transform to every link's sourcePage and targetPage.
- * Returning `null` for a given index drops any link that touches it (used by
- * deletePage to discard links whose source page or target page is gone).
- */
 const remapLinkPages = (
   links: NotebookObjectLink[] | undefined,
   remap: (page: number) => number | null
@@ -50,7 +26,6 @@ const remapLinkPages = (
   return next;
 };
 
-/** Sort, dedupe and drop out-of-range entries from a hidden-page list. */
 export const normalizeHiddenPages = (
   pages: number[] | undefined,
   pageCount: number
@@ -59,10 +34,6 @@ export const normalizeHiddenPages = (
     .filter((p) => Number.isInteger(p) && p >= 0 && p < pageCount)
     .sort((a, b) => a - b);
 
-/**
- * Apply a per-page-index transform to a hidden-page list, dropping indices the
- * transform maps to `null` (the page itself was deleted).
- */
 const remapHiddenPages = (
   hidden: number[] | undefined,
   remap: (page: number) => number | null
@@ -76,7 +47,6 @@ const remapHiddenPages = (
   return next.sort((a, b) => a - b);
 };
 
-/** Toggle page `index` in a hidden-page list; returns the new sorted list. */
 export const toggleHiddenPage = (
   hidden: number[] | undefined,
   index: number
@@ -87,10 +57,6 @@ export const toggleHiddenPage = (
     : [...current, index].sort((a, b) => a - b);
 };
 
-/**
- * The hidden set the Viewer should actually honour. If every page is hidden
- * we honour none, so the teacher never faces a blank viewer.
- */
 export const effectiveHiddenPages = (
   hidden: number[] | undefined,
   pageCount: number
@@ -99,7 +65,6 @@ export const effectiveHiddenPages = (
   return normalized.length >= pageCount ? [] : normalized;
 };
 
-/** Visible (non-hidden) page indices, in order. Never empty for a non-empty notebook. */
 export const visiblePageIndices = (
   pageCount: number,
   hidden: number[] | undefined
@@ -110,11 +75,6 @@ export const visiblePageIndices = (
   );
 };
 
-/**
- * 1-based position of `page` among the visible pages. A hidden page (opened
- * deliberately from the jump menu) reports the position of the last visible
- * page before it, so the counter never jumps backwards mid-deck.
- */
 export const visiblePositionOf = (
   page: number,
   pageCount: number,
@@ -127,11 +87,6 @@ export const visiblePositionOf = (
   return Math.max(1, before);
 };
 
-/**
- * Next visible page in direction `dir` from `page`, or null when there is
- * none (used to disable prev/next). Works from a hidden page too, so stepping
- * off a deliberately-opened answer key lands on the adjacent visible page.
- */
 export const nextVisiblePage = (
   page: number,
   dir: -1 | 1,
@@ -145,17 +100,12 @@ export const nextVisiblePage = (
   return null;
 };
 
-/**
- * Clamp a current page index to a (possibly changed) page count. Guards the
- * "blank page / out-of-range" class of bugs after a delete or notebook switch.
- */
 export const clampPageIndex = (current: number, pageCount: number): number => {
   if (pageCount <= 0) return 0;
   if (current < 0) return 0;
   return Math.min(current, pageCount - 1);
 };
 
-/** Index of the section that owns page `i`, or -1. */
 export const sectionIndexOfPage = (
   sections: NotebookSection[] | undefined,
   i: number
@@ -164,10 +114,6 @@ export const sectionIndexOfPage = (
     (s) => i >= s.startIndex && i < s.startIndex + s.pageCount
   );
 
-/**
- * Insert a blank page immediately after `afterIndex`. The new page joins the
- * section of the page it follows; later sections shift right.
- */
 export const insertBlankPage = (
   state: PageListState,
   afterIndex: number,
@@ -187,7 +133,6 @@ export const insertBlankPage = (
     return s;
   });
 
-  // Any page at or after the insertion point shifts right by one.
   const objectLinks = remapLinkPages(state.objectLinks, (p) =>
     p >= insertAt ? p + 1 : p
   );
@@ -204,7 +149,6 @@ export const insertBlankPage = (
   };
 };
 
-/** Remove the page at `index`; returns the new state + the removed storage path. */
 export const deletePage = (
   state: PageListState,
   index: number
@@ -223,10 +167,6 @@ export const deletePage = (
     })
     .filter((s) => s.pageCount > 0);
 
-  // Links whose source page or target page is the deleted page are dropped
-  // (the source object is gone with the page, and a hotspot to a missing
-  // page would jump to nothing). Surviving links pointing past `index`
-  // shift left by one.
   const objectLinks = remapLinkPages(state.objectLinks, (p) => {
     if (p === index) return null;
     return p > index ? p - 1 : p;
@@ -248,11 +188,6 @@ export const deletePage = (
   };
 };
 
-/**
- * Whether page `index` can move by `dir` (-1 up / +1 down). To keep lessons
- * contiguous, a page only reorders within its own section (no section grouping
- * ⇒ any in-bounds move is allowed).
- */
 export const canMovePage = (
   state: PageListState,
   index: number,
@@ -267,10 +202,6 @@ export const canMovePage = (
   );
 };
 
-/** Swap page `index` with its neighbor in `dir`. Sections are unchanged
- * (movement is constrained to within a section by `canMovePage`). Links
- * on either swapped page have their source/target indices swapped in
- * lockstep so they keep pointing at the same page content. */
 export const movePage = (
   state: PageListState,
   index: number,
@@ -297,7 +228,6 @@ export const movePage = (
   };
 };
 
-/** A blank white page SVG (renders via <img> and is editable like any page). */
 export const blankPageSvg = (width = 1280, height = 960): string =>
   `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +

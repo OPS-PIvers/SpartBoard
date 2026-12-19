@@ -1,8 +1,3 @@
-/**
- * Which reader the quiz import uses (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D1).
- * A teacher who has AI access gets the reader that handles a key in a table;
- * one who doesn't, or whose call fails, still gets a quiz to fix.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { QuizData } from '@/types';
 import type { ExtractedQuiz } from '@/utils/quizDocumentImport/types';
@@ -17,8 +12,6 @@ vi.mock('@/utils/quizDocumentImport', async () => {
     readAnswerKeyFile: vi.fn(),
   };
 });
-// `readTestDocument` imports the AI reader from its own module, not the
-// barrel, so the barrel's re-export is not the function it calls.
 vi.mock('@/utils/quizDocumentImport/aiReader', async () => {
   const actual = await vi.importActual<
     typeof import('@/utils/quizDocumentImport/aiReader')
@@ -95,7 +88,6 @@ describe('quiz import reader selection', () => {
     expect(plain.note).toBeUndefined();
     const ai = await adapter({ aiExtract: vi.fn() }).parse(source);
     expect(ai.note).toBe('Converted with AI.');
-    // A status line, not a warning.
     expect(ai.warnings).not.toContain('Converted with AI.');
   });
 
@@ -118,9 +110,7 @@ describe('quiz import reader selection', () => {
     expect(readQuizDocumentWithAi).toHaveBeenCalledWith(source.file, {
       fileName: 'test.pdf',
       extract: aiExtract,
-      // Without a cropper the reader drops every figure silently (D13).
       cropper: browserPdfCropper,
-      // Without it a test-bank key at the back is left to the model alone.
       readPdfLines: expect.any(Function),
       multiAnswer: true,
     });
@@ -135,7 +125,6 @@ describe('quiz import reader selection', () => {
 
     const result = await adapter({ aiExtract: vi.fn() }).parse(source);
 
-    // A teacher mid-import wants a quiz to fix, not an error screen.
     expect(result.data.title).toBe('browser');
     expect(result.warnings.join(' ')).toContain('read the simple way');
   });
@@ -299,7 +288,6 @@ describe('the separate answer key file (D8)', () => {
       })
     ).rejects.toThrow(/together/);
 
-    // Refused before either file is opened, so an oversized pair costs nothing.
     expect(readQuizDocument).not.toHaveBeenCalled();
     expect(readAnswerKeyFile).not.toHaveBeenCalled();
   });
@@ -314,19 +302,11 @@ describe('the separate answer key file (D8)', () => {
 
     const result = await adapter().parse({ ...source, keyFile });
 
-    // Losing a whole read because the key was a photo would be worse than
-    // creating the quiz with the answers the test itself printed.
     expect(result.data.questions).toHaveLength(1);
     expect(result.warnings.join(' ')).toContain('answer key file couldn');
   });
 });
 
-/**
- * Which pictures the review table is allowed to offer (D14). Once a teacher
- * can link a picture to a question by id, a leftover set from an earlier read
- * is not dead state — it can put an unrelated image from the teacher's Drive
- * onto a question in a quiz that never had pictures at all.
- */
 describe('document pictures are scoped to the read that produced them', () => {
   const images = [
     {
@@ -372,7 +352,6 @@ describe('document pictures are scoped to the read that produced them', () => {
   });
 
   it('drops them when the document read fails', async () => {
-    // The ref would otherwise still hold the read before this one.
     const onDocumentImages = vi.fn();
     const quizAdapter = adapter({ onDocumentImages });
 
@@ -384,13 +363,10 @@ describe('document pictures are scoped to the read that produced them', () => {
   });
 
   it('drops them when the quiz is generated with AI instead', async () => {
-    // Generating skips `parse` entirely but still lands on the review table.
     const onDocumentImages = vi.fn();
     const quizAdapter = adapter({ onDocumentImages, canUseAi: true });
 
     await quizAdapter.parse(source);
-    // The generate call itself needs Firebase; letting it fail proves the
-    // clearing happens first, which is the point.
     await expect(
       quizAdapter.aiAssist?.generate({ prompt: 'the solar system' })
     ).rejects.toThrow();

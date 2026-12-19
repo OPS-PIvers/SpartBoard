@@ -1,17 +1,3 @@
-/**
- * VideoActivityStudentApp — student-facing video activity experience.
- * Accessible at /activity/:sessionId (no Google auth required).
- *
- * Flow (mirrors QuizStudentApp):
- *  - SSO `studentRole` joiners (custom-token users from /my-assignments):
- *    auto-join on mount. No PIN, no class-period picker, no name input.
- *    Their auth UID identifies them; class period is resolved from the
- *    session's `classPeriodByClassId` map when available.
- *  - Anonymous (PIN) joiners: enter PIN, then pick a class period if the
- *    session declares any. No name is collected — Results UI uses
- *    `useAssignmentPseudonyms` for display.
- */
-
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { learningReturnHref } from '@/config/professionalLearning';
@@ -89,7 +75,10 @@ import { syncServerTime } from '@/utils/serverTime';
 import { isAnonymousJoinBlocked } from '@/utils/anonymousJoin';
 import { AnonymousJoinBlockedScreen } from '@/components/common/AnonymousJoinBlockedScreen';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import {
   StudentPeriodLockedScreen,
   StudentPeriodPicker,
@@ -106,7 +95,6 @@ function errorCode(err: unknown): unknown {
     : undefined;
 }
 
-/** The answer check refused because the student's class period is shut. */
 function isFrozenCheckError(err: unknown): boolean {
   const code = errorCode(err);
   return (
@@ -114,22 +102,10 @@ function isFrozenCheckError(err: unknown): boolean {
   );
 }
 
-/** A write the rules refused; on a per-period session that means the period is shut. */
 function isFrozenWriteError(err: unknown): boolean {
   return errorCode(err) === 'permission-denied';
 }
 
-/**
- * Resolve the SSO student's class period from the session's
- * `classPeriodByClassId` map. Mirrors the Quiz semantics: only resolves
- * when the intersection of the student's claimed `classIds` with the
- * session's targeted `classIds` is unambiguously a single class. When the
- * intersection is empty (claim doesn't overlap the session) or multiple
- * (the student is in 2+ targeted classes), returns `undefined` and lets
- * the response doc carry no period — wrong-but-confident attribution to
- * `periodNames[0]` is worse than no attribution because it silently
- * corrupts results filtering and the export sheet's class-period column.
- */
 function resolveSsoClassPeriod(
   session: VideoActivitySession,
   classIdsClaim: string[]
@@ -140,14 +116,10 @@ function resolveSsoClassPeriod(
   const matchedIds = classIdsClaim.filter(
     (id) => sessionClassIds.size === 0 || sessionClassIds.has(id)
   );
-  // A bridged Schoology launch matches both its ClassLink class and its section; prefer the roster-backed class.
   const rosterIds = matchedIds.filter((id) => !id.startsWith('schoology:'));
   const matches = (rosterIds.length === 1 ? rosterIds : matchedIds)
     .map((id) => map[id])
     .filter((period): period is string => typeof period === 'string');
-  // Dedupe so a student enrolled in multiple targeted classes that share
-  // the same period name (e.g. teacher labelled both "Period 1") still
-  // resolves cleanly. Only `Set.size !== 1` is genuinely ambiguous.
   const unique = new Set(matches);
   if (unique.size !== 1) return undefined;
   return matches[0];
@@ -158,10 +130,7 @@ const LIVE_COMPLETE_RETRY_BASE_MS = 2000;
 
 const NO_CLASS_IDS: string[] = [];
 
-// ─── Root ──────────────────────────────────────────────────────────────────────
-
 export const VideoActivityStudentApp: React.FC = () => {
-  // preview mode — see hooks/usePreviewMode
   const previewMode = usePreviewMode();
 
   const {
@@ -175,7 +144,6 @@ export const VideoActivityStudentApp: React.FC = () => {
     readClaims: true,
     label: 'VideoActivityStudentApp',
   });
-  // Only a `studentRole` token's classes resolve the joining student's period.
   const ssoClassIds = isStudentRole ? classIds : NO_CLASS_IDS;
 
   if (previewMode) {
@@ -200,12 +168,6 @@ export const VideoActivityStudentApp: React.FC = () => {
   );
 };
 
-// ─── Preview lobby ────────────────────────────────────────────────────────────
-
-/** Static read-only preview of the activity join form for teachers. Renders
- * the lobby UI without mounting any hooks that would touch Firebase Auth or
- * Firestore — pasting the `?preview=1` URL into a tab is safe regardless of
- * what auth state that browser profile already carries. */
 const VideoActivityPreviewLobby: React.FC = () => {
   const { t } = useTranslation();
   return (
@@ -223,8 +185,6 @@ const VideoActivityPreviewLobby: React.FC = () => {
   );
 };
 
-// ─── Join + Play ───────────────────────────────────────────────────────────────
-
 interface JoinAndPlayProps {
   isStudentRole: boolean;
   ssoClassIds: string[];
@@ -234,9 +194,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   isStudentRole,
   ssoClassIds,
 }) => {
-  // Extract sessionId from /activity/:sessionId
   const sessionId = window.location.pathname.replace(/^\/activity\/?/, '');
-  // View as student (ADMIN_VIEW_AS.md D15): show an existing response, never join.
   const preview = getStudentPreview();
   const previewKey =
     preview?.kind === 'video-activity' && preview.sessionId === sessionId
@@ -274,28 +232,16 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 
   const isViewOnly = session?.mode === 'view-only';
 
-  // Subscribe to auth so the view-log effect re-runs when anon sign-in
-  // resolves; `auth.currentUser` alone is non-reactive.
   const [authedUid, setAuthedUid] = useState<string | null>(
     auth.currentUser?.uid ?? null
   );
   useEffect(() => {
     return onAuthStateChanged(auth, (user) => setAuthedUid(user?.uid ?? null));
   }, []);
-  // completedAt is stamped from the server-offset clock; the rules refuse a skewed one.
   useEffect(() => {
     syncServerTime(authedUid);
   }, [authedUid]);
 
-  // M17 C3-va: read the student's own pointer override (`timeMultiplier`
-  // accommodation). VA has no timed elements in its player today (no
-  // per-question countdown, no session time limit) — this is a documented
-  // no-op pass-through wired for when a timed element is added, per spec §5
-  // C3. `enabled: isStudentRole` because only SSO joiners carry the
-  // `studentRole` claim the Firestore rule requires; anon/PIN joiners are
-  // out of scope for individual targeting (spec §6 non-goals).
-  // Keyed off the URL session id (not `session?.id`) so the exclusion marker
-  // resolves BEFORE the auto-join effect can create a response doc.
   const pointer = useStudentAssignmentPointer(
     authedUid,
     sessionId || null,
@@ -303,8 +249,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     { sessionId, teacherUid: session?.teacherUid, kind: 'video-activity' }
   );
 
-  // Per-period gate, re-checked as the clock passes a window edge.
-  // This student's own Opens and Closes, on sessions saved with them.
   const studentWindow = useStudentWindow(session, pointer);
   const windowGated =
     studentWindow.enforced && !isViewOnly && session?.status !== 'ended';
@@ -346,11 +290,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     [checkAnswer, perPeriod]
   );
 
-  // View tracking — log each pageview of a view-only Share link as an
-  // immutable doc in the session's `views/` subcollection. Best-effort and
-  // fire-and-forget. `wroteViewRef` dedupes within a single mount (StrictMode
-  // double-invoke, session-doc re-emits) — refresh-inflation across mounts
-  // is accepted per the "URL opens" framing.
   const wroteViewRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isViewOnly || !session?.id || !authedUid) return;
@@ -361,31 +300,19 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     void addDoc(collection(db, 'video_activity_sessions', sessionId, 'views'), {
       viewedAt: serverTimestamp(),
     }).catch((err) => {
-      // logError so sustained failures (rule changes, schema drift)
-      // surface in error-level log filters rather than warn noise.
       logError('VideoActivityStudentApp.viewLog', err, { sessionId });
     });
   }, [isViewOnly, session?.id, authedUid]);
 
-  // Multi-period selection step — shown when the session has more than one
-  // class-period name configured, so anon students pick their period before
-  // the response doc is created (mirrors the Quiz pattern). SSO joiners
-  // skip this step entirely.
   const [periodStep, setPeriodStep] = useState<string[] | null>(null);
   const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null);
   const [periodTitle, setPeriodTitle] = useState('');
-  // Local guard for the async `lookupSession` leg of `handleJoin` — the
-  // hook's `joinStatus` only flips to `loading` once `joinSession` starts,
-  // so without this the button would stay clickable during the lookup and
-  // a double-tap could fan out parallel requests.
   const [lookingUp, setLookingUp] = useState(false);
 
-  // A Staff-audience link: district Google sign-in, then the same no-PIN join as SSO.
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
 
-  // PIN joiners learn up front whether the teacher allows no-sign-in joins.
   const [anonGate, setAnonGate] = useState<'pending' | 'blocked' | 'open'>(
     () =>
       isStudentRole || previewKey || !sessionId || sessionId.includes('/')
@@ -410,14 +337,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     };
   }, [anonGate, sessionId, lookupSession]);
 
-  // SSO auto-join. Mirrors QuizStudentApp's pattern: a single ref guards
-  // against StrictMode double-invoke. When `joinStatus` flips to `'error'`,
-  // the render-time reset below clears the ref AND `joinStatus` is in the
-  // effect deps, so the effect re-fires once on the next render — letting
-  // a transient Firestore failure recover without a page refresh. Local
-  // `ssoAutoJoinError` covers the lookup-failure leg (`lookupSession`
-  // swallows errors and returns `null`); the hook's own `error`/
-  // `joinStatus` carry post-lookup failures.
   const ssoAutoJoinStartedRef = useRef(false);
   const [ssoAutoJoinError, setSsoAutoJoinError] = useState<string | null>(null);
 
@@ -440,7 +359,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     if (!autoJoin || !sessionId || previewKey) return;
     if (ssoAutoJoinStartedRef.current) return;
     if (joinStatus === 'joined' || joinStatus === 'loading') return;
-    // Wait for the pointer to resolve, and never join for a skipped student.
     if (pointer === undefined || pointer?.excluded === true) return;
     ssoAutoJoinStartedRef.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the error before the async join
@@ -474,7 +392,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     previewKey,
   ]);
 
-  // Track answered question IDs for anti-skip enforcement in VideoPlayer
   const answeredQuestionIds = React.useMemo(
     () =>
       new Set<string>(
@@ -490,10 +407,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     try {
       const sessionInfo = await lookupSession(sessionId);
       const periodNames = sessionInfo?.periodNames ?? [];
-      // Anon (PIN) joiners disambiguate by period when the assignment
-      // declares more than one — `pin-{period}-{pin}` is what keys the
-      // response doc. With a single period there's nothing for the
-      // student to choose, so auto-pick to skip a friction tap.
       if (periodNames.length > 1) {
         setPeriodTitle(sessionInfo?.activityTitle ?? '');
         setPeriodStep(periodNames);
@@ -537,7 +450,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   );
 
   const answerRules = videoActivityAnswerRules(session);
-  // Stable per student and attempt, as Quiz seeds its answer shuffle.
   const optionSeed = answerRules.shuffleForEachStudent
     ? `${myResponse?.studentUid ?? authedUid ?? 'anonymous-student'}:attempt-${myResponse?.completedAttempts ?? 0}`
     : null;
@@ -545,7 +457,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const handleAnswer = useCallback(
     async (answer: string, isCorrect: boolean, graded: boolean) => {
       if (!activeQuestion) return;
-      // The check was refused as frozen: keep the question for when the period reopens.
       if (checkFrozenRef.current) {
         checkFrozenRef.current = false;
         freezeForPeriod();
@@ -561,9 +472,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         return;
       }
 
-      // View-only shares never persist responses — the Firestore rule
-      // rejects the write defense-in-depth, but skip it client-side too so
-      // the console stays clean.
       if (!isViewOnly) {
         try {
           await submitAnswer(
@@ -590,7 +498,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     ]
   );
 
-  // Teacher-paced: the board drives everything, and ending the session finishes every student.
   const isLive = isLiveVideoActivitySession(session);
   const sessionState = session ? deriveVaSessionState(session) : null;
   const liveEnded =
@@ -612,7 +519,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         sessionId,
         attempt: liveCompleteRetry,
       });
-      // A failed write (often offline at the moment of End) retries with backoff.
       liveCompleteStartedRef.current = false;
       if (liveCompleteRetry >= LIVE_COMPLETE_MAX_RETRIES) {
         setLiveCompleteStuck(true);
@@ -641,7 +547,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       await completeActivity();
       dispatchPlayer({ type: 'completeSucceeded' });
     } catch (err) {
-      // Not submitted: offer Finish again (once the class reopens, if frozen).
       dispatchPlayer({ type: 'completeFailed' });
       if (perPeriod && isFrozenWriteError(err)) {
         freezeForPeriod();
@@ -651,7 +556,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     }
   }, [completeActivity, isViewOnly, perPeriod, freezeForPeriod, sessionId]);
 
-  // ── Tab-switch warning system (mirrors QuizStudentApp) ──────────────────
   const [showResumeModal, setShowResumeModal] = useState(
     () => !!myResponse?.unlocked
   );
@@ -677,7 +581,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       : undefined;
   }, [isLive, previewKey, myResponse, sortedQuestions, answeredQuestionIds]);
 
-  // Rejoining self-paced: jump to the last answered question once.
   const resumeDoneRef = useRef(false);
   useEffect(() => {
     if (
@@ -700,10 +603,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     }
   }, [answeredQuestionIds, sortedQuestions, isLive, previewKey, myResponse]);
 
-  // Same render-time pattern for the unlock-edge detector: when the
-  // teacher flips `unlocked` from false → true (e.g. the student was
-  // sitting on the post-submit screen when unlock fired) re-open the
-  // resume prompt without an effect/setState round-trip.
   const isUnlockedNow = !!myResponse?.unlocked;
   const [prevUnlocked, setPrevUnlocked] = useState(isUnlockedNow);
   if (prevUnlocked !== isUnlockedNow) {
@@ -719,18 +618,15 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       return true;
     } catch (err) {
       if (!perPeriod || !isFrozenWriteError(err)) throw err;
-      // The class is closed: nothing was submitted, so no notice.
       freezeForPeriod();
       return false;
     }
   }, [completeActivity, perPeriod, freezeForPeriod]);
   const tabSubmitNotice = useTabSubmitNotice();
 
-  // Warning counts and auto-submit rules shared with every student app; live sessions never submit.
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({
       settings: session?.sessionOptions ?? {},
-      // Students' own accommodations apply only on sessions stamped with the flag.
       override: session?.sessionOptions?.studentTabRules
         ? pointer?.override
         : undefined,
@@ -739,7 +635,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     warn: session?.sessionOptions?.tabWarningsEnabled !== false,
     serverCount: myResponse?.tabSwitchWarnings ?? 0,
     countStrike: () => reportTabSwitch(),
-    // Teacher-unlocked attempts skip the warning: the next exit submits.
     oneExitLeft: !!myResponse?.unlocked && !isLive,
     submit: submitForTab,
     onSubmitted: tabSubmitNotice,
@@ -763,20 +658,15 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   });
   const tabWarningThreshold = tabPolicy.rules.threshold;
 
-  // ── Invalid / missing session ID ──────────────────────────────────────────
-
   if (!sessionId || sessionId.includes('/')) {
     return (
       <ErrorScreen message="Invalid activity link. Please ask your teacher for the correct URL." />
     );
   }
 
-  // Teacher skipped this student for this assignment.
   if (pointer?.excluded) {
     return <AssignmentExcludedNotice />;
   }
-
-  // ── Period selection step (multi-period sessions) ────────────────────────
 
   if (periodStep && joinStatus !== 'joined') {
     return (
@@ -796,18 +686,10 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     );
   }
 
-  // ── Not joined yet ────────────────────────────────────────────────────────
-
   if (joinStatus !== 'joined') {
-    // SSO students are auto-joining via the effect above — show the loader
-    // (or any error surfaced from the auto-join attempt) instead of the
-    // PIN form. Anonymous joiners fall through to the PIN form below.
     if (staffGate.screen) return staffGate.screen;
     if (autoJoin) {
       if (ssoAutoJoinError || error) {
-        // Prefer the hook's specific error (e.g. "session ended", "PIN
-        // rejected") over the generic auto-join wrapper message. Mirrors
-        // the QuizStudentApp precedence.
         return (
           <ErrorScreen
             message={error ?? ssoAutoJoinError ?? ''}
@@ -842,21 +724,9 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     );
   }
 
-  // ── Completion screen ─────────────────────────────────────────────────────
-  //
-  // Defense-in-depth gate: in addition to the existing video-ended /
-  // completedAt triggers, also short-circuit to the completion screen when
-  // the student is at or past the session's attempt cap, regardless of the
-  // response's `completedAt` state. The join hook resets `completedAt: null`
-  // when a student rejoins under the cap, and throws AttemptLimitReached
-  // when at/over it — so this branch is normally redundant. It exists so a
-  // future bug or stale snapshot that leaves a capped response in
-  // `completedAt: null` state can't leak the question UI back to the
-  // student.
   const attemptLimit = session?.sessionOptions?.attemptLimit ?? null;
   const completedCount = myResponse?.completedAttempts ?? 0;
   const atCap = attemptLimit !== null && completedCount >= attemptLimit;
-  // A retake waiting on a shut period shows the locked card; otherwise finished work always shows here.
   const retakeWaiting = retakePending && gated && !canEnter;
   const attemptsLeftNow =
     isStudentRole &&
@@ -878,7 +748,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
       liveEnded) &&
     !retakeWaiting
   ) {
-    // Live scores count only the questions the class was asked (D11).
     const scoredQuestions = scoredVideoActivityQuestions(
       session,
       sortedQuestions
@@ -889,22 +758,14 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         ).length
       : (myResponse?.answers.length ?? 0);
     const totalQuestions = scoredQuestions.length;
-    // An answered short answer the teacher hasn't marked is neither right nor wrong yet.
     const correctnessQuestions = scoredQuestions.filter((q) => {
       if (q.type !== 'SA') return true;
       const a = myResponse?.answers.find((x) => x.questionId === q.id);
       return !a || a.isCorrect !== undefined;
     });
     const correctTotal = correctnessQuestions.length;
-    // Score visibility gates whether the student sees their percentage. The
-    // teacher's Publish Scores flow flips `session.scoreVisibility` from
-    // `'none'` (or absent) to one of the reveal modes. Until then, the
-    // completion screen mirrors Quiz behavior — submitted-only, no score
-    // leak. Without this gate the student sees a percentage even when the
-    // teacher set visibility to `'none'`.
     const published = resolveResultsVisibility(session, myResponse);
     const showScore = published.visibility !== 'none';
-    // `isCorrect` comes from the server check at submit time, and Publish re-grades it.
     const correct = showScore
       ? correctnessQuestions.filter(
           (q) =>
@@ -912,10 +773,8 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
               ?.isCorrect === true
         ).length
       : 0;
-    // A publish that kept right/wrong hidden leaves the published score as the only figure.
     const verdictsWithheld =
       showScore && !isLive && myResponse?.verdictsWithheld === true;
-    // An answer stamped after the publish (5 s grace) means a retake the publish never scored.
     const lastAnsweredAt = Math.max(
       0,
       ...(myResponse?.answers ?? []).map((a) => a.answeredAt ?? 0)
@@ -933,6 +792,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     return (
       <ResultsProtectionGate
         protection={showScore ? published.protection : undefined}
+        guards={!isViewOnly}
         publishedAt={published.publishedAt}
         responseDocPath={
           session && responseDocId
@@ -943,7 +803,13 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         lockedOut={myResponse?.resultsLockedOut === true}
         backHref={isStudentRole ? '/my-assignments' : undefined}
         pin={myResponse?.pin}
-        light
+        schoolProfile={
+          showScore &&
+          resultsRequireSchoolProfile(
+            session?.sessionOptions ?? {},
+            pointer?.override
+          )
+        }
       >
         <div className="h-screen h-dvh overflow-y-auto bg-linear-to-b from-white to-slate-100">
           <div className="min-h-full flex flex-col items-center justify-center p-4">
@@ -1089,8 +955,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     );
   }
 
-  // ── Per-period session not open for this student ─────────────────────────
-
   if (gated && session && !entered) {
     if (!canEnter) {
       return (
@@ -1109,8 +973,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     }
     return <FullPageLoader message="Loading activity…" />;
   }
-
-  // ── Active video + question overlay ───────────────────────────────────────
 
   const answeredCount = myResponse?.answers.length ?? 0;
   const totalQuestions = sortedQuestions.length;
@@ -1317,8 +1179,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     </div>
   );
 };
-
-// ─── Shared helpers ────────────────────────────────────────────────────────────
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
   <PageLoader label={message} className="bg-slate-50" />

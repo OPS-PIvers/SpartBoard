@@ -7,13 +7,10 @@ import { tourAttr } from '@/config/tourAnchors';
 interface InlineCalloutEditorProps {
   step: GuidedLearningStep;
   onChange: (step: GuidedLearningStep) => void;
-  /** Leaves inline editing; edits are already applied. */
   onDone: () => void;
-  /** Keeps editing open while focus is away on purpose (the link prompt). */
   holdOpen?: boolean;
 }
 
-// Grows with its content where supported; `rows` covers the rest.
 const AUTO_SIZE = {
   fieldSizing: 'content',
   font: 'inherit',
@@ -22,7 +19,6 @@ const AUTO_SIZE = {
 const fieldClass =
   'w-full min-w-[14ch] resize-none rounded-md bg-white/10 px-1.5 py-0.5 text-inherit placeholder:text-white/50 outline-hidden ring-1 ring-white/40 focus:ring-2 focus:ring-sky-300';
 
-/** Plain-text label and body fields drawn inside the callout itself. */
 export const InlineCalloutEditor: React.FC<InlineCalloutEditorProps> = ({
   step,
   onChange,

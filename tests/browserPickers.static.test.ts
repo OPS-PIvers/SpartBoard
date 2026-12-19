@@ -4,11 +4,9 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when the app stops opening dropdowns, date and time fields and suggestion lists with its own panels instead of the browser's.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
 
-// The fallbacks for phones, tablets and controls the app's panels skip.
 const SHOW_PICKER_FILES = [
   'components/tours/editor/TourAnchorPicker.tsx',
   'utils/datePicker.ts',
@@ -20,17 +18,12 @@ const INSTALLS = [
   ['installSuggestionLists', 'utils/suggestionList', 'every <datalist>'],
 ] as const;
 
-// Checklist rows outside ChecklistSelect. This list only shrinks.
 const CHECKLIST_COPIES = [
-  // Inline rows inside a step's own popover, not a select-style menu.
   'components/connections/StepParamPicker.tsx',
-  // Flag rows inside the gradebook cell popover.
   'components/gradebook/popovers/popoverParts.tsx',
-  // Caps the picks at N and adds a reset row.
   'components/widgets/QuizWidget/components/results/CountedChoicesPicker.tsx',
 ];
 
-// Hand-rolled single-choice lists. Typeahead fields and FontSelect (shows each font) only.
 const LISTBOX_FILES = [
   'components/classroomAddon/AddonShell.tsx',
   'components/common/FontSelect.tsx',

@@ -1,4 +1,3 @@
-// The sign-in page's look, shared with the Guided Learning start and end screens.
 export const AUTH_PAGE_BG = 'bg-slate-50 font-sans';
 export const AUTH_PAGE_DOTS =
   'pointer-events-none absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] bg-size-[16px_16px] opacity-50';

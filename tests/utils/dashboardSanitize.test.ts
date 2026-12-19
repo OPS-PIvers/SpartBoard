@@ -68,9 +68,6 @@ describe('sanitizeBoardSnapshot', () => {
     expect(out.annotationOverlay).toBeUndefined();
   });
 
-  // Decision (PR #2820 review round 2): ink persists with its own Board, but
-  // a duplicate, template, or Collection share is a copy of the DESIGN. The
-  // recipient starts clean rather than inheriting the author's markup.
   it('DECISION: a snapshot never carries the author markup, even with ink on the board', () => {
     const out = sanitizeBoardSnapshot({
       ...baseBoard(),
@@ -91,7 +88,6 @@ describe('sanitizeBoardSnapshot', () => {
       },
     });
     expect(out.annotationOverlay).toBeUndefined();
-    // The design itself still travels.
     expect(out.widgets).toEqual([]);
     expect(out.background).toBe('bg-slate-900');
   });
@@ -145,7 +141,6 @@ describe('sanitizeBoardSnapshot', () => {
 });
 
 describe('sanitizeBoardForRecipient', () => {
-  // A Randomizer with a typed-in class list and a Seating Chart custom roster.
   const boardWithNames = (): Dashboard => ({
     ...baseBoard(),
     annotationOverlay: {

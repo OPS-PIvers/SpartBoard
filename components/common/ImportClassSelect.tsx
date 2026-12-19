@@ -10,7 +10,6 @@ interface ImportClassSelectProps {
   disabled?: boolean;
 }
 
-/** Class dropdown beside an import action in widget settings. */
 export const ImportClassSelect: React.FC<ImportClassSelectProps> = ({
   value,
   onChange,

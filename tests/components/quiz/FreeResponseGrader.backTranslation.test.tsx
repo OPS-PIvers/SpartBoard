@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@/i18n';
 
-// EditorModalShell calls these hooks unconditionally.
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
 }));
@@ -133,7 +132,6 @@ describe('FreeResponseGrader — back-translation', () => {
     ).toBeNull();
     noLocale.unmount();
 
-    // FIB is auto-graded, so it never enters the back-translation grading queue.
     render(
       <FreeResponseGrader
         quiz={quizWith('FIB')}
@@ -265,7 +263,6 @@ describe('FreeResponseGrader — back-translation', () => {
     expect(requestBackTranslation).toHaveBeenCalledWith(plaintext, 'es');
     const [, hash] = onSave.mock.calls[0];
     expect(hash).toBe(await backTranslationCacheKey(plaintext, 'es'));
-    // The markup itself must never reach the DOM as literal text.
     expect(screen.queryByText(/<strong>/)).toBeNull();
     expect(await screen.findByText(/El agua se evapora/)).toBeTruthy();
   });

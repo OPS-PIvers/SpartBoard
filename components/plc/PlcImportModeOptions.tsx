@@ -46,10 +46,8 @@ const ModeOption: React.FC<ModeOptionProps> = ({
   </button>
 );
 
-// Sync vs copy choice shared by the PLC quiz, video activity and assignment import modals.
 export const PlcImportModeOptions: React.FC<{
   onPick: (mode: PlcImportMode) => void;
-  /** False for a team viewer: the sync join is refused for them, so only copy is offered. */
   canSync?: boolean;
 }> = ({ onPick, canSync = true }) => {
   const { t } = useTranslation();

@@ -1,4 +1,3 @@
-/** DEV-only harness for the formatted question prompt at /prompt-formatting-dev. */
 import React, { useRef, useState } from 'react';
 import type { QuestionAudio, QuizQuestion } from '@/types';
 import { AuthProvider } from '@/context/AuthContext';

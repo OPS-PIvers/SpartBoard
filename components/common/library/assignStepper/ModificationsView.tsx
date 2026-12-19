@@ -53,42 +53,29 @@ const StudentVersionDialog = lazy(() =>
 export interface ModificationsQuizContext {
   questions: OverrideEditorQuestion[];
   rubrics: Rubric[];
-  /** Drives the translation coverage advisory; absent = no advisory. */
   translation?: AssignTranslationContext;
-  /** Groups can cut questions; off when bank draws make the served questions unknown at assign. */
   fewerQuestions?: boolean;
-  /** S16: the teacher's Student versions for this quiz; the host passes it only with the `support-staff` flag. */
   studentVersions?: { teacherUid: string; quizId: string; myEmail: string };
 }
 
 export interface ModificationsListProps extends ModificationsScope {
   value: AssignTargetingValue;
   onChange: (next: AssignTargetingValue) => void;
-  /** Quiz rows add question subset, MC hider and rubric swap. */
   quizMode: boolean;
   quizContext?: ModificationsQuizContext;
-  /** Flashcards Check rows: tab rules, card subset (`quizContext.questions` are the cards), answer choices. */
   flashcardsMode?: boolean;
   answerChoicesAvailable?: boolean;
   readAloudAvailable?: boolean;
-  /** Quiz and Writing only. Host passes `canAccessFeature('speech-to-text')`. */
   speechToTextAvailable?: boolean;
-  /** Quiz and Video Activity: shows the copy, paste and print choice (focus-sessions flag). */
   pageProtectionsAvailable?: boolean;
-  /** Writing: shows the spelling help choice (D22). */
   writingMode?: boolean;
-  /** False when the host has no class picker, changing the empty-state copy. */
   canPickClasses?: boolean;
-  /** Sizes text with `cqmin` for the one consumer inside a container-query face. */
   cqScaled?: boolean;
-  /** Controlled "Show N more", so the choice outlives a collapse; uncontrolled when omitted. */
   showAll?: boolean;
   onShowAllChange?: (next: boolean) => void;
-  /** 'view' sizes text for the stepper's full Modifications view. */
   variant?: 'inline' | 'view';
 }
 
-/** Opens the Student versions dialog for one student (S16); shown only with the flag on a ClassLink Class. */
 const StudentVersionsButton: React.FC<{
   rowKey: string;
   count?: number;
@@ -122,7 +109,6 @@ const StudentVersionsButton: React.FC<{
   );
 };
 
-/** One student row: skip toggle + the shared override editor. */
 const StudentModificationRow: React.FC<{
   row: ClassStudentRow;
   override: StudentOverride;
@@ -141,7 +127,6 @@ const StudentModificationRow: React.FC<{
   rubrics: Rubric[];
   peers: OverrideEditorPeer[];
   cqScaled?: boolean;
-  /** Saved Student versions for this student; undefined hides the button (not a ClassLink Class). */
   studentVersionCount?: number;
   onStudentVersions?: () => void;
 }> = ({
@@ -233,7 +218,6 @@ const StudentModificationRow: React.FC<{
   );
 };
 
-/** Per-student modifications for the checked classes: translation banner, skip, read aloud, language and the rest. */
 export const ModificationsList: React.FC<ModificationsListProps> = ({
   rosters,
   selectedRosterIds,
@@ -281,7 +265,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     }
     return out;
   }, [studentVersions.versions]);
-  /** S11: ClassLink (or dev mock) Classes only; returns null for a hand-made roster. */
   const versionTarget = (row: ClassStudentRow) => {
     const roster = rosters.find((r) => r.id === row.rosterId);
     const classId = roster?.classlinkClassId ?? roster?.testClassId;
@@ -312,8 +295,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     [excludedInScope]
   );
 
-  // Rows the teacher has a reason to see first: a standing roster
-  // accommodation, an edit made here, or a skip. Everything else collapses.
   const isPromoted = (row: ClassStudentRow) =>
     !!row.defaultOverride ||
     !!value.overridesByKey[row.key] ||
@@ -324,8 +305,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     ? [...promotedRows, ...remainingRows]
     : promotedRows;
 
-  // Grouped by class so a multi-class assign never mixes two sections into one
-  // undifferentiated list; last name orders each section.
   const groupedRows = new Map<string, ClassStudentRow[]>();
   for (const row of visibleRows) {
     const existing = groupedRows.get(row.rosterName);
@@ -343,8 +322,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
   );
   const multiClass = visibleGroups.length > 1;
 
-  // The view lists promoted rows plus any the teacher added, by last name;
-  // everyone else is in "Add a student".
   const [addedKeys, setAddedKeys] = useState<string[]>([]);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const byLastName = (a: ClassStudentRow, b: ClassStudentRow) =>
@@ -404,7 +381,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     setOpenKey(key);
   };
 
-  // An explicit empty override hides a standing accommodation for this assignment only.
   const removeModification = (row: ClassStudentRow) => {
     const overridesByKey = { ...value.overridesByKey };
     if (row.defaultOverride) overridesByKey[row.key] = {};
@@ -787,13 +763,10 @@ export interface ModificationsViewProps extends Omit<
   ModificationsListProps,
   'cqScaled'
 > {
-  /** The activity's title, shown above "Modifications". */
   activityTitle: string;
-  /** Back arrow and Done both return to the steps. */
   onBack: () => void;
 }
 
-/** The stepper's Modifications view: fills the dialog in place of the steps. */
 export const ModificationsView: React.FC<ModificationsViewProps> = ({
   activityTitle,
   onBack,
@@ -863,7 +836,6 @@ export interface ModificationsLinkProps extends ModificationsScope {
   onOpen: () => void;
 }
 
-/** "Modifications: 1 modified" under the class picker; opens the view. */
 export const ModificationsLink: React.FC<ModificationsLinkProps> = ({
   value,
   onOpen,

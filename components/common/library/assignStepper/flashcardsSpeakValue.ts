@@ -1,6 +1,5 @@
 import type { TFunction } from 'i18next';
 
-/** Speak step for a Flashcards study assignment (plan §4.3): shown, and whether its settings are locked. */
 export interface FlashcardsSpeakValue {
   show: boolean;
   lock: boolean;

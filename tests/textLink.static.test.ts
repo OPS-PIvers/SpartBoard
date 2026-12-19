@@ -4,7 +4,6 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Blocks new bare text buttons: use TextLinkButton (or AddLink / ToolToggleLink). The baseline only shrinks.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/textLinkBaseline.json');
 const SKIP_DIRS = ['components/dev', 'components/playground'];
@@ -30,7 +29,6 @@ const sourceFiles = (): string[] => {
   return out;
 };
 
-// All string text inside a className value, whether a literal, a template or a conditional.
 const classText = (node: ts.Node): string => {
   const parts: string[] = [];
   const walk = (n: ts.Node) => {
@@ -47,7 +45,6 @@ const classText = (node: ts.Node): string => {
   return parts.join(' ');
 };
 
-/** A bare text button has no fill, border, radius, padding or box size, and small bold coloured text. */
 export const isBareTextLink = (cls: string): boolean => {
   const base = cls.split(/\s+/).filter((t) => t && !t.includes(':'));
   const has = (re: RegExp) => base.some((t) => re.test(t));

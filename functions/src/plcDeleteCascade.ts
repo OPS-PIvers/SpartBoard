@@ -1,26 +1,18 @@
-// Deleting a PLC root removes everything under it, so no member doc or meeting audio outlives the group.
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 
-// Mirror MEETING_AUDIO_ROOT (plcRecordingCore) and NORMING_MEDIA_ROOT (plcNorming) without loading them.
-
-// Teachers' gradebook classes still read the PLC's grading config; it holds no member data and the id can't be re-created.
 const KEPT_SUBCOLLECTIONS = new Set(['meta']);
 
 export interface CascadeDeps {
-  /** Subcollection refs under the deleted root. */
   listSubcollections: (plcId: string) => Promise<{ id: string }[]>;
   deleteSubcollection: (plcId: string, name: string) => Promise<void>;
   deleteStoragePrefix: (prefix: string) => Promise<void>;
-  /** Removes the server-only recompute failure counts kept outside plcs/{plcId}. */
   deleteRecomputeFailures: (plcId: string) => Promise<void>;
-  /** Leaves a plcCreators tombstone so the rules refuse any re-create of this id. */
   markDeleted: (plcId: string) => Promise<void>;
 }
 
-/** Deletes every subcollection of plcs/{plcId} and its Storage prefixes; never the root doc itself. */
 export async function cascadePlcDelete(
   deps: CascadeDeps,
   plcId: string

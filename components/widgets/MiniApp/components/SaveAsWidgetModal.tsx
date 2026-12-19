@@ -39,9 +39,6 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
   onSave,
   onClose,
 }) => {
-  // Parent renders this modal conditionally on `showSaveAsWidget`, so each
-  // open is a fresh mount and useState initializers naturally re-derive from
-  // the current `defaultTitle` without any reset effect or setState-in-render.
   const [title, setTitle] = useState(defaultTitle);
   const [icon, setIcon] = useState(CUSTOM_WIDGET_ICON_OPTIONS[0].key);
   const [color, setColor] = useState(COLOR_PRESETS[0].value);

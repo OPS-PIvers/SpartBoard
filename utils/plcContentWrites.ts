@@ -1,4 +1,3 @@
-// Client side of plcContentWriteV1: shared PLC content writes go through the server, checked as the rules checked them.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import { guardPlcCallable } from '@/utils/plcViewAsCallable';
@@ -15,9 +14,7 @@ export type PlcContentCollection =
   | 'rubrics'
   | 'video_activities';
 
-/** Stands in for serverTimestamp() in a write sent to plcContentWriteV1. */
 export const PLC_SERVER_TIME = Object.freeze({ __plcSentinel: 'serverTime' });
-/** Stands in for deleteField() in an update sent to plcContentWriteV1. */
 export const PLC_DELETE_FIELD = Object.freeze({ __plcSentinel: 'deleteField' });
 
 export type PlcContentWrite =
@@ -36,7 +33,6 @@ interface PlcContentWriteRequest {
 
 const MAX_WRITES = 100;
 
-// Firestore's own wording, so callers' existing error handling and messages stay the same.
 const MESSAGES: Record<string, string> = {
   'permission-denied': 'Missing or insufficient permissions.',
   'not-found': 'No document to update.',
@@ -49,7 +45,6 @@ function bareCode(err: unknown): string | undefined {
     : undefined;
 }
 
-/** Drops undefined values the way Firestore's ignoreUndefinedProperties does; the callable encoder would send null. */
 export function stripUndefined(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stripUndefined);
   if (value && typeof value === 'object') {
@@ -90,7 +85,6 @@ async function call(req: PlcContentWriteRequest): Promise<void> {
   }
 }
 
-/** Applies the writes atomically, like one writeBatch; more than 100 are sent in separate calls. */
 export async function writePlcContent(
   plcId: string,
   writes: PlcContentWrite[]
@@ -100,7 +94,6 @@ export async function writePlcContent(
   }
 }
 
-/** setDoc on plcs/{plcId}/{coll}/{id}. */
 export function setPlcContentDoc(
   plcId: string,
   coll: PlcContentCollection,
@@ -110,7 +103,6 @@ export function setPlcContentDoc(
   return writePlcContent(plcId, [{ op: 'set', coll, id, data }]);
 }
 
-/** updateDoc on plcs/{plcId}/{coll}/{id}; rejects with code `not-found` when the doc is missing. */
 export function updatePlcContentDoc(
   plcId: string,
   coll: PlcContentCollection,
@@ -120,7 +112,6 @@ export function updatePlcContentDoc(
   return writePlcContent(plcId, [{ op: 'update', coll, id, data }]);
 }
 
-/** deleteDoc on plcs/{plcId}/{coll}/{id}. */
 export function deletePlcContentDoc(
   plcId: string,
   coll: PlcContentCollection,

@@ -16,7 +16,6 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Leaves the renderer resolves from string literals rather than from a schema. */
 function hardcodedLeaves(): string[] {
   const literal = /resolveLabel\(\s*ctx\.t,\s*[^,]+,\s*'([^']+)'/g;
   const fallback = /\?\?\s*'([A-Za-z][\w.]*)'\s*\)/g;

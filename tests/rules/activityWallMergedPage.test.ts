@@ -1,12 +1,3 @@
-// Firestore security-rules coverage for the merged Activity Wall student page
-// (docs/plans/shipped/ACTIVITY_WALL_MERGED_STUDENT_PAGE.md): the student-link audience
-// reads approved posts while `studentsCanSeePosts` is on, never another
-// student's pending post, teachers post auto-approved under moderation, and
-// session-level likes/comments follow the wall's own engagement flags.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -468,9 +459,6 @@ describe('merged student page — session likes and comments', () => {
   });
 
   it('nobody can create a comment on a still-pending post — not even the post author', async () => {
-    // Reads of this collection are an unfiltered listen (see useWallEngagement.ts),
-    // so a comment/like attached to a pending post would leak to the whole
-    // class the instant it existed; the boundary has to hold at create time.
     await seedSession(
       padletSession({ moderationEnabled: true, allowComments: true })
     );
@@ -637,7 +625,6 @@ describe('merged student page — self-edit and moderation', () => {
     );
   });
 
-  // A title or label is shown on the approved card, so it goes back to review too (UiNs).
   it('moderated title or label edit must return to review', async () => {
     await seedOwnApprovedPost({ moderationEnabled: true });
     for (const field of ['title', 'label']) {

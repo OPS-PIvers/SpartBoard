@@ -1,17 +1,12 @@
-// Placeholder rows shaped like the page that is loading, shown under a page header while its content loads.
 import React from 'react';
 import { pieceMarker } from '@/utils/pieceMarker';
 
 export type PageSkeletonLayout = 'table' | 'list' | 'cards';
 
 export interface PageSkeletonProps {
-  /** `table` for column rows, `list` for one-line rows, `cards` for a tile grid. */
   layout?: PageSkeletonLayout;
-  /** Adds the left side rail that pages like Student supports show on wider screens. */
   rail?: boolean;
-  /** Hides the title and toolbar row when the page already shows its own. */
   toolbar?: boolean;
-  /** Read aloud; nothing is shown on screen. */
   label?: string;
   className?: string;
 }
@@ -23,7 +18,6 @@ const Bone: React.FC<{ className: string }> = ({ className }) => (
   <div className={`${BONE} ${className}`} />
 );
 
-// Fixed widths so rows look varied without changing between renders.
 const W1 = ['w-40', 'w-32', 'w-44', 'w-36', 'w-28', 'w-40', 'w-32', 'w-36'];
 const W2 = ['w-24', 'w-28', 'w-20', 'w-24', 'w-32', 'w-20', 'w-28', 'w-24'];
 const ROWS = W1.length;

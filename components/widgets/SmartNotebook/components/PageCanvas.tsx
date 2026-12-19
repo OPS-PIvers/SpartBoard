@@ -6,7 +6,6 @@ import { NotebookZoom, useNotebookZoomGestures } from '../useNotebookZoom';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
-/** dataTransfer type for an asset dragged from the Assets panel onto a page. */
 export const NOTEBOOK_ASSET_MIME = 'application/notebook-asset';
 
 interface Rect {
@@ -27,14 +26,8 @@ interface PageCanvasProps {
   onPlaceAsset: (url: string, xFrac: number, yFrac: number) => void;
   onUpdatePlacedAsset: (id: string, patch: AssetPatch) => void;
   onRemovePlacedAsset: (id: string) => void;
-  /** Hotspots that jump to another page when clicked. Only links on the
-   *  current page are passed in; positioned by xFrac/yFrac/wFrac/hFrac of
-   *  the visible (object-contain) image rect. */
   objectLinks?: NotebookObjectLink[];
-  /** Fires when a hotspot is clicked. No-op in edit mode (links are
-   *  authored, not navigated). */
   onFollowLink?: (targetPage: number) => void;
-  /** Zoom/pan model shared with the viewer's zoom controls. */
   zoom: NotebookZoom;
 }
 
@@ -48,12 +41,6 @@ interface DragSession {
   w0: number;
 }
 
-/**
- * Renders a notebook page plus a movable/resizable overlay of placed assets,
- * aligned to the *visible* (object-contain) image rect. Asset positions are
- * fractions of the page, so they stay put across widget resize and maximize.
- * Assets dropped here are contained in the widget rather than the board.
- */
 export const PageCanvas: React.FC<PageCanvasProps> = ({
   pageUrl,
   pageNumber,
@@ -65,12 +52,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = ({
   onFollowLink,
   zoom,
 }) => {
-  // The positioned container has NO padding so absolute children share the same
-  // origin as getBoundingClientRect (the border box).
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [content, setContent] = useState<Rect | null>(null);
-  // Live drag/resize draft, so we persist once on pointer-up (not every frame).
   const [draft, setDraft] = useState<{
     id: string;
     xFrac: number;
@@ -84,7 +68,6 @@ export const PageCanvas: React.FC<PageCanvasProps> = ({
 
   useNotebookZoomGestures(zoom);
 
-  // Compute the visible image rect (object-contain letterboxes inside the box).
   const measure = useCallback(() => {
     const container = containerRef.current;
     const img = imgRef.current;
@@ -92,8 +75,6 @@ export const PageCanvas: React.FC<PageCanvasProps> = ({
       setContent(null);
       return;
     }
-    // Layout (offset) geometry, not client rects: it is immune to the zoom
-    // transform, so `content` stays in the units absolute children use.
     const boxW = img.offsetWidth;
     const boxH = img.offsetHeight;
     if (!boxW || !boxH) {
@@ -119,9 +100,6 @@ export const PageCanvas: React.FC<PageCanvasProps> = ({
     });
   }, []);
 
-  // Re-measure on container resize (widget resize / maximize). The page image's
-  // own onLoad covers the initial measure and page changes, so no measure-on-
-  // render effect is needed (which would also trip set-state-in-effect lint).
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -206,13 +184,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = ({
         id: d.id,
         xFrac: d.x0,
         yFrac: d.y0,
-        // Cap growth at the page's right edge so resizing can't overflow.
         wFrac: clampWidthFrac(Math.min(d.w0 + dxFrac, 1 - d.x0)),
       });
     }
   };
 
-  // Drag-to-pan on the page itself (never on an asset or hotspot).
   const beginPan = (e: React.PointerEvent) => {
     if (!zoom.isZoomed) return;
     const target = e.target as HTMLElement;

@@ -1,4 +1,3 @@
-// English cross-check against CMUDict (BSD-2-Clause, functions/data/cmudict); never a reference source, only a second opinion.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -27,7 +26,6 @@ export function parseCmudict(text: string): Map<string, Phone[][]> {
   return out;
 }
 
-// Resolves from both src/pronunciation (tests) and lib/pronunciation (deployed).
 const DICT_PATH = join(
   __dirname,
   '..',
@@ -64,7 +62,6 @@ const VOWELS = new Set([
   'OY',
 ]);
 
-/** CMUDict's stress readings for the spike's R1 cross-check: union of primaries over variants with espeak's syllable count. */
 export function cmudictStress(
   variants: readonly Phone[][],
   syllableCount: number
@@ -138,7 +135,6 @@ const SINGLE: Record<string, string> = {
 };
 const DROPPED = new Set([...'ː̩̃ʲ‍']);
 
-/** espeak IPA as ARPAbet phones (the probe's `score2.esp_phones`, stress dropped). */
 function espeakPhones(ipa: string): string[] {
   const out: string[] = [];
   const chars = [...ipa];
@@ -156,10 +152,8 @@ function espeakPhones(ipa: string): string[] {
   return out;
 }
 
-// The probe's reduced class: unstressed-vowel quality isn't a contrast a learner is scored on.
 const REDUCED = new Set(['AH', 'IH', 'IY', 'UH', 'ER']);
 
-/** The probe's "+ vowel reduction" metric (92.7% agreement on the top 10k): notation conventions don't count. */
 function practiceForm(phones: readonly string[]): string {
   const mapped = phones.map((p, i) => {
     const next = phones[i + 1] ?? '';
@@ -176,13 +170,11 @@ function practiceForm(phones: readonly string[]): string {
       continue;
     collapsed.push(p);
   }
-  // The ex- prefix is EH or IH by speaker, not by error.
   if (collapsed[0] === 'EH' && (collapsed[1] === 'K' || collapsed[1] === 'G'))
     collapsed[0] = 'IH';
   return collapsed.map((p) => (REDUCED.has(p) ? 'V' : p)).join(' ');
 }
 
-/** True when espeak's segments match no CMUDict variant once notation differences are normalised. */
 export function disagreesWithCmudict(
   espeakIpa: string,
   variants: readonly Phone[][]

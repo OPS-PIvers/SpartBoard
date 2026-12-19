@@ -1,4 +1,3 @@
-// Unit tests for the meeting notes prompt parsers, owner matching and markdown.
 import { describe, it, expect } from 'vitest';
 import {
   buildDraftActionItems,

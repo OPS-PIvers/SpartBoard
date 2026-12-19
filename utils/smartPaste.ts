@@ -16,13 +16,6 @@ export type PasteResult =
   | { action: 'import-library-share'; link: LibraryShareLink }
   | { action: 'import-notebook'; shareId: string };
 
-/**
- * Detects the most appropriate paste action based on the provided text.
- * This can result in creating a widget, importing a board, or creating a mini app.
- *
- * @param text - The text content pasted by the user.
- * @returns A {@link PasteResult} describing the detected paste action, or null if the text does not map to any supported action.
- */
 export function detectWidgetType(text: string): PasteResult | null {
   if (!text) return null;
   const trimmed = text.trim();
@@ -67,7 +60,6 @@ function tryParseNotebookImport(text: string): PasteResult | null {
 
 function tryParseBoardImport(text: string): PasteResult | null {
   let candidate = text;
-  // Add protocol for bare domains (e.g., "example.com/share/abc")
   const hasShareProtocol = /^(http|https):\/\//i.test(candidate);
   if (!hasShareProtocol) {
     const shareDomainLikePattern =
@@ -97,7 +89,6 @@ function tryParseBoardImport(text: string): PasteResult | null {
 
 function tryParseMiniApp(text: string): PasteResult | null {
   if (/^\s*<[!a-z][\s\S]*>/i.test(text)) {
-    // Extract title if present
     const titleMatch = text.match(/<title>(.*?)<\/title>/i);
     const title = titleMatch ? titleMatch[1].trim() : undefined;
 
@@ -114,15 +105,12 @@ function tryParseUrlBasedWidgets(text: string): PasteResult | null {
   let normalizedUrl = text;
   const hasProtocol = /^(http|https):\/\//i.test(normalizedUrl);
   if (!hasProtocol) {
-    // Basic domain check: something.something with at least 2 chars TLD
-    // and no spaces
     const domainLikePattern = /^(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:[/:?].*)?$/;
     if (domainLikePattern.test(normalizedUrl)) {
       normalizedUrl = `https://${normalizedUrl}`;
     }
   }
 
-  // URL Detection
   const isUrl = /^(http|https):\/\/[^ "]+$/i.test(normalizedUrl);
 
   if (!isUrl) return null;
@@ -164,13 +152,10 @@ function tryParseEmbedWidget(url: string): PasteResult | null {
   return null;
 }
 
-// Max character length per item to be considered "short/medium"
 const CHECKLIST_ITEM_MAX_LENGTH = 250;
-// Max character length per line to be considered short (for single-newline lists)
 const CHECKLIST_LINE_MAX_LENGTH = 120;
 
 function tryParseChecklist(text: string): PasteResult | null {
-  // --- Case 1: Paragraph-separated items (blank lines between entries) ---
   const paragraphs = text
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -181,17 +166,13 @@ function tryParseChecklist(text: string): PasteResult | null {
       (p) => p.length <= CHECKLIST_ITEM_MAX_LENGTH
     );
     if (allShortMedium) {
-      // Paragraph-separated short/medium items → checklist
       return buildChecklistFromLines(
-        // Flatten any internal newlines within a paragraph item
         paragraphs.map((p) => p.replace(/\n+/g, ' '))
       );
     }
-    // Paragraph-separated but items are long prose → fall through to text widget
     return null;
   }
 
-  // --- Case 2: Single-newline-separated lines (no blank lines) ---
   const lines = text
     .split('\n')
     .map((l) => l.trim())
@@ -200,7 +181,6 @@ function tryParseChecklist(text: string): PasteResult | null {
   if (lines.length >= 3) {
     const allShort = lines.every((l) => l.length <= CHECKLIST_LINE_MAX_LENGTH);
     if (allShort) {
-      // Ambiguous: could be a list or text with line breaks — ask the user
       return { action: 'prompt-text-or-checklist', text };
     }
   }
@@ -208,7 +188,6 @@ function tryParseChecklist(text: string): PasteResult | null {
   return null;
 }
 
-/** Builds a checklist PasteResult from an array of line strings. */
 export function buildChecklistFromLines(lines: string[]): PasteResult {
   return {
     action: 'create-widget',
@@ -224,7 +203,6 @@ export function buildChecklistFromLines(lines: string[]): PasteResult {
   };
 }
 
-/** Builds a text widget PasteResult, safely encoding HTML entities. */
 export function createDefaultTextWidget(text: string): PasteResult {
   return {
     action: 'create-widget',

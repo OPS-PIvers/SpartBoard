@@ -1,5 +1,3 @@
-// Unit tests for the hourly project upload retry sweep, run against a small in-memory Firestore.
-
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -87,7 +85,6 @@ type Bag = Record<string, unknown>;
 const isDelete = (v: unknown) =>
   typeof v === 'object' && v !== null && '__delete' in (v as Bag);
 
-/** Just enough of Firestore for the sweep and the archive core: paths, merges, transactions and collection groups. */
 function makeFakeDb(seed: Record<string, Bag>) {
   const docs = new Map<string, Bag>(
     Object.entries(seed).map(([k, v]) => [k, { ...v }])

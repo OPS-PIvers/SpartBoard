@@ -1,4 +1,3 @@
-// Turns one Caseload student's work into the inputs of the student's own My Assignments page.
 import {
   KIND_CONFIG,
   buildAssignmentSummary,
@@ -21,7 +20,6 @@ export interface CaseloadLanding {
   classes: LandingClass[];
   assignments: AssignmentSummary[];
   checks: TurnInMap;
-  /** compositeId to the Class key and work it came from. */
   byId: Map<string, { classKey: string; work: CaseloadStudentWork }>;
 }
 
@@ -59,7 +57,6 @@ export function caseloadLanding(
         ...base,
         compositeId,
         title: w.title,
-        // Never followed: the Courses tab opens the staff view instead.
         openHref: `#caseload/${compositeId}`,
         classIds: [classKey],
         gradingState:
@@ -79,7 +76,6 @@ export function caseloadLanding(
   return { classes, assignments, checks, byId };
 }
 
-/** The row the student's own page builds for this work, from the same session fields and pointer. */
 function studentRow(
   w: CaseloadStudentWork,
   classlinkClassId: string
@@ -102,7 +98,6 @@ function studentRow(
   return pointer ? withPointer(row, pointer, classIds) : row;
 }
 
-/** Rows from a server without `session`; drop once getCaseloadStudentV1 has shipped. */
 function legacyRow(w: CaseloadStudentWork): AssignmentSummary {
   return {
     compositeId: caseloadCompositeId(w),

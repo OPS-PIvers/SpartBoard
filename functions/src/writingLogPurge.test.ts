@@ -65,7 +65,6 @@ describe('planLogPurge', () => {
     expect(
       planLogPurge({ summary: {} }, chunks, JULY, CUTOFF, AUG_1)
     ).toBeNull();
-    // A device clock set to the past does not count: only server write times do.
     expect(
       planLogPurge({ summary: { savedAt: JUNE } }, chunks, JULY, CUTOFF, AUG_1)
     ).toBeNull();

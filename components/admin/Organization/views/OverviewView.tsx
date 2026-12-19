@@ -51,7 +51,6 @@ interface Props {
   org: OrgRecord;
   isSuperAdmin: boolean;
   actorRole: ActorRole;
-  /** A non-super admin of another district: hide what only SpartBoard staff can change. */
   otherDistrict?: boolean;
   onUpdate: (patch: Partial<OrgRecord>) => void;
   onArchive: (orgId: string) => void;
@@ -67,10 +66,8 @@ export const OverviewView: React.FC<Props> = ({
 }) => {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const aiGated = org.plan !== 'full';
-  // Building admins can view org-level settings but cannot modify them.
   const canEditOrg = actorRole !== 'building_admin';
   const { isAdmin, canAccessFeature } = useAuth();
-  // The issuer mints tokens for any staff member, so only SpartBoard super admins see it.
   const mayManageClaude =
     isSuperAdmin && isAdmin === true && canAccessFeature('claude-connector');
   const managedAuthSwitch = useRolloutSwitch(

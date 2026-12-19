@@ -1,4 +1,3 @@
-// A video activity as its students play it, graded locally from the teacher's key; nothing is written.
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { PlayCircle } from 'lucide-react';
@@ -25,7 +24,6 @@ export const VideoActivityPreviewPlayer: React.FC<{
   keyQuestions: VideoActivityQuestion[];
 }> = ({ session: initial, keyQuestions }) => {
   const live = isLiveVideoActivitySession(initial);
-  // A live session follows the teacher's pacing, so it keeps listening.
   const [liveSession, setLiveSession] = useState(initial);
   useEffect(() => {
     if (!live) return;

@@ -1,4 +1,3 @@
-// D4, D25: suggest linking classes with the same ClassLink subject whose names match once code, period and section are stripped.
 import type { ClassRoster } from '@/types';
 import type { CourseGroup } from './courseGroups';
 
@@ -8,13 +7,9 @@ export type SuggestRoster = Pick<
 >;
 
 export interface LinkSuggestion<R extends SuggestRoster> {
-  /** Stable id for dismissing: the sorted roster ids. */
   key: string;
-  /** The cleaned name, shown and used as the new Course's name. */
   name: string;
-  /** The linked Course the classes join, or null to make a new one. */
   courseId: string | null;
-  /** Classes not yet in that Course. */
   rosters: R[];
 }
 
@@ -22,7 +17,6 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const PERIOD_WORDS = '(?:p|per|period|hr|hour|block|blk|sec|sect|section)';
 
-/** The roster name without its class code, period or section number; '' when nothing is left. */
 export function cleanClassName(
   name: string,
   classCode?: string | null
@@ -41,7 +35,6 @@ export function cleanClassName(
   );
   text = text.replace(/\b(?:block|blk|sec|sect|section)\.?\s+[a-z]\b/gi, ' ');
   text = text.replace(/\b\d+(?:st|nd|rd|th)\s+(?:period|hour|block)\b/gi, ' ');
-  // A zero-led section number after a dash at the end ("English 9 - 03"); "English - 10" is a grade.
   text = text.replace(/\s[-–—]\s*0\d+[a-z]?\s*$/i, ' ');
   text = text.replace(/\s+[-–—:]\s+/g, ' - ');
   text = text.replace(/\s+/g, ' ').trim();
@@ -57,7 +50,6 @@ function matchKey(r: SuggestRoster): string | null {
   return `${subject}\u0000${name}`;
 }
 
-/** The subject prefix the import adds ("Subject - Title"), dropped from the shown name when it repeats the subject. */
 function displayName(r: SuggestRoster): string {
   const cleaned = cleanClassName(r.name, r.classlinkClassCode);
   const subject = r.classlinkSubject?.trim();
@@ -72,7 +64,6 @@ function displayName(r: SuggestRoster): string {
   return cleaned;
 }
 
-/** Suggestions in list order: classes that match and aren't linked yet, joined to a matching linked Course when there is exactly one. */
 export function linkSuggestions<R extends SuggestRoster>(
   groups: readonly CourseGroup<R>[],
   dismissed: ReadonlySet<string> = new Set()

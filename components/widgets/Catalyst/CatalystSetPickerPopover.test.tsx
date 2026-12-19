@@ -43,7 +43,6 @@ describe('CatalystSetPickerPopover — Escape does not leak to window-level hand
     try {
       fireEvent.keyDown(document, { key: 'Escape', bubbles: true });
       expect(onClose).toHaveBeenCalled();
-      // Without stopPropagation this would reach DashboardView's global window-level handler.
       expect(windowKeydownSpy).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener('keydown', windowKeydownSpy);

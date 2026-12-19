@@ -1,8 +1,5 @@
-// Fraction Pizza, a student-ready Mini App with an answer key, shared by the Playground's Mini Apps views and live widget.
-
 import type { MiniAppAnswerKey, MiniAppManifest } from '@/types';
 
-// The same five questions the Results sample grades.
 export const FRACTION_PIZZA_MANIFEST: MiniAppManifest = {
   questions: [
     { id: 'q1', type: 'mc', prompt: 'Which fraction is larger?' },
@@ -22,7 +19,6 @@ export const FRACTION_PIZZA_KEY: MiniAppAnswerKey = {
   },
 };
 
-// A student-ready app: five questions, a pizza to build and a Submit button.
 export const FRACTION_PIZZA_HTML = `<!doctype html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}

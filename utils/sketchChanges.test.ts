@@ -79,7 +79,6 @@ describe('pieceChanges', () => {
       id: 'title',
       what: 'Text "Hot lunch"',
     });
-    // The card's 2px border offsets its children.
     expect(c.at).toEqual({ x: 28, y: 30, w: 140, h: 16 });
     expect(c.details).toEqual([
       'text "Hot lunch" → "Hot Lunch"',

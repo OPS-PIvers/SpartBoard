@@ -1,4 +1,3 @@
-// The layers tree (D20) and the list of notes for Claude.
 import React, { useState } from 'react';
 import {
   Box,
@@ -65,7 +64,6 @@ export const LayersTree: React.FC<Props> = ({
   const isSelected = (p: SketchPiece) =>
     selection?.kind === 'pieces' && selection.ids.includes(p.id);
 
-  // An unpacked widget's window is the Frame itself, so its layers sit right under the Frame.
   const windowIds = new Map(
     sketch.frames.map((f) => [f.id, frameWindowPiece(f, sketch.pieces)?.id])
   );

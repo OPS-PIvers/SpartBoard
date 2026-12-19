@@ -1,4 +1,3 @@
-// Sign-in and loading screens for Staff-audience assignment links (district Google accounts only).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { ShieldAlert, UsersRound } from 'lucide-react';
@@ -30,7 +29,6 @@ export const StaffSignInScreen: React.FC = () => {
     setError(null);
     try {
       await signInAsStaff(auth);
-      // The activity read its uid on load, so start it fresh as the staff account.
       window.location.reload();
     } catch (err) {
       const code = (err as { code?: string }).code ?? '';

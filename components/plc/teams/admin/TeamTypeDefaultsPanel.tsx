@@ -1,5 +1,3 @@
-// The Admin Settings tab: live defaults plus the save, around the presentational view.
-
 import React from 'react';
 
 import { useDashboard } from '@/context/useDashboard';

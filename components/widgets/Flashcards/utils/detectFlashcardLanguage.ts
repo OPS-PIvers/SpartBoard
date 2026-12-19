@@ -3,14 +3,12 @@ import {
   isFlashcardLanguagePreset,
 } from './flashcardLanguages';
 
-/** Fewest filled cards in a column before its language is guessed. */
 export const DETECT_MIN_CARDS = 5;
 const MIN_CONFIDENCE = 0.7;
 
 const count = (text: string, pattern: RegExp): number =>
   text.match(pattern)?.length ?? 0;
 
-/** A language that the column's alphabet alone settles, or null for Latin script. */
 export const languageFromScript = (texts: readonly string[]): string | null => {
   const joined = texts.join(' ');
   const letters = count(joined, /\p{L}/gu);
@@ -19,7 +17,6 @@ export const languageFromScript = (texts: readonly string[]): string | null => {
   if (share(count(joined, /\p{Script=Hangul}/gu))) return 'ko-KR';
   const han = count(joined, /\p{Script=Han}/gu);
   const kana = count(joined, /[\p{Script=Hiragana}\p{Script=Katakana}]/gu);
-  // Japanese words mix kanji with kana, so any kana marks the column as Japanese.
   if (share(han + kana)) return kana > 0 ? 'ja-JP' : 'zh-CN';
   if (share(count(joined, /\p{Script=Cyrillic}/gu))) return 'ru-RU';
   return null;
@@ -37,7 +34,6 @@ interface ChromeLanguageDetectorFactory {
 
 let detectorPromise: Promise<ChromeLanguageDetector | null> | null = null;
 
-/** Chrome's on-device detector when it is already on the device; never starts a download. */
 const chromeDetector = (): Promise<ChromeLanguageDetector | null> => {
   if (detectorPromise) return detectorPromise;
   const factory = (
@@ -52,7 +48,6 @@ const chromeDetector = (): Promise<ChromeLanguageDetector | null> => {
   return detectorPromise;
 };
 
-/** The column's language as a Flashcards language tag, or null when there is too little text or no confident guess. */
 export async function detectFlashcardLanguage(
   texts: readonly string[],
   detector: () => Promise<ChromeLanguageDetector | null> = chromeDetector
@@ -67,14 +62,12 @@ export async function detectFlashcardLanguage(
     const [best] = await chrome.detect(filled.join('\n'));
     if (!best || best.confidence < MIN_CONFIDENCE) return null;
     const tag = flashcardLanguageFor(best.detectedLanguage);
-    // Only languages in the menu, so a guess never opens the code box.
     return tag && isFlashcardLanguagePreset(tag) ? tag : null;
   } catch {
     return null;
   }
 }
 
-/** Test reset. */
 export const resetLanguageDetectorForTests = (): void => {
   detectorPromise = null;
 };

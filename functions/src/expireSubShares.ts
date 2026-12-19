@@ -1,38 +1,3 @@
-/**
- * Hourly sweep that deletes expired substitute-mode `/shared_boards` AND
- * `/shared_collections` docs so the substitute portal stays uncluttered and
- * stale snapshots don't sit in Firestore indefinitely.
- *
- * Collection shares additionally carry a `boards/` subcollection of frozen
- * Board snapshots; when a Collection parent is deleted, its board sub-docs are
- * deleted first so nothing is orphaned.
- *
- * Drive grants: the sweep revokes each expired share's `driveGrants` with the
- * host's stored offline grant (down-scoped to drive.file), skipping any
- * permission a live share of the same host still uses. A share whose grants
- * cannot be revoked (no stored grant, Drive error) is kept, never deleted, so
- * the host's own reconciler (`useReconcileExpiredSubShares`) still finds it and
- * prompts them; past the grace window it is also logged as a warning. It is
- * never purged, since the doc is the only record that can revoke the grants.
- *
- * PAGINATION: the expired-doc lookup PAGINATES (`startAfter` cursor on
- * `orderBy('expiresAt').orderBy(FieldPath.documentId())`, mirroring the
- * identical fix already applied to `gcPlcOrphans.ts` /
- * `expireActivityWallShares.ts` / `finalizeIdleQuizAttempts.ts`) up to
- * `MAX_SWEEP_PER_RUN` — a safety ceiling, not a page size. Docs whose grants
- * could not be revoked are matched by the query but kept (not deleted), so
- * without pagination a single un-paginated `.limit()`
- * page would keep re-fetching the SAME arbitrary doc-id-ordered slice every
- * hour (a query with no explicit `orderBy` is NOT implicitly sorted by the
- * inequality field — it falls back to document-id order, confirmed by the
- * identical bug already found/fixed in `expireActivityWallShares.ts`,
- * #2268). Once the count of matching-but-still-in-grace docs exceeded one
- * page, any genuinely-older expired share whose doc id happened to sort
- * past that page would never be reached by this sweep — permanently
- * stranding its `driveGrants` past the intended 7-day grace window with no
- * warning ever logged for it.
- */
-
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import axios from 'axios';
 import * as admin from './firebaseAdmin';
@@ -43,26 +8,15 @@ import {
 } from './secrets';
 import { safeErr } from './safeLog';
 
-// Mirrors SHARE_SUBCOLLECTIONS in utils/subShareContent.ts; functions/ is its
-// own package and cannot import from the app.
 const SHARE_SUBCOLLECTIONS = ['boards', 'content', 'keys'] as const;
 
-/**
- * Overall safety ceiling on expired docs visited per run (per collection) —
- * a runaway guard, NOT an expected limit. The fetch PAGINATES
- * (`SWEEP_PAGE_SIZE` pages, `startAfter` cursor), so every expired doc up to
- * this ceiling is visited every run — not just the first page.
- */
 export const MAX_SWEEP_PER_RUN = 5000;
 
-/** Page size for the paginated expired-doc fetch (`startAfter` cursor). */
 export const SWEEP_PAGE_SIZE = 500;
 
-/** Days before an unrevokable share is logged as needing an admin. */
 const ORPHAN_GRACE_DAYS = 7;
 const ORPHAN_GRACE_MS = ORPHAN_GRACE_DAYS * 24 * 60 * 60 * 1000;
 
-/** Collection shares about to lose their parent doc; a crash leaves the marker so the next run reaps their subcollections. */
 const PENDING_REAPS = 'sub_share_pending_reaps';
 
 interface SubstituteShareData {
@@ -85,11 +39,8 @@ interface SweepResult {
   orphanedGrants: number;
 }
 
-/** Drive calls the sweep makes as the host; injectable for tests. */
 export interface GrantRevoker {
-  /** The host's drive.file token, or null when no offline grant is stored. */
   getAccessToken: (hostUid: string) => Promise<string | null>;
-  /** Null when the permission or file is already gone. */
   getPermission: (
     token: string,
     fileId: string,
@@ -100,10 +51,8 @@ export interface GrantRevoker {
     fileId: string,
     permissionId: string
   ) => Promise<void>;
-  /** The file's name, or null when it is gone or trashed. */
   getFileName: (token: string, fileId: string) => Promise<string | null>;
   trashFile: (token: string, fileId: string) => Promise<void>;
-  /** Emails the host once about a share whose grants stay standing; true when newly sent. */
   notifyHost: (
     hostUid: string,
     shareKey: string,
@@ -111,7 +60,6 @@ export interface GrantRevoker {
   ) => Promise<boolean>;
 }
 
-/** No Drive access: every grant stays unrevoked (the pre-revoke behaviour). */
 const NO_REVOKER: GrantRevoker = {
   getAccessToken: () => Promise.resolve(null),
   getPermission: () => Promise.resolve(null),
@@ -121,16 +69,12 @@ const NO_REVOKER: GrantRevoker = {
   notifyHost: () => Promise.resolve(false),
 };
 
-/** Drive work stops after this long so the run still reaches its deletes. */
 const DRIVE_BUDGET_MS = 300_000;
 
-/** Marks a token fetch that failed transiently, so the host is not emailed. */
 const TOKEN_ERROR = Symbol('tokenError');
 
-/** `defer`: Drive was not tried (budget or transient token error); `needs-host`: only the host can fix it; `failed`: a Drive or Firestore error that may pass. */
 type RevokeOutcome = 'revoked' | 'defer' | 'needs-host' | 'failed';
 
-/** Per-run caches shared by both collection sweeps. */
 interface RevokeContext {
   revoker: GrantRevoker;
   deadline: number;
@@ -138,7 +82,6 @@ interface RevokeContext {
   live: Map<string, Promise<Set<string>>>;
 }
 
-/** `fileId:permissionId` pairs held by the host's still-live substitute shares, across both collections. */
 function livePermissionIds(
   db: FirebaseFirestore.Firestore,
   ctx: RevokeContext,
@@ -174,7 +117,6 @@ function livePermissionIds(
   return hit;
 }
 
-/** Revokes one expired share's grants as the host; 'revoked' when none is left standing. */
 async function revokeShareGrants(
   db: FirebaseFirestore.Firestore,
   ctx: RevokeContext,
@@ -203,7 +145,6 @@ async function revokeShareGrants(
   try {
     const live = await livePermissionIds(db, ctx, hostUid, now);
     for (const g of grants) {
-      // Drive reuses a user's permission id on every file, so a grant is a file and permission pair.
       if (!g?.fileId || !g.permissionId) continue;
       if (live.has(`${g.fileId}:${g.permissionId}`)) continue;
       const perm = await ctx.revoker.getPermission(
@@ -211,7 +152,6 @@ async function revokeShareGrants(
         g.fileId,
         g.permissionId
       );
-      // Only a user reader grant is ours to revoke, as the client reconciler does.
       if (!perm || perm.type !== 'user' || perm.role !== 'reader') continue;
       await ctx.revoker.deletePermission(token, g.fileId, g.permissionId);
     }
@@ -227,20 +167,10 @@ async function revokeShareGrants(
       `[expireSubShares] Drive revoke failed for share ${doc.id}:`,
       safeErr(err)
     );
-    // A transient Drive or Firestore error must never lead to a purge.
     return 'failed';
   }
 }
 
-/**
- * Paginates the "expired substitute share" query for one collection up to
- * `MAX_SWEEP_PER_RUN`, `SWEEP_PAGE_SIZE` docs at a time, via a `startAfter`
- * cursor on `orderBy('expiresAt').orderBy(FieldPath.documentId())` (the
- * doc-id tiebreaker keeps pagination correct when multiple docs share an
- * identical `expiresAt`). Kept docs (unrevoked grants) are matched every run, so without this cursor a single un-paginated page
- * would keep re-fetching the same doc-id-ordered slice forever once the
- * backlog exceeded one page — see the module header for the full history.
- */
 async function fetchExpiredDocsPaginated(
   db: FirebaseFirestore.Firestore,
   collectionName: string,
@@ -253,9 +183,6 @@ async function fetchExpiredDocsPaginated(
       SWEEP_PAGE_SIZE,
       MAX_SWEEP_PER_RUN - results.length
     );
-    // Equality on intendedMode + range on expiresAt — requires a composite
-    // index on (intendedMode ASC, expiresAt ASC); declared in
-    // firestore.indexes.json for both collections.
     let query = db
       .collection(collectionName)
       .where('intendedMode', '==', 'substitute')
@@ -278,13 +205,10 @@ async function fetchExpiredDocsPaginated(
   return results;
 }
 
-/** Id-only page size and page cap for one share's subcollection reap per run. */
 const REAP_PAGE_SIZE = 200;
 const MAX_REAP_PAGES_PER_SHARE = 25;
-/** Time the leftover-reap replay may take before the expiry sweep runs. */
 const PENDING_REAP_BUDGET_MS = 120_000;
 
-/** Deletes a Collection share's boards, content and keys docs in id-only pages; false when the page cap left some for the next run. */
 async function reapSubcollections(
   db: FirebaseFirestore.Firestore,
   parent: FirebaseFirestore.DocumentReference
@@ -309,7 +233,6 @@ async function reapSubcollections(
   return true;
 }
 
-/** Reaps one share and clears its marker once done; a failure is logged and leaves the marker for the next run. */
 async function reapAndClearMarker(
   db: FirebaseFirestore.Firestore,
   parent: FirebaseFirestore.DocumentReference
@@ -330,7 +253,6 @@ async function reapAndClearMarker(
   }
 }
 
-/** Finishes reaps a crashed run left: a marker whose parent is gone is reaped, one whose parent lives is dropped. */
 async function reapPendingCollections(
   db: FirebaseFirestore.Firestore
 ): Promise<void> {
@@ -359,12 +281,6 @@ async function reapPendingCollections(
   }
 }
 
-/**
- * Sweep one substitute-share collection. `hostField` is the doc field holding
- * the host uid (`originalAuthor` on /shared_boards, `hostUid` on
- * /shared_collections) — only used for logging. When `deleteBoardsSubcollection`
- * is set, each doc's `boards/` subcollection is reaped before the parent.
- */
 async function sweepCollection(
   db: FirebaseFirestore.Firestore,
   collectionName: string,
@@ -381,7 +297,6 @@ async function sweepCollection(
     return { deleted: 0, inGrace: 0, orphanedGrants: 0 };
   }
 
-  // A doc is ready once it has no grants left standing; otherwise it is kept.
   const readyToDelete: ExpiredDocSnap[] = [];
   let stillInGrace = 0;
   let orphanedGrantCount = 0;
@@ -396,7 +311,6 @@ async function sweepCollection(
     const host = data[hostField];
 
     if (grants.length > 0) {
-      // Only Collection shares write a names file, as the client reconciler checks.
       const namesFileId =
         deleteBoardsSubcollection && typeof data.namesFileId === 'string'
           ? data.namesFileId
@@ -431,7 +345,6 @@ async function sweepCollection(
                     return false;
                   })
               : false;
-          // Never delete while grants stand: this doc is the only record either revoke path reads.
           console.warn(
             `[expireSubShares] KEEPING ${collectionName} share ${doc.id} (host ${host}) ` +
               `with ${grants.length} unrevoked Drive permissions until the host reconnects Drive` +
@@ -458,7 +371,6 @@ async function sweepCollection(
     };
   }
 
-  // Mark first, so a crash after the parent delete still leaves the subcollections findable.
   if (deleteBoardsSubcollection) {
     await Promise.all(
       readyToDelete.map((doc) =>
@@ -467,7 +379,6 @@ async function sweepCollection(
     );
   }
 
-  // Delete each parent only if unchanged since the query, so a host extending a share mid-sweep keeps it.
   const deletedDocs: ExpiredDocSnap[] = [];
   const DELETE_CONCURRENCY = 20;
   for (let i = 0; i < readyToDelete.length; i += DELETE_CONCURRENCY) {
@@ -478,7 +389,6 @@ async function sweepCollection(
           await doc.ref.delete({ lastUpdateTime: doc.updateTime });
           return true;
         } catch (err) {
-          // 9 = FAILED_PRECONDITION, 5 = NOT_FOUND: changed or already gone since the query.
           const code = (err as { code?: unknown }).code;
           if (code !== 9 && code !== 5) throw err;
           console.warn(
@@ -502,8 +412,6 @@ async function sweepCollection(
   }
   const deleted = deletedDocs.length;
 
-  // Collection parents carry boards/, content/ and keys/ sub-collections; reap them after
-  // the parent delete succeeds, since subcollections aren't cascaded.
   if (deleteBoardsSubcollection) {
     const BOARD_CLEANUP_CONCURRENCY = 10;
     for (let i = 0; i < deletedDocs.length; i += BOARD_CLEANUP_CONCURRENCY) {
@@ -520,11 +428,6 @@ async function sweepCollection(
   return { deleted, inGrace: stillInGrace, orphanedGrants: orphanedGrantCount };
 }
 
-/**
- * Core sweep, extracted from the scheduler wrapper so it can be exercised
- * against a stub Firestore in tests (mirrors `runGcPlcOrphans` /
- * `runExpireActivityWallShares` / `runFinalizeIdleQuizAttempts`).
- */
 export async function runExpireSubShares(
   db: FirebaseFirestore.Firestore,
   now: number = Date.now(),
@@ -536,9 +439,6 @@ export async function runExpireSubShares(
     tokens: new Map(),
     live: new Map(),
   };
-  // Run both sweeps independently: a failure in one (Firestore quota, a
-  // batch-commit error, a missing index) must not abort the other and leave
-  // its expired shares un-reaped for the hour.
   const [boardsResult, collectionsResult] = await Promise.allSettled([
     sweepCollection(db, 'shared_boards', now, 'originalAuthor', false, ctx),
     sweepCollection(db, 'shared_collections', now, 'hostUid', true, ctx),
@@ -558,11 +458,6 @@ export async function runExpireSubShares(
     );
     failures.push(collectionsResult.reason);
   }
-  // Both sweeps have already completed (allSettled above guarantees neither
-  // aborted the other), so re-throwing here is safe and surfaces a persistent
-  // failure as a failed invocation — an error metric that can drive a Cloud
-  // Monitoring alert — instead of a silent success that lets expired shares
-  // accumulate until someone notices the logs.
   if (failures.length > 0) {
     throw new Error(
       `[expireSubShares] ${failures.length} sweep(s) failed; see logged reasons above.`
@@ -600,7 +495,6 @@ function is404(err: unknown): boolean {
   return axios.isAxiosError(err) && err.response?.status === 404;
 }
 
-/** Drive calls made with the host's own down-scoped token. */
 function driveGrantRevoker(): GrantRevoker {
   const auth = (token: string) => ({
     headers: { Authorization: `Bearer ${token}` },
@@ -704,7 +598,6 @@ function driveGrantRevoker(): GrantRevoker {
           });
         return true;
       } catch (err) {
-        // ALREADY_EXISTS: this share's email went out on an earlier run.
         if ((err as { code?: unknown }).code === 6) return false;
         throw err;
       }

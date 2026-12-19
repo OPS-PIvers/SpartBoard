@@ -1,4 +1,3 @@
-// Adds Segment>Info>Duration to a timesliced MediaRecorder WebM so <audio> gets a finite duration (PLC meeting recording).
 const ID = {
   EBML: 0x1a45dfa3,
   Segment: 0x18538067,
@@ -73,7 +72,6 @@ function tryHeader(b: Buffer, o: number): Header | null {
   }
 }
 
-/** Opus packet duration in ms from its TOC byte (RFC 6716 section 3.1). */
 export function opusPacketMs(pkt: Buffer): number {
   if (pkt.length === 0) return 0;
   const toc = pkt[0];
@@ -126,12 +124,10 @@ const MAX_CLUSTER_TRIES = 64;
 const MAX_SCAN_STEPS = 2_000_000;
 class ScanBudgetError extends Error {}
 
-/** End time of the last block, from the last parseable Cluster scanning backwards so a corrupt splice can't cut it short. */
 export function computeDurationMs(b: Buffer): number {
   const { seg } = segmentStart(b);
   const scale = timecodeScale(b, seg);
   const tag = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);
-  // Bounded work: a crafted buffer of late-failing Cluster ids would otherwise rescan quadratically.
   let tries = 0;
   let steps = 0;
   for (let at = b.lastIndexOf(tag); at > 0; at = b.lastIndexOf(tag, at - 1)) {
@@ -167,7 +163,6 @@ export function computeDurationMs(b: Buffer): number {
   throw new Error('no Cluster found');
 }
 
-/** Returns a copy with Info's Duration set; throws when the layout is not the timeslice shape it expects. */
 export function injectDuration(b: Buffer, durationMs: number): Buffer {
   const { segOff, seg } = segmentStart(b);
   let info: Header | null = null;
@@ -223,7 +218,6 @@ export function injectDuration(b: Buffer, durationMs: number): Buffer {
   ]);
 }
 
-/** Injects Duration when the change stays inside the first `headLen` bytes; returns null when it can't be done safely. */
 export function withDuration(
   b: Buffer,
   headLen: number

@@ -9,7 +9,6 @@ interface UseFlashcardAiDraftOptions {
   onDrafted: (cards: FlashcardCard[], title: string) => void;
 }
 
-/** Draft with AI state for the set editor. */
 export const useFlashcardAiDraft = ({
   onDrafted,
 }: UseFlashcardAiDraftOptions) => {

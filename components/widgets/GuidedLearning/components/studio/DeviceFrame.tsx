@@ -9,12 +9,10 @@ import {
 } from '../player/PlayerShell';
 import { FOOTER_COMPACT_PX, playerShowsFooter } from '../player/playerLayout';
 
-/** What the player's bars show, so the Studio stage gets the student's height. */
 export interface DeviceFrameChrome {
   title: string;
   mode: GuidedLearningMode;
   steps: readonly GuidedLearningPublicStep[];
-  /** The step shown on the canvas, for the footer's step count. */
   stepIndex: number;
   imageCount: number;
   imageIndex: number;
@@ -23,11 +21,9 @@ export interface DeviceFrameChrome {
 interface DeviceFrameProps {
   preset: DevicePreset;
   children: React.ReactNode;
-  /** Wraps children in the player's top bar and footer, as the student sees them. */
   chrome?: DeviceFrameChrome;
 }
 
-/** Renders the stage at the preset's true pixel size, scaled to fit; pointer maths use clientToImagePct. */
 export const DeviceFrame: React.FC<DeviceFrameProps> = ({
   preset,
   children,

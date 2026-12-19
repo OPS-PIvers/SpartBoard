@@ -25,7 +25,6 @@ interface StepChip {
   n: number;
   label: string;
   slide: number;
-  /** First step of a run of consecutive steps on one slide. */
   runStart: boolean;
 }
 
@@ -77,7 +76,6 @@ const sameBodyProps = (a: TimelineBodyProps, b: TimelineBodyProps) =>
         : Object.is(a[k], b[k])
   );
 
-// Typing in a step changes no chip, so the strip skips those renders.
 const TimelineBody = React.memo(function TimelineBody({
   chips,
   slides,
@@ -280,12 +278,10 @@ const TimelineBody = React.memo(function TimelineBody({
 
 interface StudioTimelineProps {
   state: GuidedLearningEditorController;
-  /** Copies a step; the Studio passes one that confirms with a toast. */
   onCopyStep?: (id: string) => void;
   onCopyForClaude?: (id: string) => void;
 }
 
-/** Bottom strip: every step in play order, grouped into runs per slide. */
 export const StudioTimeline: React.FC<StudioTimelineProps> = ({
   state,
   onCopyStep,
@@ -322,7 +318,6 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
     [imageUrls, imageKinds, slideThumbnails]
   );
 
-  // Works on the latest steps, so the memoized body can hold an older callback.
   const onReorder = useCallback(
     (ids: string[]) => setSteps((prev) => stepsInIdOrder(prev, ids)),
     [setSteps]

@@ -32,8 +32,6 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(),
   setDoc: vi.fn().mockResolvedValue(undefined),
   onSnapshot: vi.fn(() => () => undefined),
-  // Silences "No 'X' export defined on the firebase/firestore mock" stderr
-  // noise from the returning-user probe at AuthContext.tsx:~1217.
   getDocs: vi.fn().mockResolvedValue({ empty: true, docs: [] }),
   query: vi.fn((c: unknown) => c),
   limit: vi.fn(() => undefined),
@@ -240,9 +238,6 @@ describe('AuthContext — canAccessFeature buildings check', () => {
   });
 
   it('admin bypass wins over building restriction', async () => {
-    // Admins always pass once a record exists and is enabled — building
-    // restriction does not gate admins. Matches the existing accessLevel
-    // semantics where isAdmin short-circuits resolvePermissionAccess.
     await mountAs({
       email: 'admin@example.com',
       isAdmin: true,
@@ -253,8 +248,6 @@ describe('AuthContext — canAccessFeature buildings check', () => {
   });
 
   it('canonicalizes legacy permission.buildings entries against canonical selections', async () => {
-    // Legacy admin write keyed by `orono-high-school` must match the
-    // canonical `high` selection.
     await mountAs({
       email: 'teacher@example.com',
       isAdmin: false,

@@ -1,4 +1,3 @@
-// The Mini Apps library writes, shared by the widget and the Library page.
 import { useCallback, useMemo, useState } from 'react';
 import {
   collection,
@@ -34,7 +33,6 @@ const frontOrder = (library: readonly MiniAppItem[]) =>
     ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
     : 0;
 
-/** `library` is what the teacher sees (tour sandbox merged in); `realLibrary` is the unmerged list. */
 export function useMiniAppLibrary({
   library,
   realLibrary,
@@ -104,7 +102,6 @@ export function useMiniAppLibrary({
     );
     if (!sandboxMiniAppWrite(appData, realLibrary))
       await setDoc(doc(db, 'users', uid, 'miniapps', appData.id), appData);
-    // The editor autosaves, so only the first write is news.
     if (!existing) addToast('App created!', 'success');
   };
 

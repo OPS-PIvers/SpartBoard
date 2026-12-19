@@ -66,8 +66,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
   const [prevCount, setPrevCount] = useState(count);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Sync display when a board-side roll updates config.lastRoll
-  // We use the derived state pattern to avoid an extra render cycle from useEffect
   if (
     config.lastRoll !== prevLastRoll ||
     count !== prevCount ||
@@ -86,7 +84,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     }
   }
 
-  // Clean up any in-flight interval on unmount
   useEffect(() => {
     return () => {
       if (intervalRef.current !== null) {
@@ -99,7 +96,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     if (isRolling) return;
     setIsRolling(true);
 
-    // Animate through random values for 500ms, then persist final result
     let frames = 0;
     if (intervalRef.current !== null) clearInterval(intervalRef.current);
     intervalRef.current = setInterval(() => {
@@ -131,7 +127,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     );
   };
 
-  // The remote rolls six-sided dice only; other modes run on the board.
   if ((config.mode ?? 'dice') !== 'dice' || (config.sides ?? 6) !== 6) {
     return (
       <div className="flex flex-col items-center gap-3 p-6 h-full justify-center text-center">

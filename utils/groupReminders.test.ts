@@ -29,7 +29,6 @@ const reminder = (
   ...patch,
 });
 
-// 2026-09-28 is a Monday.
 const at = (date: string, time = '00:00') => {
   const [y, m, d] = date.split('-').map(Number);
   const [h, min] = time.split(':').map(Number);
@@ -69,7 +68,6 @@ describe('reminderFallsOn', () => {
     expect(reminderFallsOn(r, at('2026-10-05'))).toBe(false);
     expect(reminderFallsOn(r, at('2026-10-07'))).toBe(false);
     expect(reminderFallsOn(r, at('2026-10-12'))).toBe(true);
-    // Across the November DST change.
     expect(reminderFallsOn(r, at('2026-11-09'))).toBe(true);
     expect(reminderFallsOn(r, at('2026-11-16'))).toBe(false);
   });

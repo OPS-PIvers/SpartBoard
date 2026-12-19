@@ -1,4 +1,3 @@
-// Landing cards this slice owns, per the B1 card contract; each reads live data.
 
 import { useState } from 'react';
 import {
@@ -40,7 +39,6 @@ export function ParticipationCard({ plc }: TeamCardProps) {
   );
 }
 
-/** Mastery when tagged; the lead's tag prompt when not; nothing for members (T18). */
 export function MasteryByTargetCard({ plc, isLead }: TeamCardProps) {
   const { model } = useDataOverviewModel(plc, null);
   const [open, setOpen] = useState(false);

@@ -104,7 +104,6 @@ function loadCredentials() {
   };
 }
 
-// Must mirror functions/src/organizationMemberCounters.ts's emailDomain() exactly, including the .trim().
 function emailDomain(email) {
   const at = email.lastIndexOf('@');
   return at === -1
@@ -115,8 +114,6 @@ function emailDomain(email) {
         .toLowerCase();
 }
 
-// Build the three counters from a member list. Extracted so a future CF
-// trigger can unit-test the same logic without needing a real Firestore.
 function tallyMembers(members, verbose) {
   let orgTotal = 0;
   const byBuilding = new Map();
@@ -192,9 +189,6 @@ async function run() {
     args.verbose
   );
 
-  // We need to map email-domain tallies onto /domains/{id} docs, which store
-  // the domain value (e.g. '@orono.k12.mn.us') on a `domain` field — the doc
-  // id is a slug ('primary'), not the domain itself.
   const domainsSnap = await db
     .collection('organizations/' + orgId + '/domains')
     .get();
@@ -207,7 +201,6 @@ async function run() {
       .replace(/^@/, ''),
   }));
 
-  // Buildings similarly — doc id is canonical short id; count by that.
   const buildingsSnap = await db
     .collection('organizations/' + orgId + '/buildings')
     .get();
@@ -233,9 +226,6 @@ async function run() {
     );
   }
 
-  // Surface any members whose buildingIds/domains don't match a known doc —
-  // useful for catching stale building ids or off-list domains without
-  // silently inflating nothing.
   const unknownBuildings = [...byBuilding.keys()].filter(
     (id) => !buildingDocs.some((b) => b.id === id)
   );
@@ -287,7 +277,6 @@ async function run() {
   process.exit(0);
 }
 
-// Guard direct execution so the pure helpers below can be imported and unit-tested.
 const isMain =
   process.argv[1] && resolve(process.argv[1]) === resolve(__filename);
 if (isMain) {

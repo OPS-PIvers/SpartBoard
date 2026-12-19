@@ -1,4 +1,3 @@
-// Auto-stage (LIVE_TOUR_ONE_SHOT.md D10): a tour with no recorded layouts gets one, with the step's own widget large.
 import { parseTourAnchorRef } from '@/config/tourAnchors';
 import type {
   GuidedLearningSet,
@@ -10,12 +9,10 @@ import type {
 
 type Box = Pick<TourWidgetLayout, 'xProp' | 'yProp' | 'wProp' | 'hProp'>;
 
-// Board fractions clear of the top bar and the Dock.
 const TOP = 0.1;
 const BOTTOM = 0.84;
 const GAP = 0.02;
 
-/** Where each widget sits when `focus` is the one the step is about: it large, the rest in a column beside it. */
 export function stageBoxes(count: number, focus: number): Box[] {
   const height = BOTTOM - TOP;
   if (count <= 1)
@@ -37,7 +34,6 @@ export function stageBoxes(count: number, focus: number): Box[] {
   });
 }
 
-/** Each staged type's slot: the slot its steps already use, else the next free one. */
 export function stageSlots(
   types: readonly WidgetType[],
   steps: readonly GuidedLearningStep[]
@@ -63,13 +59,11 @@ export function stageSlots(
   });
 }
 
-/** Whether the runner should stage this tour itself. */
 export const needsAutoStage = (set: GuidedLearningSet): boolean =>
   !set.tourSetup?.useTeacherBoard &&
   !set.tourSetup?.layouts?.length &&
   (set.tourSetup?.widgets.length ?? 0) > 0;
 
-/** The tour with layouts for its widgets and a keyframe wherever the step's widget changes. */
 export function autoStage(
   set: GuidedLearningSet,
   steps: readonly GuidedLearningStep[]

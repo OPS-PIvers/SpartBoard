@@ -119,7 +119,6 @@ describe('useOrgBuildings', () => {
 
     const { result } = renderHook(() => useOrgBuildings('orono'), { wrapper });
 
-    // No redundant subscription on the path AuthContext already watches.
     expect(mockOnSnapshot).not.toHaveBeenCalled();
     expect(result.current.loading).toBe(false);
     expect(result.current.buildings).toEqual([authBuilding]);
@@ -149,8 +148,6 @@ describe('useOrgBuildings', () => {
       }
     );
 
-    // Super admin inspecting a different org must not receive the active org's
-    // buildings — it falls through to a dedicated listener.
     renderHook(() => useOrgBuildings('other-district'), { wrapper });
 
     expect(mockOnSnapshot).toHaveBeenCalledTimes(1);
@@ -194,7 +191,6 @@ describe('useOrgBuildings', () => {
       }
     );
 
-    // Start inspecting a foreign org — hook opens its own listener.
     const { result, rerender } = renderHook(
       ({ orgId }: { orgId: string }) => useOrgBuildings(orgId),
       { wrapper, initialProps: { orgId: 'other-district' } }
@@ -203,8 +199,6 @@ describe('useOrgBuildings', () => {
       expect(result.current.buildings).toEqual([foreignBuilding]);
     });
 
-    // Switch to the active org — must reuse AuthContext data, tear down the own
-    // listener, and never surface the stale foreign buildings.
     rerender({ orgId: 'orono' });
     expect(unsub).toHaveBeenCalledTimes(1);
     expect(result.current.buildings).toEqual([authBuilding]);
@@ -241,7 +235,6 @@ describe('useOrgBuildings', () => {
       }
     );
 
-    // Start on the active org — reuse path, no listener.
     const { result, rerender } = renderHook(
       ({ orgId }: { orgId: string }) => useOrgBuildings(orgId),
       { wrapper, initialProps: { orgId: 'orono' } }
@@ -249,7 +242,6 @@ describe('useOrgBuildings', () => {
     expect(mockOnSnapshot).not.toHaveBeenCalled();
     expect(result.current.buildings).toEqual([authBuilding]);
 
-    // Switch to a foreign org — opens a dedicated listener and returns its data.
     rerender({ orgId: 'other-district' });
     expect(mockOnSnapshot).toHaveBeenCalledTimes(1);
     await waitFor(() => {
@@ -264,8 +256,6 @@ describe('useOrgBuildings', () => {
       'org-a': orgABuilding,
       'org-b': orgBBuilding,
     };
-    // collection() is called with (db, 'organizations', orgId, 'buildings');
-    // return the orgId so the snapshot mock can serve org-specific data.
     mockCollection.mockImplementation(
       (_db: unknown, _orgs: string, orgId: string) => orgId
     );
@@ -284,8 +274,6 @@ describe('useOrgBuildings', () => {
       }
     );
 
-    // Super admin whose own org is neither foreign org, so both keys keep
-    // shouldSubscribe=true across the switch.
     const wrapper = makeAuthWrapper(
       { uid: 'u' },
       { orgId: 'home-org', orgBuildings: [], orgBuildingsLoaded: true }
@@ -299,8 +287,6 @@ describe('useOrgBuildings', () => {
       expect(result.current.buildings).toEqual([orgABuilding]);
     });
 
-    // Switch to org-b: org-a's buildings must be cleared immediately (not
-    // flashed) before org-b's snapshot lands.
     rerender({ orgId: 'org-b' });
     expect(result.current.buildings).toEqual([]);
     await waitFor(() => {

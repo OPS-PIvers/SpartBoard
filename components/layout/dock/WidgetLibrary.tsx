@@ -70,8 +70,6 @@ import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-// O(1) Lookup Map for TOOLS optimization.
-// Extracted outside the component to prevent recreating the map on every mount.
 const TOOLS_MAP = new Map<WidgetType | InternalToolType, (typeof TOOLS)[0]>(
   TOOLS.map((t) => [t.type, t])
 );
@@ -109,35 +107,24 @@ interface WidgetLibraryProps {
   onToggle: (type: WidgetType | InternalToolType) => void;
   visibleTools: (WidgetType | InternalToolType)[];
   canAccess: (type: WidgetType | InternalToolType) => boolean;
-  /** In normal (non-edit) mode, only widgets returning true are shown */
   matchesUserBuilding?: (type: WidgetType | InternalToolType) => boolean;
-  /** Permission-aware grade levels per tool, for the grade filter */
   getToolGradeLevels?: (type: WidgetType | InternalToolType) => GradeLevel[];
   onClose: () => void;
   globalStyle: GlobalStyle;
   triggerRef?: React.RefObject<HTMLElement | null>;
-  /** Side the dock sits on, so the library leaves it uncovered. */
   dockPosition?: DockPosition;
   libraryOrder: (WidgetType | InternalToolType)[];
   onReorderLibrary: (tools: (WidgetType | InternalToolType)[]) => void;
   isEditMode?: boolean;
-  /** Enters dock edit mode (Edit button + long-press on library cards) */
   onEnterEditMode?: () => void;
-  /** Leaves dock edit mode without closing the library */
   onExitEditMode?: () => void;
   onAddFolder?: () => void;
   getToolLabel?: (type: WidgetType | InternalToolType) => string;
-  /** Published custom widgets to show as an additional section */
   customWidgets?: CustomWidgetDoc[];
-  /** Called when a custom widget card is clicked */
   onAddCustomWidget?: (customWidgetId: string) => void;
-  /** User's saved-widget shortcuts (e.g. saved Mini Apps) */
   savedWidgets?: SavedWidget[];
-  /** Called when a saved widget card is clicked — adds an instance to the board */
   onAddSavedWidget?: (savedWidgetId: string) => void;
-  /** Called to toggle whether a saved widget is pinned to the dock */
   onToggleSavedWidgetPin?: (savedWidgetId: string, pinned: boolean) => void;
-  /** Called when the trash icon is clicked on a saved widget card */
   onDeleteSavedWidget?: (savedWidgetId: string) => void;
 }
 
@@ -158,7 +145,6 @@ const SortableLibraryTool = React.memo(
     isActive: boolean;
     isEditMode: boolean;
     isHidden?: boolean;
-    /** Disables drag reorder (outside edit mode, while filtering, or in the hidden section) */
     sortDisabled?: boolean;
     onToggle: (type: WidgetType | InternalToolType) => void;
     onToggleHidden?: (type: WidgetType | InternalToolType) => void;
@@ -193,7 +179,6 @@ const SortableLibraryTool = React.memo(
           {...(sortDisabled ? {} : attributes)}
           {...longPressHandlers}
           onClick={(e) => {
-            // Prevent click if dragging happened
             if (e.defaultPrevented) return;
             onToggle(tool.type);
           }}
@@ -332,7 +317,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       triggerRef ? [triggerRef] : []
     );
 
-    // Measured dock footprint, so long side-dock labels never sit under the library.
     const [dockClearancePx, setDockClearancePx] = useState<number | null>(null);
     useEffect(() => {
       const dock = triggerRef?.current;
@@ -347,7 +331,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               : window.innerHeight - r.top;
         setDockClearancePx(Math.max(0, Math.ceil(edge)) + 16);
       };
-      // The dock collapses and springs back with a transform transition, which ResizeObserver never sees.
       const onTransitionEnd = (e: TransitionEvent) => {
         if (e.target === dock) measure();
       };
@@ -363,7 +346,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       };
     }, [dockPosition, triggerRef]);
 
-    // Portalled outside any `.widget`/Modal ancestor — stop Escape reaching DashboardView's global handler.
     useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
@@ -391,7 +373,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       }
     }, [showConfirm, resetDockToDefaults, onClose]);
 
-    // Merge any new TOOLS not yet tracked in libraryOrder (auto-discovery)
     const customOrder = useMemo(() => {
       const allToolTypes = TOOLS.map((t) => t.type);
       return [
@@ -419,17 +400,12 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             over.id as WidgetType | InternalToolType
           );
           onReorderLibrary(arrayMove(effectiveOrder, oldIndex, newIndex));
-          // Dragging from A–Z starts a custom order from what the teacher sees.
           if (sortMode !== 'custom') setSortMode('custom');
         }
       },
       [effectiveOrder, onReorderLibrary, sortMode, setSortMode]
     );
 
-    // Tools the user could add given their role + building — NOT accounting
-    // for what's already in the dock. Used to distinguish "your buildings
-    // match nothing" from "everything that matches is already in your dock"
-    // in the empty state, which otherwise always blamed the building filter.
     const buildingAccessibleTools = useMemo(() => {
       return effectiveOrder
         .map((type) => TOOLS_MAP.get(type))
@@ -446,7 +422,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
         });
     }, [effectiveOrder, canAccess, isEditMode, matchesUserBuilding]);
 
-    // Accessible widgets the building filter drops; edit mode already shows everything.
     const otherGradeTools = useMemo(() => {
       if (isEditMode || !matchesUserBuilding) return [];
       const visibleToolsSet = new Set(visibleTools);
@@ -467,8 +442,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       visibleTools,
     ]);
 
-    // Filter tools: must be accessible AND NOT already in the dock,
-    // and in normal mode must match the user's selected buildings
     const availableTools = useMemo(() => {
       const visibleToolsSet = new Set(visibleTools);
       return buildingAccessibleTools.filter(
@@ -476,7 +449,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       );
     }, [buildingAccessibleTools, visibleTools]);
 
-    // Category + grade filters (search is applied separately via Fuse below)
     const matchesFilters = useCallback(
       (tool: (typeof TOOLS)[number]) => {
         if (categoryFilter !== 'all' && tool.category !== categoryFilter)
@@ -490,7 +462,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       [categoryFilter, gradeFilter, getToolGradeLevels]
     );
 
-    // Fuzzy search over admin-aware label + curated keywords
     const searchTools = useCallback(
       (tools: (typeof TOOLS)[number][]) => {
         if (trimmedQuery === '') return tools;
@@ -532,8 +503,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
 
     const hiddenToolsSet = useMemo(() => new Set(hiddenTools), [hiddenTools]);
 
-    // Default view excludes hidden tools; an active search surfaces them
-    // (marked hidden) so search stays the recovery path for hidden widgets.
     const shownTools = useMemo(
       () =>
         trimmedQuery !== ''
@@ -542,16 +511,11 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       [searchedTools, trimmedQuery, hiddenToolsSet]
     );
 
-    // Hidden tools among the user's accessible set, for the "Hidden" section
-    // (only shown when not searching — search already surfaces them inline).
     const hiddenSectionTools = useMemo(
       () => categoryGradeFiltered.filter((t) => hiddenToolsSet.has(t.type)),
       [categoryGradeFiltered, hiddenToolsSet]
     );
 
-    // Reorder is an edit-mode gesture: outside edit mode a touch drag is a
-    // scroll. Filtering also blocks it — reordering a subset would scramble
-    // libraryOrder.
     const sortDisabled = !isEditMode || isFiltering;
 
     const sortedSavedWidgets = useMemo(
@@ -590,11 +554,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       return fuse.search(trimmedQuery).map((r) => r.item);
     }, [customWidgets, sortedCustomWidgets, trimmedQuery, isFiltering]);
 
-    // "Built-in" qualifier matters because custom widgets render in their
-    // own section above and aren't counted here — without it, the message
-    // reads as a lie whenever there are still custom widgets to add.
-    // Edit mode bypasses the building filter entirely, so wording has to
-    // fork on isEditMode as well.
     const emptyStateMessage = isFiltering
       ? 'No widgets match your search'
       : buildingAccessibleTools.length === 0
@@ -902,7 +861,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <SortableLibraryTool
                         key={tool.type}
                         tool={tool}
-                        isActive={false} // They are always inactive now due to filtering
+                        isActive={false}
                         isEditMode={isEditMode}
                         isHidden={hiddenToolsSet.has(tool.type)}
                         sortDisabled={sortDisabled}

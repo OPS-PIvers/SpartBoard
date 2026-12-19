@@ -1,37 +1,12 @@
-/**
- * Unit tests for MembersBody — the PLC membership-management surface (T10).
- *
- * Focus areas (the T10 acceptance criteria):
- *   - Roster + roles render through the T1 helpers (`getPlcMembers` /
- *     `getPlcRole` / `isPlcLeadOrCoLead`), working against BOTH the canonical
- *     `members` map AND legacy `memberUids`/`memberEmails`/`leadUid` arrays.
- *   - A membership manager (lead OR co-lead) sees role <select>s; only the lead
- *     sees transfer and remove; a plain member / viewer sees none (the
- *     "notManager" hint shows instead).
- *   - Each mutator (`setMemberRole`, `transferLead`, `removeMember`,
- *     `leavePlc`) is wired with a confirm dialog gate: confirm → mutator runs;
- *     cancel → mutator is NOT called.
- *   - a11y labels are present on the icon-only / select controls.
- *
- * Firebase is never touched: the data hooks and contexts are mocked. The
- * mutator hook (`usePlcs`) returns vi.fn() spies so wiring is asserted.
- */
-
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { MembersBody } from '@/components/plc/bodies/MembersBody';
 import type { Plc, PlcMember } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: { defaultValue?: string; [key: string]: unknown }) => {
-      // Interpolate {{x}} from the options bag so confirm/aria strings carry
-      // the email/role through to assertions.
       let s = o?.defaultValue ?? _k;
       if (o) {
         for (const [key, val] of Object.entries(o)) {
@@ -85,10 +60,6 @@ vi.mock('@/hooks/usePlcInvitations', () => ({
 
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 function member(
   uid: string,
   email: string,
@@ -104,7 +75,6 @@ function member(
   };
 }
 
-/** A PLC carrying the canonical members map with all four roles represented. */
 function mapPlc(): Plc {
   return {
     id: 'plc-1',
@@ -130,7 +100,6 @@ function mapPlc(): Plc {
   };
 }
 
-/** A legacy PLC with only the denormalized arrays (empty members map). */
 function legacyPlc(): Plc {
   return {
     id: 'plc-legacy',
@@ -155,10 +124,6 @@ beforeEach(() => {
   showConfirm.mockResolvedValue(true);
 });
 
-// ---------------------------------------------------------------------------
-// Role rendering
-// ---------------------------------------------------------------------------
-
 describe('MembersBody — role rendering', () => {
   it('renders every member with its role label from the members map', () => {
     render(<MembersBody plc={mapPlc()} />);
@@ -166,9 +131,6 @@ describe('MembersBody — role rendering', () => {
     expect(screen.getByText('co@school.edu')).toBeInTheDocument();
     expect(screen.getByText('mem@school.edu')).toBeInTheDocument();
     expect(screen.getByText('view@school.edu')).toBeInTheDocument();
-    // Role labels render (the lead/co-lead/viewer bands). "Co-lead"/"Viewer"
-    // also appear as <select> options, so assert at-least-one rather than
-    // exactly-one. "Lead" is the lead band only (excluded from the select).
     expect(screen.getByText('Lead')).toBeInTheDocument();
     expect(screen.getAllByText('Co-lead').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Viewer').length).toBeGreaterThan(0);
@@ -176,31 +138,22 @@ describe('MembersBody — role rendering', () => {
 
   it('renders from the legacy arrays when the members map is empty (dual-shape)', () => {
     render(<MembersBody plc={legacyPlc()} />);
-    // Both legacy members synthesize: lead via leadUid, the other as member.
     expect(screen.getByText('lead@school.edu')).toBeInTheDocument();
     expect(screen.getByText('mem@school.edu')).toBeInTheDocument();
     expect(screen.getByText('Lead')).toBeInTheDocument();
   });
 });
 
-// ---------------------------------------------------------------------------
-// Manager gating
-// ---------------------------------------------------------------------------
-
 describe('MembersBody — manager gating', () => {
   it('shows role selects + transfer + remove for the lead (manager)', () => {
     render(<MembersBody plc={mapPlc()} />);
-    // One role select per non-lead, non-self active member (co, mem, view = 3).
     const selects = screen.getAllByRole('combobox');
     expect(selects).toHaveLength(3);
-    // Remove buttons present for those rows.
     expect(screen.getByLabelText('Remove co@school.edu')).toBeInTheDocument();
     expect(screen.getByLabelText('Remove mem@school.edu')).toBeInTheDocument();
-    // Transfer (make lead) buttons present.
     expect(
       screen.getByLabelText('Make co@school.edu the lead')
     ).toBeInTheDocument();
-    // The "not manager" hint is hidden for a manager.
     expect(
       screen.queryByText(/Only leads can manage members/)
     ).not.toBeInTheDocument();
@@ -209,11 +162,8 @@ describe('MembersBody — manager gating', () => {
   it('lets a co-lead change roles but not transfer lead, remove, or act on the lead or self', () => {
     mockUser = { uid: 'uid-co', email: 'co@school.edu' };
     render(<MembersBody plc={mapPlc()} />);
-    // Co-lead can manage the plain member and viewer (2 rows), not the lead
-    // (sitting lead is never actionable) nor itself.
     const selects = screen.getAllByRole('combobox');
     expect(selects).toHaveLength(2);
-    // Only the lead can remove a member or hand over the lead; the server refuses a co-lead.
     expect(screen.queryByLabelText(/^Remove /)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/ the lead$/)).not.toBeInTheDocument();
   });
@@ -225,7 +175,6 @@ describe('MembersBody — manager gating', () => {
     expect(
       screen.getByText(/Only leads can manage members/)
     ).toBeInTheDocument();
-    // The invite form (manager-only) is absent.
     expect(screen.queryByLabelText('Invite a teacher')).not.toBeInTheDocument();
   });
 
@@ -238,10 +187,6 @@ describe('MembersBody — manager gating', () => {
     ).toBeInTheDocument();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Mutator wiring + confirm gating
-// ---------------------------------------------------------------------------
 
 describe('MembersBody — mutator wiring', () => {
   it('changing a role confirms then calls setMemberRole(plcId, uid, role)', async () => {
@@ -313,16 +258,10 @@ describe('MembersBody — mutator wiring', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Compact mode
-// ---------------------------------------------------------------------------
-
 describe('MembersBody — compact mode', () => {
   it('renders the avatar grid with role-aware aria labels and no controls', () => {
     render(<MembersBody plc={mapPlc()} compact />);
-    // No management controls in compact mode.
     expect(screen.queryAllByRole('combobox')).toHaveLength(0);
-    // Avatars carry an accessible label combining email + role + "You".
     expect(
       screen.getByLabelText('lead@school.edu, Lead, You')
     ).toBeInTheDocument();

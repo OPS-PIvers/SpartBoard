@@ -1,7 +1,3 @@
-// Business-logic coverage for usePlcQuizActions, ported from the deleted
-// tests/components/plc/PlcQuizLibraryBody.test.tsx after that component's
-// import/assign/edit/share orchestration moved into this hook.
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -86,8 +82,6 @@ vi.mock('@/utils/plcLinkage', () => ({
   buildPlcLinkage: vi.fn().mockReturnValue(undefined),
 }));
 
-// The editor itself isn't under test here — stub it so its Gemini/editor
-// dependency tree stays out of these tests.
 vi.mock('@/components/widgets/QuizWidget/components/QuizEditorModal', () => ({
   QuizEditorModal: ({ isOpen }: { isOpen: boolean }) =>
     isOpen ? <div data-testid="quiz-editor-modal" /> : null,
@@ -385,7 +379,6 @@ describe('usePlcQuizActions', () => {
       expect(screen.getByTestId('busy').textContent).toBe('true');
 
       fireEvent.click(screen.getByText('Reimport'));
-      // Modal shouldn't reopen while busy — no second save call fires.
       await waitFor(() => expect(saveQuiz).toHaveBeenCalledTimes(1));
     });
 
@@ -666,7 +659,6 @@ describe('usePlcQuizActions', () => {
           })
         )
       );
-      // The byte budget must account for the doc body it shares (round 2).
       expect(loadSyncedTranslations).toHaveBeenCalledWith(personal, {
         title: 'Photosynthesis Quiz',
         questions: [],
@@ -741,8 +733,6 @@ describe('usePlcQuizActions', () => {
       renderSubject();
       fireEvent.click(screen.getByText('OpenShare'));
 
-      // The row is disabled in this case, so the picker's "Already shared"
-      // pill is the observable signal instead of a click-through.
       expect(await screen.findByText(/Already shared/i)).toBeInTheDocument();
     });
 

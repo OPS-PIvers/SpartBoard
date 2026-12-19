@@ -8,8 +8,6 @@ import {
 } from './boardWireframe';
 import { FURNITURE, type FurnitureType } from './seatingLayouts.gen';
 
-// Server-drawn floor plan of a Seating Chart room, so Claude can check a room it built.
-
 export interface RoomPiece {
   type: string;
   x: number;
@@ -31,7 +29,6 @@ export interface RoomPictureInput {
 export interface RoomPicture {
   png: Buffer;
   seats: number;
-  /** Plain findings: seat count, pieces that overlap, tables almost touching. */
   check: string[];
 }
 
@@ -66,13 +63,11 @@ const LOOK: Partial<Record<string, { fill: Rgb; edge: Rgb }>> = {
   window: { fill: [224, 242, 254], edge: [56, 189, 248] },
 };
 
-/** Pieces that sit on a wall or the floor, so other pieces may cross them. */
 const UNDERFOOT = new Set(['rug', 'door', 'window', 'board']);
 
 const num = (n: unknown, fallback = 0) =>
   typeof n === 'number' && Number.isFinite(n) ? n : fallback;
 
-/** Students a piece holds, as the Seating Chart counts them. */
 export const pieceSeats = (p: RoomPiece): number => {
   const usual = FURNITURE[p.type as FurnitureType]?.seats ?? 0;
   if (usual === 0) return 0;
@@ -85,7 +80,6 @@ export const pieceSeats = (p: RoomPiece): number => {
     : usual;
 };
 
-/** The piece's outline around its centre, in room units, before turning. */
 const shapeOf = (p: RoomPiece): [number, number][] => {
   const hw = p.width / 2;
   const hh = p.height / 2;
@@ -133,7 +127,6 @@ const boundsOf = (p: RoomPiece) => {
 
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
 
-/** What a teacher would notice first: pieces on top of each other, tables nearly but not quite pushed together. */
 export const checkRoom = (
   furniture: readonly RoomPiece[],
   room: { w: number; h: number }
@@ -198,7 +191,6 @@ export const checkRoom = (
   return out;
 };
 
-/** Draws the room from above: walls, the front, each piece in its shape and its chairs, numbered in list order. */
 export const renderRoomPicture = (input: RoomPictureInput): RoomPicture => {
   const font = getFonts().label;
   const room = {
@@ -251,7 +243,6 @@ export const renderRoomPicture = (input: RoomPictureInput): RoomPicture => {
     ]);
   };
 
-  // Rugs first so everything stands on them.
   const order = pieces
     .map((p, i) => ({ p, i }))
     .sort((a, b) => Number(b.p.type === 'rug') - Number(a.p.type === 'rug'));
@@ -265,7 +256,6 @@ export const renderRoomPicture = (input: RoomPictureInput): RoomPicture => {
     canvas.outline(shape, look.edge, 2);
     const n = pieceSeats(p);
     if (n > 0) {
-      // Chairs in a grid inside the piece, turned with it.
       const cols = n <= 2 ? n : Math.ceil(n / 2);
       const rows = Math.ceil(n / cols);
       const cell = Math.min(p.width / (cols + 0.6), p.height / (rows + 0.6));
@@ -290,11 +280,9 @@ export const renderRoomPicture = (input: RoomPictureInput): RoomPicture => {
     }
   }
 
-  // Numbers (and names of non-seat pieces) last, so nothing covers them.
   for (const { p, i } of order) {
     const seated = pieceSeats(p) > 0;
     const b = boundsOf(p);
-    // Seat pieces are numbered at their top-left corner, clear of the chairs.
     const cx = ox + (seated ? b.x0 : (b.x0 + b.x1) / 2) * scale;
     const cy = oy + (seated ? b.y0 : (b.y0 + b.y1) / 2) * scale;
     const name =

@@ -1,4 +1,3 @@
-// Fixture docs for the Assignments hub in /library-managers-dev?view=assignments-hub (dev only).
 import type {
   ActivityWallAssignment,
   FlashcardAssignment,
@@ -79,7 +78,6 @@ const miniApp = [
     status: 'active',
     createdAt: now - 3 * DAY,
     periodAccess: Object.fromEntries(KEYS.map((k, i) => [k, access(i, {})])),
-    // Accommodations that must never show on a student row.
     overridesBySourcedId: {
       [`classlink:${KEYS[0]}-sid1`]: { timeMultiplier: 2 },
       [`classlink:${KEYS[0]}-sid3`]: { modificationLevel: 2 },

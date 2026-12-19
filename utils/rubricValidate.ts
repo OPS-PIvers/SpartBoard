@@ -1,4 +1,3 @@
-// What stops a rubric from saving to the library, as the rubric builder shows it.
 import type { Rubric } from '@/types';
 import {
   RUBRIC_MAX_LEVELS,
@@ -6,7 +5,6 @@ import {
   scaleRows,
 } from '@/utils/rubricPoints';
 
-/** What stops a Scale from saving: a percent outside 0 to 100, or a higher Rubric score worth less (D6). */
 export const scaleErrors = (rubric: Rubric): string[] => {
   const errors: string[] = [];
   const scale = scaleRows(rubric);

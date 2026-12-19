@@ -8,7 +8,6 @@ const PREVIEW_IDS = (Object.keys(FEATURE_DEFAULTS) as GlobalFeature[]).filter(
   (id) => FEATURE_DEFAULTS[id].stage === 'preview'
 );
 
-/** Reports, once a day, which previews a signed-in teacher has on. */
 export function usePreviewReach(): void {
   const {
     user,

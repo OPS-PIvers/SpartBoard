@@ -1,7 +1,3 @@
-// Weekly approval page for loop candidates: Paul taps Approve or Skip, and the page republishes itself with his picks.
-// node scripts/widget-grader/grading/review.ts build --candidates <file.json> --out <dir>
-// node scripts/widget-grader/grading/review.ts decisions --page <index.html>
-
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +46,6 @@ export function readState(html: string): ReviewState {
 const dataUri = (path: string): string =>
   `data:image/png;base64,${readFileSync(path).toString('base64')}`;
 
-/** Inlines every screenshot so the page can republish itself as one document. */
 export function inlineShots(
   candidates: ReviewCandidate[],
   base: string

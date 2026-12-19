@@ -41,7 +41,6 @@ export const newFlashcard = (): FlashcardCard => ({
   definition: '',
 });
 
-// A blank accepted-answer row is editor-only; it never reaches the saved text.
 const withoutEmptyAnswerRows = (text: string): string => {
   const rows = splitAnswerRows(text);
   if (rows.every((row) => row.trim() !== '')) return text.trim();
@@ -49,7 +48,6 @@ const withoutEmptyAnswerRows = (text: string): string => {
   return joinAnswerRows(kept);
 };
 
-/** Trimmed cards with stale references dropped and fully empty rows left out. */
 export const cleanFlashcards = (cards: FlashcardCard[]): FlashcardCard[] =>
   cards
     .map(({ termImageUrl, definitionImageUrl, ...card }) => {
@@ -60,7 +58,6 @@ export const cleanFlashcards = (cards: FlashcardCard[]): FlashcardCard[] =>
         definition: withoutEmptyAnswerRows(card.definition),
         ...flashcardImageFields({ termImageUrl, definitionImageUrl }),
       };
-      // References belong to the term they were computed for.
       if (next.speak && next.speak.term !== term) delete next.speak;
       return next;
     })
@@ -71,7 +68,6 @@ export const cleanFlashcards = (cards: FlashcardCard[]): FlashcardCard[] =>
         Boolean(card.termImageUrl ?? card.definitionImageUrl)
     );
 
-/** What still has to be filled in before a set can be used, or null. */
 export const flashcardSetIncompleteReason = (
   { title, cards }: Pick<FlashcardSet, 'title' | 'cards'>,
   { termOnly = false }: { termOnly?: boolean } = {}
@@ -88,7 +84,6 @@ export const flashcardSetIncompleteReason = (
     : `Card ${index + 1}: term is required`;
 };
 
-/** Draft state shared by the Flashcards set editors (classic page and Quiz-style dialog). */
 export const useFlashcardEditorState = (
   initialSet: FlashcardSet,
   speakLookup?: SpeakLookupCall
@@ -111,7 +106,6 @@ export const useFlashcardEditorState = (
   const [notice, setNotice] = useState<string | null>(null);
   const [speakAdmin, setSpeakAdmin] =
     useState<FlashcardsSpeakAdminConfig | null>(null);
-  // Speak settings the teacher has touched, keyed by the language they were made for.
   const [speakEdit, setSpeakEdit] = useState<{
     language: SpeakLanguage;
     settings: FlashcardSpeakSettings;
@@ -183,7 +177,6 @@ export const useFlashcardEditorState = (
     );
   };
 
-  /** Flips terms, definitions and languages; a second click flips back. */
   const swapSides = (): void => {
     setCards((current) =>
       current.map(({ termImageUrl, definitionImageUrl, ...card }) => ({
@@ -200,7 +193,6 @@ export const useFlashcardEditorState = (
     setDefinitionLanguage(termLanguage);
   };
 
-  /** Inserts a blank card after `index`; null when the set is full. */
   const insertCardAfter = (index: number): FlashcardCard | null => {
     if (cards.length >= MAX_FLASHCARDS_PER_SET) {
       setNotice('A set can contain up to 500 cards.');
@@ -223,7 +215,6 @@ export const useFlashcardEditorState = (
     );
   };
 
-  /** Appends cards, replacing an untouched starter list; keeps the first 500. */
   const appendCards = (incoming: FlashcardCard[]): void => {
     setCards((current) => {
       const withoutEmptyStarter = current.every(
@@ -239,13 +230,11 @@ export const useFlashcardEditorState = (
     });
   };
 
-  /** True when saving these cards would run a Speak reference lookup. */
   const needsLookup = (cleaned: FlashcardCard[]): boolean =>
     !!speakOn &&
     !!speakSettings &&
     cardsNeedingLookup(cleaned, speakSettings.dialects, ipaDrafts).length > 0;
 
-  /** Runs the Speak reference lookup for cards that need one, and keeps the result in the draft. */
   const lookupReferences = async (
     cleaned: FlashcardCard[]
   ): Promise<FlashcardCard[]> => {
@@ -274,9 +263,7 @@ export const useFlashcardEditorState = (
     return looked;
   };
 
-  /** The set as it would be saved with these cards. */
   const composeSet = (savedCards: FlashcardCard[]): FlashcardSet => {
-    // F22: a set keeps the district defaults until its own Speak settings are first changed.
     const speak = !speakOn
       ? initialSet.speak
       : speakSettings && (speakEdit?.language === speakLanguage || savedSpeak)

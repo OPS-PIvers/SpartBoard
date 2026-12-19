@@ -11,25 +11,20 @@ import {
   type QuizStimulus,
 } from '@/types';
 
-/** Content needed to resolve a slot: a personal bank's Drive JSON or a synced doc. */
 export type BankContent = Pick<
   QuestionBankData,
   'id' | 'title' | 'questions' | 'stimuli' | 'targets'
 > & {
-  /** Owner read from the synced doc itself; absent on Drive banks. */
   syncOwnerUid?: string;
-  /** Set when the bank is a District library canonical. */
   districtItemId?: string;
 };
 
-/** Key under which a slot's bank content is looked up: the synced group when shared. */
 export function bankSlotKey(
   slot: Pick<QuizBankSlot, 'bankId' | 'syncGroupId'>
 ): string {
   return slot.syncGroupId ?? slot.bankId;
 }
 
-/** Union of two tag lists, deduped by id; `undefined` when the result is empty. */
 export function mergeTargets(
   own: QuestionTargetTag[] | undefined,
   inherited: QuestionTargetTag[] | undefined
@@ -44,7 +39,6 @@ export function mergeTargets(
   return out.length > 0 ? out : undefined;
 }
 
-/** Tags a bank question carries once the bank's own tags are inherited. */
 export function effectiveQuestionTargets(
   question: QuizQuestion,
   bank: Pick<BankContent, 'targets'>
@@ -52,7 +46,6 @@ export function effectiveQuestionTargets(
   return mergeTargets(question.targets, bank.targets) ?? [];
 }
 
-/** `targetIds` and `targetCounts` for bank metadata, so the picker filters without Drive. */
 export function bankTargetIndex(
   bank: Pick<BankContent, 'questions' | 'targets'>
 ): Pick<QuestionBankMetadata, 'targetIds' | 'targetCounts'> {
@@ -65,7 +58,6 @@ export function bankTargetIndex(
   return { targetIds: Object.keys(counts).sort(), targetCounts: counts };
 }
 
-/** Bank questions matching any id in `targetFilter`, within `poolIds` when given; the whole bank when both are empty. */
 export function eligibleBankQuestions(
   bank: Pick<BankContent, 'questions' | 'targets'>,
   targetFilter?: string[],
@@ -86,21 +78,14 @@ export function eligibleBankQuestions(
   );
 }
 
-/** A random slot's pool restriction (QUIZ_IMPORT_VERSIONS V8); selected slots use `questionIds` as picks. */
 export const randomSlotPool = (slot: QuizBankSlot): string[] | undefined =>
   slot.mode === 'random' ? slot.questionIds : undefined;
 
 export interface CopiedBankQuestions {
   questions: QuizQuestion[];
-  /** Stimuli referenced by the copies, re-keyed alongside them. */
   stimuli: QuizStimulus[];
 }
 
-/**
- * Fresh copies of `questionIds` with new ids, bank tags merged in and any
- * referenced stimuli duplicated under new ids. Used for the selected-mode
- * picker and for "bank → quiz" copies (decision 22).
- */
 export function copyBankQuestions(
   bank: BankContent,
   questionIds: readonly string[],
@@ -150,7 +135,6 @@ export function copyBankQuestions(
   return { questions, stimuli };
 }
 
-/** Random slots only; selected slots never survive at rest. */
 export function randomBankSlots(
   quiz: Pick<QuizData, 'bankSlots'>
 ): QuizBankSlot[] {
@@ -161,11 +145,6 @@ export function quizHasBankSlots(quiz: Pick<QuizData, 'bankSlots'>): boolean {
   return randomBankSlots(quiz).length > 0;
 }
 
-/**
- * Normalized interleaving of questions and slots. Entries whose id no longer
- * exists are dropped; questions missing from `order` keep array order and
- * slots missing from it go last.
- */
 export function quizOrder(
   quiz: Pick<QuizData, 'questions' | 'bankSlots' | 'order'> &
     Partial<Pick<QuizData, 'sections'>>
@@ -196,7 +175,6 @@ export function quizOrder(
   return out;
 }
 
-/** Sum of fixed-question points plus every random slot's count × points. */
 export function quizMaxPointsWithSlots(
   quiz: Pick<QuizData, 'questions' | 'bankSlots'>
 ): number {
@@ -213,11 +191,6 @@ export interface BankSlotProblem {
   message: string;
 }
 
-/**
- * Per-slot fix-it problems for the assign modal (decision 25) plus the pool
- * cap (decision 12). `banks` is keyed by `bankSlotKey`; a missing entry means
- * the bank could not be loaded.
- */
 export function validateBankSlots(
   quiz: Pick<QuizData, 'questions' | 'bankSlots'>,
   banks: ReadonlyMap<string, BankContent>
@@ -283,20 +256,12 @@ export class BankSlotResolutionError extends Error {
 }
 
 export interface ResolvedQuizAssignment {
-  /** Fixed questions plus every eligible pool question, in serving order; slot points applied. */
   questions: QuizQuestion[];
   stimuli: QuizStimulus[];
   sessionSlots: QuizSessionBankSlot[];
-  /** Fixed count plus Σ slot count — what one attempt serves. */
   totalQuestions: number;
 }
 
-/**
- * Freeze a quiz's slots into an assignment pool (decision 2, 11). Pool
- * questions keep their bank ids (stable per assignment), take the slot's
- * points, and merge the bank's tags. Throws `BankSlotResolutionError` when
- * `validateBankSlots` reports anything.
- */
 export function resolveQuizAssignment(
   quiz: Pick<QuizData, 'questions' | 'stimuli' | 'bankSlots' | 'order'>,
   banks: ReadonlyMap<string, BankContent>
@@ -338,7 +303,6 @@ export function resolveQuizAssignment(
       randomSlotPool(slot),
       slot.dokFilter
     )) {
-      // A bank question drawn by two slots keeps its first slot's points.
       if (usedIds.has(source.id)) continue;
       usedIds.add(source.id);
       const frozen: QuizQuestion = { ...source, points };
@@ -378,7 +342,6 @@ export function resolveQuizAssignment(
           ...slotStimulusIds.filter((sid) => !own.includes(sid)),
           ...own,
         ];
-        // The slot's stimuli show with each Modified version too.
         const modified = frozen.modifiedStimulusIds;
         if (modified?.length)
           frozen.modifiedStimulusIds = [
@@ -413,7 +376,6 @@ export function resolveQuizAssignment(
   return { questions, stimuli, sessionSlots, totalQuestions };
 }
 
-/** An assignment's frozen pools as a resolved assignment, for paper copies printed from it. */
 export function resolvedFromSession(
   questions: QuizQuestion[],
   stimuli: QuizStimulus[],
@@ -430,7 +392,6 @@ export function resolvedFromSession(
   };
 }
 
-/** Unbiased random index in [0, n) from `crypto.getRandomValues`. */
 function secureIndex(n: number): number {
   if (n <= 1) return 0;
   const buf = new Uint32Array(1);
@@ -445,7 +406,6 @@ function secureIndex(n: number): number {
 
 export type RandomIndex = (n: number) => number;
 
-/** Fisher-Yates with an injectable index source (tests pass a fixed one). */
 export function secureShuffle<T>(
   items: readonly T[],
   randomIndex: RandomIndex = secureIndex
@@ -458,12 +418,6 @@ export function secureShuffle<T>(
   return out;
 }
 
-/**
- * Draw one attempt's question ids (decision 8, 27): fixed ids in session
- * order with each slot's `count` pool ids spliced at `position`, shuffled
- * among themselves. Never call twice for the same attempt — persist the
- * result on the response and reuse it.
- */
 export function drawServedQuestionIds(
   publicQuestionIds: readonly string[],
   slots: readonly QuizSessionBankSlot[],
@@ -490,7 +444,6 @@ export function drawServedQuestionIds(
   return out;
 }
 
-/** Public questions filtered and ordered by a served-id list (draw order wins). */
 export function orderServedQuestions<T extends { id: string }>(
   publicQuestions: readonly T[],
   servedIds: readonly string[]
@@ -504,7 +457,6 @@ export function orderServedQuestions<T extends { id: string }>(
   return out;
 }
 
-/** Questions one attempt serves: fixed questions plus each random slot's count. */
 export function quizServedQuestionCount(
   quiz: Pick<QuizData, 'questions' | 'bankSlots'>
 ): number {
@@ -514,7 +466,6 @@ export function quizServedQuestionCount(
   );
 }
 
-/** One sample attempt for teacher previews: bank slots replaced by a fresh draw. */
 export function sampleQuizDraw<
   T extends Pick<QuizData, 'questions' | 'stimuli' | 'bankSlots' | 'order'>,
 >(
@@ -538,7 +489,6 @@ export function sampleQuizDraw<
   };
 }
 
-/** True when `servedIds` is a legal draw for these slots: right size, each pool honoured. */
 export function isValidDraw(
   publicQuestionIds: readonly string[],
   slots: readonly QuizSessionBankSlot[],
@@ -559,7 +509,6 @@ export function isValidDraw(
   return servedIds.length === expected;
 }
 
-/** "Random · 5 of 18 · 2 pts" style label for a slot row. */
 export function describeBankSlot(
   slot: QuizBankSlot,
   eligibleCount: number | null

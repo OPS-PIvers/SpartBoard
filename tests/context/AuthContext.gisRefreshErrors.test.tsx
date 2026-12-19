@@ -10,24 +10,10 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 import { logError } from '@/utils/logError';
 import { refreshAccessTokenViaBackend } from '@/utils/googleOAuthRefresh';
 
-/**
- * Locks the GIS error differentiation in `refreshGoogleToken`. The silent
- * refresh chain tries the GIS token client first; when it fails it must log a
- * DISTINCT, actionable signal depending on WHY it failed — a consent re-prompt
- * (`gisDenied`, fired via GIS `error_callback`) vs a broken/absent GIS
- * environment (`gisUnavailable`, e.g. a null tokenClient). Both previously
- * collapsed to a bare `null`. The control flow is unchanged in either case:
- * the chain falls through to the backend refresh, which we force to fail so the
- * overall result is `null`.
- */
-
 vi.mock('@/utils/logError', () => ({
   logError: vi.fn(),
 }));
 
-// Force the backend refresh (the step AFTER GIS in the chain) to a benign
-// failure so the chain always returns null regardless of the GIS outcome —
-// isolating the GIS logging branch under test.
 vi.mock('@/utils/googleOAuthRefresh', () => ({
   refreshAccessTokenViaBackend: vi
     .fn()
@@ -112,12 +98,6 @@ function buildFakeUser(email: string): User {
   };
 }
 
-/**
- * Stub the GIS token client. `mode` selects which outcome the client produces:
- *   - 'denied'      → fires `error_callback` (re-consent needed)
- *   - 'null-client' → `initTokenClient` returns undefined (GIS not ready)
- *   - 'empty'       → callback fires with no `access_token`
- */
 function stubGis(mode: 'denied' | 'null-client' | 'empty'): void {
   const initTokenClient = vi.fn(
     (config: {
@@ -130,7 +110,6 @@ function stubGis(mode: 'denied' | 'null-client' | 'empty'): void {
           if (mode === 'denied') {
             config.error_callback();
           } else {
-            // 'empty' — a malformed 200 with no token
             config.callback({});
           }
         },
@@ -174,7 +153,6 @@ async function mountSignedIn(email: string): Promise<void> {
 beforeEach(() => {
   vi.clearAllMocks();
   ctxHolder.current = null;
-  // The chain only reaches the GIS branch when a client id is configured.
   vi.stubEnv(
     'VITE_GOOGLE_CLIENT_ID',
     'test-client-id.apps.googleusercontent.com'
@@ -196,8 +174,6 @@ describe('AuthContext — refreshGoogleToken GIS error differentiation', () => {
       token = await getCtx().refreshGoogleToken(true);
     });
 
-    // Backend is forced to fail, so the overall result is still null —
-    // behavior preserved.
     expect(token).toBeNull();
 
     const scopes = vi.mocked(logError).mock.calls.map((c) => c[0]);
@@ -223,7 +199,6 @@ describe('AuthContext — refreshGoogleToken GIS error differentiation', () => {
       (c) => c[0] === 'AuthContext.refreshGoogleToken.gisUnavailable'
     );
     expect(unavailable).toBeDefined();
-    // The reason string carries the actionable discriminator.
     expect(String((unavailable?.[1] as Error)?.message)).toContain(
       'null-token-client'
     );
@@ -258,8 +233,6 @@ describe('AuthContext — refreshGoogleToken GIS error differentiation', () => {
       await getCtx().refreshGoogleToken(true);
     });
 
-    // Control flow is unchanged: the backend step runs regardless of which
-    // GIS failure occurred.
     expect(vi.mocked(refreshAccessTokenViaBackend)).toHaveBeenCalled();
   });
 });

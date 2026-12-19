@@ -1,4 +1,3 @@
-// Prompt, schema and parser for the PLC goal coach (docs/plans/shipped/TEAMS_REDESIGN.md T22).
 import { Type, type Schema } from '@google/genai';
 import { parseGeminiJson } from './parseGeminiJson';
 import type { GoalCoachCriterion } from './plcGoalCoachRubric';
@@ -9,7 +8,6 @@ export const MAX_GOAL_PRACTICES = 20;
 export const MAX_GOAL_PRACTICE_CHARS = 300;
 export const MAX_CONTEXT_ASSESSMENTS = 30;
 export const MAX_CONTEXT_TARGETS = 60;
-// A team average from fewer scored students than this is withheld from the prompt.
 export const MIN_SCORED_FOR_AVERAGE = 5;
 const MAX_REASON_CHARS = 240;
 const MAX_EDIT_CHARS = 700;
@@ -61,7 +59,6 @@ export const clean = (v: unknown, max: number): string =>
 const count = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
-/** Allow-lists team-level fields only; per-student, per-class and per-teacher fields never leave this function. */
 export function buildTeamContext(input: {
   plc: Data | undefined;
   assessments: Array<{ id: string; data: Data }>;
@@ -210,7 +207,6 @@ const oneSentence = (v: unknown): string => {
   return end >= 0 ? s.slice(0, end + 1) : s;
 };
 
-/** Validates the model's JSON against the rubric; throws when a criterion is missing or malformed. */
 export function parseGoalCoachResponse(
   text: string,
   rubric: GoalCoachCriterion[]

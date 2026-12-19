@@ -4,26 +4,17 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { SubShareContentContext } from '@/context/SubShareContentContextValue';
 import type { DrawableObject, PathObject } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Module-level mocks. These run BEFORE `useDrawingObjectsDoc` is imported.
-// ---------------------------------------------------------------------------
-
 interface OnSnapshotCallback {
   (snapshot: { docs: Array<{ data: () => DrawableObject }> }): void;
 }
 
-// Per-collection-path registry of (active) snapshot callbacks. Lets a test
-// trigger a server-side snapshot by name, without having to thread the
-// callback reference through the module-mocked onSnapshot call.
 const snapshotCallbacks = new Map<string, OnSnapshotCallback>();
 let onSnapshotMock = vi.fn();
 let unsubscribeSpy = vi.fn();
 let setDocMock = vi.fn();
 let deleteDocMock = vi.fn();
 let writeBatchMock = vi.fn();
-const collectionMock = vi.fn(
-  (...args: unknown[]) => args.slice(1).join('/') // stringly path id for keying
-);
+const collectionMock = vi.fn((...args: unknown[]) => args.slice(1).join('/'));
 const docMock = vi.fn((...args: unknown[]) => ({
   kind: 'docRef',
   path: args.slice(1).join('/'),
@@ -46,7 +37,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { uid: 'u1' } }),
 }));
 
-// Import AFTER the mocks above are registered.
 import {
   useDrawingObjectsDoc,
   __resetForTests,
@@ -71,8 +61,6 @@ const emitSnapshot = (path: string, objs: DrawableObject[]) => {
   cb({ docs: objs.map((o) => ({ data: () => o })) });
 };
 
-// Build the collection path string the mock uses for keying. Mirrors the
-// argument order in the hook's `collection(db, 'users', uid, ...)` call.
 const colPath = (
   uid: string,
   dashId: string,
@@ -96,7 +84,6 @@ describe('useDrawingObjectsDoc', () => {
     snapshotCallbacks.clear();
     unsubscribeSpy = vi.fn();
     onSnapshotMock = vi.fn((colRef: unknown, next: OnSnapshotCallback) => {
-      // collectionMock returns the path-string we use as the key.
       const path = String(colRef);
       snapshotCallbacks.set(path, next);
       return () => {
@@ -115,7 +102,6 @@ describe('useDrawingObjectsDoc', () => {
   });
 
   afterEach(() => {
-    // Tear down the module-level LRU so cache state doesn't leak across tests.
     __resetForTests();
   });
 
@@ -155,7 +141,6 @@ describe('useDrawingObjectsDoc', () => {
       ]);
     });
     expect(result.current.loading).toBe(false);
-    // Navigate to a fresh page — no cache entry exists for pB.
     rerender({ pageId: 'pB' });
     expect(result.current.loading).toBe(true);
     act(() => {
@@ -177,13 +162,11 @@ describe('useDrawingObjectsDoc', () => {
         }),
       { initialProps: { pageId: 'pA' } }
     );
-    // Hydrate pA from a snapshot.
     act(() => {
       emitSnapshot(colPath('u1', 'd1', 'w-cache-1', 'pA'), [
         pathObj({ id: 'a' }),
       ]);
     });
-    // Navigate to pB and hydrate.
     rerender({ pageId: 'pB' });
     act(() => {
       emitSnapshot(colPath('u1', 'd1', 'w-cache-1', 'pB'), [
@@ -191,9 +174,6 @@ describe('useDrawingObjectsDoc', () => {
       ]);
     });
     expect(result.current.objects.map((o) => o.id)).toEqual(['b']);
-    // Navigate back to pA — pA is still warm in the LRU (capacity 2). The
-    // cache-reuse path must synchronously hydrate pA's last-known objects and
-    // set loading=false WITHOUT a fresh snapshot.
     rerender({ pageId: 'pA' });
     expect(result.current.loading).toBe(false);
     expect(result.current.objects.map((o) => o.id)).toEqual(['a']);
@@ -340,10 +320,6 @@ describe('useDrawingObjectsDoc', () => {
     expect(writeBatchMock).not.toHaveBeenCalled();
   });
 
-  // Inside a sub share the strokes are the teacher's, bundled at share time,
-  // and the sub is a different signed-in user — so the ordinary path would
-  // read an empty canvas from the sub's own account and write their strokes
-  // there, where they outlive the share.
   describe('inside a sub share', () => {
     const inShare = ({ children }: { children: React.ReactNode }) =>
       React.createElement(

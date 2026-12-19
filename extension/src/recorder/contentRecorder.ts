@@ -1,4 +1,3 @@
-// Injected into every frame of the tab being recorded, after the side panel's Record press or for a fix SpartBoard asked for.
 import { captureTarget } from './captureTarget';
 import { uniqueSelector } from './pageBlur';
 import {
@@ -11,9 +10,7 @@ import { createShooter } from './shooter';
 import { canHold, createPressHold } from './pressHold';
 
 const FLAG = '__spartTourRecorder';
-// Set by the worker on each frame before this script, or cleared for a plain recording.
 const FIX = '__spartFixBar';
-// The overlay's own hosts never count as clicks on the site.
 const OWN_HOST = '[data-spart-extension]';
 
 type Scope = typeof globalThis & {
@@ -31,7 +28,6 @@ const PILL_STYLE = [
   'pointer-events: none !important',
 ].join(';');
 
-// The bar sits at the foot of the page, clear of the menus most sites keep at the top.
 const BAR_STYLE = PILL_STYLE.replace('top: 12px', 'bottom: 16px');
 
 const PILL_CSS = `
@@ -60,12 +56,9 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 `;
 
 interface Pill {
-  /** Shows that the next click is the pick; a plain Recording pill ignores it. */
   arm?: () => void;
-  /** Shows how many steps a recording has added. */
   count?: (n: number) => void;
   remove: () => void;
-  /** Resolves once the change has painted, so a screenshot taken after it is right. */
   setShown: (shown: boolean) => Promise<void>;
 }
 
@@ -74,7 +67,6 @@ const painted = () =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   );
 
-/** The top frame's "Recording" pill, in a closed shadow root the page can't restyle. */
 function showPill(): Pill {
   if (window !== window.top)
     return { remove: () => undefined, setShown: () => Promise.resolve() };
@@ -116,7 +108,6 @@ const send = (
   }
 };
 
-/** The top frame's Page bar: what is being fixed or recorded, what to do now, and the buttons for it. */
 function showFixBar(fix: FixBarConfig): Pill {
   if (window !== window.top)
     return { remove: () => undefined, setShown: () => Promise.resolve() };
@@ -149,7 +140,6 @@ function showFixBar(fix: FixBarConfig): Pill {
   go.type = 'button';
   go.className = 'go';
   go.textContent = fix.record ? 'Start recording' : 'Pick the control';
-  // Only a real press starts the pick; the page can't press this for the author.
   go.addEventListener('click', (e) => {
     if (e.isTrusted) send('rec/barPick');
   });
@@ -158,7 +148,6 @@ function showFixBar(fix: FixBarConfig): Pill {
   cancel.className = 'cancel';
   cancel.textContent = 'Cancel';
   let armed = false;
-  // Once a recording has started its steps are already in the tour, so the button ends it.
   cancel.addEventListener('click', (e) => {
     if (e.isTrusted)
       send(fix.record && armed ? 'rec/barDone' : 'rec/barCancel');
@@ -186,7 +175,6 @@ function showFixBar(fix: FixBarConfig): Pill {
   how.textContent = fix.record
     ? 'Get the page ready. Then press Start recording.'
     : 'Get the control on screen. Then press Pick the control.';
-  // Shown until the pick or recording starts, for a site the earlier steps didn't leave where it should be.
   const restart = document.createElement('button');
   restart.type = 'button';
   restart.className = 'cancel';
@@ -222,7 +210,6 @@ const frameElementFor = (url: string, index: number): Element | null => {
   return frames[index] ?? null;
 };
 
-/** The child frame's content box in this frame's viewport, so the worker can place a click inside it. */
 const frameRect = (url: string, index: number): FrameRectReply => {
   const el = frameElementFor(url, index);
   if (!el) return { ok: false };
@@ -240,10 +227,8 @@ const frameRect = (url: string, index: number): FrameRectReply => {
   };
 };
 
-// While Click to blur is on, these never reach the page, so a pick can't follow a link.
 const SWALLOWED = ['pointerup', 'mousedown', 'mouseup', 'click', 'auxclick'];
 
-/** The element actually pressed, inside any open shadow root. */
 const pressed = (e: Event): Element | null => {
   const first = e.composedPath()[0];
   return first instanceof Element ? first : null;
@@ -251,15 +236,12 @@ const pressed = (e: Event): Element | null => {
 
 function start(): () => void {
   const fix = scope[FIX] ?? null;
-  // A fix records nothing until Pick the control is pressed.
   let armed = !fix || fix.armed;
   const pill = fix ? showFixBar(fix) : showPill();
   const shooter = createShooter(document, pill.setShown);
   const press = createPressHold(window);
   const onPointerDown = (e: PointerEvent) => {
-    // Only real presses by the admin; the page can't make steps by dispatching events.
     if (!e.isTrusted || e.button !== 0 || !armed) return;
-    // A second press while one is held (a double click) joins it as the same step.
     if (press.holding()) return;
     const el = e.target instanceof Element ? e.target : null;
     if (!el || el.closest(OWN_HOST)) return;
@@ -274,7 +256,6 @@ function start(): () => void {
       return;
     }
     const target = captureTarget(el);
-    // The page sees a mouse press only after its picture, so the picture shows the page before it.
     const release =
       e.pointerType !== 'touch' && canHold(pressed(e) ?? el)
         ? press.hold(e)
@@ -285,7 +266,6 @@ function start(): () => void {
         .catch(() => undefined)
         .finally(() => release?.());
     } catch {
-      // A script left behind by an extension update throws here.
       release?.();
     }
   };

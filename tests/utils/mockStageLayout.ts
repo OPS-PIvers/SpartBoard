@@ -3,16 +3,12 @@ import { vi } from 'vitest';
 export interface StageLayoutOptions {
   container: { w: number; h: number };
   image: { w: number; h: number };
-  /** Page offset of the stage container, to prove client→image maths subtracts it. */
   origin?: { x: number; y: number };
-  /** Custom rect for other elements (e.g. callouts); null falls back to the container. */
   rectFor?: (el: Element) => DOMRect | null;
 }
 
 export interface StageLayoutHandle {
-  /** Fire every observed ResizeObserver with the current container size. */
   fireResize: () => void;
-  /** Change the container size and fire the observers. */
   resize: (container: { w: number; h: number }) => void;
   restore: () => void;
 }
@@ -31,7 +27,6 @@ export const rect = (x: number, y: number, w: number, h: number): DOMRect => ({
   toJSON: () => ({}),
 });
 
-/** Reads `scale(s) translate(xpx, ypx)` from the pan-zoom layer, if any. */
 function panZoomOf(el: Element): { s: number; x: number; y: number } {
   const layer = el.closest('[data-testid="gl-panzoom-layer"]');
   const transform = layer instanceof HTMLElement ? layer.style.transform : '';
@@ -43,11 +38,6 @@ function panZoomOf(el: Element): { s: number; x: number; y: number } {
   return { s: Number(m[1]), x: Number(m[2]), y: Number(m[3]) };
 }
 
-/**
- * Stubs layout for a GuidedLearningStage in jsdom: container and media rects
- * (media rects follow the painted pan-zoom), image natural size, and a
- * ResizeObserver that can be fired on demand.
- */
 export function mockStageLayout(opts: StageLayoutOptions): StageLayoutHandle {
   let container = opts.container;
   const origin = opts.origin ?? { x: 0, y: 0 };

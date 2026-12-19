@@ -1,21 +1,3 @@
-/**
- * Stimulus renderers for the quiz student app, teacher monitor, preview,
- * and post-submit review.
- *
- * House idiom: media elements are keyed by STIMULUS id, never by question
- * id, so a stimulus shared across consecutive questions does not remount
- * (and audio/video does not restart) as the student advances within its
- * question set (see GuidedLearningPlayer's unkeyed-media precedent).
- *
- * `cqScaled`: set only by callers mounted inside a widget's own container-
- * query scope (the `quiz` monitor and preview views). Left unset (default
- * false) by every other consumer — the full-page `/quiz` student route
- * (`QuizStudentApp.tsx`), the teacher grading UI (`FreeResponseGrader.tsx`),
- * and the Present paced-answering view (`PresentPacedAnswering.tsx`, which
- * mounts into a `window.open()` popup document via `components/common/PresentWindow.tsx`) —
- * none of which sits inside a `container-type: size` ancestor. `cqmin`
- * would compute to zero there, so those three keep the fixed Tailwind sizing.
- */
 import React, {
   useCallback,
   useContext,
@@ -78,7 +60,6 @@ import {
 } from '@/utils/youtube';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Read-aloud controls for an image/pdf stimulus with reviewed text (plan §6.2). */
 export interface StimulusReadAloud {
   text: string;
   status: ReadAloudStatus;
@@ -90,43 +71,28 @@ export interface StimulusReadAloud {
 
 export interface StimulusRendererProps {
   stimulus: QuizStimulus;
-  /** Present only when the student is flagged and the stimulus has reviewed text. */
   readAloud?: StimulusReadAloud;
-  /** Completed plays already recorded for this stimulus this attempt. */
   playsUsed?: number;
-  /** Called once each time a play-limited stimulus finishes a complete play. */
   onPlayCompleted?: (stimulusId: string) => void;
-  /** Called when the stimulus fails to load, after any quiet retries. */
   onLoadError?: (stimulusId: string) => void;
-  /** False in teacher/review contexts — renders without play limits. */
   enforcePlayLimit?: boolean;
-  /** Light (self-paced student / preview) vs dark (live student) surfaces. */
   light?: boolean;
-  /** Set only inside a widget's own CSS container-query scope — see file header. */
   cqScaled?: boolean;
-  /** Builds a selectable text layer on PDF pages, for passage quotes. */
   selectableText?: boolean;
-  /** Draws a Doc or Slides file as a PDF so its text can be highlighted. */
   docAsPdf?: boolean;
-  /** In the side panel: an image fits the panel's width and scrolls inside its height. */
   fill?: boolean;
-  /** Text, PDFs, Docs and pictures offer the guide bar. */
   lineReader?: boolean;
-  /** False hides the students' calculator type switch where the editor shows its own. */
   calculatorSwitch?: boolean;
 }
 
-/** Inner renderers also get the tool bar buttons their host owns. */
 type InnerProps = StimulusRendererProps & {
   retryNonce: number;
   barTools?: React.ReactNode;
-  /** A Doc or Slides file drawn as a PDF: its export URL, bar name and iframe fallback. */
   pdfSrc?: string;
   pdfName?: string;
   onPdfFallback?: () => void;
 };
 
-/** `min(Xpx, Ycqmin)`, only meaningful when the caller passes `cqScaled`. */
 const mm = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
 
 const surfaceCls = (light: boolean) =>
@@ -136,7 +102,6 @@ const surfaceCls = (light: boolean) =>
 const mutedTextCls = (light: boolean) =>
   light ? 'text-slate-500' : 'text-slate-300';
 
-/** Inline warning card with a reload scoped to what failed. */
 export const StimulusErrorCard: React.FC<{
   light: boolean;
   onRetry: () => void;
@@ -236,8 +201,6 @@ const PlaysRemainingNote: React.FC<{
   </p>
 );
 
-// ─── Image ───────────────────────────────────────────────────────────────────
-
 export const IMAGE_AUTO_RETRIES = 2;
 export const IMAGE_RETRY_DELAY_MS = 1500;
 
@@ -259,10 +222,8 @@ const ImageStimulus: React.FC<InnerProps> = ({
   } | null>(null);
   const { zoom, scrollerRef, scroller, zoomIn, zoomOut, resetZoom } =
     useStimulusZoom({ dragPan: true });
-  // Quiet retries before the Reload card; Drive pictures often fail once and then load.
   const [errors, setErrors] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  // Reset failure state when a retry remounts the element.
   const [prevNonce, setPrevNonce] = useState(retryNonce);
   if (prevNonce !== retryNonce) {
     setPrevNonce(retryNonce);
@@ -282,7 +243,6 @@ const ImageStimulus: React.FC<InnerProps> = ({
 
   useEffect(() => {
     if (!scroller) return;
-    // clientWidth rounds up on fractional layouts and overflows by a sliver; the observer's width is exact and unscaled.
     const measure = (exactW?: number, exactH?: number) => {
       const maxH = parseFloat(getComputedStyle(scroller).maxHeight);
       const h = exactH && exactH > 0 ? exactH : scroller.clientHeight;
@@ -293,7 +253,6 @@ const ImageStimulus: React.FC<InnerProps> = ({
           : fill && h > 0
             ? Math.floor(h)
             : window.innerHeight / 2,
-        // Stacked above the question (phones) the panel caps its height, so the whole picture always fits.
         beside: !Number.isFinite(maxH),
       });
     };
@@ -310,7 +269,6 @@ const ImageStimulus: React.FC<InnerProps> = ({
 
   if (failed) return null;
 
-  // The fitted size at 100%, scaled by zoom; inline it never upscales, in the panel it fits whole unless that leaves it too narrow to read.
   const fit =
     natural && natural.w > 0 && natural.h > 0 && box && box.w > 0
       ? fill
@@ -385,8 +343,6 @@ const ImageStimulus: React.FC<InnerProps> = ({
   );
 };
 
-// ─── Audio / Video (file URL or Drive-hosted bytes) ─────────────────────────
-
 const AvStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
   stimulus,
   playsUsed = 0,
@@ -415,18 +371,14 @@ const AvStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
   if (failed) return null;
 
   const src = stimulusMediaUrl(stimulus);
-  // `key` stays OUTSIDE this object — spreading a key into JSX is a React 19
-  // warning; it's passed explicitly on each element below.
   const shared = {
     src,
     controls: true,
-    // Completed plays only — pausing/scrubbing never burns a play.
     onEnded: () => onPlayCompleted?.(stimulus.id),
     onError: () => {
       setFailed(true);
       onLoadError?.(stimulus.id);
     },
-    // Keep the file un-savable in the obvious ways when plays are limited.
     controlsList: remaining !== null ? 'nodownload' : undefined,
   } as const;
 
@@ -460,8 +412,6 @@ const AvStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
   );
 };
 
-// ─── YouTube ─────────────────────────────────────────────────────────────────
-
 const YouTubeStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
 > = ({
@@ -493,7 +443,6 @@ const YouTubeStimulus: React.FC<
     if (!videoId || exhausted || failed) return;
     const host = containerRef.current;
     if (!host) return;
-    // The YT API replaces the target node, so give it a child to consume.
     const target = document.createElement('div');
     const targetId = `yt-stimulus-${stimulus.id}-${retryNonce}`;
     target.id = targetId;
@@ -564,8 +513,6 @@ const YouTubeStimulus: React.FC<
   );
 };
 
-// ─── Google Doc / Slides embed ───────────────────────────────────────────────
-
 const GdocStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
 > = ({ stimulus, retryNonce, cqScaled }) => (
@@ -579,8 +526,6 @@ const GdocStimulus: React.FC<
     sandbox="allow-scripts allow-same-origin allow-popups"
   />
 );
-
-// ─── Desmos calculator ───────────────────────────────────────────────────────
 
 const CALCULATOR_KIND_KEYS: Record<QuizCalculatorKind, string> = {
   graphing: 'quizStimulusTabs.calculatorGraphing',
@@ -604,7 +549,6 @@ const CalculatorStimulus: React.FC<
     from: teacherKind,
     kind: teacherKind,
   });
-  // A teacher's new Type resets the student's pick (editor preview).
   if (picked.from !== teacherKind) {
     setPicked({ from: teacherKind, kind: teacherKind });
   }
@@ -639,20 +583,12 @@ const CalculatorStimulus: React.FC<
   );
 };
 
-// ─── Text passage ────────────────────────────────────────────────────────────
-
-/**
- * A passage the student reads (D16). No file, no network: the text travels
- * on the stimulus itself, so there is nothing here that can fail to load.
- * Whitespace is preserved because a passage's line breaks are the author's.
- */
 const TextStimulus: React.FC<StimulusRendererProps> = ({
   stimulus,
   light = false,
   cqScaled,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
-  // Highlights repaint once the passage text is in place.
   useLayoutEffect(() => {
     ref.current?.dispatchEvent(
       new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
@@ -676,9 +612,6 @@ const TextStimulus: React.FC<StimulusRendererProps> = ({
   );
 };
 
-// ─── Word bank ───────────────────────────────────────────────────────────────
-
-/** One tile per line; a tap fills the current blank when the question takes typed answers. */
 const WordBankStimulus: React.FC<StimulusRendererProps> = ({
   stimulus,
   light = false,
@@ -727,7 +660,6 @@ const WordBankStimulus: React.FC<StimulusRendererProps> = ({
             key={gi}
             className={`grid ${cqScaled ? '' : 'gap-2'}`}
             style={{
-              // The teacher's column count, dropping a column when one would get too narrow.
               gridTemplateColumns: `repeat(auto-fill, minmax(max(${minCol}, calc((100% - ${cols - 1} * 0.5rem) / ${cols})), 1fr))`,
               ...(cqScaled ? { gap: mm(8, 2) } : {}),
             }}
@@ -767,16 +699,11 @@ const WordBankStimulus: React.FC<StimulusRendererProps> = ({
   );
 };
 
-// ─── PDF (pdf.js with Drive-preview fallback) ────────────────────────────────
-
-/** One page: a stable wrapper sized by CSS, holding the latest canvas render. */
 type PdfPageSlot = {
   page: PDFPageProxy;
   wrapper: HTMLDivElement;
-  /** Page size in CSS px at scale 1. */
   width: number;
   height: number;
-  /** Scale of the canvas currently shown; 0 before the first render. */
   scale: number;
   canvas: HTMLCanvasElement | null;
   task: RenderTask | null;
@@ -784,9 +711,7 @@ type PdfPageSlot = {
   visible: boolean;
 };
 
-// About 32 MB of pixels per page; keeps a 400% zoom inside Chromebook memory.
 const PDF_MAX_CANVAS_PIXELS = 8_000_000;
-// Pages scrolled out of view drop back to this scale to free memory.
 const PDF_OFFSCREEN_SCALE = 1.5;
 
 const pdfTargetScale = (slot: PdfPageSlot, cssWidth: number) => {
@@ -809,19 +734,16 @@ async function renderPdfSlot(slot: PdfPageSlot, scale: number) {
   try {
     await task.promise;
   } catch {
-    // Cancelled by a newer render of the same page.
     return;
   }
   if (slot.task !== task) return;
   slot.task = null;
   slot.scale = scale;
-  // Swap only once drawn, so a zoom never flashes a blank page.
   if (slot.canvas) slot.wrapper.replaceChild(canvas, slot.canvas);
   else slot.wrapper.prepend(canvas);
   slot.canvas = canvas;
 }
 
-/** Sizes each page's selectable text layer to the page's on-screen width. */
 const applyPdfTextScale = (slots: PdfPageSlot[], cssWidth: number) => {
   for (const slot of slots) {
     slot.wrapper.style.setProperty(
@@ -980,8 +902,6 @@ const PdfStimulus: React.FC<InnerProps> = ({
           onPdfFallback();
           return;
         }
-        // Drive-hosted PDFs degrade to the preview iframe so students are
-        // never stranded; pasted non-Drive URLs show the error card.
         if (stimulus.driveFileId) {
           setState('fallback');
         } else {
@@ -1004,7 +924,6 @@ const PdfStimulus: React.FC<InnerProps> = ({
     onPdfFallback,
   ]);
 
-  // Re-render pages near the viewport at the zoomed size once zooming settles.
   useEffect(() => {
     const host = pagesHostRef.current;
     if (state !== 'ready' || !host || !scroller) return;
@@ -1131,8 +1050,6 @@ const PdfStimulus: React.FC<InnerProps> = ({
   );
 };
 
-// ─── Per-type dispatcher with the scoped retry wrapper ──────────────────────
-
 const StimulusReadAloudHeader: React.FC<{
   readAloud: StimulusReadAloud;
   light: boolean;
@@ -1221,7 +1138,6 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   const readerAvailable =
     props.lineReader === true && READER_TYPES.has(stimulus.type);
   const [readerOn, setReaderOn] = useState(false);
-  // With highlights on, a Doc or Slides file is drawn as a PDF so its text can be selected; private files keep the embed.
   const [docEmbedOnly, setDocEmbedOnly] = useState(false);
   const docId =
     props.selectableText && props.docAsPdf && !docEmbedOnly
@@ -1242,15 +1158,12 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   const parentOnLoadError = props.onLoadError;
   const handleLoadError = useCallback(
     (id: string) => {
-      // Show the retry card; log upstream.
       setFailed(true);
       parentOnLoadError?.(id);
     },
     [parentOnLoadError]
   );
   const handleRetry = useCallback(() => {
-    // Clearing `failed` and bumping the nonce remounts/refetches ONLY this
-    // stimulus; a renewed failure sets `failed` again via handleLoadError.
     setFailed(false);
     setRetryNonce((n) => n + 1);
   }, []);
@@ -1307,7 +1220,6 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
       style={cqScaled ? { gap: mm(8, 2) } : undefined}
       data-stimulus-id={stimulus.id}
       data-stimulus-quotable={selectable ? 'true' : undefined}
-      // Inside a widget window, selecting text must not drag the window.
       data-no-drag={selectable ? 'true' : undefined}
     >
       {readAloud && (
@@ -1364,14 +1276,10 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   );
 };
 
-// ─── Collapsible wrapper (monitor + review contexts) ─────────────────────────
-
 export const CollapsibleStimuli: React.FC<{
   stimuli: QuizStimulus[];
   light?: boolean;
-  /** Optional label override, e.g. "Stimuli". */
   label?: string;
-  /** Set only inside a widget's own CSS container-query scope — see file header. */
   cqScaled?: boolean;
 }> = ({ stimuli, light = true, label, cqScaled }) => {
   const [open, setOpen] = useState(false);

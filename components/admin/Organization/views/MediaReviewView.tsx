@@ -36,12 +36,6 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-// The console lists whatever `artifactArchive` entries exist and deletes them
-// as a set (every take of one question for one student). It is compliance
-// tooling, so it is deliberately NOT gated on the `quiz-media-response`
-// feature flag — it must still clean up media recorded before it was turned off.
-
-/** Row id the server gives a response's kept scan pages (`deleteQuizMediaForOrgAdmin.ts`). */
 const KEPT_PAGES_QUESTION_ID = '__kept-scan-pages__';
 
 const STATUS_COLOR: Record<string, AccentColor> = {
@@ -87,12 +81,10 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation();
-  // Prompt text where the session still has it; the raw id is the fallback.
   const questionLabel = (row: MediaResponseRow) =>
     row.questionText?.trim() ? row.questionText : row.questionId;
   const isKeptPages = (row: MediaResponseRow) =>
     row.questionId === KEPT_PAGES_QUESTION_ID;
-  // Kept pages count as pages; every other row counts attempts.
   const countLabel = (row: MediaResponseRow, count: number) =>
     t(
       isKeptPages(row)
@@ -553,7 +545,6 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
   );
 };
 
-/** Container: owns the callable-backed hook so the view stays presentational. */
 export const MediaReviewSection: React.FC<{ orgId: string | null }> = ({
   orgId,
 }) => {

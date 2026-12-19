@@ -1,8 +1,3 @@
-// The access checks both substitute-share callables run before touching a
-// teacher's data: who the caller is, that the org switch is on, and that the
-// share is a live substitute share naming them. One copy, because a check that
-// drifts between starting a run and controlling one is a hole.
-
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
 import { isExcludedFrom } from './permissionExclusion';
@@ -35,11 +30,6 @@ export function shortId(value: unknown, field: string): string {
   return value;
 }
 
-/**
- * The caller and their own email, once they are a verified district staff
- * account. Returns the caller rather than asserting, so the compiler carries
- * the non-null through the rest of a handler.
- */
 export function verifySubCaller(caller: SubShareCaller | null): {
   caller: SubShareCaller;
   email: string;
@@ -55,7 +45,6 @@ export function verifySubCaller(caller: SubShareCaller | null): {
   return { caller, email };
 }
 
-/** The org-wide switch both callables sit behind, off in both projects. */
 export async function requireSubLaunchEnabled(
   db: admin.firestore.Firestore,
   offMessage: string
@@ -67,11 +56,9 @@ export async function requireSubLaunchEnabled(
 export interface VerifiedSubShare {
   share: admin.firestore.DocumentData;
   hostUid: string;
-  /** The share's own expiry, which is also the monitor window's end. */
   expiresAt: number;
 }
 
-/** Server twin of the rules' subSwitchOk: the narrower targeting firestore.rules can check for a sub. */
 export function subSwitchAllows(
   g: admin.firestore.DocumentData | undefined,
   email: string,
@@ -81,7 +68,6 @@ export function subSwitchAllows(
   if (!g) return true;
   const has = (list: unknown): boolean =>
     Array.isArray(list) && list.includes(email);
-  // The exclude list matches in any case, stricter than the rules until legacy rows are lower-cased.
   if (
     g.enabled !== true ||
     g.excludedUsers === null ||
@@ -105,7 +91,6 @@ export function subSwitchAllows(
   );
 }
 
-/** The sub passes `substitute-sharing` both as the client's /subs gate and as firestore.rules check it. */
 async function subSharingGranted(
   db: admin.firestore.Firestore,
   sub: { email: string; uid: string }
@@ -135,7 +120,6 @@ async function rulesSwitchAllows(
   );
 }
 
-/** A live substitute share that names this caller, and its teacher, while substitute sharing is open to them. */
 export async function verifySubShare(
   db: admin.firestore.Firestore,
   shareId: string,

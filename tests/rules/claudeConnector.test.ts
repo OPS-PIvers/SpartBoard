@@ -1,6 +1,3 @@
-// Firestore security-rules regression for the Claude connector (docs/plans/shipped/CLAUDE_CONNECTOR.md).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

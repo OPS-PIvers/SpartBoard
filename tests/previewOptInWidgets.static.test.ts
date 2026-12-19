@@ -9,13 +9,11 @@ import {
 } from '@/config/featureDefaults';
 import type { GlobalFeature } from '@/types';
 
-// Fails when a preview gates code in a widget folder but that widget's Settings tab can't offer its opt-in switch; shared assign steppers and hooks are mapped by hand.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX =
   "Add the widget to this preview's `previewWidgets` in config/featureDefaults.ts so teachers can opt in from that widget's Settings tab.";
 
-// Widget folder -> the widget types the registry loads from it.
 const folderTypes = (): Map<string, string[]> => {
   const src = readFileSync(
     resolve(repoRoot, 'components/widgets/WidgetRegistry.ts'),
@@ -41,13 +39,11 @@ const gitGrep = (args: string[]): string => {
       encoding: 'utf8',
     });
   } catch (e) {
-    // Exit status 1 means no match; anything else is a broken scan.
     if ((e as { status?: number }).status === 1) return '';
     throw e;
   }
 };
 
-// Constant name -> feature id, such as `const PEER_FEATURE = 'writing-peer-review'`.
 const constants = new Map<string, string>(
   gitGrep([
     '-hoE',
@@ -62,7 +58,6 @@ const constants = new Map<string, string>(
     .map((m) => [m[1], m[2]])
 );
 
-// Feature id -> widget folders whose non-test code gates on it, by literal or constant, optional call included.
 const gates = new Map<string, Set<string>>();
 for (const line of gitGrep([
   '-oE',

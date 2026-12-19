@@ -7,21 +7,6 @@ import type {
   WidgetData,
 } from '@/types';
 
-/**
- * Regression coverage for the post-migration export path.
- *
- * Once `migrateDrawingToSubcollection` runs, the dashboard doc's
- * `pages[].objects` is deliberately emptied — it becomes a denormalized
- * `{ id, background }` cache and the objects live in the page-nested
- * subcollection. The export handlers used to hand `activePage` / `pages`
- * (both sourced from `widget.config`) straight to the export pipeline, so
- * every migrated widget exported background-only PNGs and PDFs.
- *
- * These tests assert the pages reaching the export pipeline actually carry
- * their objects: the active page from the live subscription, the rest read
- * back from Firestore.
- */
-
 const liveObjects: DrawableObject[] = [
   {
     id: 'live-1',
@@ -63,7 +48,6 @@ vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({ uploadFile: vi.fn() }),
 }));
 
-// Live page subscription — stands in for the real subcollection listener.
 vi.mock('@/components/widgets/DrawingWidget/useDrawingObjectsDoc', () => ({
   useDrawingObjectsDoc: () => ({
     objects: liveObjects,
@@ -75,7 +59,6 @@ vi.mock('@/components/widgets/DrawingWidget/useDrawingObjectsDoc', () => ({
   }),
 }));
 
-// Firestore surface used by the non-active-page rehydration.
 vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, ...segments: string[]) => segments.join('/'),
   getDocs: (ref: string) => {
@@ -131,7 +114,6 @@ const makeWidget = (config: DrawingConfig): WidgetData =>
     config,
   }) as unknown as WidgetData;
 
-// Post-migration config: objects stripped from the denormalized page cache.
 const migratedConfig = (): DrawingConfig =>
   ({
     subcollectionMigrated: true,

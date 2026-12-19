@@ -44,7 +44,6 @@ export interface PeriodAccessStripProps {
   onPause: (key: string) => Promise<void>;
   onExtend: (key: string, by: number | null) => Promise<void>;
   extendMs: number;
-  /** A passed Manual due makes a live class late. */
   dueAt?: number | null;
 }
 
@@ -182,7 +181,6 @@ const Chip: React.FC<{
   );
 };
 
-/** One chip per period: tap to start or pause it, and adjust a live period's close time. */
 export const PeriodAccessStrip: React.FC<PeriodAccessStripProps> = ({
   periodAccess,
   onStart,

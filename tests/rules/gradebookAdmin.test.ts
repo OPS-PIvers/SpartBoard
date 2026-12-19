@@ -1,6 +1,3 @@
-// Rules for the gradebook admin, PLC and district surfaces (GRADEBOOK.md D16-D18).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

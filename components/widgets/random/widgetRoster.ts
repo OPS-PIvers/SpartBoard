@@ -11,7 +11,6 @@ function groupStudentIds(value: unknown): string[] {
   return ids;
 }
 
-/** For a widget saved before it kept its own class: the class its current groups came from. */
 export function inferRandomRosterId(
   config: Pick<RandomConfig, 'lastResult' | 'jigsawHomeGroups'>,
   rosters: Pick<ClassRoster, 'id' | 'students'>[]
@@ -21,7 +20,6 @@ export function inferRandomRosterId(
     ...groupStudentIds(config.jigsawHomeGroups),
   ];
   if (ids.length === 0) return null;
-  // Best overlap wins, so a student who left the class since doesn't block the match.
   let best: { id: string; hits: number } | null = null;
   for (const r of rosters) {
     const own = new Set(r.students.map((s) => s.id));

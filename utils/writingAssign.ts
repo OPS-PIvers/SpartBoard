@@ -1,4 +1,3 @@
-// Builds the Writing assign callable input and its targeting payload from the stepper's state.
 import type {
   AccessMode,
   ClassRoster,
@@ -13,7 +12,6 @@ import {
 } from '@/utils/assignTargets';
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 
-/** What `assignWritingV1` reads (functions/src/writingSessions.ts). */
 export interface AssignWritingInput {
   itemId: string;
   classIds: string[];
@@ -34,10 +32,8 @@ export interface AssignWritingInput {
   requireSchoolProfile?: boolean;
   targetGroupIds?: string[];
   overridesBySourcedId?: Record<string, StudentOverride>;
-  /** Manual: each class starts paused until the teacher starts it. */
   accessMode?: AccessMode;
   periodAccess?: Record<string, PeriodAccess>;
-  /** Manual due date: true locks each class at the due; false allows late work past it. */
   dueLocks?: boolean;
 }
 
@@ -67,7 +63,6 @@ export function buildWritingAssignSubmission(args: {
   targeting: AssignTargetingValue;
   dueAtByRosterId?: Record<string, number>;
   settings: WritingAssignSettings;
-  /** The Manual class gate from `buildPeriodGate`; the classes then keep the window, not the session. */
   periodGate?: {
     accessMode: AccessMode;
     periodAccess: Record<string, PeriodAccess>;
@@ -79,7 +74,6 @@ export function buildWritingAssignSubmission(args: {
   const rosterIds = args.classes.classIds.filter((id) => visible.has(id));
   const selected = args.rosters.filter((r) => rosterIds.includes(r.id));
   const gate = args.periodGate;
-  // A Manual session's pointers carry no shared window; class times keep the span of every class.
   const targeting =
     gate?.accessMode === 'assessment'
       ? { ...args.targeting, openAt: undefined, closeAt: undefined }

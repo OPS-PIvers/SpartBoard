@@ -66,7 +66,6 @@ for (const fields of Object.values(SETTINGS_FIELD_LIST))
     SCHEMA_KEYS.set(id, [...(SCHEMA_KEYS.get(id) ?? []), key]);
   }
 
-// Every valid `type` or `type#field` suffix, listed only when every tag of the anchor spells it out.
 function keysOf(id: string, def: TourAnchorDef) {
   if (!def.perWidgetType && !def.perField) return {};
   const schema = SCHEMA_KEYS.get(id);
@@ -75,14 +74,12 @@ function keysOf(id: string, def: TourAnchorDef) {
   return scanned?.complete && scanned.keys.length ? { keys: scanned.keys } : {};
 }
 
-// The surface a Close or Cancel shuts, with the clicks that open it so the dry run can tell when it reopens.
 function closesOf(def: TourAnchorDef) {
   if (!def.closes) return {};
   const reach = def.closes === 'own' ? null : surfacePath(def.closes);
   return { closes: def.closes, ...(reach ? { closes_path: reach.path } : {}) };
 }
 
-// Where the anchor renders and the clicks from the board that reveal it; no path means the way in is not mapped yet.
 function routesOf(id: string) {
   const routes = (TOUR_ANCHOR_SURFACES[id] ?? []).map((surface) => {
     const def = TOUR_SURFACES[surface];
@@ -111,7 +108,6 @@ describe('connector tour anchor list', () => {
     if (process.env.UPDATE_TOUR_ANCHOR_LIST) {
       await writeGenerated(
         FILE,
-        // Parsed JSON, because an array literal this varied is too complex for the type checker to infer.
         `// Generated from config/tourAnchors.ts by tests/mcpTourAnchorList.test.ts; rerun it with UPDATE_TOUR_ANCHOR_LIST=1.\nexport interface TourAnchorEntry {\n  id: string;\n  label: string;\n  scope: 'board' | 'widget' | 'widget type' | 'field';\n  panel?: true;\n  destructive?: true;\n  persists?: true;\n  sandboxed?: true;\n  requires?: string;\n  keys?: readonly string[];\n  key_pattern?: string;\n  key_hint?: string;\n  row_wildcard?: true;\n  row_list?: string;\n  cycles?: string;\n  opens_empty?: string;\n  closes?: string;\n  closes_path?: readonly string[];\n  routes?: ReadonlyArray<{\n    surface: string;\n    kind: string;\n    widget_type?: string;\n    url?: string;\n    path?: readonly string[];\n    reveal?: string;\n    opened_by?: readonly string[];\n    needs?: readonly string[];\n  }>;\n}\n\nexport const TOUR_ANCHOR_LIST = JSON.parse(String.raw\`${JSON.stringify(list, null, 2)}\`) as readonly TourAnchorEntry[];\n`
       );
       return;
@@ -174,13 +170,11 @@ const lookup = (path: string): string | undefined => {
   return typeof hit === 'string' ? hit : undefined;
 };
 
-// Mirrors resolveLabel: the widget's own leaf, then the common one.
 const englishLabel = (type: string, leaf: string) =>
   lookup(`widgetSettings.${type}.${leaf}`) ??
   lookup(`widgetSettings.common.${leaf}`) ??
   leaf;
 
-// Mirrors SchemaRenderer, SettingsDrawer, FieldRenderer and ToggleField's tourFieldAttr calls.
 function fieldAnchors(type: string, schema: WidgetSettingsSchema) {
   const out = new Map<string, { label: string; kind?: string }>();
   const add = (anchor: string, label: string, kind?: string) => {
@@ -189,7 +183,6 @@ function fieldAnchors(type: string, schema: WidgetSettingsSchema) {
   const addField = (field: Field) => {
     const label = englishLabel(type, field.label);
     const id = field.type === 'toggle' ? 'settings.toggle' : 'settings.field';
-    // A partner field's row holds its control, so the row takes the control's kind.
     const kind =
       field.type === 'partnerWidget' ? field.control.type : field.type;
     add(`${id}:${type}#${field.key}`, label, kind);
@@ -202,7 +195,6 @@ function fieldAnchors(type: string, schema: WidgetSettingsSchema) {
     );
     group.fields.forEach((field) => addField(field));
   }
-  // The Style tab's shared Content-tier fields, rendered by SettingsDrawer from `styleKeys`.
   resolveStyleFields(schema.styleKeys).forEach((field) => addField(field));
   return [...out].map(([anchor, rest]) => ({ anchor, ...rest }));
 }

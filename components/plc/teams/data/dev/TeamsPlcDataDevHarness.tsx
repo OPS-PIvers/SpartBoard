@@ -1,4 +1,3 @@
-// The production Data overview views on mockup fixtures at /teams-plc-data-dev (auth-bypass dev builds only).
 
 import React, { useMemo, useState } from 'react';
 import {
@@ -197,7 +196,6 @@ function readParams() {
     empty: params.get('empty') === '1',
     edit: params.get('edit'),
     page: params.get('page') === 'home' ? 'home' : 'data',
-    // `cards=goals,nextMeeting,...` stands in for a team layout's switched-on cards.
     cards: params.has('cards')
       ? (params.get('cards') ?? '').split(',').filter(isTeamCardId)
       : null,

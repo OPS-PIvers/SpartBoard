@@ -1,17 +1,3 @@
-/**
- * ShareWithSubModal — hand a substitute a board or a whole collection for the
- * day (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.2). One dialog for both, because
- * a single-board sub share is written as a one-board collection share.
- *
- * The sub sees the boards as the teacher set them up and clicks through them in
- * the teacher's order. Nested sub-collections come along, so a "Week of Oct 6"
- * collection with a folder per day arrives whole.
- *
- * If a live share already exists for this board or collection, the dialog opens
- * on updating it rather than creating a second one the sub would have to choose
- * between.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { type FC, useCallback, useId, useMemo, useState } from 'react';
@@ -51,7 +37,6 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-/** What the teacher chose to hand over. */
 export type SubShareTarget =
   | { kind: 'board'; dashboard: Dashboard }
   | { kind: 'collection'; collection: Collection };
@@ -59,10 +44,8 @@ export type SubShareTarget =
 interface ShareWithSubModalProps {
   isOpen: boolean;
   target: SubShareTarget | null;
-  /** The teacher's live sub shares, so the dialog can offer an update. */
   existingShares: SharedCollection[];
   onClose: () => void;
-  /** Called after a create or update so the caller can refresh its list. */
   onSaved?: () => void;
 }
 
@@ -71,7 +54,6 @@ const MAX_SUB_EXPIRATION_MS = 14 * 24 * 60 * 60 * 1000;
 const ORONO_EMAIL_DOMAIN = '@orono.k12.mn.us';
 
 function formatLocalDateTime(date: Date): string {
-  // datetime-local fields need `YYYY-MM-DDTHH:mm` in local time.
   const pad = (n: number) => String(n).padStart(2, '0');
   return (
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
@@ -85,7 +67,6 @@ function defaultExpirationIso(): string {
   );
 }
 
-/** Read when the dialog seeds, not on every render. */
 const seedClock = () => Date.now();
 
 function isValidOronoEmail(email: string): boolean {
@@ -119,8 +100,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const headingId = useId();
 
   const teacherBuildings = useMemo(() => {
-    // For a no-org user `useAdminBuildings()` returns [] on purpose, so the
-    // hardcoded seed is only a placeholder while an org's list hydrates.
     const list =
       adminBuildings.length > 0 ? adminBuildings : hasOrg ? BUILDINGS : [];
     return list.map((b) => ({ id: canonicalBuildingId(b.id), name: b.name }));
@@ -145,7 +124,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     [existingShares, sourceId]
   );
 
-  // The boards this share carries, in the order the sub will walk them.
   const tree = useMemo(() => {
     if (!target) return null;
     if (target.kind === 'board') return singleBoardTree(target.dashboard);
@@ -156,7 +134,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     );
   }, [target, collectionsApi.collections, dashboards]);
 
-  // S11: every class the share can carry, each on by default, so nothing goes to the sub unseen.
   const withReminders =
     canAccessFeature('group-reminders') && canAccessFeature('group-schedules');
   const boardClasses = useMemo(() => {
@@ -167,10 +144,8 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
       withReminders
     );
   }, [tree, rosters, withReminders]);
-  // Only the teacher's own clicks are state; the starting ticks follow the rosters as they load.
   const [classChoices, setClassChoices] = useState<Record<string, boolean>>({});
   const untickedClasses = useMemo(() => {
-    // A share with no named sub carried no classes, so naming one starts with every class ticked.
     const sharedBefore =
       existing?.sharedRosters && (existing.subEmails?.length ?? 0) > 0
         ? new Set(existing.sharedRosters.map((r) => r.id))
@@ -180,7 +155,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
       .filter((id) => !(classChoices[id] ?? sharedBefore?.has(id) ?? true));
   }, [boardClasses, classChoices, existing]);
 
-  // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).
   const calendarSafeguards = canAccessFeature('share-content-safeguards');
   const calendarIds = useMemo(
     () =>
@@ -190,7 +164,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     [calendarSafeguards, tree]
   );
   const [calendarTicked, setCalendarTicked] = useState<string[]>([]);
-  // Flag off: nothing ticked here, so a share keeps any list it already has and otherwise bundles as before.
   const approvedCalendarIds = useMemo(
     () =>
       calendarSafeguards
@@ -203,7 +176,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const buildingId =
     buildingIdPick ?? existing?.buildingId ?? defaultBuildingId;
   const [expiresAtIso, setExpiresAtIso] = useState(defaultExpirationIso);
-  // The days the share opens; the end follows the last day.
   const [firstDay, setFirstDay] = useState(() => toDateInput(Date.now()));
   const [lastDay, setLastDay] = useState(() => toDateInput(Date.now()));
   const [multiDay, setMultiDay] = useState(false);
@@ -215,9 +187,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const [busy, setBusy] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  // Widgets whose content could not be collected, named for the teacher.
   const [missed, setMissed] = useState<{ id: string; label: string }[]>([]);
-  // Drive problems that leave the sub without class lists or names.
   const [driveWarnings, setDriveWarnings] = useState<string[]>([]);
 
   const takeBundle = useCallback((bundle: SubShareBundle) => {
@@ -232,13 +202,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const { emails: presetEmails, loading: presetsLoading } =
     usePresetSubEmails(buildingId);
 
-  // Everything the dialog asks for belongs to the board or collection it was
-  // opened on, so the fields re-seed whenever that changes — otherwise the
-  // next board opens on the last one's success screen and its expiry. Done
-  // while rendering rather than in an effect (CLAUDE.md), and not keyed on the
-  // live share, so the refresh that follows a save leaves the link on screen.
-  // Waits for the presets so the building's sub accounts still start ticked
-  // (D10) when they arrive after the first render.
   const seedKey = `${sourceId ?? ''}|${buildingId}`;
   const [seededFor, setSeededFor] = useState<string | null>(null);
   if (isOpen && buildingId && !presetsLoading && seededFor !== seedKey) {
@@ -276,7 +239,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   }
   const selectedEmails = useMemo(() => emails ?? [], [emails]);
 
-  // Picking a day moves the end to 48 hours after the last day.
   const pickDays = useCallback((first: string, last: string) => {
     const end = last < first ? first : last;
     setFirstDay(first);
@@ -400,8 +362,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
       return;
     }
 
-    // Every roster the shared boards read, so the sub's class lists match the
-    // teacher's. Only rosters with a Drive file can be granted.
     const rosterIds = boardClasses
       .map((r) => r.id)
       .filter((id) => !untickedClasses.includes(id));
@@ -426,7 +386,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     setMissed([]);
     setDriveWarnings([]);
     try {
-      // The server reads class lists for a named sub with this grant; asked first so the popup keeps the click.
       const grantWarnings =
         offlineGrantMissing &&
         selectedEmails.length > 0 &&
@@ -453,10 +412,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           ...(defaultBoardId !== undefined && { defaultBoardId }),
           expiresAt,
           ...dates,
-          // Always stated on an update, so taking every sub off the share
-          // reaches Firestore instead of reading as "unchanged".
           subEmails: selectedEmails,
-          // No class offered yet leaves the list unset, so a class added to a board later still reaches the sub.
           ...(boardClasses.length > 0 ? { sharedRosters } : {}),
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
@@ -476,7 +432,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           ...dates,
           buildingId,
           ...(selectedEmails.length > 0 ? { subEmails: selectedEmails } : {}),
-          // Stated whenever a class was offered, so unticking every class reads as none.
           ...(boardClasses.length > 0 ? { sharedRosters } : {}),
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
@@ -680,7 +635,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                 checked={multiDay}
                 onChange={(checked) => {
                   setMultiDay(checked);
-                  // Back to one day: the end follows that day again.
                   if (!checked && lastDay !== firstDay) {
                     pickDays(firstDay, firstDay);
                   }

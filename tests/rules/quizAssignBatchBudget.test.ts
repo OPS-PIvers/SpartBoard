@@ -1,8 +1,3 @@
-// The full batch createAssignment commits (hooks/useQuizAssignments.ts) must stay inside
-// Firestore's per-batch get()/exists() budget, PLC-linked or not.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -63,7 +58,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// Same writes, in the same order, as createAssignment's batch.
 function assignBatch(
   sessionId: string,
   code: string,

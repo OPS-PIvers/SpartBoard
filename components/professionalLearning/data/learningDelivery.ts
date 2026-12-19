@@ -43,7 +43,6 @@ import {
 
 type OnError = (err: unknown) => void;
 
-/** Every published module and path, the pool for the Catalog and Required lists. */
 export function watchPublishedModules(
   onChange: (list: {
     modules: LearningModule[];
@@ -66,7 +65,6 @@ const parseAll = (docs: { id: string; data: () => unknown }[]) =>
     .map((d) => parseAssignment(d.id, d.data()))
     .filter((a): a is LearningAssignment => a !== null);
 
-/** One module's assignments, for its editors. */
 export function watchModuleAssignments(
   module: { id: string; ownerEmail: string },
   onChange: (assignments: LearningAssignment[]) => void,
@@ -83,7 +81,6 @@ export function watchModuleAssignments(
   );
 }
 
-/** The assignments a person may read: those naming nobody, and those naming them. */
 export function watchAssignmentsFor(
   email: string,
   onChange: (assignments: LearningAssignment[]) => void,
@@ -142,7 +139,6 @@ export function watchMyProgress(
   );
 }
 
-/** The signed-in person's completion records (L22); the rule lets only their own through. */
 export function watchMyRecords(
   email: string,
   onChange: (records: LearningRecord[]) => void,
@@ -160,7 +156,6 @@ export function watchMyRecords(
   );
 }
 
-/** The signed-in person's position and buildings from their member record. */
 export function watchMyMember(
   orgId: string,
   email: string,
@@ -182,7 +177,6 @@ export function watchMyMember(
   );
 }
 
-/** Marks one Part done, or records an Event code; the server checks the order, the module and any activity work. */
 export async function completePart(
   moduleId: string,
   partId: string,
@@ -201,7 +195,6 @@ export interface EventCodes {
   checkOut: string;
 }
 
-/** An Event Part's codes for its presenter; fresh replaces them. */
 export async function loadEventCodes(
   moduleId: string,
   partId: string,
@@ -214,7 +207,6 @@ export async function loadEventCodes(
   return (await call({ moduleId, partId, fresh })).data;
 }
 
-/** Gives a learner one more attempt on each capped Part they are out of attempts on (L15). */
 export async function grantAttempt(
   moduleId: string,
   email: string
@@ -226,7 +218,6 @@ export async function grantAttempt(
   return (await call({ moduleId, email })).data.granted;
 }
 
-/** Emails a reminder to assigned staff who haven't finished a module (L29). */
 export async function remindNotFinished(
   moduleId: string
 ): Promise<{ sent: number; open: number }> {
@@ -237,7 +228,6 @@ export async function remindNotFinished(
   return (await call({ moduleId })).data;
 }
 
-/** The staff session for each activity Part of a module. */
 export function watchPartSessions(
   moduleId: string,
   onChange: (sessions: Map<string, PartSession>) => void,
@@ -257,7 +247,6 @@ export async function readPartSessions(
   return parsePartSessions(snap.data());
 }
 
-/** Makes the staff session for each activity Part sent; content is keyed by Part id. */
 export async function publishPartSessions(
   moduleId: string,
   content: Record<string, Record<string, unknown>>
@@ -270,7 +259,6 @@ export async function publishPartSessions(
   return res.data.created;
 }
 
-/** A module's report for its editors: counts and group results, never one person's score (L36). */
 export async function loadModuleReport(moduleId: string): Promise<ModuleReport> {
   const call = httpsCallable<{ moduleId: string }, unknown>(
     functions,
@@ -279,7 +267,6 @@ export async function loadModuleReport(moduleId: string): Promise<ModuleReport> 
   return parseModuleReport((await call({ moduleId })).data);
 }
 
-/** A path's report for its editors: where people have got to and the routes they took. */
 export async function loadPathReport(pathId: string): Promise<PathReport> {
   const call = httpsCallable<{ moduleId: string }, unknown>(
     functions,
@@ -288,7 +275,6 @@ export async function loadPathReport(pathId: string): Promise<PathReport> {
   return parsePathReport((await call({ moduleId: pathId })).data);
 }
 
-/** One school year's district hours and required-training completion, for Managers. */
 export async function loadDistrictReport(
   schoolYear: number
 ): Promise<DistrictReport> {

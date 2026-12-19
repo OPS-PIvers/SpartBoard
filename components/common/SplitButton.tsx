@@ -1,4 +1,3 @@
-// A small brand button with a chevron half that opens more ways to do it, like the Quiz editor's "+ Add".
 import React, { useRef, useState } from 'react';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -12,7 +11,6 @@ export interface SplitButtonItem {
   onClick: () => void;
   anchor: TourAnchorAttrs;
   disabled?: boolean;
-  /** A second, plain line under the label, such as why it is disabled. */
   hint?: string;
 }
 
@@ -26,13 +24,10 @@ export const SplitButton: React.FC<{
   icon: LucideIcon;
   onClick: () => void;
   anchor: TourAnchorAttrs;
-  /** Without items it is one plain button. */
   items?: readonly SplitButtonItem[];
   menuLabel?: string;
   menuAnchor?: TourAnchorAttrs;
-  /** Shows the menu open, for the Playground. */
   defaultOpen?: boolean;
-  /** A library color (hex) in place of brand blue, as the Video Activity editor's red. */
   accent?: string;
 }> = ({
   label,

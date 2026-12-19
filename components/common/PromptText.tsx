@@ -1,4 +1,3 @@
-// A question prompt with its formatting: list lines get a hanging indent, the rest renders like MathText.
 import React from 'react';
 import { MathText } from '@/components/common/MathText';
 import { hasPromptMath, splitPromptMath } from '@/utils/promptMath';

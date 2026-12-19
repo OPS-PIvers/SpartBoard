@@ -3,13 +3,6 @@ import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 import { useDragScroll } from '@/hooks/useDragScroll';
 
-// `useDragScroll` is pure DOM pointer logic — no React state, no Firestore.
-// It attaches pointerdown/move/up/cancel listeners to a scrollable ref and
-// disambiguates a drag-to-scroll gesture from a secondary-axis gesture before
-// committing. These tests drive it with synthetic PointerEvents (the global
-// jsdom PointerEvent mock from tests/setup.ts) and assert against the
-// container's scrollLeft/scrollTop, which jsdom tracks as settable properties.
-
 interface PointerInit {
   clientX?: number;
   clientY?: number;
@@ -18,11 +11,6 @@ interface PointerInit {
   button?: number;
 }
 
-/**
- * Build a synthetic PointerEvent. The jsdom PointerEvent mock copies
- * clientX/clientY/pointerId/pointerType but NOT `button`, which the hook's
- * primary-button guard reads — so assign it explicitly (default 0 = primary).
- */
 function makePointer(type: string, init: PointerInit = {}): PointerEvent {
   const ev = new PointerEvent(type, init);
   Object.defineProperty(ev, 'button', {
@@ -61,7 +49,6 @@ describe('useDragScroll', () => {
         makePointer('pointermove', { clientX: 80, clientY: 100 })
       );
 
-      // scrollLeft = startScrollLeft - dx = 50 - (-20) = 70
       expect(el.scrollLeft).toBe(70);
     });
 
@@ -79,8 +66,7 @@ describe('useDragScroll', () => {
         makePointer('pointermove', { clientX: 60, clientY: 100 })
       );
 
-      // Both moves are measured from the original start (100), not incrementally.
-      expect(el.scrollLeft).toBe(90); // 50 - (-40)
+      expect(el.scrollLeft).toBe(90);
     });
 
     it('hands off to other handlers when the secondary axis dominates', () => {
@@ -90,11 +76,9 @@ describe('useDragScroll', () => {
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100 })
       );
-      // Vertical-dominant move on an x-axis scroller → passthrough.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 100, clientY: 130 })
       );
-      // Once in passthrough, further moves are ignored entirely.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 60, clientY: 160 })
       );
@@ -115,7 +99,6 @@ describe('useDragScroll', () => {
         makePointer('pointermove', { clientX: 100, clientY: 80 })
       );
 
-      // scrollTop = startScrollTop - dy = 20 - (-20) = 40
       expect(el.scrollTop).toBe(40);
     });
 
@@ -133,7 +116,7 @@ describe('useDragScroll', () => {
         makePointer('pointermove', { clientX: 90, clientY: 100 })
       );
 
-      expect(el.scrollLeft).toBe(20); // 10 - (-10)
+      expect(el.scrollLeft).toBe(20);
     });
   });
 
@@ -147,7 +130,6 @@ describe('useDragScroll', () => {
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100 })
       );
-      // sqrt(5^2 + 2^2) ≈ 5.4 < 8 → still undecided
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 105, clientY: 102 })
       );
@@ -167,7 +149,7 @@ describe('useDragScroll', () => {
         makePointer('pointermove', { clientX: 90, clientY: 100 })
       );
 
-      expect(el.scrollLeft).toBe(10); // 0 - (-10)
+      expect(el.scrollLeft).toBe(10);
     });
 
     it('respects a custom minDistance', () => {
@@ -177,17 +159,15 @@ describe('useDragScroll', () => {
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100 })
       );
-      // 10px move is below the custom 20px threshold → no commit.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 90, clientY: 100 })
       );
       expect(el.scrollLeft).toBe(0);
 
-      // 25px past start crosses the threshold → commit + scroll.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 75, clientY: 100 })
       );
-      expect(el.scrollLeft).toBe(25); // 0 - (-25)
+      expect(el.scrollLeft).toBe(25);
     });
 
     it('treats a perfectly diagonal drag as scroll (>= tie-break)', () => {
@@ -199,12 +179,11 @@ describe('useDragScroll', () => {
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100 })
       );
-      // adx === ady (10 === 10) → primaryDelta >= secondaryDelta → scrolling.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 110, clientY: 110 })
       );
 
-      expect(el.scrollLeft).toBe(-10); // 0 - 10
+      expect(el.scrollLeft).toBe(-10);
       expect(captureSpy).toHaveBeenCalledTimes(1);
     });
   });
@@ -230,7 +209,6 @@ describe('useDragScroll', () => {
       el.dispatchEvent(makePointer('pointerup', { pointerId: 7 }));
       expect(releaseSpy).toHaveBeenCalledWith(7);
 
-      // Gesture reset — a further move (same pointer) must not scroll.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 40, clientY: 100, pointerId: 7 })
       );
@@ -268,7 +246,6 @@ describe('useDragScroll', () => {
       expect(el.scrollLeft).toBe(20);
 
       el.dispatchEvent(makePointer('pointercancel', { pointerId: 1 }));
-      // Idle again — subsequent move ignored.
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 40, clientY: 100 })
       );
@@ -287,7 +264,6 @@ describe('useDragScroll', () => {
       );
       expect(el.scrollLeft).toBe(20);
 
-      // setPointerCapture may have failed, so pointerup can land on window.
       window.dispatchEvent(makePointer('pointerup', { pointerId: 1 }));
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 40, clientY: 100 })
@@ -356,21 +332,18 @@ describe('useDragScroll', () => {
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100, pointerId: 1 })
       );
-      // A second pointerdown must NOT overwrite the in-flight gesture's start.
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 300, clientY: 300, pointerId: 2 })
       );
-      // A move from the second pointer is ignored (pointerId mismatch).
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 280, clientY: 300, pointerId: 2 })
       );
       expect(el.scrollLeft).toBe(0);
 
-      // The original pointer still drives the gesture from its own start (100).
       el.dispatchEvent(
         makePointer('pointermove', { clientX: 80, clientY: 100, pointerId: 1 })
       );
-      expect(el.scrollLeft).toBe(20); // 0 - (-20), not measured from 300
+      expect(el.scrollLeft).toBe(20);
     });
 
     it('ignores a pointermove whose pointerId does not match', () => {
@@ -435,7 +408,6 @@ describe('useDragScroll', () => {
         { initialProps: { disabled: true } }
       );
 
-      // Disabled: no listeners.
       el.scrollLeft = 0;
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100 })
@@ -445,7 +417,6 @@ describe('useDragScroll', () => {
       );
       expect(el.scrollLeft).toBe(0);
 
-      // Re-enable: listeners attach and the gesture now scrolls.
       rerender({ disabled: false });
       el.dispatchEvent(
         makePointer('pointerdown', { clientX: 100, clientY: 100 })

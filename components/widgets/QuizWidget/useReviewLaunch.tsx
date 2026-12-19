@@ -35,7 +35,6 @@ import {
 } from '@/hooks/quizAssign/builders';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 
-/** A Review launch has no stepper, window or PLC, so only its classes and pace vary. */
 function reviewCreateOptions({
   mode,
   rosters,
@@ -93,7 +92,6 @@ interface UseReviewLaunchArgs {
     message: string,
     type: 'success' | 'error' | 'info' | 'warning'
   ) => void;
-  /** The session is created; the widget moves to the live monitor. */
   onLaunched: (launched: {
     assignmentId: string;
     code: string;
@@ -103,7 +101,6 @@ interface UseReviewLaunchArgs {
   }) => void;
 }
 
-/** Review's Start dialog and teacher-paced launch (plan D13-D21). */
 export function useReviewLaunch({
   config,
   rosters,
@@ -159,7 +156,6 @@ export function useReviewLaunch({
         addToast('Every question needs a teacher grade.', 'error');
         return;
       }
-      // Results grade from Drive, so a pooled or trimmed set needs its own copy.
       let resolvedDriveFileId: string | undefined;
       if (prepared.skippedCount > 0 || prepared.bankSlots) {
         try {
@@ -185,7 +181,6 @@ export function useReviewLaunch({
       try {
         const sessionOptions = {
           ...settings.sessionOptions,
-          // D13: no score on submit; the game has no podium between questions.
           showScoreOnSubmit: false,
           showPodiumBetweenQuestions: false,
         };
@@ -285,7 +280,6 @@ export function useReviewLaunch({
         addToast('Every question needs a teacher grade.', 'error');
         return;
       }
-      // The monitor grades from Drive, so a drawn or trimmed set needs its own copy.
       const needsSnapshot =
         prepared.skippedCount > 0 ||
         quizHasBankSlots(data) ||
@@ -315,7 +309,6 @@ export function useReviewLaunch({
       try {
         const sessionOptions = {
           ...settings.sessionOptions,
-          // D13: no score on submit and no question shuffle in paced play.
           showScoreOnSubmit: false,
           shuffleQuestions: false,
         };

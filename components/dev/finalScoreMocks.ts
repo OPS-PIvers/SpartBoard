@@ -1,4 +1,3 @@
-// Fixed Final score overlay for the session-views harness (?state=retakes&policy=).
 import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 import type {
   AttemptPolicy,
@@ -42,7 +41,6 @@ export function makeRetakeOverlay(
     autoFlags: false,
     dueAt: null,
     closeAt: null,
-    // Latest attempts score 100%, 50% and 0%, as the harness responses do.
     attempts: new Map([
       [
         'pin-Period 3-1001',

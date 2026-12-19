@@ -114,7 +114,6 @@ function canonicalizeBuildingIds(ids) {
       out.push(c);
     }
   }
-  // Cheap structural-equality check (same length, same order).
   let changed = out.length !== ids.length;
   if (!changed) {
     for (let i = 0; i < out.length; i++) {
@@ -208,17 +207,12 @@ async function main() {
     `[backfill-user-building-ids] mode: ${args.dryRun ? 'DRY RUN (no writes)' : 'LIVE (writing)'}`
   );
 
-  // Counters
   let usersScanned = 0;
   let rootBuildingsScanned = 0;
   let rootBuildingsChanged = 0;
   let profilesScanned = 0;
   let profilesChanged = 0;
 
-  // Track which UIDs PASS 1 already covered, so PASS 2 can skip them.
-  // PASS 1 is needed because it's the only way we can enumerate the root
-  // /users/{uid}.buildings field via a straightforward collection().get()
-  // (collectionGroup can't reach arbitrary root-doc fields).
   const uidsProcessed = new Set();
 
   const usersSnap = await db.collection('users').get();
@@ -230,7 +224,6 @@ async function main() {
     usersScanned++;
     const uid = userDoc.id;
 
-    // 1. Root /users/{uid}.buildings
     const rootData = userDoc.data() ?? {};
     if (Array.isArray(rootData.buildings)) {
       rootBuildingsScanned++;
@@ -252,7 +245,6 @@ async function main() {
       }
     }
 
-    // 2. /users/{uid}/userProfile/profile.selectedBuildings
     const profileRef = db
       .collection('users')
       .doc(uid)
@@ -289,10 +281,6 @@ async function main() {
     }
   }
 
-  // PASS 2: collectionGroup sweep for orphan profile docs whose parent
-  // /users/{uid} doc is a Firestore "phantom" (no fields → invisible to
-  // collection().get()). We discovered 33 such profiles in prod the
-  // first time we ran this script with PASS 1 only.
   console.log('');
   console.log(
     '[backfill-user-building-ids] PASS 2: collectionGroup sweep for orphan profile docs…'
@@ -302,8 +290,6 @@ async function main() {
   const cgSnap = await db.collectionGroup('userProfile').get();
   for (const profileDoc of cgSnap.docs) {
     if (profileDoc.id !== 'profile') continue;
-    // Walk up to verify the parent is /users/{uid}, not some other
-    // collection that also happens to have a `userProfile` subcollection.
     const parentUserRef = profileDoc.ref.parent.parent;
     if (!parentUserRef || parentUserRef.parent.id !== 'users') continue;
     const uid = parentUserRef.id;

@@ -12,8 +12,6 @@ vi.mock('firebase/storage', () => ({
   ref: (_storage: unknown, path: string) => path,
 }));
 
-// Leaflet needs a real layout engine; the map shell is stubbed so the test
-// asserts what the layout passes to it (center, tiles, one marker per pin).
 vi.mock('leaflet', () => ({ divIcon: () => ({}) }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({
@@ -48,7 +46,6 @@ vi.mock('react-leaflet', () => ({
     </div>
   ),
   Popup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  // Exposes the click handler as a button so the test can fire a map click.
   useMapEvents: (handlers: {
     click: (event: { latlng: { lat: number; lng: number } }) => void;
   }) => {

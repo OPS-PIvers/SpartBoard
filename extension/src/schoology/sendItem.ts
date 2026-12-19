@@ -1,5 +1,3 @@
-// Reads one Schoology quiz or bank in the teacher's session and posts it to the Schoology inbox; used by both Send buttons.
-
 import { readFromSchoology, type ReadDeps } from './fetchRead';
 import type { PictureReply, SchoologyMessage, SendReply } from './messages';
 import type { SchoologyItem } from './page';
@@ -27,7 +25,6 @@ const readDeps = (onProgress?: ReadDeps['onProgress']): ReadDeps => ({
 const ask = <T>(message: SchoologyMessage) =>
   chrome.runtime.sendMessage<SchoologyMessage, T>(message);
 
-/** Another site's picture, through the worker; Assessment pictures live on Learnosity's CDN. */
 async function fromElsewhere(url: string): Promise<Uint8Array | null> {
   const reply = await ask<PictureReply>({ type: 'schoology/picture', url });
   if (!reply?.ok) return null;
@@ -44,7 +41,6 @@ function itemUrl(item: SchoologyItem): string {
   return `${location.origin}/course/${item.sectionId ?? ''}/assessments/${item.itemId}`;
 }
 
-/** Reads one quiz, copies its pictures and posts it to the inbox. */
 export async function sendItem(
   item: SchoologyItem,
   courseName: string | null,
@@ -66,7 +62,6 @@ export async function sendItem(
     });
     return sendOutcome(reply);
   } catch (error) {
-    // A reader that no longer matches Schoology's page lets the universal Send fall back (IMPORT D18); a refusal or outage doesn't.
     if (error instanceof SchoologyReadError && !error.transport)
       return { ...sendOutcome(error), readError: error.message };
     return sendOutcome(error);

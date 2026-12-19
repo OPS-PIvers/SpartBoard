@@ -4,7 +4,6 @@ import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-// Dotted paths the quiz-translation surfaces call; §14 of the plan is the source.
 const REQUIRED_KEYS = [
   'label',
   'editor.tab',

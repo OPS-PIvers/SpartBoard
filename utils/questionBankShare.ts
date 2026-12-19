@@ -1,25 +1,16 @@
 import type { QuestionBankMetadata, QuizBankSlot, QuizData } from '@/types';
 
-/** Teammate bank a quiz slot may draw from (subset of `BankSource`). */
 export interface SharedBankRef {
   syncGroupId?: string;
   plcId?: string;
 }
 
 export interface BankSlotShareReconciliation {
-  /** Every slot, with `syncGroupId` stamped where the own bank is already shared. */
   bankSlots: QuizBankSlot[];
-  /** True when at least one slot was stamped and the quiz needs re-saving. */
   changed: boolean;
-  /** Titles of own banks that are not shared with the PLC (decision 24). */
   unsharedBankTitles: string[];
 }
 
-/**
- * Decision 24: a quiz can only be shared with a PLC when every random slot's
- * bank is shared with that same PLC. Own banks are checked by metadata;
- * teammate banks by the shared-source list.
- */
 export function reconcileBankSlotsForPlcShare(
   quiz: Pick<QuizData, 'bankSlots'>,
   ownBanks: readonly QuestionBankMetadata[],
@@ -31,7 +22,6 @@ export function reconcileBankSlotsForPlcShare(
   let changed = false;
   const bankSlots = (quiz.bankSlots ?? []).map((slot) => {
     if (slot.mode !== 'random') return slot;
-    // District library banks are readable by every district teammate already.
     if (slot.districtItemId && slot.syncGroupId) return slot;
     const own = ownBanks.find((b) => b.id === slot.bankId);
     if (own) {

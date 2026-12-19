@@ -1,10 +1,3 @@
-/**
- * MiniAppEditorModal — full-screen modal editor for mini-app content.
- * Launched from the mini-app library view. Wraps the shared
- * EditorModalShell so it stays visually aligned with other content
- * editors (Quiz, Video Activity, Guided Learning).
- */
-
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { AiActionButton } from '@/components/common/AiActionButton';
@@ -59,13 +52,10 @@ interface MiniAppEditorModalProps {
   app: MiniAppItem | null;
   onClose: () => void;
   onSave: (updated: MiniAppItem) => Promise<void>;
-  /** Optional folder picker. When `folders` and `onFolderChange` are both provided, a folder-select field is shown. */
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** Results v2 is on (submissions mode): shows the answer key panel. */
   resultsOn?: boolean;
-  /** Shows the editor as a page with a back arrow (the Library page). */
   asPage?: { backLabel: string };
 }
 
@@ -85,7 +75,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   const aiOn =
     canAccessFeature('gemini-functions') && canAccessFeature('mini-app-ai');
 
-  // A big app's HTML downloads from Drive first; editing waits for it.
   const htmlState = useMiniAppHtml(appProp);
   const htmlReady = htmlState.status === 'ready';
   const loadedHtml = htmlReady ? htmlState.html : null;
@@ -97,11 +86,9 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     [appProp, loadedHtml]
   );
 
-  // --- Snapshot originals ---
   const originalTitle = app?.title ?? '';
   const originalHtml = app?.html ?? '';
 
-  // --- Local draft state ---
   const [title, setTitle] = useState(originalTitle);
   const [html, setHtml] = useState(originalHtml);
   const [targets, setTargets] = useState(app?.targets);
@@ -112,14 +99,12 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   const [rows, setRows] = useState<MiniAppQuestionDraft[]>(() =>
     toDrafts(app?.manifest, null)
   );
-  // Counts the teacher's own question edits; the key filling answers in on open is not one.
   const [rowEdits, setRowEdits] = useState(0);
   const editRows = (next: MiniAppQuestionDraft[]) => {
     setRows(next);
     setRowEdits((n) => n + 1);
   };
   const [loadedKey, setLoadedKey] = useState<MiniAppAnswerKey | null>(null);
-  // The key is written only after its read succeeds, so a slow or failed read never blanks it.
   const [keyStatus, setKeyStatus] = useState<'loading' | 'ready' | 'failed'>(
     'loading'
   );
@@ -129,19 +114,22 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     app?.html.trim() ? 'preview' : 'code'
   );
 
-  // AI generator state
   const [prompt, setPrompt] = useState('');
   const [showPromptInput, setShowPromptInput] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [aiMode, setAiMode] = useState<'edit' | 'draft'>('edit');
-  // The code before the last AI change, until the teacher types or undoes it.
-  const [beforeAi, setBeforeAi] = useState<string | null>(null);
+  const [beforeAi, setBeforeAi] = useState<{
+    html: string;
+    collectsResults: boolean;
+    rows: MiniAppQuestionDraft[];
+  } | null>(null);
   const canEditWithAi = aiOn && html.trim() !== '';
+  // With results on, AI drafts come with questions and an answer key.
+  const aiGraded = resultsOn && canAccessFeature('mini-app-ai-graded');
   const editing = canEditWithAi && aiMode === 'edit';
 
-  // --- Reset state when app prop identity changes ---
   const [prevApp, setPrevApp] = useState<MiniAppItem | null>(app);
   if (app !== prevApp) {
     setPrevApp(app);
@@ -168,7 +156,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 
   const appId = app?.id;
   const uid = user?.uid;
-  // The key lives outside the app doc, so it loads after open and fills the answers in.
   useEffect(() => {
     if (!resultsOn || !uid || !appId) return;
     let live = true;
@@ -204,7 +191,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   }, [resultsOn, uid, appId]);
 
   const draft = useMemo(() => fromDrafts(rows), [rows]);
-  // Bytes, as the save measures; only drafts that could be over the limit get encoded.
   const bigDraft = useMemo(
     () =>
       html.length * 3 > MINI_APP_INLINE_MAX_BYTES &&
@@ -231,15 +217,12 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     [resultsOn, collectsResults, html, draft]
   );
 
-  // --- Dirty check ---
   const isDirty =
     title !== originalTitle ||
     html !== originalHtml ||
     JSON.stringify(targets ?? null) !== JSON.stringify(app?.targets ?? null) ||
     resultsDirty;
 
-  // --- Save ---
-  // Changes on every teacher edit, not on the key load, so opening an app never saves it.
   const draftToken = useMemo(
     () => [title, html, collectsResults, rowEdits, targets],
     [title, html, collectsResults, rowEdits, targets]
@@ -247,13 +230,11 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 
   const incompleteNotice = title.trim() ? null : 'App title is required';
 
-  // Persist only — the shell owns closing.
   const persistDraft = async () => {
     if (!app || !htmlReady) return;
     setSaving(true);
     try {
       const writesKey = resultsOn && collectsResults;
-      // Never save questions without their key: a failed key read blocks the save so it retries.
       if (writesKey && keyStatus !== 'ready')
         throw new Error('The answer key has not loaded.');
       const keyJson = JSON.stringify(draft.key);
@@ -277,7 +258,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       };
       if (targets) next.targets = targets;
       else delete next.targets;
-      // Unchanged Drive HTML keeps its file, so a title edit never uploads the app again.
       await onSave(
         appProp?.htmlFile && isDriveHtml(appProp) && html === originalHtml
           ? { ...next, html: '', htmlFile: appProp.htmlFile }
@@ -288,7 +268,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     }
   };
 
-  // --- AI generator ---
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
     setIsGenerating(true);
@@ -298,12 +277,28 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         fileContext,
         fileName
       );
+      // Until the saved key loads, AI runs ungraded so it never drops or mixes answers.
+      const graded = aiGraded && keyStatus === 'ready';
+      const current = {
+        collectsResults,
+        manifest: draft.manifest,
+        answerKey: draft.key,
+      };
       const result = editing
-        ? await editMiniAppCode(html, fullPrompt)
-        : await generateMiniAppCode(fullPrompt);
+        ? await (graded
+            ? editMiniAppCode(html, fullPrompt, current)
+            : editMiniAppCode(html, fullPrompt))
+        : await (graded
+            ? generateMiniAppCode(fullPrompt, true)
+            : generateMiniAppCode(fullPrompt));
       if (!editing || !title.trim()) setTitle(result.title);
-      setBeforeAi(html);
+      setBeforeAi({ html, collectsResults, rows });
       setHtml(result.html);
+      if (result.results) {
+        setCollectsResults(result.results.collectsResults);
+        if (result.results.collectsResults)
+          editRows(toDrafts(result.results.manifest, result.results.answerKey));
+      }
       setView('preview');
       setShowPromptInput(false);
       setPrompt('');
@@ -396,7 +391,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       autosave={{
         draftToken,
         resetKey: `${app?.id}:${htmlReady}`,
-        // Changed big HTML uploads a new Drive file, so it saves only on Save.
         enabled: htmlReady && (html === originalHtml || !bigDraft),
       }}
       incompleteNotice={incompleteNotice}
@@ -408,7 +402,11 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
             <Button
               type="button"
               onClick={() => {
-                setHtml(beforeAi);
+                setHtml(beforeAi.html);
+                if (aiGraded) {
+                  setCollectsResults(beforeAi.collectsResults);
+                  editRows(beforeAi.rows);
+                }
                 setBeforeAi(null);
               }}
               variant="outline"
@@ -601,7 +599,10 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
                   collectsResults={collectsResults}
                   onCollectsResultsChange={setCollectsResults}
                   rows={rows}
-                  onRowsChange={editRows}
+                  onRowsChange={(next) => {
+                    editRows(next);
+                    setBeforeAi(null);
+                  }}
                   problems={problems}
                 />
               </div>

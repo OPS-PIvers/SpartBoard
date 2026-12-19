@@ -1,5 +1,3 @@
-// Library items a teacher put on a live shared board themselves; only those are published to its members.
-
 import {
   arrayUnion,
   doc,
@@ -13,7 +11,6 @@ import { isViewAsTab } from '@/utils/viewAsTab';
 import type { SharedBoardItemKind } from '@/utils/sharedBoardItems';
 import type { WidgetType } from '@/types';
 
-/** The config keys that name each widget's library item and its stamped owner, and the item's shared-board kind. */
 const ITEM_KEYS: Partial<
   Record<WidgetType, { key: string; owner: string; kind: SharedBoardItemKind }>
 > = {
@@ -41,13 +38,11 @@ const ITEM_KEYS: Partial<
   projects: { key: 'projectId', owner: 'projectOwnerUid', kind: 'project' },
 };
 
-/** A widget as a board or share doc stores it, as far as picks need. */
 export interface BoardItemWidget {
   type: WidgetType;
   config?: unknown;
 }
 
-/** `users/{uid}/board_item_picks/{shareId}`; firestore.rules lets only `uid` write it. */
 const picksRef = (uid: string, shareId: string) =>
   doc(db, 'users', uid, 'board_item_picks', shareId);
 
@@ -58,11 +53,9 @@ export function boardItemPickKey(
   return `${kind}_${itemId}`;
 }
 
-/** Whether a widget type shows a library item, so stored config could name someone's item. */
 export const showsLibraryItem = (type: string): boolean =>
   Object.prototype.hasOwnProperty.call(ITEM_KEYS, type);
 
-/** The item a widget config names, as a pick key; null for widgets that show no library item. */
 export function boardItemPickOf(
   type: WidgetType,
   config: Record<string, unknown> | undefined
@@ -74,7 +67,6 @@ export function boardItemPickOf(
     : null;
 }
 
-/** The items a board's widgets name, less those stamped as another teacher's. */
 export function ownBoardItemPicks(
   widgets: readonly BoardItemWidget[],
   uid: string
@@ -94,7 +86,6 @@ export function ownBoardItemPicks(
   return [...picks];
 }
 
-/** The item a local config patch newly puts on a widget; an unchanged key in a spread config is not a pick. */
 export function boardItemPickFromPatch(
   type: WidgetType,
   before: Record<string, unknown> | undefined,
@@ -106,13 +97,11 @@ export function boardItemPickFromPatch(
   return boardItemPickOf(type, patch);
 }
 
-/** Records the teacher's own picks for a share. Never throws; a missed pick only holds the copy back. */
 export async function recordBoardItemPicks(
   uid: string,
   shareId: string,
   keys: readonly string[]
 ): Promise<void> {
-  // A View as tab's board edits wait for approval, so they pick nothing for the teacher.
   if (!keys.length || isViewAsTab) return;
   try {
     await setDoc(
@@ -125,7 +114,6 @@ export async function recordBoardItemPicks(
   }
 }
 
-/** The items `uid` put on the share's board themselves; null when the share has no picks doc, empty when unreadable. */
 export async function readBoardItemPicks(
   uid: string,
   shareId: string
@@ -143,7 +131,6 @@ export async function readBoardItemPicks(
   }
 }
 
-/** Whether `uid` put this item on the share's board themselves. */
 export async function isBoardItemPicked(
   uid: string,
   shareId: string,
@@ -154,7 +141,6 @@ export async function isBoardItemPicked(
   return Array.isArray(items) && items.includes(key);
 }
 
-/** Calls `onPicked` once `uid` records this pick, from any tab or device. */
 export function watchBoardItemPick(
   uid: string,
   shareId: string,
@@ -171,7 +157,6 @@ export function watchBoardItemPick(
   );
 }
 
-// Per `uid/shareId`, this session's seed of a share's picks: true when picks were written.
 const seeds = new Map<string, Promise<boolean>>();
 
 const isBoardItemWidget = (w: unknown): w is BoardItemWidget =>
@@ -179,7 +164,6 @@ const isBoardItemWidget = (w: unknown): w is BoardItemWidget =>
   typeof w === 'object' &&
   typeof (w as { type?: unknown }).type === 'string';
 
-/** Lets publishers on a share just made wait for its share-time picks instead of seeding their own. */
 export function noteBoardItemPicksSeeding(
   uid: string,
   shareId: string,
@@ -194,10 +178,8 @@ export function noteBoardItemPicksSeeding(
   );
 }
 
-// Shares made before this cutoff predate picks; later ones get their picks at share time.
 export const LEGACY_PICKS_SHARE_CUTOFF_MS = Date.UTC(2026, 10, 9, 12);
 
-/** A share made before picks existed: picks the teacher's own items its board names, once per teacher and share. */
 export function seedLegacyBoardItemPicks(
   uid: string,
   shareId: string
@@ -239,7 +221,6 @@ export function seedLegacyBoardItemPicks(
   return run;
 }
 
-/** Test hook: forget which shares this tab already seeded. */
 export function resetBoardItemPickSeeds(): void {
   seeds.clear();
 }

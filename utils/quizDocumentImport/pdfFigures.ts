@@ -1,20 +1,6 @@
-/**
- * Cropping a PDF's figures out of the page (D13).
- *
- * The AI reader gives a page and a box as fractions of it; the crop itself
- * needs a canvas, so the pixel maths lives here and the rendering goes behind
- * a port, the same split `utils/paperScanRaster.ts` uses.
- *
- * A box is a model's estimate, so every one is clamped to the page and a
- * little padding is added: a crop that clips the top off a diagram's label is
- * worse for the student than one with a margin of white around it.
- */
-
 import type { ExtractedImage } from './types';
 
-/** Where a figure sits, as fractions of the page from its top-left corner. */
 export interface FigureBox {
-  /** 1-based. */
   page: number;
   x: number;
   y: number;
@@ -29,24 +15,15 @@ export interface PixelRect {
   height: number;
 }
 
-/** What cropping needs of a rendered PDF. */
 export interface PdfCropperDeps {
-  /** The page's size at the scale this cropper renders at. */
   pageSize: (page: number) => Promise<{ width: number; height: number }>;
-  /** The page's pixels inside `rect`, as an image file. */
   crop: (page: number, rect: PixelRect) => Promise<Blob>;
   pageCount: number;
-  /** Releases the pdf.js document and its worker once cropping is done. */
   destroy?: () => Promise<unknown> | void;
 }
 
-/** Grown by this fraction of the page on every side before cropping. */
 export const FIGURE_PADDING = 0.01;
 
-/**
- * The box in pixels, clamped to the page. Null when what is left encloses
- * nothing, which is the case a crop cannot produce an image for.
- */
 export function pixelRect(
   box: FigureBox,
   size: { width: number; height: number }
@@ -67,7 +44,6 @@ export function pixelRect(
   return { left: clampedLeft, top: clampedTop, width, height };
 }
 
-/** Same page and same box to within a pixel of the page: one picture (D14). */
 function boxKey(box: FigureBox): string {
   const round = (n: number) => Math.round(n * 1000);
   return [
@@ -81,14 +57,12 @@ function boxKey(box: FigureBox): string {
 
 export interface CroppedFigures {
   images: ExtractedImage[];
-  /** Image id per input box, by the key `figureKey` returns; absent when it could not be cropped. */
   idByBox: Map<string, string>;
   warnings: string[];
 }
 
 export const figureKey = boxKey;
 
-/** The box a `figureKey` was made from, to the key's own precision; null for any other id. */
 export function boxFromKey(key: string): FigureBox | null {
   const parts = key.split(':').map(Number);
   if (parts.length !== 5 || !parts.every(Number.isFinite)) return null;
@@ -102,10 +76,6 @@ export function boxFromKey(key: string): FigureBox | null {
   };
 }
 
-/**
- * Crops each distinct box once. Two questions that named the same picture get
- * the same image id, so it uploads once and links to both (D14).
- */
 export async function cropPdfFigures(
   boxes: readonly FigureBox[],
   deps: PdfCropperDeps
@@ -140,7 +110,6 @@ export async function cropPdfFigures(
         });
         idByBox.set(key, id);
       } catch {
-        // One figure that won't crop must not cost the teacher the whole read.
         failed += 1;
       }
     }

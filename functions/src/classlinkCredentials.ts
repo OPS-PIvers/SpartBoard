@@ -1,4 +1,3 @@
-// Per-district ClassLink credentials; an org without its own config keeps the CLASSLINK_* secrets.
 import { GoogleAuth } from 'google-auth-library';
 import type * as admin from './firebaseAdmin';
 import {
@@ -13,16 +12,13 @@ export interface ClassLinkCreds {
   tenantUrl: string;
 }
 
-/** Creds plus the district whose ClassLink they read; student uids from these sourcedIds use `sourceOrgId`. */
 export interface ResolvedClassLinkCreds extends ClassLinkCreds {
   sourceOrgId: string;
 }
 
-/** Server-only doc (no client rule matches it): `organizations/{orgId}/classlink_integration/config`. */
 export const ORG_CLASSLINK_COLLECTION = 'classlink_integration';
 export const ORG_CLASSLINK_DOC_ID = 'config';
 
-/** The client secret lives in Secret Manager; only names with this shape can be read. */
 export const ORG_CLASSLINK_SECRET_NAME = /^CLASSLINK_ORG_[A-Z0-9_]{1,60}$/;
 
 export interface OrgClassLinkConfig {
@@ -33,7 +29,6 @@ export interface OrgClassLinkConfig {
   clientSecretName: string;
 }
 
-/** Why an org's ClassLink could not be used; never falls back to another district's keys. */
 export class ClassLinkSourceUnavailable extends Error {
   constructor(
     readonly orgId: string,
@@ -55,15 +50,12 @@ export function isClassLinkSourceUnavailable(
   return err instanceof ClassLinkSourceUnavailable;
 }
 
-/** ClassLink's OneRoster hosts; a config can't point the signed requests anywhere else. */
 const TENANT_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(oneroster|classlink)\.com$/;
 
-/** The only secret name an org's config may use, so one district can't name another's. */
 export function orgClassLinkSecretName(orgId: string): string {
   return `CLASSLINK_ORG_${orgId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
 }
 
-/** https ClassLink host plus optional path, no credentials, port, query or fragment. */
 function normalizeTenantUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   let url: URL;
@@ -78,13 +70,11 @@ function normalizeTenantUrl(raw: unknown): string | null {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
 }
 
-/** Parses one config doc; null fields mean the doc is unusable (and its org syncs nothing). */
 export function parseOrgClassLinkConfig(
   orgId: string,
   data: unknown
 ): OrgClassLinkConfig | null {
   if (!data || typeof data !== 'object') return null;
-  // computeStudentUid refuses a ':' in the district id, so such an org can't have its own keys.
   if (!orgId || orgId.includes(':')) return null;
   const d = data as Record<string, unknown>;
   const tenantUrl = normalizeTenantUrl(d.tenantUrl);
@@ -108,11 +98,9 @@ export function parseOrgClassLinkConfig(
   };
 }
 
-/** Every org's ClassLink doc, keyed by orgId; a malformed doc maps to null. */
 export async function loadOrgClassLinkConfigs(
   db: admin.firestore.Firestore
 ): Promise<Map<string, OrgClassLinkConfig | null>> {
-  // Unfiltered so no collection-group index is needed; one doc per org at most.
   const snap = await db.collectionGroup(ORG_CLASSLINK_COLLECTION).get();
   const out = new Map<string, OrgClassLinkConfig | null>();
   for (const doc of snap.docs) {
@@ -132,7 +120,6 @@ export async function loadOrgClassLinkConfigs(
 
 let auth: GoogleAuth | null = null;
 
-/** Latest version of a Secret Manager secret in this project; null when absent or not granted. */
 export async function readSecretManagerSecret(
   name: string
 ): Promise<string | null> {
@@ -155,7 +142,6 @@ export async function readSecretManagerSecret(
   } catch (err) {
     const status = (err as { response?: { status?: number } }).response?.status;
     if (status === 404) return null;
-    // 403 is a missing IAM grant, not a missing secret: say so loudly.
     if (status === 403) {
       console.error(
         `[classlinkCredentials] no access to secret ${name}; grant secretAccessor to the functions service account`
@@ -167,15 +153,12 @@ export async function readSecretManagerSecret(
 }
 
 export interface ClassLinkCredsResolverDeps {
-  /** The CLASSLINK_* secrets: Orono's keys, and today's keys for every org without its own config. */
   defaultCreds: () => ClassLinkCreds;
   loadConfigs: () => Promise<Map<string, OrgClassLinkConfig | null>>;
-  /** Every org with this verified domain (normally one). */
   orgIdsForDomain: (domainWithAt: string) => Promise<string[]>;
   readSecret: (name: string) => Promise<string | null>;
 }
 
-/** Resolves ClassLink creds by email, caching configs, domains and secrets for one run. */
 export function createClassLinkCredsResolver(
   deps: ClassLinkCredsResolverDeps
 ): (email: string) => Promise<ResolvedClassLinkCreds> {
@@ -204,7 +187,6 @@ export function createClassLinkCredsResolver(
           sourceOrgId: orgId,
         };
       })();
-      // A transient Secret Manager failure is retried by the next caller, not cached.
       hit.catch((err: unknown) => {
         if (!isClassLinkSourceUnavailable(err)) credsByOrg.delete(orgId);
       });
@@ -224,9 +206,7 @@ export function createClassLinkCredsResolver(
       throw err;
     });
     const all = await configs;
-    // No org has its own ClassLink: every caller keeps today's keys, untouched.
     if (all.size === 0) return defaults();
-    // Once any district has its own keys, an owner must resolve to exactly one org, so no district falls back to another's keys.
     const domain = normalizeEmailDomain(email);
     if (!domain) throw new ClassLinkSourceUnavailable('unknown', 'no-org');
     let orgs = orgsByDomain.get(domain);
@@ -247,7 +227,6 @@ export function createClassLinkCredsResolver(
   };
 }
 
-/** Live resolver: Firestore configs, verified domains and Secret Manager. */
 export function liveClassLinkCredsResolver(
   db: admin.firestore.Firestore,
   defaultCreds: () => ClassLinkCreds
@@ -256,7 +235,6 @@ export function liveClassLinkCredsResolver(
     defaultCreds,
     loadConfigs: () => loadOrgClassLinkConfigs(db),
     orgIdsForDomain: async (domain) => {
-      // Same verified-domain match as resolveOrgIdForDomain, but every hit, so a shared domain is refused.
       const snap = await db
         .collectionGroup('domains')
         .where('domain', '==', domain)

@@ -2,13 +2,6 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
-// Regression guard: targetBuildings loaded from Firestore may still hold a
-// legacy long-form building id (e.g. "orono-high-school") from before the
-// Organization Buildings panel switched to short canonical ids ("high").
-// Comparing it directly against useAdminBuildings()'s canonical building.id
-// means a legacy entry never matches, so re-toggling a legacy-assigned
-// building adds a duplicate canonical id instead of removing it.
-
 const mockUser = { email: 'admin@example.com', uid: 'admin-uid' };
 const mockBuildings = [
   { id: 'high', name: 'Orono High School', gradeLabel: '9-12' },
@@ -49,7 +42,6 @@ const legacyAnnouncement = {
   isActive: false,
   activatedAt: null,
   dismissalType: 'manual',
-  // Stored before the short-id migration — should resolve to canonical "high".
   targetBuildings: ['orono-high-school'],
   targetUsers: [],
   createdAt: 1,

@@ -12,7 +12,6 @@ import type {
 
 const NO_ROSTERS: SubstituteShareRoster[] = [];
 
-/** A read a share's rules refused, which for a key means "not your share". */
 function isPermissionDenied(err: unknown): boolean {
   return (
     typeof err === 'object' &&
@@ -21,29 +20,14 @@ function isPermissionDenied(err: unknown): boolean {
   );
 }
 
-/**
- * Reads a share's bundled content, once per item per accepted version.
- *
- * A teacher's push rewrites these docs and bumps the share's contentVersion,
- * which the sub accepts from the reload banner without the portal ever
- * unmounting — so the cache has to be keyed by that version, not the share
- * alone, or an already-loaded Drawing would keep showing pre-push strokes. A
- * failed read caches as "nothing bundled": the widget then renders empty
- * rather than falling back to the sub's own library, which is the whole point
- * of bundling.
- */
 export function useSubShareContentLoader(
   shareId: string | null,
   version: number,
   boardId: string | null = null,
   rosters: SubstituteShareRoster[] = NO_ROSTERS
 ): SubShareContentValue | null {
-  // The caches are keyed by share and version only. Walking to the next board
-  // and back must not re-read what this share already gave us, so `boardId`
-  // and `rosters` are folded in afterwards rather than becoming cache keys.
   const readers = useMemo(() => {
     if (!shareId) return null;
-    // Lives in the memo, so a different share or version starts empty.
     const cache = new Map<string, Promise<unknown>>();
     const keyCache = new Map<
       string,
@@ -63,7 +47,6 @@ export function useSubShareContentLoader(
               : null
           )
           .catch((err: unknown) => {
-            // Calendar content is refused for link-only subs; that is expected.
             if (!(kind === 'calendar' && isPermissionDenied(err))) {
               logError('useSubShareContentLoader.load', err, { shareId, id });
             }
@@ -84,8 +67,6 @@ export function useSubShareContentLoader(
             denied: false,
           }))
           .catch((err: unknown) => {
-            // A refusal is an expected outcome here: any district viewer with
-            // the link who the share does not name hits it on every key.
             const denied = isPermissionDenied(err);
             if (!denied) {
               logError('useSubShareContentLoader.loadKey', err, {

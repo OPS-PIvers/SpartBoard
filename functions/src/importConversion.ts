@@ -1,4 +1,3 @@
-// Import's AI Conversions callable: Flashcards, Activity Wall prompt and Board from a Source (docs/plans/IMPORT.md D8, D10, D11, D28).
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -45,36 +44,28 @@ type Token = {
   pinLogin?: unknown;
 };
 
-/** The preview flag that gates Import; AI Conversions are metered under it too. */
 export const UNIVERSAL_IMPORT_FEATURE_ID = 'universal-import';
-/** Rubric reading has its own preview flag, since it is also offered outside Import (the Library page). */
 export const RUBRIC_AI_IMPORT_FEATURE_ID = 'rubric-ai-import';
-/** The flag that grants and meters each target. */
 export const conversionFeatureId = (target: ConversionRequest['target']) =>
   target === 'rubric'
     ? RUBRIC_AI_IMPORT_FEATURE_ID
     : UNIVERSAL_IMPORT_FEATURE_ID;
-/** Mirrors config/importConversion.ts: the org-wide AI Conversion kill switch. */
 export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';
 
 export interface ConversionDeps {
   db: Firestore;
-  /** This widget's AI switch and daily limit (`admin_settings/import_conversion`). */
   aiAccess: (
     target: ConversionRequest['target'],
     token: Token
   ) => Promise<ImportAiAccess>;
   isAdmin: (token: Token, featureId: string) => Promise<boolean>;
-  /** Neither `gemini-functions` nor the target's flag is switched off. */
   flagsOn: (featureId: string) => Promise<boolean>;
-  /** Board only: the Magic Layout (`dashboard-layout`) flag lets this caller in. */
   layoutAllowed: (
     token: Token,
     uid: string,
     isAdmin: boolean
   ) => Promise<boolean>;
   isStaff: (token: Token) => Promise<boolean>;
-  /** Non-admins: the target's flag grants this caller, by the same rules as Send. */
   granted: (token: Token, uid: string, featureId: string) => Promise<boolean>;
   charge: (
     token: Token,
@@ -96,7 +87,6 @@ export interface ConversionDeps {
   ) => Promise<string>;
 }
 
-/** The widget's AI switch, staff, then the flag and quota, then one model call; a failed call refunds its charge. */
 export async function runConversion(
   req: ConversionRequest,
   uid: string,
@@ -130,7 +120,6 @@ export async function runConversion(
       'Import is not turned on for your account.'
     );
   }
-  // Checked before the charge, so a bad widget list costs nothing.
   const allowed =
     req.target === 'board' ? readAllowedWidgets(req.allowedWidgets) : null;
   if (
@@ -195,7 +184,6 @@ export async function runConversion(
         };
     }
   } catch (error) {
-    // A billed reply stays charged even when unusable; a failure before or in the call refunds.
     const billed = modelReplied || error instanceof BilledReplyError;
     if (!billed && charge.docIds.length > 0) {
       await deps.refund(charge).catch(() => undefined);
@@ -209,7 +197,6 @@ export async function runConversion(
   }
 }
 
-/** Admins skip the quota, but a flag switched off still stops them. */
 export async function importFlagsOn(
   db: Firestore,
   featureId: string = UNIVERSAL_IMPORT_FEATURE_ID
@@ -227,7 +214,6 @@ const verifiedEmail = (token: Token): string | null =>
     ? token.email.toLowerCase()
     : null;
 
-/** The Magic Layout flag for this caller: open when no doc is saved, as its default is public. */
 export async function layoutFlagAllows(
   db: Firestore,
   token: Token,
@@ -250,7 +236,6 @@ export async function layoutFlagAllows(
   );
 }
 
-/** The model replied and was billed, but the reply can't be used. */
 export class BilledReplyError extends Error {}
 
 function defaultDeps(): ConversionDeps {
@@ -296,7 +281,6 @@ function defaultDeps(): ConversionDeps {
       const { isGlobalFeatureGranted } = await import('./featureGrant');
       return isGlobalFeatureGranted(db, featureId, verifiedEmail(token), uid);
     },
-    // Each widget's own limit replaces the old Import anything limit.
     charge: (token, uid, cap, featureId) =>
       enforceAiFeatureAccess(db, token, uid, featureId, false, cap, true, true),
     refund: (charge) => refundAiUsage(db, charge),

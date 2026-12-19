@@ -8,12 +8,9 @@ import { IconButton } from '@/components/common/IconButton';
 interface ModalHeaderProps {
   title?: React.ReactNode;
   titleId?: string;
-  /** Small caps line above the title, e.g. "Assign". */
   eyebrow?: React.ReactNode;
   subtitle?: React.ReactNode;
-  /** Header colour (a widget's library accent); defaults to brand blue. */
   accent?: string;
-  /** Right-aligned controls before the full-screen toggle and close. */
   actions?: React.ReactNode;
   onClose?: () => void;
   closeAttrs?: TourAnchorAttrs;
@@ -21,16 +18,12 @@ interface ModalHeaderProps {
   fullscreen?: boolean;
   onFullscreenToggle?: () => void;
   poppedOut?: boolean;
-  /** Shows the "Open in new window" button. */
   onPopOutToggle?: () => void;
-  /** Left of the title, e.g. a page's back arrow. */
   leading?: React.ReactNode;
-  /** Square top corners, e.g. in full screen. */
   square?: boolean;
   className?: string;
 }
 
-/** The app's one modal header: a solid brand (or widget) colour bar with white text. */
 export const ModalHeader: React.FC<ModalHeaderProps> = ({
   title,
   titleId,

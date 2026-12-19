@@ -9,7 +9,6 @@ import {
   type DistrictOffLists,
 } from '@/config/districtSettings';
 
-/** A district's own off lists for `orgId` (from districtPackageOrg); null when no district limits the user (Orono never reads), undefined until the first read. */
 export function useDistrictSettings(
   orgId: string | null
 ): DistrictOffLists | null | undefined {
@@ -37,7 +36,6 @@ export function useDistrictSettings(
             : NO_DISTRICT_OFF_LISTS,
         }),
       (error) => {
-        // The package stays the hard limit, so an unreadable list turns nothing off.
         console.error('[useDistrictSettings] read failed', error);
         setLoaded({ orgId: watchId, lists: NO_DISTRICT_OFF_LISTS });
       }

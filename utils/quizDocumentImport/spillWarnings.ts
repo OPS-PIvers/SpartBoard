@@ -1,20 +1,14 @@
-/** Review warnings for text that likely spilled into the wrong place (QUIZ_IMPORT_RELIABILITY.md R18). */
-
 export type SpillKind = 'key' | 'choice';
 
 export interface SpillWarning {
-  /** `stem`, or the index into the choices passed in. */
   at: 'stem' | number;
   kind: SpillKind;
 }
 
 const LONG_OPTION = 200;
-/** Short options ("Yes", "12") make a 3× ratio meaningless below this. */
 const MIN_RATIO_LENGTH = 40;
 
-// "21. B" or "3) c" standing alone, as a key entry prints: not "1. A mixture".
 const KEY_PAIR = /(?:^|\s)\d{1,3}\s*[.)]\s*[A-Fa-f](?=\s*$|\s+\d|\s*[,;])/;
-// "b. text", "(c) text" or "D) text"; a bare "A." is left out so "Vitamin A. is" never counts.
 const OPTION_MARKER = /(?:^|\s)(?:\([a-fA-F]\)|[a-f][.)]|[A-F]\))\s+\S/g;
 
 const median = (values: number[]): number => {
@@ -26,7 +20,6 @@ const median = (values: number[]): number => {
 const markerCount = (text: string): number =>
   (text.match(OPTION_MARKER) ?? []).length;
 
-/** Warnings for one question's stem and choices; empty when it reads cleanly. */
 export function spillWarnings(
   stem: string,
   choices: readonly string[]

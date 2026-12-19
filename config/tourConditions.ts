@@ -1,7 +1,6 @@
 import type { GlobalFeature } from '@/types';
 import { ALL_GLOBAL_FEATURES } from '@/config/featureDefaults';
 
-/** Facts a live tour can check about the teacher's account (docs/plans/shipped/GETTING_STARTED.md D10, D12). */
 export const TOUR_FACTS = {
   'building-saved': 'The teacher has saved at least one building',
   'drive-connected': 'Drive stays connected, with a stored refresh token',
@@ -16,7 +15,6 @@ export type TourFact = keyof typeof TOUR_FACTS;
 
 export const TOUR_FACT_IDS = Object.keys(TOUR_FACTS) as TourFact[];
 
-/** Facts a step can wait on: ones the teacher can make true during the tour. */
 export const TOUR_DONE_FACTS = [
   'building-saved',
   'drive-connected',
@@ -27,7 +25,6 @@ export type TourDoneFact = (typeof TOUR_DONE_FACTS)[number];
 
 const FEATURE_PREFIX = 'feature:';
 
-/** Retired flags are on for everyone; saved tours may still name them. Add each id you retire. */
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'mini-app-paste-save',
   'lunch-count-redesign',
@@ -163,7 +160,6 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'library-folder-sharing',
 ];
 
-/** A fact, or `feature:<id>` for a feature the teacher can use. */
 export type TourConditionRef = TourFact | `feature:${GlobalFeature}`;
 
 export const isTourDoneFact = (value: unknown): value is TourDoneFact =>
@@ -186,7 +182,6 @@ const isFeatureRef = (
   ref: TourConditionRef
 ): ref is `feature:${GlobalFeature}` => ref.startsWith(FEATURE_PREFIX);
 
-/** Answers a ref from the teacher's facts and feature access; a retired feature holds and any other unknown id never does. */
 export const checkTourCondition = (
   ref: TourConditionRef,
   facts: Record<TourFact, boolean | undefined>,
@@ -200,10 +195,8 @@ export const checkTourCondition = (
   return RETIRED_TOUR_FEATURES.includes(ref.slice(FEATURE_PREFIX.length));
 };
 
-/** Answers one fact or feature; undefined while it is still loading. */
 export type TourConditionCheck = (ref: TourConditionRef) => boolean | undefined;
 
-/** Whether every condition holds; a condition still loading counts as holding, so nothing hides by accident. */
 export const tourConditionsHold = (
   refs: readonly TourConditionRef[] | undefined,
   check: TourConditionCheck

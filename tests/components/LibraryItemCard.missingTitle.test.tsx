@@ -7,7 +7,6 @@ import { LibraryItemCard } from '@/components/common/library/LibraryItemCard';
 
 describe('LibraryItemCard with a malformed row', () => {
   it('shows Untitled instead of crashing when the title is missing', () => {
-    // Firestore stub docs reach the card with no title despite the string type.
     const title = undefined as unknown as string;
     render(
       <DndContext>

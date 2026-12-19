@@ -1,47 +1,9 @@
-/**
- * Regression test for missing widgets.weather sub-namespace in DE and FR locales.
- *
- * The `widgets.weather` namespace (36 top-level keys, 50 leaf keys including
- * nested `conditions` and `clothing` sub-objects) was entirely absent from DE
- * and FR while ES had full parity.
- *
- * Every call site in `components/widgets/Weather/Widget.tsx` and
- * `components/widgets/Weather/Settings.tsx` uses bare `t('widgets.weather.*')`
- * calls with NO `defaultValue` fallback, making ALL 50 keys "loud" bugs —
- * German and French teachers see raw i18next key paths rendered directly:
- *
- *   Widget.tsx — call sites without defaultValue (representative sample):
- *     t('widgets.weather.clothing.heavyCoat')   — line 210
- *     t('widgets.weather.clothing.lightJacket')  — line 212
- *     t('widgets.weather.weatherImageAlt')        — line 251
- *     t('widgets.weather.actual')                 — line 312
- *     t('widgets.weather.feelsLike')              — line 313
- *
- *   Settings.tsx — call sites without defaultValue (representative sample):
- *     t('widgets.weather.connectedTo')            — line 130
- *     t('widgets.weather.stationFailed')          — line 135
- *     t('widgets.weather.serviceNotConfigured')   — line 147
- *     t('widgets.weather.invalidApiKey')          — line 158
- *     t('widgets.weather.syncFailed')             — line 183
- *     t('widgets.weather.prioritizeFeelsLike')    — line 238
- *     t('widgets.weather.managedByAdmin')         — line 380
- *     t('widgets.weather.conditions.sunny')       — line 214
- *     (…and 36 more)
- *
- * This test loads each locale JSON directly so the assertion fires even before
- * the i18next runtime would attempt (and silently skip) the fallback.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-/**
- * Top-level keys within widgets.weather (flat string values, not sub-objects).
- * All are called via t() WITHOUT a defaultValue — loud bugs in non-EN locales.
- */
 const REQUIRED_WEATHER_TOP_KEYS = [
   'actual',
   'feelsLike',
@@ -75,7 +37,6 @@ const REQUIRED_WEATHER_TOP_KEYS = [
   'messageTemplate',
 ] as const;
 
-/** Keys within widgets.weather.conditions */
 const REQUIRED_CONDITIONS_KEYS = [
   'sunny',
   'clear',
@@ -91,15 +52,12 @@ const REQUIRED_CONDITIONS_KEYS = [
   'tornado',
 ] as const;
 
-/** Keys within widgets.weather.clothing */
 const REQUIRED_CLOTHING_KEYS = [
   'heavyCoat',
   'lightJacket',
   'longSleeves',
   'shortSleeves',
 ] as const;
-
-// ─── EN baseline ─────────────────────────────────────────────────────────────
 
 describe('EN locale — widgets.weather baseline', () => {
   it('has a widgets.weather section', () => {
@@ -147,8 +105,6 @@ describe('EN locale — widgets.weather baseline', () => {
     }
   });
 });
-
-// ─── DE / ES / FR parity ─────────────────────────────────────────────────────
 
 describe.each([
   { code: 'de', locale: de },

@@ -1,7 +1,6 @@
 import type { GlobalFeaturePermission } from '@/types';
 import { rolloutLimit } from '@/utils/rolloutBucket';
 
-/** ` except 2 people` when the exclude list holds anyone. */
 export const exceptSuffix = (permission: {
   excludedUsers?: string[];
 }): string => {
@@ -31,7 +30,6 @@ const liveFor = (permission: GlobalFeaturePermission): string => {
   }
 };
 
-/** Who a preview is live for, given its access doc and district switch. */
 export const previewStatus = (
   permission: GlobalFeaturePermission,
   districtOn: boolean | null | undefined
@@ -40,7 +38,6 @@ export const previewStatus = (
   return `${liveFor(permission)}${exceptSuffix(permission)}`;
 };
 
-/** Public to everyone with nothing held back, so the flag can graduate (D14). */
 export const isReadyToGraduate = (
   permission: GlobalFeaturePermission,
   isSaved: boolean,
@@ -55,7 +52,6 @@ export const isReadyToGraduate = (
   (permission.buildings?.length ?? 0) === 0 &&
   (permission.excludedUsers?.length ?? 0) === 0;
 
-/** ` · 17 of 42 used it this week`, or ` · 42 had it this week` when use isn't tracked. */
 export const usageSuffix = (
   counts: { reach: number; used: number } | undefined,
   tracksUse: boolean

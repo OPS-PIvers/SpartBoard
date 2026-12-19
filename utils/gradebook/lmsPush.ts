@@ -2,7 +2,6 @@ import type { ClassroomAttachmentLink } from '@/types';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
 
-/** Kinds that have a Classroom or Schoology grade push today. */
 export type GradebookPushKind = Extract<
   GradebookKind,
   'quiz' | 'video-activity'
@@ -21,7 +20,6 @@ export type GradebookLmsLink =
   | { lms: 'schoology'; mode: 'tool-column'; columnExists: boolean }
   | null;
 
-/** The teacher's classes linked to a Schoology section (rosters carry the mirrored `ltiContextId`). */
 export interface SchoologyLinkedTargets {
   rosterIds: ReadonlySet<string>;
   classIds: ReadonlySet<string>;
@@ -46,7 +44,6 @@ export function schoologyLinkedTargets(
   return { rosterIds, classIds };
 }
 
-/** An assignment is a Classroom attachment, a Schoology launch, or a tool column for a linked class. */
 export function readLmsLink(
   session: {
     classroomAttachments?: ClassroomAttachmentLink[] | null;

@@ -51,7 +51,6 @@ const step = (
       : {}),
   }) as GuidedLearningStep & { web?: WebTourBinding };
 
-// A check run in which every step was found clearly.
 const passed = <T extends { steps: GuidedLearningStep[] }>(
   set: T
 ): T & { webTourChecked: WebTourCheckRun } => ({
@@ -171,7 +170,6 @@ describe('picture confirm', () => {
     expect(picturesNeedConfirm(tour)).toBe(true);
     const confirmed = confirmPictures(tour, 'admin');
     expect(picturesNeedConfirm(confirmed)).toBe(false);
-    // Reordering steps or editing text keeps the confirm.
     expect(
       picturesNeedConfirm({
         ...confirmed,
@@ -307,7 +305,6 @@ describe('check signature', () => {
       },
     }));
     expect(checkPasses(edited)).toBe(true);
-    // Firestore can hand map keys back in another order.
     const reordered = withStep(set, 'a', (s) => ({
       ...s,
       web: {
@@ -386,14 +383,12 @@ describe('check signature', () => {
     );
     expect(checkPasses(weak)).toBe(false);
     expect(publishBlockers(weak, null)).toEqual([{ kind: 'unchecked' }]);
-    // Only a weak step can be confirmed.
     expect(acceptWeakMatch(weak, 'a', true)).toBe(weak);
     const ok = acceptWeakMatch(weak, 'b', true);
     expect(weakAccepted(ok, 'b')).toBe(true);
     expect(checkPasses(ok)).toBe(true);
     expect(publishBlockers(ok, null)).toEqual([]);
     expect(checkPasses(acceptWeakMatch(ok, 'b', false))).toBe(false);
-    // A later miss of the same step outranks the confirmation.
     expect(checkPasses(recordCheckResult(ok, sig, 'b', 'none'))).toBe(false);
   });
 
@@ -420,7 +415,6 @@ describe('check signature', () => {
       'found'
     );
     expect(checkPasses(rechecked)).toBe(true);
-    // Fixing another step keeps this one confirmed.
     const otherFixed = withStep(ok, 'b', (s) => ({
       ...s,
       web: {
@@ -441,7 +435,6 @@ describe('check signature', () => {
         )
       )
     ).toBe(true);
-    // Changing this step's own target drops its confirmation.
     const edited = withStep(ok, 'a', (s) => ({
       ...s,
       web: {

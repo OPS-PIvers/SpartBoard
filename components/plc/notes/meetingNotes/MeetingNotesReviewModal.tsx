@@ -1,4 +1,3 @@
-// Review a drafted set of meeting notes: confirm owners, then Insert, Replace, Regenerate or Dismiss (MR-D19, MR-D23).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';

@@ -1,5 +1,3 @@
-// A colleague's video activity open on a shared board: read-only, and Assign copies it into the viewer's library.
-
 import React from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useVideoActivity } from '@/hooks/useVideoActivity';

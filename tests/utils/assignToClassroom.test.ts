@@ -1,12 +1,3 @@
-/**
- * Unit coverage for the client-side "Assign to Google Classroom" helpers:
- *   - buildClassroomAttachmentLink — only the embedded add-on path yields a
- *     persistable linkage (the link/redirect path has no grade passback).
- *   - persistClassroomAttachmentLink — writes the SESSION doc first (load-bearing
- *     for the grade-push button) then the assignment archive, in the correct
- *     per-kind collections. firebase/firestore is mocked so the test captures the
- *     write targets without a live Firestore.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const updateCalls: Array<{ path: string; data: Record<string, unknown> }> = [];
@@ -109,8 +100,6 @@ describe('persistClassroomAttachmentLink', () => {
       'quiz_sessions/S1',
       'users/teacher-1/quiz_assignments/S1',
     ]);
-    // Single-course assign still writes the singular (back-compat) AND the array
-    // (the new canonical field) so old + new readers both light up.
     expect(updateCalls[0].data).toEqual({
       classroomAttachments: [link],
       classroomAttachment: link,

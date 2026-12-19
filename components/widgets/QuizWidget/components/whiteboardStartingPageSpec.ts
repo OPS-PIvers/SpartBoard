@@ -17,7 +17,6 @@ export const BLANK_STARTING_PAGE: WhiteboardStartingPage = {
   pattern: { kind: 'blank' },
 };
 
-/** The pattern a kind starts with when the teacher first picks it. */
 export function defaultPattern(kind: PatternKind): WhiteboardStartingPattern {
   switch (kind) {
     case 'coordinate-plane':
@@ -34,7 +33,6 @@ export function defaultPattern(kind: PatternKind): WhiteboardStartingPattern {
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-/** Keeps every range low-to-high and the number line under {@link MAX_TICKS} ticks. */
 export function clampPattern(
   p: WhiteboardStartingPattern
 ): WhiteboardStartingPattern {

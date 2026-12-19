@@ -1,5 +1,3 @@
-// Working widget Frames and component Pieces at /playground-widgets-dev until the Playground canvas mounts them.
-
 import React, { useState } from 'react';
 import { WorkingWidgetFrame } from '@/components/playground/WorkingWidgetFrame';
 import {

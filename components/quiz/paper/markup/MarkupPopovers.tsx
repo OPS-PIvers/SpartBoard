@@ -23,7 +23,6 @@ import { Select } from '@/components/common/Select';
 
 const GAP = 8;
 const OFFSET = 6;
-/** The counter appears once a comment is this close to the cap. */
 export const COMMENT_COUNTER_FROM = PAPER_MARKUP_MAX_COMMENT_CHARS - 60;
 
 type Pos = { left: number; top: number };
@@ -36,14 +35,11 @@ const scrollParentOf = (el: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-/** Places its child beside the marked item, flipping above or sliding to stay wholly inside the visible grader column. */
 const AnchoredPopover: React.FC<{
   containerRef: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLElement | null>;
   anchorId: string;
-  /** Changes whenever the anchor may have moved. */
   anchorKey: string;
-  /** Fixed width, capped by the panel; omit to size to the content. */
   maxWidth?: number;
   children: React.ReactNode;
 }> = ({ containerRef, scrollRef, anchorId, anchorKey, maxWidth, children }) => {
@@ -66,7 +62,6 @@ const AnchoredPopover: React.FC<{
       const c = container.getBoundingClientRect();
       const ox = c.left + container.clientLeft;
       const oy = c.top + container.clientTop;
-      // Everything the teacher can see: the scrolling column, inside the window.
       const o = outer?.getBoundingClientRect();
       const vis = {
         top: Math.max(o?.top ?? 0, 0) - oy,
@@ -96,7 +91,6 @@ const AnchoredPopover: React.FC<{
         Math.max(a.mid - w / 2, vis.left + GAP),
         vis.right - GAP - w
       );
-      // Below the mark, else above it, else as low as fits: always wholly in view.
       let top = a.bottom + OFFSET;
       if (top + h > vis.bottom - GAP) {
         const above = a.top - OFFSET - h;
@@ -139,7 +133,6 @@ const AnchoredPopover: React.FC<{
         width,
         maxHeight,
         overflowY: maxHeight === undefined ? undefined : 'auto',
-        // Opacity, not visibility, so the comment box can take focus before it is placed.
         opacity: pos ? 1 : 0,
       }}
       onPointerDown={(e) => e.stopPropagation()}
@@ -154,7 +147,6 @@ const focusLayer = (container: HTMLElement | null) =>
     ?.querySelector<HTMLElement>('[data-tour="quiz-grading.markup-canvas"]')
     ?.focus({ preventScroll: true });
 
-/** The selection's actions: comment and delete. */
 const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
   const { t } = useTranslation();
   const tm = (key: string) =>
@@ -202,7 +194,6 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
   );
 };
 
-/** Keeps the comment being written for reuse; saved or full, it says so instead of offering a click. */
 const SaveForReuse: React.FC<{
   saved: SavedMarkupComments;
   text: string;
@@ -240,7 +231,6 @@ const SaveForReuse: React.FC<{
   );
 };
 
-/** Writing a comment on a mark, or the text of a new pin. */
 export const MarkupCommentEditor: React.FC<{
   editor: PaperMarkupEditor;
   heading: string;
@@ -365,7 +355,6 @@ export const MarkupCommentEditor: React.FC<{
   );
 };
 
-/** The popover for whatever the editor has open: a comment, or the selection's actions. */
 export const MarkupPopovers: React.FC<{
   editor: PaperMarkupEditor;
   containerRef: React.RefObject<HTMLElement | null>;

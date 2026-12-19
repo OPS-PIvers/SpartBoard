@@ -29,17 +29,12 @@ interface Props {
   modules: ReadonlyMap<string, LearningModule>;
   positionName: (id: string) => string;
   stateOf?: (nodeId: string) => PathNodeState;
-  /** A short warning shown on a module's card. */
   issueOf?: (node: PathNode) => string;
-  /** Replaces a card's hours and Parts line. */
   metaOf?: (node: PathNode) => string;
   selectedId?: string;
-  /** Makes each card a button that selects it. */
   onSelect?: (nodeId: string) => void;
   cardAttrs?: (index: number) => TourAnchorAttrs;
-  /** A card-sized control shown in its own row above Finish. */
   addTile?: React.ReactNode;
-  /** Replaces each line's label with a control, e.g. to add a module there. */
   lineControl?: (
     line: PathLine,
     route: RouteLine | null,
@@ -57,7 +52,6 @@ const PAD = 20;
 const CHIP_H = 24;
 const CHIP_GAP = 8;
 const CHIP_MAX = 170;
-/** How far below a card its route chips sit, to their middle. */
 const BAND = 30;
 
 const KIND: Record<
@@ -87,7 +81,6 @@ interface Edge {
   from: string;
 }
 
-/** The path drawn as a map: Start, each row of modules, the routes between them, then Finish (L20, L21). */
 export const PathMap: React.FC<Props> = ({
   nodes,
   modules,
@@ -103,7 +96,6 @@ export const PathMap: React.FC<Props> = ({
 }) => {
   const arrowId = useId();
   const plus = lineControl !== undefined;
-  // A label's chip width, estimated from its text; a bare line gets a small round button.
   const chipW = (r: RouteLine) =>
     r.label
       ? Math.min(CHIP_MAX, Math.round(r.label.length * 6.2) + (plus ? 40 : 20))
@@ -196,7 +188,6 @@ export const PathMap: React.FC<Props> = ({
         });
         continue;
       }
-      // The line drops to its chip just under the card, then on to where it leads.
       const chipX = cx + w / 2;
       cx += w + CHIP_GAP;
       const sx = Math.min(Math.max(chipX, at.x + 14), at.x + CARD_W - 14);

@@ -3,19 +3,12 @@ import { execFileSync } from 'child_process';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a file hand-builds a search box instead of using components/common/SearchField.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Search boxes that are not plain filters. This list only shrinks.
 const OWN_SEARCH_BOXES = [
-  // Find button with a search icon, no search box.
-  // Dev-only harness page.
   'components/dev/DistrictFoldersDevHarness.tsx',
-  // Combobox with its own suggestion list and keyboard.
   'components/plc/search/PlcSearchBox.tsx',
-  // Combobox with its own suggestion list and keyboard.
   'components/tours/editor/TourAnchorList.tsx',
-  // Spotify search that slides open from the widget's tab bar.
   'components/widgets/MusicWidget/PersonalSpotifyDefaultTabBar.tsx',
 ];
 

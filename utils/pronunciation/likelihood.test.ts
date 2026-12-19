@@ -16,7 +16,6 @@ import {
 const VOCAB: Record<string, number> = vocab;
 const V = Object.keys(VOCAB).length;
 
-// Seeded so a failure reproduces.
 function rng(seed: number) {
   let s = seed;
   return () => {
@@ -31,7 +30,6 @@ function randomLogProbs(frames: number, seed: number): SpeakLogProbs {
   return { data: logSoftmax(logits, frames, V), frames, vocabSize: V };
 }
 
-// The prototype's plain forward pass, recomputed from scratch for every sequence.
 function naiveCtc(lp: SpeakLogProbs, tokens: string[]): number {
   const lse = (a: number, b: number) =>
     a === -Infinity
@@ -58,7 +56,6 @@ function naiveCtc(lp: SpeakLogProbs, tokens: string[]): number {
   return S > 1 ? lse(a[S - 1], a[S - 2]) : a[0];
 }
 
-/** Log-probs whose frames each strongly favour one symbol, '-' for the blank. */
 function spokenAs(frames: string[], sharp = 8): SpeakLogProbs {
   const logits = new Float32Array(frames.length * V);
   frames.forEach((f, t) => {
@@ -98,7 +95,6 @@ describe('CTC scores', () => {
     expect(readings).not.toBeNull();
     const base = naiveCtc(lp, ref);
     readings?.forEach((sound, i) => {
-      // Five other candidates plus the drop.
       expect(sound).toHaveLength(6);
       for (const r of sound) {
         const changed =
@@ -213,7 +209,6 @@ describe('decideSounds', () => {
       LENIENT,
       NONE
     );
-    // ɾ heard as r is tolerated in Spanish.
     expect(e).toMatchObject({ status: 'substituted', spokenIPA: 'r' });
     const [far] = decideSounds(
       ['ɾ'],

@@ -45,7 +45,6 @@ const ScalableWidgetComponent: React.FC<ScalableWidgetProps> = ({
     const baseScale = Math.min(scaleX, scaleY);
 
     if (canSpread) {
-      // Keep renderScale as just the fit-to-container factor (capped at 1)
       const renderScale = Math.min(baseScale, 1);
       return {
         scale: baseScale,

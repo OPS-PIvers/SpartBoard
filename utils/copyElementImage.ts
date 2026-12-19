@@ -1,24 +1,18 @@
-// Copies one element to the clipboard as a PNG, at full size with a clear background, for pasting into Canva or Slides.
 import { snapshotFontEmbedCss } from '@/components/tours/snapshotFonts';
 import { PICTURE_EXCLUDE_ATTR } from '@/utils/sketchPicture';
 
-/** Mark editing aids (dashed zones, the grid) with this so they stay out of a copied image. */
 export const COPY_IMAGE_EXCLUDE_ATTR = 'data-copy-image';
 
-/** Longest side of a copied image; Slides and Canva both take this comfortably. */
 export const MAX_COPY_SIDE = 4000;
 
-/** Sharp at 4x, smaller for very large elements so the longest side stays within MAX_COPY_SIDE. */
 export function copyImageRatio(width: number, height: number): number {
   const longest = Math.max(width, height, 1);
   return Math.max(0.5, Math.min(4, MAX_COPY_SIDE / longest));
 }
 
-/** Room around the element for its own shadow, which draws outside its box. */
 export function shadowPad(boxShadow: string): number {
   if (!boxShadow || boxShadow === 'none') return 0;
   let pad = 0;
-  // Commas inside rgb() belong to a color, not a new shadow.
   for (const shadow of boxShadow.split(/,(?![^(]*\))/)) {
     if (/\binset\b/.test(shadow)) continue;
     const [x = 0, y = 0, blur = 0, spread = 0] = (
@@ -30,11 +24,9 @@ export function shadowPad(boxShadow: string): number {
 }
 
 export interface CopyImageOptions {
-  /** Leave out the element's own ring or shadow, such as a selection ring. */
   dropShadow?: boolean;
 }
 
-/** Lets a hover or press fade finish, so the image shows the element at rest. */
 async function settle(element: HTMLElement, maxMs = 400): Promise<void> {
   const running = element.getAnimations?.({ subtree: true }) ?? [];
   if (!running.length) return;
@@ -49,7 +41,6 @@ const excluded = (node: Node): boolean =>
   (node.getAttribute(COPY_IMAGE_EXCLUDE_ATTR) === 'exclude' ||
     node.getAttribute(PICTURE_EXCLUDE_ATTR) === 'exclude');
 
-/** What an element draws, in its own unscaled pixels from its top-left: its box, plus children and shadows that spill out of it. */
 export interface DrawnBounds {
   left: number;
   top: number;
@@ -60,7 +51,6 @@ export interface DrawnBounds {
 const clips = (cs: CSSStyleDeclaration): boolean =>
   cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
 
-/** Measures everything the element draws, so a piece bigger than its box copies whole. */
 export function drawnBounds(
   element: HTMLElement,
   { dropShadow = false }: CopyImageOptions = {}
@@ -90,7 +80,6 @@ export function drawnBounds(
       const rect = node.getBoundingClientRect();
       const hidden =
         cs.visibility === 'hidden' ||
-        // Screen-reader-only text is a clipped 1px box.
         (rect.width <= 1 && rect.height <= 1) ||
         rect.width <= 0 ||
         rect.height <= 0;
@@ -114,7 +103,6 @@ export function drawnBounds(
       walk(node, clips(cs) ? local(rect, 0) : clip);
     }
   };
-  // A box that clips its children draws nothing outside itself.
   if (!clips(getComputedStyle(element))) walk(element, null);
   return {
     left: Math.floor(out.left),
@@ -124,7 +112,6 @@ export function drawnBounds(
   };
 }
 
-/** Renders the element at its own size, wherever it sits and however the canvas is zoomed. */
 export async function renderElementImage(
   element: HTMLElement,
   options: CopyImageOptions = {}
@@ -140,7 +127,6 @@ export async function renderElementImage(
     pixelRatio: copyImageRatio(outW, outH),
     width: outW,
     height: outH,
-    // Never let the library read web-font sheets itself: it writes every rule into the live page.
     fontEmbedCSS: await snapshotFontEmbedCss(document),
     style: {
       position: 'relative',
@@ -162,7 +148,6 @@ export async function renderElementImage(
   return blob;
 }
 
-/** True once the image is on the clipboard. */
 export async function copyElementImage(
   element: HTMLElement,
   options?: CopyImageOptions
@@ -173,7 +158,6 @@ export async function copyElementImage(
   )
     return false;
   try {
-    // The promise goes straight in, so Safari still counts the click that started the copy.
     await navigator.clipboard.write([
       new ClipboardItem({
         'image/png': renderElementImage(element, options),

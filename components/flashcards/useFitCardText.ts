@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 
 const MIN_PX = 14;
-// Largest text as a share of the card face's height, before the widget's text size setting.
 const MAX_HEIGHT_SHARE = 0.3;
 
 const fits = (face: HTMLElement, text: HTMLElement): boolean =>
@@ -12,14 +11,12 @@ const textScale = (face: HTMLElement): number =>
   parseFloat(getComputedStyle(face).getPropertyValue('--widget-text-scale')) ||
   1;
 
-/** Sizes a card face's text to the largest font that fits the face without scrolling. */
 export const fitCardText = (
   face: HTMLElement,
   text: HTMLElement,
   zoom = 1
 ): void => {
   const scale = textScale(face);
-  // Larger steps only raise the cap, so text never outgrows the card.
   const max = Math.max(
     MIN_PX,
     face.clientHeight * MAX_HEIGHT_SHARE * scale * Math.max(zoom, 1)
@@ -36,15 +33,12 @@ export const fitCardText = (
       if (fits(face, text)) lo = mid;
       else hi = mid;
     }
-    // A smaller text size setting still shrinks text that the card already limits.
     fitted = lo * Math.min(scale, 1);
   }
   text.style.fontSize = `${Math.max(MIN_PX, fitted * Math.min(zoom, 1))}px`;
-  // A word too long for the card even at the smallest size wraps mid-word instead of clipping.
   if (!fits(face, text)) text.style.overflowWrap = 'anywhere';
 };
 
-/** Keeps a card face's text at the largest size that fits as the widget resizes. */
 export const useFitCardText = (
   enabled: boolean,
   contentKey: string,
@@ -59,7 +53,6 @@ export const useFitCardText = (
     let frame = 0;
     let cancelled = false;
     let lastFit = '';
-    // Skips the extra notification its own resize of the text column causes.
     const fitKey = (): string =>
       [
         face.clientWidth,
@@ -87,7 +80,6 @@ export const useFitCardText = (
       frame = requestAnimationFrame(() => run());
     });
     observer.observe(face);
-    // The text's column also grows when a card picture finishes loading.
     if (text.parentElement) observer.observe(text.parentElement);
     return () => {
       cancelled = true;

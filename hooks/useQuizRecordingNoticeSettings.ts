@@ -1,5 +1,3 @@
-/** Live view of `admin_settings/quiz_recording_notice`; the notice stays on until the doc says otherwise. */
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -30,7 +28,6 @@ export function useQuizRecordingNoticeSettings(enabled: boolean): {
             : DEFAULT_QUIZ_RECORDING_NOTICE_SETTINGS,
           loaded: true,
         }),
-      // An unreadable doc keeps the notice on.
       () =>
         setState({
           settings: DEFAULT_QUIZ_RECORDING_NOTICE_SETTINGS,

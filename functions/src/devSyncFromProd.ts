@@ -1,4 +1,3 @@
-// Dev-only: replaces the caller's own materials and the shared admin config in spartboard-dev with a fresh copy from prod. Read-only on prod.
 import {
   onCall,
   HttpsError,
@@ -12,11 +11,9 @@ import { assertViewAsAllowed } from './viewAsGuard';
 
 export const DEV_PROJECT_ID = 'spartboard-dev';
 export const PROD_PROJECT_ID = 'spartboard';
-// Prod-side export (devSyncExport.ts) that hands dev only allowlisted config and an admin's own materials.
 export const DEV_SYNC_EXPORT_URL = `https://us-central1-${PROD_PROJECT_ID}.cloudfunctions.net/devSyncExportV1`;
 const PROD_DOCS = `https://firestore.googleapis.com/v1/projects/${PROD_PROJECT_ID}/databases/(default)/documents`;
 
-// The teacher's own materials and settings. OAuth tokens, assignments, PLC state and alert schedules (dev would email twice) stay out.
 export const SYNCED_USER_COLLECTIONS = [
   'activity_wall_activities',
   'activity_wall_folders',
@@ -52,7 +49,6 @@ export const SYNCED_USER_COLLECTIONS = [
   'writing_folders',
 ] as const;
 
-// Fields that never leave prod: inline roster names, and links to shares, linked collections and synced groups that exist only on prod.
 export const DROPPED_FIELDS: Record<string, readonly string[]> = {
   rosters: ['students'],
   dashboards: [
@@ -85,7 +81,6 @@ export function stripProdOnlyFields(
   );
 }
 
-// Nested subcollections copied under a synced doc: Drawing widget canvases live at dashboards/{id}/drawings/{widgetId}/pages/{pageId}/objects/{objectId}.
 export const NESTED_COLLECTIONS: Record<string, string[]> = {
   dashboards: ['drawings'],
   drawings: ['pages'],
@@ -124,7 +119,6 @@ function toTimestamp(iso: string): admin.firestore.Timestamp {
   return new admin.firestore.Timestamp(seconds, nanos);
 }
 
-// Converts a Firestore REST value to an Admin SDK value, swapping the prod uid for the dev uid in every string.
 export function fromRestValue(
   value: RestValue,
   swapUid: (s: string) => string
@@ -170,7 +164,6 @@ export function fromRestFields(
   return out;
 }
 
-// Lists one collection's docs; prod reads Firestore directly, dev goes through the prod export.
 export type Lister = (
   path: string,
   showMissing?: boolean
@@ -293,7 +286,6 @@ export async function listProdDocs(
   return docs;
 }
 
-// GCLOUD_PROJECT isn't guaranteed on gen2 functions; FIREBASE_CONFIG.projectId is (same chain as aiGeneration.ts).
 export function currentProjectId(): string | undefined {
   if (process.env.GCLOUD_PROJECT) return process.env.GCLOUD_PROJECT;
   if (process.env.GOOGLE_CLOUD_PROJECT) return process.env.GOOGLE_CLOUD_PROJECT;
@@ -307,7 +299,6 @@ export function currentProjectId(): string | undefined {
   }
 }
 
-// Lists a prod collection and its allowlisted nested subcollections; drawings/{widgetId} parents may be missing docs.
 export async function readProdTree(
   list: Lister,
   path: string,
@@ -316,7 +307,6 @@ export async function readProdTree(
   return entriesWithChildren(list, await list(path, name === 'drawings'), name);
 }
 
-/** Each doc as an entry, followed by its allowlisted nested subcollections. */
 export async function entriesWithChildren(
   list: Lister,
   docs: RestDocument[],
@@ -363,7 +353,6 @@ export const syncMyMaterialsFromProdV1 = onCall(
   async (request): Promise<{ copied: Record<string, number> }> => {
     await assertViewAsAllowed(request);
     const { email, devUid, db } = await assertDevAdmin(request);
-    // Read everything from prod first so a failed read never leaves a dev collection emptied.
     let prodUid = '';
     const prodByCollection = new Map<string, ProdEntry[]>();
     for (const name of SYNCED_USER_COLLECTIONS) {
@@ -395,7 +384,6 @@ export const syncMyMaterialsFromProdV1 = onCall(
           .map((e) => e.path.slice(topPrefix.length))
           .filter((rest) => !rest.includes('/'))
       );
-      // Clear stale dev docs and every nested subtree under the synced ones before rewriting.
       for (const ref of await devCol.listDocuments()) {
         if (!keep.has(ref.id)) {
           await db.recursiveDelete(ref);
@@ -423,7 +411,6 @@ export const syncMyMaterialsFromProdV1 = onCall(
   }
 );
 
-// Shared admin config mirrored whole (top-level docs only, so student-writable subcollections like announcements/*/pollVotes never come over).
 export const CONFIG_COLLECTIONS = [
   'admins',
   'admin_settings',
@@ -451,7 +438,6 @@ export const CONFIG_COLLECTIONS = [
   'lunch_menus',
 ] as const;
 
-// Organization subcollections mirrored whole; `members` copies admins only and never prunes.
 export const ORG_SUBCOLLECTIONS = [
   'buildings',
   'domains',
@@ -460,17 +446,13 @@ export const ORG_SUBCOLLECTIONS = [
   'testClasses',
 ] as const;
 
-// Never removed from dev even when prod lacks them, so a dev-only admin can't be locked out.
 const NO_PRUNE = new Set(['admins']);
 
-// Playground Sketches (UI_PLAYGROUND.md D8): prod copies overwrite dev ones by id; dev-only drafts stay. The picture lives in prod Storage, so the dev copy drops it until the Playground renders a new one.
 export const SKETCHES_COLLECTION = 'playground_sketches';
 export const SKETCH_DROPPED_FIELDS = ['picturePath', 'pictureUpdatedAt'];
 
-// Kill switches forced off in dev regardless of prod's value.
 export const DEV_OVERRIDES: Record<string, Record<string, unknown>> = {
   'admin_settings/classlink_sync': { enabled: false },
-  // Dev ClassLink never counts a list, so enforce would refuse every dev class.
   'admin_settings/verified_classes_fill': { enforce: false },
 };
 
@@ -495,7 +477,6 @@ interface ConfigPlan {
   dropFields?: readonly string[];
 }
 
-/** A prod doc's fields without the ones that must not reach dev. */
 export function withoutFields(
   fields: Record<string, RestValue>,
   drop: readonly string[] = []
@@ -554,7 +535,6 @@ export const syncConfigFromProdV1 = onCall(
   async (request): Promise<{ copied: Record<string, number> }> => {
     await assertViewAsAllowed(request);
     const { db } = await assertDevAdmin(request);
-    // Read everything from prod first so a failed read never leaves dev config half-pruned.
     const { orgs, plan } = await readProdConfig(exportLister);
 
     const copied: Record<string, number> = {};

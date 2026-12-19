@@ -30,7 +30,6 @@ import {
   SETTLE_QUIET_MS,
   TICK_MS,
 } from './playbackEngine';
-// Loaded up front so the lazy picture renders within a test's fake frames.
 import './TourMiniPlayer';
 
 const h = vi.hoisted(() => {
@@ -257,7 +256,6 @@ vi.mock('@/context/useDashboard', () => ({
   },
 }));
 
-// Tour conditions as a tiny store, so a fact turning true re-renders the runner.
 const conds = vi.hoisted(() => {
   const facts = new Map<string, boolean>();
   const listeners = new Set<() => void>();
@@ -310,12 +308,10 @@ vi.mock('./publishedTours', () => ({
   loadRunnableTour: h.loadTour,
 }));
 
-// jsdom can't picture the board; a test run moves on without one.
 vi.mock('./stepSnapshot', () => ({
   captureStepSnapshot: () => Promise.resolve(null),
 }));
 
-// Routes the tests can override, so Take me back has a path to walk; real routes otherwise.
 const routes = vi.hoisted(() => new Map<string, { path: string[] }[]>());
 vi.mock('@/config/tourAnchorRoutes', async (importOriginal) => {
   const real =
@@ -345,7 +341,6 @@ type Binding = {
   doneWhen?: string;
 };
 
-// Every fixture is a tour-mode set; 'guided' turns autopilot on, as the migration did.
 const makeSet = (
   steps: Binding[],
   setupWidgets: WidgetType[] = [],
@@ -370,7 +365,6 @@ const makeSet = (
     },
   }) as unknown as GuidedLearningSet;
 
-// A stand-in board that renders the anchors a tour needs.
 const Fixture: React.FC = () => {
   const widgets = useSyncExternalStore(
     (l) => {
@@ -463,7 +457,6 @@ const frames = async (ms = 50) => {
   });
 };
 
-// A Live tour's tip comes in once the ring has settled and glided; stepped so each phase's timer gets its turn.
 const tipIn = async (ms = SETTLE_CAP_MS + 100) => {
   for (let t = 0; t < ms; t += 50) await frames(50);
 };
@@ -482,7 +475,6 @@ const start = async (set: GuidedLearningSet) => {
   await frames();
 };
 
-// The tour bar's button; the step card may show its own copy.
 const barButton = (name: string) =>
   within(screen.getByTestId('tour-bar')).getByRole('button', { name });
 
@@ -494,11 +486,9 @@ const progress = () =>
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
-  // jsdom has no layout: anything under [hidden] is zero-size, the rest is a 40px box.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {
       const size = this.closest('[hidden]') ? 0 : 40;
-      // A test moves or resizes an element by setting these.
       const x = Number(this.dataset.testX ?? 10);
       const w = Number(this.dataset.testW ?? size);
       return new DOMRect(x, 10, w, this.dataset.testW ? w : size);
@@ -528,7 +518,6 @@ afterEach(() => {
   delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
 });
 
-// Adds step fields (text, cursor) to a set's tour steps, in order.
 const withSteps = (
   set: GuidedLearningSet,
   extras: Record<string, unknown>[]
@@ -539,7 +528,6 @@ const withSteps = (
   ),
 });
 
-// Gives each anchored step a picture of its own control.
 const withThumbnails = (
   set: GuidedLearningSet,
   url = 'https://example.com/slide.png'
@@ -702,7 +690,6 @@ describe('LiveTourRunner', () => {
     );
     expect(progress()).toBe('1 / 2');
     const row = screen.getByText('Share row');
-    // Passing over the row on the way elsewhere doesn't count.
     fireEvent.pointerEnter(row);
     await frames(100);
     fireEvent.pointerLeave(row);
@@ -763,7 +750,6 @@ describe('LiveTourRunner', () => {
     await frames(400);
     const hit = () =>
       screen.getByTestId('tour-spotlight-hit').getAttribute('d');
-    // The side menu closed: the dim still lets the pointer reach the open menu.
     fireEvent.pointerLeave(row);
     await frames(100);
     expect(screen.queryByText('Share with PLC')).toBeNull();
@@ -813,7 +799,6 @@ describe('LiveTourRunner', () => {
         hProp: 0.8,
       },
     };
-    // A cleared stage, so the app's own addWidget makes an unsaved tour widget.
     set.tourSetup = { widgets: [] };
     await start(set);
     expect(progress()).toBe('1 / 2');
@@ -1164,7 +1149,6 @@ describe('LiveTourRunner modes', () => {
   const status = () => screen.queryByTestId('tour-auto-status');
   const autopilotSwitch = () =>
     screen.getByRole('switch', { name: 'Autopilot' });
-  // Steps in small slices so each render's timers get scheduled.
   const run = async (ms = 50) => {
     for (let t = 0; t < ms; t += 50) await frames(Math.min(50, ms - t));
   };
@@ -1537,7 +1521,6 @@ describe('LiveTourRunner modes', () => {
         'guided'
       )
     );
-    // The widget lands 5 s after the click, past the old 3 s wait.
     h.actions.addWidget.mockImplementationOnce((type: string) => {
       setTimeout(() => h.actions.addWidget(type), 5000);
     });
@@ -1582,7 +1565,6 @@ describe('LiveTourRunner plain steps and welcome', () => {
   const isPlain = () =>
     screen.getByTestId('tour-callout').hasAttribute('data-plain');
 
-  // Intro, click, question, observe, wrap-up: anchored and plain steps mixed.
   const mixedSet = (
     mode: GuidedLearningSet['mode'] = 'structured',
     extra: Record<string, unknown> = {}
@@ -1894,7 +1876,6 @@ describe('LiveTourRunner stacking, feedback, reload and access', () => {
     expect(screen.getByTestId('tour-callout').style.zIndex).toBe(
       String(Z_INDEX.tourCallout)
     );
-    // The ring draws above the lifted dock.
     const ring = screen.getByTestId('tour-spotlight-ring').closest('svg');
     expect(ring?.style.zIndex).toBe(String(Z_INDEX.tourCallout));
 
@@ -2027,7 +2008,6 @@ describe('LiveTourRunner stacking, feedback, reload and access', () => {
     expect(progress()).toBe('2 / 2');
     expect(h.actions.addWidget).toHaveBeenCalledTimes(1);
 
-    // The resumed run still knows which widget it added.
     fireEvent.click(screen.getByRole('button', { name: 'Exit tour' }));
     fireEvent.click(screen.getByRole('button', { name: 'Put my board back' }));
     expect(h.actions.removeWidgets).toHaveBeenCalledWith(['w1']);
@@ -2502,7 +2482,6 @@ describe('LiveTourRunner robustness', () => {
       }))
     );
 
-  // A board whose toolbar shows only while selected and whose minimized widgets are faded out.
   const LiveWidget: React.FC<{ w: (typeof h.board.widgets)[number] }> = ({
     w,
   }) => {
@@ -2640,7 +2619,6 @@ describe('LiveTourRunner robustness', () => {
     expect(getTourWidgetPatches().size).toBe(0);
   });
 
-  // A settings drawer with two tabs: the toggle on Settings, the font row on Style.
   const LiveDrawer: React.FC<{ w: (typeof h.board.widgets)[number] }> = ({
     w,
   }) => {
@@ -2769,7 +2747,6 @@ describe('LiveTourRunner robustness', () => {
 
   it('centres a drawer row once the drawer settles, then pulses it once', async () => {
     h.board.widgets = [{ id: 'mine', type: 'clock', flipped: true }];
-    // The clean start closes the teacher's drawer and the step reopens it, so spy on every element.
     const scrollTo = vi.fn();
     const proto = Element.prototype as { scrollTo?: unknown };
     const had = proto.scrollTo;
@@ -2792,7 +2769,6 @@ describe('LiveTourRunner robustness', () => {
     }
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(screen.getByTestId('tour-spotlight-pulse')).toBeInTheDocument();
-    // The teacher's own open drawer is open again after the tour.
     fireEvent.click(barButton('Done'));
     await frames();
     expect(h.board.widgets[0].flipped).toBe(true);
@@ -3087,7 +3063,6 @@ describe('LiveTourRunner cleared stage', () => {
   };
   const hidden = () => [...getTourHidden()].sort();
 
-  // Hidden widgets render like minimized ones: faded out and click-through.
   const StageWidget: React.FC<{ w: (typeof h.board.widgets)[number] }> = ({
     w,
   }) => {
@@ -3154,9 +3129,7 @@ describe('LiveTourRunner cleared stage', () => {
     );
     expect(h.actions.addWidget).not.toHaveBeenCalled();
     expect(getTourWidgetPatches().get('mine')).toEqual({ hidden: true });
-    // Hiding is render-only: the saved widget is untouched.
     expect(h.board.widgets.find((w) => w.id === 'mine')).toBe(mine);
-    // The step points at the tour's widget, never the hidden one.
     fireEvent.click(screen.getByText('Settings mine'));
     await frames();
     expect(progress()).toBe('1 / 1');
@@ -3205,7 +3178,6 @@ describe('LiveTourRunner cleared stage', () => {
     expect(
       screen.getByText('Keep the 2 widgets from this tour?')
     ).toBeInTheDocument();
-    // Still cleared while the teacher decides.
     expect(hidden()).toEqual(['mine']);
     fireEvent.click(screen.getByRole('button', { name: 'Put my board back' }));
     expect(h.actions.discardTourWidgets).toHaveBeenCalledWith(['t1', 't2']);
@@ -3272,7 +3244,6 @@ describe('LiveTourRunner cleared stage', () => {
     await frames();
     first.unmount();
     expect(hidden()).toEqual([]);
-    // Unsaved tour widgets do not survive the reload.
     h.board.widgets = h.board.widgets.filter((w) => !w.transient);
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Resume tour' }));
@@ -3349,7 +3320,6 @@ describe('LiveTourRunner cleared stage', () => {
 });
 
 describe('LiveTourRunner Autopilot performer', () => {
-  // Real React state, so a performed value only counts if onChange saw it.
   const Controls: React.FC = () => {
     const [on, setOn] = useState(false);
     const [pick, setPick] = useState('a');
@@ -3464,7 +3434,6 @@ describe('LiveTourRunner Autopilot performer', () => {
     await run(200);
     expect(progress()).toBe('2 / 3');
     expect(document.activeElement).toBe(font());
-    // Once an option is chosen, the next step takes focus as usual.
     fireEvent.change(font(), { target: { value: 'b' } });
     await tipIn();
     expect(progress()).toBe('3 / 3');
@@ -3472,7 +3441,6 @@ describe('LiveTourRunner Autopilot performer', () => {
   });
 
   it('leaves an empty text box the last step opened focused, so it stays open', async () => {
-    // Like the library's new folder box: it closes when it loses focus while empty.
     const FolderBox: React.FC = () => {
       const [open, setOpen] = useState(false);
       return (
@@ -3523,10 +3491,8 @@ describe('LiveTourRunner Autopilot performer', () => {
     expect(progress()).toBe('2 / 3');
     const box = screen.getByRole('textbox', { name: 'Folder name' });
     expect(document.activeElement).toBe(box);
-    // Pressing Next keeps the empty box focused instead of closing it.
     expect(fireEvent.mouseDown(barButton('Next'))).toBe(false);
     expect(box).toBeInTheDocument();
-    // The step is still read out for screen reader users.
     expect(screen.getByTestId('tour-announcer').textContent).toMatch(
       /^Step 2 of 3/
     );
@@ -3547,7 +3513,6 @@ describe('LiveTourRunner Autopilot performer', () => {
     await tipIn();
     expect(progress()).toBe('2 / 3');
     expect(document.activeElement).toBe(name());
-    // Once that step is done, a filled box gives focus back to the step heading.
     fireEvent.change(name(), { target: { value: 'Hi there' } });
     await tipIn();
     expect(progress()).toBe('3 / 3');
@@ -3788,7 +3753,6 @@ describe('LiveTourRunner DEV browser run', () => {
       ['c', 'found', false],
       ['d', 'found', true],
     ]);
-    // A destructive click a teacher run leaves alone; the test run performs it.
     expect(closed).toEqual(['mine']);
     expect(h.loadTour).not.toHaveBeenCalled();
   });
@@ -4009,7 +3973,6 @@ describe('LiveTourRunner drag and resize steps', () => {
     expect(progress()).toBe('1 / 2');
     expect(screen.queryByTestId('tour-tip-next')).not.toBeInTheDocument();
     const win = windowOf('w1');
-    // A tap that doesn't move it isn't a drag.
     fireEvent.pointerDown(win);
     fireEvent.pointerUp(window);
     await frames(700);
@@ -4081,7 +4044,6 @@ describe('LiveTourRunner boards a tour made', () => {
   it('asks to keep a board the run made, and Remove deletes only that board', async () => {
     await start(twoSteps());
     makeBoard('new-1');
-    // A switch to the run's own board keeps the tour going.
     act(() => h.boardActions.loadDashboard('new-1'));
     await frames();
     expect(progress()).toBe('1 / 2');
@@ -4245,9 +4207,7 @@ describe('LiveTourRunner Sparty on the tip', () => {
   });
 });
 
-// Tour pacing (TOURS_10X.md P2, P7): catch-up for a learner who gets ahead of a Live tour.
 describe('LiveTourRunner with tour pacing', () => {
-  // Each step's tip is mounted once per visit; records the title of every tip that mounts.
   const watchTips = () => {
     const mounted: string[] = [];
     const observer = new MutationObserver((records) => {
@@ -4265,13 +4225,10 @@ describe('LiveTourRunner with tour pacing', () => {
     return { mounted, stop: () => observer.disconnect() };
   };
 
-  // Catch-up lands once the board settles, then the ring glides and the tip comes in.
-  // Stepped, so each phase's timer, set by an effect, gets its turn.
   const settled = async (ms = SETTLE_QUIET_MS + GLIDE_MS + 150) => {
     for (let t = 0; t < ms; t += 50) await frames(50);
   };
 
-  // A widget step to look at, then controls inside it, then controls elsewhere.
   const aheadSet = () =>
     makeSet(
       [
@@ -4307,7 +4264,6 @@ describe('LiveTourRunner with tour pacing', () => {
         screen.queryByTestId('tour-anchor-missing')
       ).not.toBeInTheDocument();
       expect(screen.getByTestId('tour-spotlight-ring')).toBeInTheDocument();
-      // Only the landing step's tip was drawn, once.
       expect(tips.mounted).toEqual([`Step ${landed.split(' ')[0]}`]);
       expect(h.runLog.miss).not.toHaveBeenCalled();
     }
@@ -4416,7 +4372,6 @@ describe('LiveTourRunner with tour pacing', () => {
     fireEvent.click(screen.getByText('Resize w1'));
     await settled();
     expect(skipped()).toBe('s0 s1');
-    // Back returns to the nearest skipped step first (P3).
     fireEvent.click(barButton('Back'));
     await frames();
     expect(progress()).toBe('2 / 6');
@@ -4428,7 +4383,6 @@ describe('LiveTourRunner with tour pacing', () => {
   });
 });
 
-// Tour pacing (TOURS_10X.md P1, P3, P4, P5): the rhythm, the step dots and the waiting chip.
 describe('LiveTourRunner pacing feel', () => {
   const steps = async (ms: number) => {
     for (let t = 0; t < ms; t += 25) await frames(25);
@@ -4452,9 +4406,7 @@ describe('LiveTourRunner pacing feel', () => {
     fireEvent.click(screen.getByText('Dice'));
     await steps(50);
     expect(progress()).toBe('2 / 2');
-    // The finished control keeps its tick while the ring glides away.
     expect(tick()).toBeInTheDocument();
-    // Clicks already reach the next control; only the drawn cutout is still moving.
     expect(screen.getByTestId('tour-spotlight-hit').getAttribute('d')).toMatch(
       / M/
     );
@@ -4549,7 +4501,6 @@ describe('LiveTourRunner pacing feel', () => {
         name: 'Try again',
       })
     ).toBeNull();
-    // No picture and no known way back: nothing but the note.
     expect(screen.queryByTestId('tour-show-me-where')).toBeNull();
     expect(screen.queryByTestId('tour-take-me-back')).toBeNull();
     act(() => {
@@ -4580,7 +4531,6 @@ describe('LiveTourRunner pacing feel', () => {
     expect(screen.getByTestId('tour-where-image').getAttribute('src')).toBe(
       'https://example.com/slide.png'
     );
-    // An older picture with no stored target is shown alone.
     expect(screen.queryByTestId('step-picture-ring')).toBeNull();
   });
 
@@ -4611,7 +4561,6 @@ describe('LiveTourRunner pacing feel', () => {
     expect(ring.style.width).toBe('25%');
   });
 
-  // A step whose control sits in a panel the previous step didn't leave open.
   const panelTour = () =>
     makeSet([
       { anchor: 'dock.item:dice', action: 'observe' },
@@ -4644,7 +4593,6 @@ describe('LiveTourRunner pacing feel', () => {
     expect(progress()).toBe('2 / 3');
     expect(tip()).toBeInTheDocument();
     expect(screen.getByTestId('tour-spotlight-ring')).toBeInTheDocument();
-    // Closed by the teacher afterwards: now the chip, and Take me back is still theirs to use once.
     act(() => {
       box.hidden = true;
     });
@@ -4664,7 +4612,6 @@ describe('LiveTourRunner pacing feel', () => {
     fireEvent.click(barButton('Next'));
     await steps(GLIDE_MS + 200);
     expect(tip()).toBeInTheDocument();
-    // The teacher closes the panel.
     act(() => {
       box.hidden = true;
     });
@@ -4677,7 +4624,6 @@ describe('LiveTourRunner pacing feel', () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(chip()).toBeNull();
     expect(tip()).toBeInTheDocument();
-    // Once per step: closed again, the chip comes back without Take me back.
     act(() => {
       box.hidden = true;
     });

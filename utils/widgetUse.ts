@@ -1,6 +1,5 @@
 import type { WidgetData } from '@/types';
 
-/** True when this teacher has not used the widget yet today (local day), so one stamp a day is enough. */
 export function needsUseStamp(
   lastUse: WidgetData['lastUse'],
   uid: string,
@@ -10,7 +9,6 @@ export function needsUseStamp(
   return new Date(lastUse.at).toDateString() !== new Date(now).toDateString();
 }
 
-/** The later of two copies' use stamps, so a merge never rolls back a use recorded on another device. */
 export function withLaterUse(
   a: Pick<WidgetData, 'lastUse'>,
   b: Pick<WidgetData, 'lastUse'>
@@ -22,7 +20,6 @@ export function withLaterUse(
   return { lastUse: y.at > x.at ? y : x };
 }
 
-/** Board copy without use stamps, for Synced shares: each teacher's stamps stay on their own board. */
 export function withoutUseStamps<T extends { widgets: WidgetData[] }>(
   board: T
 ): T {
@@ -37,7 +34,6 @@ export function withoutUseStamps<T extends { widgets: WidgetData[] }>(
   };
 }
 
-/** Remote widgets with this device's own use stamps kept. */
 export function keepLocalUseStamps(
   remote: WidgetData[],
   local: WidgetData[]

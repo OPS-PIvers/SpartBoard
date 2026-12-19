@@ -1,4 +1,3 @@
-// The extension's own tour calls (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H7): a Google access token, never Firebase auth.
 import { isLiveAdmin } from './authz';
 import './functionsInit';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -36,7 +35,6 @@ export {
 
 type Firestore = admin.firestore.Firestore;
 
-// Same caps as the extension's start message (components/tours/web/extensionProtocol.ts).
 export const MAX_PICTURE_CHARS = Math.ceil((5 * 1024 * 1024) / 3) * 4;
 export const MAX_PICTURE_TOTAL_CHARS = 8 * 1024 * 1024;
 const MAX_STEPS = 200;
@@ -50,7 +48,6 @@ const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const fail = (status: number, message: string) =>
   new ExtensionCallError(status, message);
 
-/** Checks the token's client, its verified district email and the web-tours flag. */
 export async function verifyCaller(
   token: string,
   deps: ExtensionDeps
@@ -94,7 +91,6 @@ interface StoredStep {
 
 type StepCondition = { kind: 'target' } | { kind: 'url'; pattern: string };
 
-/** A step condition (TOURS_10X.md E6) the extension accepts, or null. */
 const conditionOf = (v: unknown): StepCondition | null => {
   if (!v || typeof v !== 'object') return null;
   const c = v as { kind?: unknown; pattern?: unknown };
@@ -119,7 +115,6 @@ interface StoredSnapshot {
   };
 }
 
-/** An admin-set page the extension may open: https, no wildcard or sign-in parts; else null. */
 export const openablePage = (v: unknown): string | null => {
   if (typeof v !== 'string' || v.length > 2048 || v.includes('*')) return null;
   try {
@@ -137,39 +132,31 @@ export const openablePage = (v: unknown): string | null => {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-// Same protocol as CROSS_SITE_PROTOCOL in components/tours/web/extensionProtocol.ts.
 export const CROSS_SITE_PROTOCOL = 14;
 
-// Same protocol as PICK_ANY_PROTOCOL in components/tours/web/extensionProtocol.ts.
 export const PICK_ANY_PROTOCOL = 16;
 
-// Wording approved in docs/plans/WEB_TOURS_CROSS_SITE.md X14.
 export const NEEDS_UPDATE_MESSAGE =
   'This tour needs a newer version of the SpartBoard extension. It updates on its own within a few hours, or close and reopen Chrome to get it now.';
 
 const isTargeted = (s: StoredStep): boolean =>
   !!s && typeof s.web === 'object' && !!s.web;
 
-/** A Message step (X9): `message: true` and no `web`. */
 const isMessage = (s: StoredStep): boolean =>
   !!s && s.message === true && !s.web;
 
-/** Every targeted and Message step in authored order (X9). */
 const allWebSteps = (snap: StoredSnapshot): StoredStep[] =>
   (Array.isArray(snap.set?.steps)
     ? (snap.set.steps as StoredStep[])
     : []
   ).filter((s) => isTargeted(s) || isMessage(s));
 
-/** The steps the extension gets. */
 const webSteps = (snap: StoredSnapshot): StoredStep[] =>
   allWebSteps(snap).slice(0, MAX_STEPS);
 
-// Same rule as hostOf in components/tours/web/tourSequence.ts.
 const hostOfPattern = (pattern: string): string | null =>
   /^https?:\/\/([^/?#]+)/i.exec(pattern.trim())?.[1]?.toLowerCase() ?? null;
 
-/** A pattern's host without userinfo or a default port, as hostOf in tourPublicLinkModel.ts compares sites. */
 const siteOfPattern = (pattern: string): string | null => {
   const m = /^(https?):\/\/([^/?#]+)/i.exec(pattern.trim());
   if (!m) return null;
@@ -178,14 +165,12 @@ const siteOfPattern = (pattern: string): string | null => {
   return host.endsWith(defaultPort) ? host.slice(0, -defaultPort.length) : host;
 };
 
-/** The host a tour starts on, from its first targeted step's address (X8); null when it can't be opened. */
 export function startHostOf(snap: StoredSnapshot): string | null {
   const pattern = str(webSteps(snap).find(isTargeted)?.web?.urlPattern);
   const host = pattern.startsWith('https://') ? hostOfPattern(pattern) : null;
   return host && !host.includes('*') && !host.includes('@') ? host : null;
 }
 
-/** Whether a tour has a Message step or a Site switch, so only protocol 14 plays it (X13). */
 export function needsCrossSite(snap: StoredSnapshot): boolean {
   const steps = allWebSteps(snap);
   if (steps.some(isMessage)) return true;
@@ -197,13 +182,11 @@ export function needsCrossSite(snap: StoredSnapshot): boolean {
   );
 }
 
-/** The protocol an extension says it reads; an extension before 14 sends none. */
 export function callerProtocol(body: unknown): number {
   const p = (body as { protocol?: unknown } | null)?.protocol;
   return Number.isInteger(p) && (p as number) > 0 ? (p as number) : 0;
 }
 
-/** Refuses a tour this extension can't play (X14); 403 reads closest in an old side panel. */
 export function assertPlayable(snap: StoredSnapshot, protocol: number): void {
   if (protocol < CROSS_SITE_PROTOCOL && needsCrossSite(snap))
     throw new ExtensionCallError(403, NEEDS_UPDATE_MESSAGE, 'needs-update');
@@ -217,7 +200,6 @@ export interface ListedTour {
   version: number;
 }
 
-/** Every published web tour that can start somewhere and this extension can play, for the badge and the Tours tab. */
 export function listTours(
   docs: readonly { id: string; data: StoredSnapshot }[],
   protocol = 0
@@ -227,7 +209,6 @@ export function listTours(
     const version = data.publishedAt;
     if (!isWebTourSnapshot(data) || !host || !Number.isInteger(version))
       return [];
-    // An old side panel can't say why a cross-site tour won't start, so it doesn't list one.
     if (protocol < CROSS_SITE_PROTOCOL && needsCrossSite(data)) return [];
     return [
       {
@@ -246,11 +227,8 @@ export interface LoadedTourPicture {
   data: string;
   w: number;
   h: number;
-  /** Where the target sits in the picture, as 0-1 of its width and height. */
   target?: { x: number; y: number; w: number; h: number };
-  /** The picture's width in CSS pixels when captured. */
   cssW?: number;
-  /** Arrows, boxes and numbers drawn over the picture, in 0-1 of its size. */
   markup?: MarkupShape[];
 }
 
@@ -270,7 +248,6 @@ const MAX_MARKUP = 50;
 const unit = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= -0.5 && v <= 1.5;
 
-/** The well-formed markup shapes a picture carries; anything else is left out. */
 function markupOf(v: unknown): MarkupShape[] {
   if (!Array.isArray(v)) return [];
   const out: MarkupShape[] = [];
@@ -315,7 +292,6 @@ function markupOf(v: unknown): MarkupShape[] {
   return out;
 }
 
-/** A recorded 0-1 box inside the picture, or nothing. */
 function targetOf(v: unknown): LoadedTourPicture['target'] {
   const t = v as Record<string, unknown> | null;
   if (!t || typeof t !== 'object') return undefined;
@@ -343,20 +319,15 @@ export interface LoadedTour {
   title: string;
   steps: LoadedTourStep[];
   pictures: Record<string, LoadedTourPicture>;
-  /** The tour's start page, when the admin set one. */
   startPage?: string;
-  /** Pages the admin set on steps, by id, beside the steps so an older extension never sees them. */
   openUrls?: Record<string, string>;
-  /** Steps that light every control like their target, by id; only for an extension at PICK_ANY_PROTOCOL. */
   pickAny?: string[];
-  /** Step conditions by id, beside the steps so an extension before protocol 12 never sees them. */
   conditions?: Record<
     string,
     { showWhen?: StepCondition; doneWhen?: StepCondition }
   >;
 }
 
-/** The published tour as the extension plays it: no notes or questions, pictures within the start message's budget. */
 export async function loadTour(
   setId: string,
   snap: StoredSnapshot | null,
@@ -393,7 +364,6 @@ export async function loadTour(
       ...(cssW > 0 && cssW <= 10000 ? { cssW } : {}),
     });
   }
-  // Sizes come from metadata in parallel; the budget is spent in step order before any download.
   const metas = await Promise.all(
     wanted.map((p) => store.meta(p.path).catch(() => null))
   );
@@ -495,7 +465,6 @@ const isIdList = (v: unknown): v is string[] =>
   v.length <= MAX_RUN_LIST &&
   v.every((s) => typeof s === 'string' && s.length <= MAX_RUN_ID);
 
-/** The run the extension sends, checked like the runs rule; `admin` comes from the server, never the body. */
 export function parseRun(raw: unknown, isAdmin: boolean): StoredRun {
   const d = (raw ?? {}) as Record<string, unknown>;
   const fixes = d.fixes ?? {};
@@ -551,7 +520,6 @@ function defaultDeps(db: Firestore): ExtensionDeps {
     tokenInfo: fetchTokenInfo,
     uidForEmail: trustedUidForEmail,
     allowed: async (email, uid) => {
-      // Students share the district domain, so the flag alone can't admit an address.
       const staff =
         (await isDistrictStaffEmail(db, email)) ||
         (await isLiveAdmin(db, email));
@@ -566,7 +534,6 @@ function defaultDeps(db: Firestore): ExtensionDeps {
         )) || authorPassesFlag(db, WEB_TOURS_FEATURE_ID, email)
       );
     },
-    // The extension shows Record, Manage tours and Edit tour from this, so an author counts (WEB_TOUR_AUTHORS.md E1).
     isAdmin: async (email) =>
       (await isLiveAdmin(db, email)) || isListedTourAuthor(db, email),
   };
@@ -635,7 +602,6 @@ export const webToursListV1 = extensionEndpoint(
         snap.docs.map((d) => ({ id: d.id, data: d.data() })),
         callerProtocol(body)
       ),
-      // Admins also get the side panel's Record tab (H5).
       admin: await deps.isAdmin(caller.email),
     };
   },
@@ -651,7 +617,6 @@ export const webTourLoadV1 = extensionEndpoint(async (body, _caller, db) => {
     pictureStore,
     callerProtocol(body)
   );
-  // The side panel's steps view asks for the public link too; playback doesn't.
   if ((body as { link?: unknown }).link !== true) return loaded;
   const { defaultPublicLinkDeps, workingLinkTokenFor } =
     await import('./tourPublicLink');
@@ -665,7 +630,6 @@ export const webTourLoadV1 = extensionEndpoint(async (body, _caller, db) => {
 export const webTourRunV1 = extensionEndpoint(
   async (body, caller, db, deps) => {
     const setId = parseSetId(body);
-    // A staff member with no SpartBoard account still plays the tour; there is no uid to record it under.
     if (!caller.uid) return { recorded: false };
     const run = parseRun(
       (body as { run?: unknown }).run,

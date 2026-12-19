@@ -1,5 +1,3 @@
-// Small formatters shared by the update views.
-
 import type { PlcUpdate } from '@/types';
 
 export const shortDate = (ms: number): string =>

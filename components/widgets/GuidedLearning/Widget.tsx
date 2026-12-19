@@ -115,7 +115,6 @@ import {} from './components/GuidedLearningAssignStepper';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
-// Code-split (Phase 5): heavy GL surfaces load on demand, not with the dashboard.
 const GuidedLearningManager = lazy(() =>
   import('./components/GuidedLearningManager').then((m) => ({
     default: m.GuidedLearningManager,
@@ -165,7 +164,6 @@ const LazySpinner: React.FC = () => (
   </div>
 );
 
-// Absolute overlay spinner for lazily-loaded modal/dialog surfaces.
 const LazyOverlaySpinner: React.FC = () => (
   <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/30">
     <Spinner
@@ -176,7 +174,6 @@ const LazyOverlaySpinner: React.FC = () => (
   </div>
 );
 
-// Visible fixed overlay while the editor modal chunk loads (no dead clicks).
 const ModalChunkFallback: React.FC = () => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
     <Spinner size="lg" className="text-white" />
@@ -185,7 +182,6 @@ const ModalChunkFallback: React.FC = () => (
 
 const TeacherGuidedLearningWidget: React.FC<{
   widget: WidgetData;
-  /** Set while the viewer's own library stands in for a colleague's set on a shared board. */
   local?: SharedBoardLocal;
 }> = ({ widget, local }) => {
   const { updateWidget, addToast, rosters } = useDashboard();
@@ -211,7 +207,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     canAccessFeature('guided-learning-ai');
   const assignmentMode: AssignmentMode = getAssignmentMode('guidedLearning');
   const rawConfig = widget.config as GuidedLearningConfig;
-  // Normalize legacy 'editor' view — the inline editor is removed; use the modal instead
   const config = useMemo<GuidedLearningConfig>(
     () =>
       rawConfig.view === 'editor'
@@ -231,7 +226,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     saveSet,
     saveBuildingSet,
   } = glLibrary;
-  // Co-teachers on a shared board read the open set from this copy.
   const boardSet =
     !local && guidedLearningItemView(config)
       ? sets.find((s) => s.id === config.playerSetId)
@@ -276,7 +270,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   } = glAssignments;
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
       uid
@@ -319,9 +312,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     addToast,
   });
 
-  // Local component state
   const [activeSet, setActiveSet] = useState<GuidedLearningSet | null>(null);
-  // Results score against the keys frozen at assign, when the assignment has them.
   const resultsAnswerKeys = assignments.find(
     (a) => a.id === config.resultsSessionId
   )?.answerKeys;
@@ -329,13 +320,10 @@ const TeacherGuidedLearningWidget: React.FC<{
     () => activeSet && withFrozenAnswerKeys(activeSet, resultsAnswerKeys),
     [activeSet, resultsAnswerKeys]
   );
-  // Session whose set couldn't be loaded, so Results shows an error instead of a stale set.
   const [resultsLoadError, setResultsLoadError] = useState<string | null>(null);
-  // The Studio is admin-only until P1-10 retires the classic editor.
   const [classicEditor, setClassicEditor] = useState(false);
 
   const { folders: glFolders } = useFolders(user?.uid, 'guided_learning');
-  // The library a library-launched AI draft lands in; null when closed.
   const [aiLibrary, setAiLibrary] = useState<'personal' | 'building' | null>(
     null
   );
@@ -345,12 +333,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     Record<string, string>
   >({});
 
-  // Live ClassLink fetching is no longer performed at assign time; imported
-  // ClassLink rosters carry their own `classlinkClassId` metadata so the
-  // student SSO gate resolves purely from rosters. Live ClassLink data is
-  // reached only via the Classes sidebar's Import dialog.
-
-  // ─── Assign dialog ───────────────────────────────────────────────────────
   const [editingClasses, setEditingClasses] =
     useState<GuidedLearningAssignment | null>(null);
   const { handleAssign, dialogs: assignDialogs } = useGuidedLearningAssignFlow({
@@ -358,7 +340,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     archive: glAssignments,
     createSession,
     loadSet,
-    // Prefer unified roster memory; fall back to legacy ClassLink-sourcedId maps.
     rememberedRosterIds: (setId) => {
       const remembered = config.lastRosterIdsBySetId?.[setId] ?? [];
       if (remembered.length > 0) return remembered;
@@ -381,11 +362,8 @@ const TeacherGuidedLearningWidget: React.FC<{
     },
     onSessionCreated: (setId, sessionId) =>
       setRecentSessionIds((prev) => ({ ...prev, [setId]: sessionId })),
-    // D17: the teacher lands on Assigned with the new row on top.
     onAssigned: () => setAssignedFocus((n) => n + 1),
   });
-  // Ephemeral modal state for the per-assignment "Publish Scores" picker.
-  // Mirrors the QuizWidget / VideoActivityWidget pattern.
   const [publishingAssignment, setPublishingAssignment] =
     useState<GuidedLearningAssignment | null>(null);
   const [bulkPublishing, setBulkPublishing] = useState<
@@ -402,8 +380,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     [updateWidget, widget.id, config]
   );
 
-  // Maximize/spotlight portal the window and remount this widget, dropping
-  // activeSet while config still says 'player' — reload it from playerSetId.
   const rehydratingSetIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (config.view !== 'player' || activeSet || loading || buildingLoading)
@@ -434,7 +410,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     setView,
   ]);
 
-  // Same remount gap for Results: reload the assigned set from the session id.
   useEffect(() => {
     const sessionId = config.resultsSessionId;
     if (config.view !== 'results' || !sessionId || activeSet) return;
@@ -501,14 +476,12 @@ const TeacherGuidedLearningWidget: React.FC<{
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => {
-    // Building tours are edited on the board, not in the Studio.
     if (buildingEntry?.mode === 'tour' && canEditToursOnBoard) {
       requestEditTour({ setId });
       return;
     }
     await openEditor(setId, driveFileId, buildingEntry);
   };
-  // A live tour can open one of the teacher's sets in the editor.
   useTourMaterialEditor(
     widget.id,
     'guided-learning',
@@ -524,7 +497,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     setClassicEditor(false);
   };
 
-  // Classic editor only; the Studio appends drafts to the open set.
   const handleEditorAiGenerated = (generated: GuidedLearningSet) => {
     setEditingSet({ ...generated, isBuilding: true });
     setEditingMeta(null);
@@ -570,7 +542,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     });
   };
 
-  // Each load retries tagged sets once; the set leaves when no student has it open (H5).
   const pendingMoves =
     user && config.view === 'library' && !loading
       ? sets.filter(isPendingHelpCenterMove)
@@ -594,7 +565,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     if (pendingMoveKey) finishPendingMoves();
   }, [pendingMoveKey]);
 
-  // The linked copy from a shared board opens in Assign once it reaches the library.
   const arrivedCopy = local?.assignOnOpen
     ? sets.find((s) => s.id === local.assignOnOpen)
     : undefined;
@@ -613,7 +583,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   }, [arrivedCopy]);
 
   const handleViewResultsForRecent = async (sessionId: string) => {
-    // Ensure the corresponding set is loaded so the results view has an activeSet
     const matchingEntry = Object.entries(recentSessionIds).find(
       ([, storedSessionId]) => storedSessionId === sessionId
     );
@@ -659,8 +628,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const handleAssignmentCopyLink = async (
     assignment: GuidedLearningAssignment
   ) => {
-    // Path form matches useGuidedLearningSession.createSession() and the
-    // student-app route (App.tsx mounts on /guided-learning/:sessionId).
     const url = `${window.location.origin}/guided-learning/${assignment.sessionId}`;
     if (await copyText(url)) addToast('Student link copied!', 'success');
     else addToast(`Could not copy link. Student link: ${url}`, 'info');
@@ -669,9 +636,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const handleAssignmentArchive = async (
     assignment: GuidedLearningAssignment
   ) => {
-    // Branch the toast on the assignment's frozen mode — view-only shares
-    // aren't "archived" in the assignment-with-results sense; ending the
-    // share is the user-facing action.
     const isViewOnlyAssignment = assignment.assignmentMode === 'view-only';
     const ok = isViewOnlyAssignment
       ? await showConfirm(
@@ -734,9 +698,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     }
   };
 
-  // Persist a new ordering of personal sets. We write `order` onto each
-  // metadata doc in a single batch — the Drive blob is untouched.
-  // ─── .gl.json export / import ────────────────────────────────────────────
   const {
     uploadGuidedLearningMedia,
     uploadGuidedLearningImage,
@@ -746,7 +707,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const [showImportWizard, setShowImportWizard] = useState(false);
   const [exportingSetId, setExportingSetId] = useState<string | null>(null);
   const [importFocusCounter, setImportFocusCounter] = useState(0);
-  // Caches the rehosted set so a retry reuses uploads; `complete` gates reuse so a mid-way failure isn't treated as done.
   const importRehostCacheRef = useRef<{
     source: GuidedLearningSet;
     home: GuidedLearningMediaHome;
@@ -754,10 +714,8 @@ const TeacherGuidedLearningWidget: React.FC<{
     driveFileIds: string[];
     complete: boolean;
   } | null>(null);
-  // Guards against onClose deleting uploads while a save is still in flight.
   const importSaveInFlightRef = useRef(false);
   const importWizardClosedRef = useRef(false);
-  // Admins with live tours can import straight into the building library; null follows the file.
   const canImportToBuilding = isAdmin === true;
   const [importDestination, setImportDestination] =
     useState<ImportDestination | null>(null);
@@ -775,12 +733,10 @@ const TeacherGuidedLearningWidget: React.FC<{
   const glHandoff =
     importHandoff?.target === 'guidedLearning' ? importHandoff : null;
   const openGlHandoff = useEffectEvent(openImportWizard);
-  // The handoff store lives outside React; open the review when a Source arrives.
   useEffect(() => {
     if (glHandoff) void Promise.resolve().then(openGlHandoff);
   }, [glHandoff]);
 
-  // Best-effort deletion of uploads whose save never succeeded.
   const discardRehostedUploads = (cached: {
     rehosted: GuidedLearningSet;
     driveFileIds: string[];
@@ -838,8 +794,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     }
   };
 
-  // Recreated per render on purpose — the wizard holds its own parsed state,
-  // and useStorage's function identities change every render anyway.
   const importAdapter = createGuidedLearningImportAdapter({
     ...(slidesImportOn
       ? {
@@ -855,7 +809,6 @@ const TeacherGuidedLearningWidget: React.FC<{
         throw new Error('Connect Google Drive to import activities.');
       }
       const uid = user.uid;
-      // Building sets keep slide media in Storage; personal sets use Drive.
       const home: GuidedLearningMediaHome = toBuilding ? 'storage' : 'drive';
       const cached = importRehostCacheRef.current;
       let rehosted: GuidedLearningSet;
@@ -867,9 +820,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       ) {
         rehosted = cached.rehosted;
       } else {
-        // Any superseded cache (incomplete, or complete for a different source) is abandoned; clean up its orphans first.
         if (cached) discardRehostedUploads(cached);
-        // Mutated in place as each upload resolves, so a mid-way throw still leaves the cache pointing at every upload actually written.
         const partial: GuidedLearningSet = { ...set, imagePaths: [] };
         const driveFileIds: string[] = [];
         importRehostCacheRef.current = {
@@ -879,7 +830,6 @@ const TeacherGuidedLearningWidget: React.FC<{
           driveFileIds,
           complete: false,
         };
-        // Image slides go to the set's media home; video stays in Storage.
         const result = await rehostImportedSetImages(
           set,
           async (blob, fileName) => {
@@ -928,7 +878,6 @@ const TeacherGuidedLearningWidget: React.FC<{
         lastImportDestinationRef.current = destination;
         importRehostCacheRef.current = null;
       } catch (err) {
-        // Wizard already closed: its onClose skipped cleanup, so run it now.
         if (importWizardClosedRef.current) cleanupImportRehostCache();
         throw err;
       } finally {
@@ -986,7 +935,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   const handleCreateNew = () => createNew();
   const handleCreateNewBuilding = () => createNew(true);
 
-  // Library page (LIBRARY_PAGE.md L2): opens one assignment's results in this widget.
   useAssignmentPageIntent({
     assignments,
     loading: assignmentsLoading || loading || buildingLoading,
@@ -1096,7 +1044,6 @@ const TeacherGuidedLearningWidget: React.FC<{
                                 buildingEntry
                               );
                               if (!source) throw new Error('Set not found');
-                              // Live tours live only in the Help Center (H1).
                               const tour = {
                                 ...glSetToLiveTour(source, {
                                   id: crypto.randomUUID(),
@@ -1105,18 +1052,15 @@ const TeacherGuidedLearningWidget: React.FC<{
                                 }),
                                 helpCenter: true,
                               };
-                              // File first so a failure leaves no tour hidden from every library.
                               const author = helpAuthor();
                               if (!author) throw new Error('Not signed in');
                               const filed = await createHiddenHelpItem(
                                 tour,
                                 author
                               );
-                              // A guard keeps tour.updatedAt, the revision the board editor saves against.
                               await saveBuildingSet(tour, {
                                 expectedUpdatedAt: undefined,
                               }).catch(async (err: unknown) => {
-                                // Best-effort: drop the filed item so retries leave no orphans.
                                 await deleteDoc(
                                   doc(db, HELP_ITEMS_COLLECTION, filed.id)
                                 ).catch(() => undefined);
@@ -1189,9 +1133,6 @@ const TeacherGuidedLearningWidget: React.FC<{
                   }}
                   onAssignmentPublishMany={bulkPublish.request}
                   onAssignmentUnpublishScores={async (a) => {
-                    // One-click unpublish — `unpublishAssignmentScores`
-                    // is a cheap two-write batch (no set lookup, no
-                    // grading).
                     try {
                       await unpublishAssignmentScores(a.id);
                       addToast('Scores unpublished.', 'success');
@@ -1412,7 +1353,6 @@ const TeacherGuidedLearningWidget: React.FC<{
           if (glHandoff) takeImportHandoff(widget.id);
           setShowImportWizard(false);
           importWizardClosedRef.current = true;
-          // Defer cleanup to the save's settle handler while a save is in flight.
           if (!importSaveInFlightRef.current) cleanupImportRehostCache();
         }}
         adapter={importAdapter}
@@ -1504,16 +1444,11 @@ const TeacherGuidedLearningWidget: React.FC<{
             const target = publishingAssignment;
             try {
               if (visibility === 'none') {
-                // Mirror Quiz/VA: route through the dedicated unpublish
-                // method (no set lookup needed for a flag-flip).
                 await unpublishAssignmentScores(target.id);
                 addToast('Scores unpublished.', 'success');
                 setPublishingAssignment(null);
                 return;
               }
-              // Resolve the canonical set so the grader sees the full
-              // `correctAnswer` / `matchingPairs` / `sortingItems` —
-              // `session.publicSteps` strips them for student safety.
               const personalMeta = sets.find((s) => s.id === target.setId);
               const buildingEntry = buildingSets.find(
                 (s) => s.id === target.setId
@@ -1556,13 +1491,6 @@ const TeacherGuidedLearningWidget: React.FC<{
   );
 };
 
-/**
- * A substitute gets a read-only copy from the share, never the teacher's
- * library: splitting here rather than branching inside keeps the Drive
- * service, the folder and assignment listeners and the live-session
- * machinery from mounting for them at all.
- */
-/** On a shared board, a colleague's set open in the player shows read-only. */
 function guidedLearningItemView(config: GuidedLearningConfig): string | null {
   return config.view === 'player' ? (config.playerSetId ?? null) : null;
 }

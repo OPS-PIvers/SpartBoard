@@ -1,10 +1,3 @@
-// Firestore security-rules tests: a deactivated (status 'inactive') domain or
-// building admin loses the org-admin tier, and no client can change a member's
-// roleId or status (orgAdminV1 owns those writes), so a deactivation can't be self-reversed.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -230,7 +223,6 @@ describe('admins who keep the tier', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      // Older member docs carry no status field at all.
       await setDoc(doc(db, memberPath(LEGACY_EMAIL)), {
         email: LEGACY_EMAIL,
         orgId: ORG_ID,
