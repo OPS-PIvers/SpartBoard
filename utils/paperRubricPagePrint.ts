@@ -10,6 +10,7 @@ import {
   RUBRIC_DESC_PT_DELTA,
   RUBRIC_MAX_PT_DELTA,
   RUBRIC_NAME_PT_DELTA,
+  RUBRIC_TEXT_PT,
   landscapeMarkerCellRectMm,
   sharedLevelLabels,
   type RubricItem,
@@ -120,6 +121,14 @@ function headerHtml(input: RubricPageHtmlInput): string {
     </div>`;
 }
 
+const MIN_TEXT_PT = Math.min(...RUBRIC_TEXT_PT);
+const MAX_TEXT_PT = Math.max(...RUBRIC_TEXT_PT);
+
+const safeTextPt = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(MAX_TEXT_PT, Math.max(MIN_TEXT_PT, value))
+    : MIN_TEXT_PT;
+
 const fontStyle = (pt: number): string =>
   `font-size:${pt}pt;line-height:${mm(pt * PT_LINE_MM)}`;
 
@@ -154,7 +163,7 @@ function bubbleHtml(
 export function rubricPageHtml(input: RubricPageHtmlInput): string {
   const { item, rubric } = input;
   const table = item.tableMm;
-  const pt = item.textPt;
+  const pt = safeTextPt(item.textPt);
   const criteria = new Map((rubric?.criteria ?? []).map((c) => [c.id, c]));
   const levelX = table.x + item.criteriaColMm;
   const levelRows = (rubric?.criteria ?? []).filter((c) => !c.guide);
