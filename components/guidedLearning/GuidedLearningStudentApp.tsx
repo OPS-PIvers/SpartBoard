@@ -449,6 +449,7 @@ const StudentExperience: React.FC<{
             tabWarnings={submitted.resultsTabWarnings ?? 0}
             lockedOut={submitted.resultsLockedOut === true}
             pin={submitted.pin}
+            dark
           >
             <PublishedGLReview
               session={session}
