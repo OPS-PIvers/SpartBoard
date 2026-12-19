@@ -961,11 +961,11 @@ describe('group uploads', () => {
   it('refuses an upload backdated, postdated or with a nested file name, which the archive sweep could never settle', async () => {
     await seed();
     const member = () => doc(asStudent(MEMBER_UID, [CLASS_ID]), uploadPath);
-    for (const uploadedAt of [0, -1, 1, Date.now() - 2 * 60 * 60 * 1000]) {
+    for (const uploadedAt of [0, -1, 1, Date.now() - 48 * 60 * 60 * 1000]) {
       await assertFails(setDoc(member(), upload({ uploadedAt })));
     }
     await assertFails(
-      setDoc(member(), upload({ uploadedAt: Date.now() + 60 * 60 * 1000 }))
+      setDoc(member(), upload({ uploadedAt: Date.now() + 48 * 60 * 60 * 1000 }))
     );
     await assertFails(
       setDoc(
@@ -982,7 +982,9 @@ describe('group uploads', () => {
         uploadedByUid: TEACHER_UID,
       })
     );
-    await assertSucceeds(setDoc(member(), upload()));
+    await assertSucceeds(
+      setDoc(member(), upload({ uploadedAt: Date.now() - 6 * 60 * 60 * 1000 }))
+    );
     await assertSucceeds(getDoc(member()));
   });
 

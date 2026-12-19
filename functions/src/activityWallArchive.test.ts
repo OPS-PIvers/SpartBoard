@@ -1589,6 +1589,26 @@ describe('sweepActivityWallArchives', () => {
     expect(docs.get(subPath('c00000'))?.archiveStatus).toBe('failed');
   });
 
+  it('passes over a pending upload without retrying it', async () => {
+    const { db } = makeStragglerDb({
+      [subPath('held')]: {
+        storagePath: ownMedia('held'),
+        archiveStatus: 'firebase',
+        status: 'pending',
+        submittedAt: NOW - 2 * STUCK_SUBMISSION_AGE_MS,
+      },
+    });
+    const archiveOne = vi.fn(() => Promise.resolve());
+    const summary = await runSweepActivityWallArchives(db as never, {
+      archiveOne,
+      listObjects: vi.fn(() => Promise.resolve([])),
+      deleteObject: vi.fn(() => Promise.resolve()),
+      now: () => NOW,
+    });
+    expect(archiveOne).not.toHaveBeenCalled();
+    expect(summary.retried).toBe(0);
+  });
+
   it('retries a needs-consent failure only after a day', () => {
     const consent = {
       archiveStatus: 'failed',
@@ -1704,7 +1724,7 @@ describe('Activity Wall moderation and Drive sharing', () => {
     });
   const input = { sessionId: SESSION_ID, submissionId: SUBMISSION_ID };
 
-  it('archives a pending post without sharing it', async () => {
+  it('leaves a pending post in Storage until it is approved', async () => {
     const { db, state } = makeStubDb(
       baseSeed({
         session: { driveVisibility: 'anyone' },
@@ -1712,33 +1732,26 @@ describe('Activity Wall moderation and Drive sharing', () => {
       })
     );
     const deps = makeDeps(db);
-    await call(deps);
-    expect(deps.uploadToDrive).toHaveBeenCalled();
+    await expect(call(deps)).resolves.toEqual({ archiveStatus: 'skipped' });
+    expect(deps.uploadToDrive).not.toHaveBeenCalled();
     expect(deps.setDrivePermission).not.toHaveBeenCalled();
-    expect(state?.archiveStatus).toBe('archived');
-    expect(state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
-    expect(wallPostSharingAction(state ?? undefined)).toBeNull();
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+    expect(state?.archiveStatus).toBe('firebase');
+    expect(state?.storagePath).toBe(GOOD_PATH);
   });
 
-  it('removes sharing from an earlier attempt when a resumed post is pending', async () => {
-    const { db, state } = makeStubDb(
-      baseSeed({
-        submission: {
-          status: 'pending',
-          archiveStatus: 'failed',
-          driveFileId: 'drive-old',
-        },
-      })
+  it('archives a held upload once it is approved, and not before', () => {
+    const pending = {
+      storagePath: GOOD_PATH,
+      archiveStatus: 'firebase',
+      status: 'pending',
+    };
+    const approved = { ...pending, status: 'approved' };
+    expect(shouldArchiveSubmission(pending)).toBe(false);
+    expect(shouldArchiveSubmission(approved)).toBe(true);
+    expect(shouldArchiveSubmission({ ...pending, status: undefined })).toBe(
+      true
     );
-    const deps = makeDeps(db);
-    await call(deps);
-    expect(deps.uploadToDrive).not.toHaveBeenCalled();
-    expect(deps.removeSharedPermissions).toHaveBeenCalledWith(
-      'token',
-      'drive-old'
-    );
-    expect(deps.setDrivePermission).not.toHaveBeenCalled();
-    expect(state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
   });
 
   it('decides the sharing change from status and the held marker', () => {
@@ -1818,6 +1831,25 @@ describe('Activity Wall moderation and Drive sharing', () => {
     expect(state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
   });
 
+  it('takes the share back when the post returns to pending while it was being shared', async () => {
+    const seeded = makeStubDb(
+      archivedPost({ drivePermission: HELD_FOR_REVIEW_PERMISSION })
+    );
+    const deps = makeDeps(seeded.db, {
+      setDrivePermission: vi.fn(() => {
+        if (seeded.state) seeded.state.status = 'pending';
+        return Promise.resolve();
+      }),
+    });
+    await expect(syncWallPostSharing(deps, input)).resolves.toBe('unshared');
+    expect(deps.setDrivePermission).toHaveBeenCalledTimes(1);
+    expect(deps.removeSharedPermissions).toHaveBeenCalledWith(
+      'token',
+      'drive-1'
+    );
+    expect(seeded.state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
+  });
+
   it('takes the share back when the post is deleted while it was being shared', async () => {
     const seeded = makeStubDb(
       archivedPost({ drivePermission: HELD_FOR_REVIEW_PERMISSION })
@@ -1853,7 +1885,20 @@ describe('Activity Wall moderation and Drive sharing', () => {
     );
   });
 
-  it('leaves unrecorded, held and unarchived deleted posts alone', async () => {
+  it('unshares a deleted post whatever its recorded sharing says', async () => {
+    const deps = makeDeps({});
+    for (const drivePermission of [HELD_FOR_REVIEW_PERMISSION, 'private']) {
+      await expect(
+        unshareDeletedWallPost(deps, input, {
+          driveFileId: 'drive-1',
+          drivePermission,
+        })
+      ).resolves.toBe(true);
+    }
+    expect(deps.removeSharedPermissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves unrecorded and unarchived deleted posts alone', async () => {
     const unrecorded = makeDeps(
       {},
       { isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)) }
@@ -1862,12 +1907,6 @@ describe('Activity Wall moderation and Drive sharing', () => {
       unshareDeletedWallPost(unrecorded, input, { driveFileId: 'x' })
     ).resolves.toBe(false);
     const deps = makeDeps({});
-    await expect(
-      unshareDeletedWallPost(deps, input, {
-        driveFileId: 'drive-1',
-        drivePermission: HELD_FOR_REVIEW_PERMISSION,
-      })
-    ).resolves.toBe(false);
     await expect(
       unshareDeletedWallPost(deps, input, { storagePath: GOOD_PATH })
     ).resolves.toBe(false);

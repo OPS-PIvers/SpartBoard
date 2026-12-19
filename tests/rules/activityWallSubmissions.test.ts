@@ -1452,7 +1452,7 @@ describe('activity wall submissions — the archive queue only takes real upload
 
   it('refuses a post backdated or postdated away from server time', async () => {
     await seedSession(padletSession());
-    for (const submittedAt of [0, -5, 1_700_000, Date.now() - 2 * HOUR]) {
+    for (const submittedAt of [0, -5, 1_700_000, Date.now() - 48 * HOUR]) {
       await assertFails(
         setDoc(
           doc(asStudent(), submissionPath('sub-1')),
@@ -1463,7 +1463,7 @@ describe('activity wall submissions — the archive queue only takes real upload
     await assertFails(
       setDoc(
         doc(asStudent(), submissionPath('sub-1')),
-        newSubmission({ submittedAt: Date.now() + HOUR })
+        newSubmission({ submittedAt: Date.now() + 48 * HOUR })
       )
     );
     await assertFails(
@@ -1486,7 +1486,7 @@ describe('activity wall submissions — the archive queue only takes real upload
     await assertSucceeds(
       setDoc(
         doc(asStudent(), submissionPath('sub-2')),
-        newSubmission({ id: 'sub-2', submittedAt: Date.now() - 5 * 60_000 })
+        newSubmission({ id: 'sub-2', submittedAt: Date.now() - 6 * HOUR })
       )
     );
     await assertSucceeds(

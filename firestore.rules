@@ -200,9 +200,9 @@ service cloud.firestore {
     function joinedAtOk(t) {
       return t is number && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000;
     }
-    // A client-stamped sort key the archive sweeps order by: an int within the last hour (or ten minutes ahead), so a client can't backdate itself to the front of their queue.
+    // A client-stamped sort key the archive sweeps order by: an int within a day of server time (wide for a wrong device clock), so a client can't backdate itself far ahead of their queue.
     function recentMs(t) {
-      return t is int && t > nowMs() - 3600000 && t < nowMs() + 600000;
+      return t is int && t > nowMs() - 86400000 && t < nowMs() + 86400000;
     }
     // Sessions with no ClassLink class take any PIN length, and check retirement only for an off-clock join.
     function pinOpen(s) {

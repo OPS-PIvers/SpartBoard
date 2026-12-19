@@ -220,6 +220,7 @@ async function retryStragglers(
       if (!data.storagePath.startsWith(`${ACTIVITY_WALL_MEDIA_ROOT}/`)) {
         continue;
       }
+      if (data.status === 'pending') continue;
       if (!isStuckSubmission(data, now)) continue;
       summary.retried++;
       try {

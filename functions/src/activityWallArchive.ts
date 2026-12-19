@@ -875,7 +875,7 @@ export async function archiveActivityWallMediaCore(
   const submission = (submissionSnap.data() ?? {}) as Record<string, unknown>;
   const storagePath =
     typeof submission.storagePath === 'string' ? submission.storagePath : '';
-  const heldForReview = submission.status === 'pending';
+  if (submission.status === 'pending') return { archiveStatus: 'skipped' };
 
   const claim = await claimSubmissionForArchive(db, submissionRef, deps.now());
   if (claim.kind === 'archived') {
@@ -981,9 +981,7 @@ export async function archiveActivityWallMediaCore(
       session.driveVisibility,
       teacherEmail
     );
-    drivePermissionValue = heldForReview
-      ? HELD_FOR_REVIEW_PERMISSION
-      : resolved.value;
+    drivePermissionValue = resolved.value;
     accessToken = await deps.getAccessToken(teacherUid);
 
     if (!driveFileId) {
@@ -1029,11 +1027,7 @@ export async function archiveActivityWallMediaCore(
       });
       driveFileId = driveFile.id;
     }
-    if (heldForReview) {
-      if (claim.kind === 'resume') {
-        await deps.removeSharedPermissions(accessToken, driveFileId);
-      }
-    } else if (resolved.permission) {
+    if (resolved.permission) {
       await deps.setDrivePermission(
         accessToken,
         driveFileId,
@@ -1189,11 +1183,10 @@ export async function syncWallPostSharing(
       if (!fresh.exists) return 'gone' as const;
       const current = (fresh.data() ?? {}) as Record<string, unknown>;
       if (current.driveFileId !== driveFileId) return 'done' as const;
-      if ((current.status === 'pending') !== (action === 'unshare')) {
-        return 'retry' as const;
-      }
       tx.set(submissionRef, { drivePermission: value }, { merge: true });
-      return 'done' as const;
+      return (current.status === 'pending') === (action === 'unshare')
+        ? ('done' as const)
+        : ('retry' as const);
     });
     if (outcome === 'gone') {
       if (action === 'share') {
@@ -1217,12 +1210,6 @@ export async function unshareDeletedWallPost(
   const driveFileId =
     typeof data?.driveFileId === 'string' ? data.driveFileId : '';
   if (!driveFileId) return false;
-  if (
-    data?.drivePermission === HELD_FOR_REVIEW_PERMISSION ||
-    data?.drivePermission === 'private'
-  ) {
-    return false;
-  }
   const teacherUid = teacherUidFromSessionId(input.sessionId);
   if (!teacherUid) return false;
   const uploadKey = `${SESSIONS_COLLECTION}/${input.sessionId}/${SUBMISSIONS_COLLECTION}/${input.submissionId}`;
@@ -1243,6 +1230,7 @@ export function shouldArchiveSubmission(
   if (!data.storagePath.startsWith(`${ACTIVITY_WALL_MEDIA_ROOT}/`)) {
     return false;
   }
+  if (data.status === 'pending') return false;
   return effectiveArchiveStatus(data) === 'firebase';
 }
 
@@ -1301,8 +1289,9 @@ export const archiveActivityWallSubmissionOnUpdate = onDocumentUpdated(
       });
       return;
     }
-    if (!shouldArchiveSubmission(after)) return;
-    if (effectiveArchiveStatus(before) === 'firebase') return;
+    if (!shouldArchiveSubmission(after) || shouldArchiveSubmission(before)) {
+      return;
+    }
     await runTriggerArchive(sessionId, submissionId);
   }
 );
