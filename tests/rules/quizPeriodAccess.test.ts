@@ -1174,6 +1174,74 @@ describe('quiz passwords', () => {
     await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
   });
 
+  it('with only student passwords, refuses an anonymous PIN seat its join and the questions (jiMyp)', async () => {
+    await withPasswords({
+      accessMode: 'assignment',
+      passwordStudents: { [OTHER_UID]: true },
+      periodAccess: {
+        [CLASS_A]: period(),
+        [LOCAL_KEY]: period({ label: 'P5', verified: false }),
+      },
+    });
+    await assertFails(
+      setDoc(
+        doc(asAnon(), `quiz_sessions/${S}/responses/${ANON_KEY}`),
+        joinDoc(ANON_UID, {
+          classId: LOCAL_KEY,
+          pin: '1234',
+          classPeriod: 'P5',
+        })
+      )
+    );
+    await seedResponse(S, ANON_KEY, {
+      studentUid: ANON_UID,
+      classId: LOCAL_KEY,
+      pin: '1234',
+    });
+    await seedSeat(S, ANON_UID, ANON_KEY);
+    await assertFails(getDoc(doc(asAnon(), contentPath)));
+
+    await assertSucceeds(
+      setDoc(respRef(asStudent()), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('with no password set, an anonymous PIN seat still joins and reads', async () => {
+    await withPasswords({
+      accessMode: 'assignment',
+      periodAccess: {
+        [CLASS_A]: period(),
+        [LOCAL_KEY]: period({ label: 'P5', verified: false }),
+      },
+    });
+    await assertSucceeds(
+      setDoc(
+        doc(asAnon(), `quiz_sessions/${S}/responses/${ANON_KEY}`),
+        joinDoc(ANON_UID, {
+          classId: LOCAL_KEY,
+          pin: '1234',
+          classPeriod: 'P5',
+        })
+      )
+    );
+    await seedSeat(S, ANON_UID, ANON_KEY);
+    await assertSucceeds(getDoc(doc(asAnon(), contentPath)));
+  });
+
+  it('lets a listed student who entered their password join and read', async () => {
+    await withPasswords({
+      passwordStudents: { [STUDENT_UID]: true },
+      passwordPassed: { [STUDENT_UID]: true },
+    });
+    await assertSucceeds(
+      setDoc(respRef(asStudent()), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
   it('keeps a Let in pass behind the password too', async () => {
     await withPasswords({
       passwordAll: true,

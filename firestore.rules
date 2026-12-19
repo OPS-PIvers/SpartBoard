@@ -454,10 +454,14 @@ service cloud.firestore {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
     }
-    // Quiz password: none applies to this student, or they entered it (unlockQuizWithPasswordV1 writes passwordPassed).
+    // Quiz password: they entered it (unlockQuizWithPasswordV1 writes passwordPassed), or
+    // none applies to this student. Once any student has a password, only a caller with a
+    // student identity counts as "not listed": an anonymous PIN seat is a
+    // fresh uid, so a listed student could sign out and join around their password (jiMyp).
     function pwOk(s, u) {
-      return !(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) ||
-             u in s.get('passwordPassed', {});
+      return u in s.get('passwordPassed', {}) ||
+             (!(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) &&
+              (s.get('passwordStudents', {}).size() == 0 || isStudentRoleUser()));
     }
     // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
     function notAbsent(s, u) {
@@ -2321,6 +2325,11 @@ service cloud.firestore {
     function syncWriter(p, u) {
       return u in p && (isDistrictStaff() || isAdmin() || p.keys().hasOnly([u]));
     }
+    // Who may create a synced quiz or video group at this id: a staff token, and the id
+    // carries no reaped_sync_groups tombstone (written by gcPlcOrphans before it deletes a group).
+    function syncedCreateOk() {
+      return staffSignedIn() && !dbExists('reaped_sync_groups', request.path[4]);
+    }
     // A synced group's first write: the caller stamps it and is its only participant.
     function syncCreatorOk(u) {
       return incoming().updatedBy == u
@@ -2370,7 +2379,9 @@ service cloud.firestore {
 
       // hasOnly(...) pins the top-level field surface so a client can't smuggle
       // extra fields downstream consumers might trust.
-      allow create: if signedIn()
+      // Staff accounts only (never anonymous or studentRole), and never at an id
+      // gcPlcOrphans reaped: sessions and PLC assessments still point there (jG7iA).
+      allow create: if syncedCreateOk()
         && syncedQuizKeysOk()
         && incoming().id == groupId
         && myDistrictDoc(incoming())
@@ -2608,7 +2619,7 @@ service cloud.firestore {
       // every synced activity. Clients know the groupId via their
       // video_activity_metadata or a share URL.
 
-      allow create: if signedIn()
+      allow create: if syncedCreateOk()
         && syncedVideoKeysOk()
         && incoming().id == groupId
         && myDistrictDoc(incoming())
@@ -3542,6 +3553,22 @@ service cloud.firestore {
                   (oneUnscanned(e.answers.removeAll(d.answers)) || (e.status == 'completed' && d.status == 'joined')));
         }
 
+        // No null answer entry (eGoZa). In a teacher- or auto-paced run a write changes one
+        // entry, for a question whose answer is not revealed and not while the podium shows
+        // (J9fiz): a student can't rewrite a past answer once the key is on the session doc.
+        // Clearing every answer (a retake) stays allowed.
+        function pacedAnswerOk(s, n) {
+          return n.size() == 0 ||
+            (!(null in n) &&
+             (!(s.get('sessionMode', '') in ['teacher', 'auto']) ||
+              pacedEntryOk(s, n.removeAll(existing().answers), existing().answers.removeAll(n))));
+        }
+        function pacedEntryOk(s, a, r) {
+          return a.size() == 1 && r.size() <= 1 && s.get('questionPhase', '') != 'reviewing' &&
+            !(a[0].questionId in s.get('revealedAnswers', {})) &&
+            (r.size() == 0 || r[0].questionId == a[0].questionId);
+        }
+
         function oneUnscanned(l) {
           return l.size() == 0 || (l.size() == 1 && !('paperScanId' in l[0]));
         }
@@ -3673,7 +3700,8 @@ service cloud.firestore {
           (incoming().get('attemptStartedAt', null) == null ||
            (incoming().attemptStartedAt == request.time && timedRun(sessionData()))) &&
           // A join starts a fresh attempt in the join state the sweeps look for, with a list of answers.
-          incoming().get('status', '') == 'joined' && isList('answers') &&
+          incoming().get('status', '') == 'joined' && isList('answers') && !(null in incoming().answers) &&
+          optString(incoming(), 'classPeriod') &&
           incoming().get('submittedAt', null) == null &&
           // Students cannot forge a score on creation
           incoming().score == null &&
@@ -3765,8 +3793,9 @@ service cloud.firestore {
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
             (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
-             (existing().get('status', '') != 'completed' ||
-              existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined') &&
+             // An open attempt's answer write passes the shape and paced checks; a turned-in one only reopens or retakes.
+             (existing().get('status', '') != 'completed' ? pacedAnswerOk(s, incoming().answers) :
+              (existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined')) &&
              paperKept(existing(), incoming()))) &&
            // submittedAt is near server time (grading trusts the server's turn-in stamp), or cleared for a retake or teacher unlock.
            (!k.hasAny(['submittedAt']) ||
@@ -3775,8 +3804,10 @@ service cloud.firestore {
              nearServerNow(incoming().submittedAt))) &&
            // A PIN-keyed doc keeps the period its key names.
            // shorthands: off (raw uid first: this update runs close to the 1,000-expression limit)
-           (responseKey == request.auth.uid || !k.hasAny(['classPeriod']) ||
-            responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')) &&
+           (!k.hasAny(['classPeriod']) ||
+            (incoming().get('classPeriod', '') is string &&
+             (responseKey == request.auth.uid ||
+              responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')))) &&
            // shorthands: on
            k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices']) &&
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
@@ -4970,6 +5001,13 @@ service cloud.firestore {
       function glNear(t) {
         return t is number && t > request.time.toMillis() - 120000 && t < request.time.toMillis() + 120000;
       }
+      // A student-written response always carries an answers list, bounded, with no null
+      // entry (eGoZa). Rules can't walk a list, so teacher readers
+      // also skip malformed entries (wellFormedGlResponse).
+      function glAnswersOk() {
+        return isList('answers') && incoming().answers.size() <= 1000 &&
+          !(null in incoming().answers);
+      }
       function glOpen(u) {
         return seatOpen('guided_learning_sessions', sessionId, glSession(), u);
       }
@@ -4989,7 +5027,7 @@ service cloud.firestore {
           incoming().studentAnonymousId == u &&
           incoming().sessionId == sessionId &&
           newKeys().hasOnly(['sessionId', 'studentAnonymousId', 'pin', 'answers', 'startedAt', 'completedAt', 'score', 'classPeriod', 'classId', 'staffEmail', 'staffName']) &&
-          incoming().score == null &&
+          incoming().score == null && glAnswersOk() &&
           staffJoinOk(glSession(), incoming()) &&
           // A signed-in student is graded under their own uid, so carries no PIN (XWLC); turn-in time is server-near (YPom).
           (!isStudentRoleUser() || !('pin' in incoming())) &&
@@ -5026,7 +5064,7 @@ service cloud.firestore {
             unchanged('sessionId') &&
             unchanged('startedAt') &&
             unchanged('score') &&
-            changedOnly(['answers', 'completedAt']) &&
+            changedOnly(['answers', 'completedAt']) && glAnswersOk() &&
             incoming().answers.size() >= existing().answers.size() &&
             // Turning in sets completedAt once; a turned-in response keeps its answers.
             (existing().get('completedAt', null) == null

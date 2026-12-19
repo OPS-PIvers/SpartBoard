@@ -92,6 +92,7 @@ import {
 import { QuizMakeUp } from './QuizMakeUp';
 import { MAX_MERGE_ASSIGNMENTS } from '@/utils/mergeQuizAssignments';
 import { QuizMergeDialog } from './QuizMergeDialog';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface QuizAssignedHandlers {
   onMonitor: (a: QuizAssignment) => void;
@@ -156,7 +157,9 @@ function useResponsesById(ids: readonly string[]) {
           (snap) =>
             setById((prev) => ({
               ...prev,
-              [id]: snap.docs.map((d) => d.data() as QuizResponse),
+              [id]: snap.docs.map((d) =>
+                wellFormedQuizResponse(d.data() as QuizResponse)
+              ),
             })),
           (err) => {
             logError('QuizAssignedTab.responses', err, { assignmentId: id });

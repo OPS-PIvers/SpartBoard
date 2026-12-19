@@ -849,7 +849,7 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
-import { wellFormedAnswers } from '@/utils/quizResponseShape';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 
 export interface UseQuizSessionTeacherResult {
   session: QuizSession | null;
@@ -980,10 +980,8 @@ export const useQuizSessionTeacher = (
       responsesRef,
       (snap) => {
         const list = snap.docs.map((d) => {
-          const data = d.data() as QuizResponse;
           return {
-            ...data,
-            answers: wellFormedAnswers(data.answers),
+            ...wellFormedQuizResponse(d.data() as QuizResponse),
             _responseKey: d.id,
           };
         });

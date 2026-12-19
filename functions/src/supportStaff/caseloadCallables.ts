@@ -17,6 +17,7 @@ import {
   DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
+import { syncedGroupHasParticipant } from '../syncedGroupTrust';
 import { assertSupportStaffFeature, hasSupportStaffCaseload } from './grants';
 import { classLive } from './classLive';
 import {
@@ -135,7 +136,12 @@ async function readFrozenQuizQuestions(
   if (syncGroupId) {
     const synced = await db.doc(`synced_quizzes/${syncGroupId}`).get();
     const qs: unknown = synced.get('questions');
-    if (Array.isArray(qs) && qs.length > 0) return qs as unknown[];
+    if (
+      Array.isArray(qs) &&
+      qs.length > 0 &&
+      syncedGroupHasParticipant(synced.data(), teacherUid)
+    )
+      return qs as unknown[];
   }
   const fileId = [
     assignment.frozenDriveFileId,

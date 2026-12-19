@@ -7,6 +7,7 @@ import { READ_ONLY, iso, run } from './toolKit';
 import { bucketScores } from '../plcAssessmentMath';
 import { readManifest, type ManifestQuestion } from '../miniAppGrading';
 import { calcAttemptKey } from '../quizCalculated';
+import { syncedGroupHasParticipant } from '../syncedGroupTrust';
 import type {
   AggregatePayload,
   CompletedResponse,
@@ -213,13 +214,16 @@ async function quizKey(
       : typeof assignment.quizDriveFileId === 'string'
         ? assignment.quizDriveFileId
         : '';
-  const cacheKey = syncGroupId ? `sync:${syncGroupId}` : `drive:${fileId}`;
+  const cacheKey = syncGroupId
+    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}`
+    : `drive:${fileId}`;
   const hit = cache.get(cacheKey);
   if (hit) return hit;
   let questions: unknown[] = [];
   if (syncGroupId) {
     const synced = await ctx.db.doc(`synced_quizzes/${syncGroupId}`).get();
-    questions = asArray(synced.get('questions'));
+    if (syncedGroupHasParticipant(synced.data(), session.teacherUid))
+      questions = asArray(synced.get('questions'));
   }
   if (questions.length === 0 && fileId) {
     const token = await driveTokenFor(ctx.uid);
