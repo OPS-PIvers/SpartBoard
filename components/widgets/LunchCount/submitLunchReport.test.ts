@@ -71,15 +71,18 @@ describe('submitLunchReport with the preview off', () => {
     );
   });
 
-  it('shows the old messages for a missing URL, sheet or a sheet error', async () => {
+  it('sends through the server when the config has no URL', async () => {
+    const fetchMock = mockFetch(200, 'Success');
+    h.call.mockResolvedValue({ data: { result: 'Success' } });
+    h.httpsCallable.mockReturnValue(h.call);
+    await submitLunchReport(report, { serverSend: false, globalConfig: {} });
+    expect(h.call).toHaveBeenCalledWith(report);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the old messages for a missing sheet or a sheet error', async () => {
     mockFetch(200, 'Success');
-    await expect(
-      submitLunchReport(report, { serverSend: false, globalConfig: {} }).catch(
-        submitErrorMessage
-      )
-    ).resolves.toBe(
-      'No submission URL configured. Contact your administrator.'
-    );
     await expect(
       submitLunchReport(report, {
         serverSend: false,

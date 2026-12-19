@@ -28,9 +28,20 @@ export const betaEmails = (
   ];
 };
 
-export const publicView = (d: Record<string, unknown>) => {
+export const PRIVATE_CONFIG_KEYS: Readonly<Record<string, readonly string[]>> =
+  {
+    lunchCount: ['submissionUrl', 'schumannSheetId', 'intermediateSheetId'],
+  };
+
+export const publicView = (d: Record<string, unknown>, id?: string) => {
   const rest: Record<string, unknown> = { ...d, betaUsers: [] };
   delete rest.excludedUsers;
+  const hidden = id ? PRIVATE_CONFIG_KEYS[id] : undefined;
+  if (hidden && rest.config && typeof rest.config === 'object') {
+    const config = { ...(rest.config as Record<string, unknown>) };
+    for (const k of hidden) delete config[k];
+    rest.config = config;
+  }
   return rest;
 };
 
@@ -69,7 +80,7 @@ export async function sync(
   const liveSnap = await db.doc(srcPath).get();
   const live = liveSnap.exists ? liveSnap.data() : undefined;
   const pub = db.collection(PUBLIC[kind]).doc(id);
-  if (live) await pub.set(publicView(live));
+  if (live) await pub.set(publicView(live, id));
   else await pub.delete();
   const FV = FieldValue;
   const updates = new Map<string, Record<string, unknown>>();

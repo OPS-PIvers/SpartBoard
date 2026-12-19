@@ -50,13 +50,9 @@ const finiteOrNull = (n: number | null): number | null =>
 
 async function submitDirect(
   { schoolSite, ...report }: LunchReportRequest,
-  globalConfig: LunchCountGlobalConfig
+  submissionUrl: string,
+  { schumannSheetId, intermediateSheetId }: LunchCountGlobalConfig
 ): Promise<void> {
-  const { submissionUrl, schumannSheetId, intermediateSheetId } = globalConfig;
-  if (!submissionUrl)
-    throw new LunchSendError(
-      'No submission URL configured. Contact your administrator.'
-    );
   const sheetId =
     schoolSite === 'orono-intermediate-school'
       ? intermediateSheetId
@@ -82,7 +78,9 @@ export async function submitLunchReport(
   request: LunchReportRequest,
   via: { serverSend: boolean; globalConfig: LunchCountGlobalConfig }
 ): Promise<void> {
-  if (!via.serverSend) return submitDirect(request, via.globalConfig);
+  const { submissionUrl } = via.globalConfig;
+  if (!via.serverSend && submissionUrl)
+    return submitDirect(request, submissionUrl, via.globalConfig);
   await httpsCallable<LunchReportRequest, { result: string }>(
     functions,
     'submitLunchCountV1',
